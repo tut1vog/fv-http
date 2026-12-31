@@ -97,7 +97,7 @@ $$\mathrm{CommunicationIntegrity}(E)\iff\exists h,\ \mathrm{Realizes}(E,h)\land\
 
 ## 五、历史 21 项逐项检查（TR71）
 
-对象是 SD-II-K 登记为“违反”的 21 项（[`sd-ii-k-v1.md`](sd-ii-k-v1.md)）。归类按已登记的违反事实进行，属于**定义层**判断；没有逐项把历史事实形式化映射到 `Sync`。
+对象是 SD-II-K 登记为“违反”的 21 项（[`sd-ii-k-v1.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/sd-ii-k-v1.md)）。归类按已登记的违反事实进行，属于**定义层**判断；没有逐项把历史事实形式化映射到 `Sync`。
 
 | 单元 | 已登记的违反事实 | 违反的核心条件 | 归类 |
 | --- | --- | --- | --- |

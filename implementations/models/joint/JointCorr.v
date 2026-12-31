@@ -6,8 +6,9 @@
     map of the states: [HapCorr.HR] for HAProxy, [NgxCorr.NR] for nginx, and
     the same octets with the client and on the network.
 
-    - [iv_there]: each execution of IV is one of the composition.  Nothing
-      that IV allowed was lost when the roles were taken out;
+    - [iv_there]: each execution of IV is one of the composition, or IV's nginx
+      gave a response with a length that no nginx can say ([NgxCorr.Long]).
+      Nothing else that IV allowed was lost when the roles were taken out;
     - [iv_back]: each execution of the composition in which the origin gives
       IV's responses only ([iv_origin]) is one of IV;
     - [same_view]: what goes over each of the four directions is equal in
@@ -79,9 +80,18 @@ Proof.
       * do 4 eexists. split; [eapply JoStep; [exact J|apply JoOrigin; [exact Hs|]]|split; cbn; auto]. apply (cover_of _ _ _ Hn'). auto.
 Qed.
 (** IV in the composition of the two independent roles. *)
-Theorem iv_there e : Egrun e -> exists c h r n, jo_run hap (MN.nginx_origin cd) Cl B (@Joint hap (MN.nginx_origin cd) c h r n) /\ JR e c h r n.
+Theorem iv_there e : Egrun e -> exists c h r n, JR e c h r n /\ (jo_run hap (MN.nginx_origin cd) Cl B (@Joint hap (MN.nginx_origin cd) c h r n) \/ NC.Long n).
 Proof.
-  intros R. destruct (iv_there_iv e R) as (c & h & r & n & J & H). exists c, h, r, n. split; [|exact H]. revert J. apply joint_mono; [intros t ->; exists B; reflexivity|apply NC.iv_is_origin].
+  intros R. destruct (iv_there_iv e R) as (c & h & r & n & J & H). exists c, h, r, n. split; [exact H|]. clear R H.
+  enough (G : forall j : joint iv_hap iv_origin, jo_run iv_hap iv_origin Cl B j -> jo_run hap (MN.nginx_origin cd) Cl B (@Joint hap (MN.nginx_origin cd) (jo_client j) (jo_px j) (jo_net j) (jo_or j)) \/ NC.Long (jo_or j)) by exact (G _ J).
+  clear. induction 1 as [p o Ip Io Co|j j' _ IH S]; [left; apply JoInit; [cbn in Ip |- *; subst p; exists B; reflexivity|exact Io|exact Co]|].
+  destruct S as [c p r o x H|c p r o p' H H1 H2|c p r o x H|c p r o o' H H1]; cbn [jo_client jo_px jo_net jo_or] in *; destruct IH as [IH|IH].
+  2,4,6: right; exact IH.
+  - left. eapply JoStep; [exact IH|]. apply JoClient. exact H.
+  - left. eapply JoStep; [exact IH|]. apply JoProxy; assumption.
+  - left. eapply JoStep; [exact IH|]. apply JoNet. exact H.
+  - destruct (NC.iv_is_origin _ _ _ _ _ _ _ _ _ _ _ _ _ H) as [O|L]; [left; eapply JoStep; [exact IH|]; apply JoOrigin; [exact O|exact H1]|right; exact L].
+  - right. exact (NC.long_on _ _ _ _ _ _ _ _ _ _ _ _ _ H IH).
 Qed.
 (** The composition, with IV's responses and IV's first read, in IV. *)
 Theorem iv_back j : jo_run iv_hap iv_origin Cl B j -> exists e, Egrun e /\ JR e (jo_client j) (jo_px j) (jo_net j) (jo_or j).

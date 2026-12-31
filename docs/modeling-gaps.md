@@ -187,7 +187,7 @@
 | curl 8.24.0（读响应） | 有函数模型 `curl_resp`、偏差定理、`curl_sl_agree`、`curl_chunked_agree`；`CurlProfile.v` 本身 0 条定理 | 已补（`theories/CurlRespFull.v`）：`curl_resp_agree` 与含 1xx 的 `curl_exchange_agree` | `docs/curl-profile.md`「下一步」 |
 | curl（发请求） | 只用 `spec strict` 检查 | HTTP/1.0 与 chunked 上传的发送器（见第 5 条） | `docs/curl-profile.md` G8 |
 | Pingora 0.9.1（读上游响应） | `PingoraResp.v` 有六条偏差见证 | 一致定理已补（`theories/PingoraRespAgree.v` 的 `pg_resp_agree`，前提排除 S1–S4）；模型仍不含响应专用的「名字后允许空白」「允许 obs-fold」两个 httparse 开关 | `docs/pingora-profile.md`「已知局限」 |
-| HAProxy 3.5.0 trusted 加固集合 | `HapReqLine.hap_profile_trusted` 是一个 `Profile`，读源码 + `diff/hap_hardening.py` 核对 | 字段节已补（`theories/HapTrusted.v`）：函数模型 `hap_headers_t`、保守性定理 `hap_trusted_conservative`/`hap_trusted_fields` 与各项放宽的见证。仍缺：trusted 机对一个自身关系的精化（它的 obs-fold 读法保留续行开头的 HTAB，`Deviation.v` 表达不了，见 `trusted_fold_htab`）；请求层（CL 与 TE 并存、小写方法）的 trusted 模型；配对定理只针对 untrusted（`hap_req`） | `docs/profile-design.md` HAProxy 节 |
+| HAProxy 3.5.0 trusted 加固集合 | `HapReqLine.hap_profile_trusted` 是一个 `Profile`，读源码 + `diff/hap_hardening.py` 核对 | 字段节已补（`theories/HapTrusted.v`）：函数模型 `hap_headers_t`、保守性定理 `hap_trusted_conservative`/`hap_trusted_fields` 与各项放宽的见证。仍缺：trusted 机对一个自身关系的精化（它的 obs-fold 读法保留续行开头的 HTAB，`Deviation.v` 表达不了，见 `trusted_fold_htab`）；请求层（CL 与 TE 并存、小写方法）的 trusted 模型；配对定理只针对 untrusted（`hap_req`） | [`docs/profile-design.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/profile-design.md) HAProxy 节 |
 | Node.js 26.15.0（客户端方向） | 已补上（`theories/LlhttpResp.v`）：响应模型、`node_rprofile`、`node_resp_agree` 与含 1xx 的 `node_exchange_agree`，前提的必要性各有见证并已实测 | 无 | `docs/node-profile.md`「客户端方向」 |
 | Node.js 配置 | 模型只覆盖默认配置 | `insecureHTTPParser`、`httpValidation: 'relaxed'` 的 lenient 分支没有模型 | `docs/node-profile.md`「配置」；`theories/Llhttp.v:17` |
 | WAF（ModSecurity、Coraza） | `theories/Waf.v`：检查器模型、`waf_no_bypass` 与 ModSecurity-nginx 的实例、ProcessPartial 与四条走私转成的 bypass 见证（读源码，未实测） | 宿主已接上（nginx、httpd、Go）；Coraza 的 `URL.String()` 与 `RequestURI()`、ModSecurity 的 `r->unparsed_uri` 与转发 target 不同时的情形；规则对内容的解析（multipart/JSON）与后端是否一致；`req.URL.String()`、`r->unparsed_uri` 与转发 target 的差别 | `docs/waf.md`「没做的」 |
@@ -202,7 +202,7 @@
 
 **影响。** 降级走私的实现侧（第 6 条）只能停在 schema 层；nginx 的 H2/H3 结论没有真实二进制兜底。
 
-**出处。** `theories/NgxH2.v`、`theories/NgxH3.v`；`docs/profile-design.md`「nginx 的 HTTP/2 接收方」「nginx 的 HTTP/3 接收方」。
+**出处。** `theories/NgxH2.v`、`theories/NgxH3.v`；[`docs/profile-design.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/profile-design.md)「nginx 的 HTTP/2 接收方」「nginx 的 HTTP/3 接收方」。
 
 ### 12. 实现证明（模型与代码）的未接部分
 
@@ -234,7 +234,7 @@
 
 **影响。** RFC 9111 的需求表是满的（82/82 已形式化）。「某个真实缓存在默认配置下会不会因键或 Vary 被投毒」现在能陈述并已对 nginx、HAProxy 证明了正面结论与反例；与走私组合的投毒仍不能陈述。
 
-**出处。** `theories/Cache.v`（`key_ok`、`vary_match`、`reuse`）、`theories/NgxCache.v`、`theories/HapCache.v`、`theories/NgxCacheUse.v`、`theories/HapCacheUse.v`、`theories/CacheKey.v`；`docs/profile-design.md`「缓存」节。
+**出处。** `theories/Cache.v`（`key_ok`、`vary_match`、`reuse`）、`theories/NgxCache.v`、`theories/HapCache.v`、`theories/NgxCacheUse.v`、`theories/HapCacheUse.v`、`theories/CacheKey.v`；[`docs/profile-design.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/profile-design.md)「缓存」节。
 
 ---
 
@@ -264,8 +264,8 @@
 | 交换层 | `RProfile` 没有交换层的点：意外 101 当最终响应（C9）、无法解析的 `HTTP/` 行当 200（C10）、字段节中途关闭当完整（C12）；nginx、HAProxy 的响应 profile 也需要 | curl G7 | `docs/curl-profile.md` |
 | 连接保持 | `persistent` 写死为 RFC 9112 §9.3，没有「HTTP/1.0 只看 keep-alive」之类的选择；nginx 的多行 Connection、子串匹配只能写成偏差定理 | Node G5（D13–D15）、`NgxConn` | `docs/node-profile.md` |
 | ~~限制层~~ | ~~Envoy、Node、Pingora、curl 没有取值~~ 已补（`envoy_limits`、`node_limits`、`pingora_limits`、`curl_limits`）；这些取值来自源码和差分，没有证明出来的见证 | — | `theories/Schema.v` |
-| 可观测性 | `Schema.observ` 只给六个点标了注；没有定理的点不标 | 搜索的切片 | `docs/profile-design.md`「schema 的第二轮扩展」 |
-| `Opaque` | 是否进 schema、CI 是否统计数量，仍是「待确认的选择」 | — | `docs/profile-design.md`「待确认的选择」 |
+| 可观测性 | `Schema.observ` 只给六个点标了注；没有定理的点不标 | 搜索的切片 | [`docs/profile-design.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/profile-design.md)「schema 的第二轮扩展」 |
+| `Opaque` | 是否进 schema、CI 是否统计数量，仍是「待确认的选择」 | — | [`docs/profile-design.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/profile-design.md)「待确认的选择」 |
 
 ### 15. RFC 层 HTTP/1.1 规约的遗留缺陷
 
@@ -301,7 +301,7 @@ HTTP/2、HTTP/3 方面：原先需求表剩 H2 1 条、H3 6 条「有意近似�
 - ~~`README.md` 的结构表漏了不少文件~~：已补上全部 `theories/*.v`（包括 H2/H3、HPACK/QPACK、nginx 与 HAProxy 的连接、响应、转发、缓存模型，`Schema.v`、`SenderRules.v`、`RRole.v`、`SpRun.v`），以及新加的 `Wait.v`。
 - ~~`docs/h2-h3-design.md` §1 仍写「不做：响应方向、服务器推送、CONNECT 隧道」「HPACK/QPACK 的解码正确性证明」，§11 第 6 步写「QPACK 待做」~~：§1 已把做完的几项划掉并注明文件，只留扩展 CONNECT、QUIC 与优先级；§11 第 6 步已改为 QPACK 完成。
 - ~~`docs/tomcat-profile.md` G3、G6，`docs/envoy-profile.md` G3、G6，`docs/curl-profile.md` G5 仍写「没有限制层」「没有请求行偏差词汇」~~：已注明 `Schema.v` 补上的词汇和各实现有没有取值；请求行偏差的语义关系后来也补上了（`XReqLine.v`，见第 14 条）。
-- ~~`docs/profile-design.md` HAProxy 节的「未建模：`close` 标志……没有定理」~~：已改为指向 `HapConn.hap_keep_rfc`、`hap_req_close`。
+- ~~[`docs/profile-design.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/profile-design.md) HAProxy 节的「未建模：`close` 标志……没有定理」~~：已改为指向 `HapConn.hap_keep_rfc`、`hap_req_close`。
 - ~~`docs/validation.md` 修复状态表停在 #53~~：已回填 #55、#56 与第二轮的去向，并写上 V6、V10–V13 的处理。
 
 ---

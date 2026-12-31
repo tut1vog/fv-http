@@ -2,7 +2,7 @@
      scripts/entry-docs.py 按区域名与序号把各文件的片段拼进 docs/*.md 的生成区域；见 docs/entry/README.md。 -->
 
 <!-- entry results-proved 1290 -->
-- IV01–IV10（IV-I）：nginx 实现侧模型 `IStep` 与 HAProxy 实现侧模型 `IStepH` 的组合，在 PC 的域 `Env ∧ IGave` 上，每条运行的第二跳 PES 观察满足 `GuarE` 与 `CausalE`，并且是参考双端系统的观察（`IVNgxHap.nh_pes`，关闭 PES-O50-4）。`pes140_impl` 原有的接受条件 `KA`、`RAcc`、`SysC` 前提全部由定理消去：nginx 的转发删去 Connection，所以严格读取器对每个合法转发都保持连接（`IVHapPES.ka_fwd`）。同时证明 HAProxy 自己的解析器不能充当 PES 参考读取器：`SysC` 对它在任何界下都为假（`IVHapPES.sysc_hap_false`）。结论在实现侧模型上，不是关于 C 程序的结论。
+- IV-I：nginx 实现侧模型 `IStep` 与 HAProxy 实现侧模型 `IStepH` 的组合，在 PC 的域 `Env ∧ IGave` 上，nginx 一侧以五个局部接口为前提（`IVNgxHapStage.nh_stage_i`）。原来的 PES 读法（IV01–IV10）已退役，见 [`history.md`](history.md)。结论在实现侧模型上，不是关于 C 程序的结论。
 
 <!-- entry results-proved 1300 -->
 - IV11–IV20（IV-II-A）：nginx 1.31.10 的连接保持决策有了程序语义的证明。`ngx_http_handler`（逐字切取，结构体与位域完整）在 Clight 语义下的每次执行，运行到 `ngx_http_core_run_phases` 时 `r->keepalive` 恰好是 `SpecKeepalive.handler_keepalive` 的值（`KaRun.ka_run_model`、`KaWit.ka_run_exact`）。所以 nginx 局部合同中的关闭合同（N8k）是定理，不再是前提（`KeepLink.close_contract`）。字段在调用方之间的传递有两个函数仍靠人工审查；局部决策之后的提前关闭属于环境。
@@ -172,13 +172,14 @@
 - IV-R1–IV-R6（任意一对实现）：没有 SD 2.0 失步的证明中，从“消息位置、读写边界、交换身份、转发来源及关闭行为满足规定的结构一致性条件”到结论的部分与实现无关（`DeltaReuse.no_desync_any`）；加入写方放弃没写完的请求之后也成立（`DeltaGiveUp.no_desync_up`）。换一对实现时，要重做的是从状态提取事实、证明 `DeltaLaid.Laid` 的 18 个条款、部分读取的两个条件与提取的完整性。这不是关于 nginx + nginx 的安全结论
 - IV1027–IV1042（IV-XIV-B，任意字节的客户端）：客户端可以在一条连接上写出任意字节，HAProxy 接受其中的请求，或者拒绝并写出自己的错误响应。对这个执行域内的每条历史，HAProxy 到 nginx 一跳、以及转发与回传的归属没有 SD 2.0 失步（`DeltaAnySafe.any_no_desync`）；客户端到 HAProxy 的请求方向对任意客户端**不作结论**，仍只有 IV-XIII 对合法客户端的定理。HAProxy 写给 nginx 的每条消息恰好是严格语法的一个请求（`DeltaAnyText.texts_any`）。旧执行域包含在新执行域中，观察一致（`DeltaAnyOld.old_wide`、`DeltaAnyOld.old_deeds`）；有可达的新执行：第一个请求被转发并应答，第二个被拒绝，nginx 没有收到它的任何字节（`DeltaAnyWit.refused_run`）。函数模型上的结论
 - IV1043–IV1052（IV-XIV-D1，总长未知的请求）：正在转发、末尾尚未决定的请求可以用事实表示，已消费、已写出、已生成、最终确定四种位置分开。对任意一对实现，四项前提（`Laid_g`、两个方向部分读取的对应、关闭发送方向之后不再写出）足以得到没有 SD 2.0 失步（`DeltaPend.no_desync_g`），原有的事实与结论是其中一种情形（`DeltaPend.no_desync_before`）。这样的状态在 HAProxy 的读取模型中可达（`DeltaPendWit.unknown_reached`）。这一轮没有扩大 HAProxy + nginx 的执行域
-- IV1053–IV1062（IV-XIV-D2-A，分块请求）：HAProxy 边读边转发一个分块请求、nginx 读取它。nginx 读完时，HAProxy 已写完并结束在同一位置，这由两个程序各自的步骤推出（`DeltaChunkRun.read_whole`）；执行域内的每条历史，HAProxy 到 nginx 一跳以及转发与回传的归属没有 SD 2.0 失步（`DeltaChunkSafe.chunk_no_desync`），提取没有遗漏（`DeltaChunkAll.c_octet`）；末尾没有决定的中间状态可达，既可以读完，也可以被放弃（`DeltaChunkWit.both_ways`）。限制：分块请求是连接上的最后一个请求，它的响应与后面的请求还没有模型；客户端的请求方向不作结论。函数模型上的结论
+- IV1053–IV1062（IV-XIV-D2-A，分块请求）：HAProxy 边读边转发一个分块请求、nginx 读取它。nginx 读完时，HAProxy 已写完并结束在同一位置，这由两个程序各自的步骤推出（`DeltaChunkRun.read_whole`）；执行域内的每条历史，HAProxy 到 nginx 一跳以及转发与回传的归属没有 SD 2.0 失步（`DeltaChunkSafe.chunk_no_desync`），已建模的行为提取没有遗漏（`DeltaChunkAll.c_octet`）；末尾没有决定的中间状态可达，既可以读完，也可以被放弃（`DeltaChunkWit.both_ways`）。限制：分块请求是连接上的最后一个请求，它的响应与后面的请求见下一条；客户端的请求方向不作结论。函数模型上的结论
+- IV1063–IV1072（IV-XIV-D2-B，分块请求之后的连接）：一条保持的连接上有任意有限个请求，每个按长度定界或分块，响应可以在正文到齐之前写出。nginx 读完的第 n 个请求就是 HAProxy 写出的第 n 个，起点与终点相同，下一个从这里开始（`DeltaSeqAll.seq_took`、`DeltaSeqAll.seq_next`）；每个响应都属于 nginx 为之写出它的那个请求（`DeltaSeqAns.answers`）；HAProxy 到 nginx 一跳以及转发与回传的归属没有 SD 2.0 失步（`DeltaSeqWide.either_no_desync`）；有连续两个请求与中途放弃的可达见证（`DeltaSeqWit.three_moments`、`DeltaSeqWit.and_given_up`）。限制：执行域是两种历史的并集（IV-O457）；nginx 停在分块正文中间时的位置没有结论（IV-O455）；客户端的请求方向不作结论。函数模型上的结论
 
 <!-- entry roadmap-done 1990 -->
-| 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递（PES-O50-4 关闭）；两请求联合见证。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
+| 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递与两请求联合见证（PES 部分已退役，见 [`history.md`](history.md)）。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
 
 <!-- entry roadmap-done 1995 -->
-| 具体实现验证 IV-II-A（IV11–IV20） | 完成：nginx 连接保持决策（N8k）的试点。依赖审计与 58 处赋值登记；`ngx_http_handler` 的 Clight 执行证明；关闭合同实例化到 `LocalContracts`、连接级证据与 `nh_pes`；N8k 拆成两行机器证明与两行人工审查。同时统一 PES-O50-4 的状态（IV-F01），写明参考读取器替换的边界（IV-F02）。下一步 IV-II-B（其余局部合同，先做 N8i） | [`iv-v2.md`](iv-v2.md)、[`iv-reference-reader.md`](iv-reference-reader.md) |
+| 具体实现验证 IV-II-A（IV11–IV20） | 完成：nginx 连接保持决策（N8k）的试点。依赖审计与 58 处赋值登记；`ngx_http_handler` 的 Clight 执行证明；关闭合同实例化到 `LocalContracts`与连接级证据；N8k 拆成两行机器证明与两行人工审查。同时统一 PES-O50-4 的状态（IV-F01），写明参考读取器替换的边界（IV-F02）。下一步 IV-II-B（其余局部合同，先做 N8i） | [`iv-v2.md`](iv-v2.md)、[`iv-reference-reader.md`](iv-reference-reader.md) |
 
 <!-- entry roadmap-done 1997 -->
 | 具体实现验证 IV-II-B1（IV21–IV30） | 完成：头部处理合同 N8i 拆成两行机器证明、一行前提与两行人工审查；32 行处理函数表与源码双向核对；M11 接到 `NgxReq.handle`；`HandR` 与 `CloseR` 都换成程序侧关系。同时登记跨构建边界（IV-F03），自动报告区分局部判定、字段保持与最终关闭（IV-F04）。下一步 IV-II-B2 | [`iv-v3.md`](iv-v3.md) |
@@ -352,7 +353,7 @@
 | 具体实现验证 IV-XII-E（IV981–IV990） | 完成，结果 B：流式执行历史的联合执行，含未完成的响应，随历史延长；给定历史上的唯一生成步骤与决定时刻（IV-O437 在当前执行域内关闭）。HAProxy 转发时的定界决定只在历史中（IV-O439，由 IV-XII-F 解决） | [`iv-xii-e.md`](iv-xii-e.md) |
 | 具体实现验证 IV-XII-F（IV991–IV1000） | 完成，结果 A，IV-XII 整体闭合：SD 2.0 所需事实的独立提取、选择独立性与时间保持；定长响应的强承诺由实现历史推出（IV-O439 在当前域内解决）。具体实现没有失步（`TRUnits.Desync_u`）尚未证明（IV-O440），由 IV-XIII-A 按 `TRHistMade.five_enough_u` 承接 | [`iv-xii-f.md`](iv-xii-f.md) |
 | 具体实现验证 IV-XIII（IV1001–IV1015） | 完成，结果 A，正式闭合：限定执行域内 HAProxy + nginx 的函数模型没有 SD 2.0 失步（M1），总定理冻结。IV-F24、IV-F25 与 IV-O440 的安全方向关闭；`nine_facts` 的双向等价暂缓。非阻塞改进：IV-F26（三类部分读取缺具体见证）、IV-F27（已写明）。模型与源码的对应（M2）只有部分基础，部署结论（M3）没有完成 | [`iv-xiii-a.md`](iv-xiii-a.md)、[`iv-xiii-final.md`](iv-xiii-final.md) |
-| 具体实现验证 IV-XIV（IV1016 起） | 进行中，目标：扩大 HAProxy + nginx 的执行域，最终覆盖默认配置下所有可达的 HTTP 协议版本、协议转换及通信行为。HTTP/1.1 是首个实施阶段。当前只证明了 HTTP/1.1 的一个子域。第一阶段 IV-XIV-A（IV1016–IV1025，覆盖审计）已完成，五项建议已获批准；`Laid` 的 18 个条款在扩大执行域之后是否适用，逐条见 IV1026。第二阶段 IV-XIV-B（IV1027–IV1042，客户端发送任意字节，HAProxy 接受或拒绝）已闭合，评审为 A。第三阶段 IV-XIV-D 进行中，分为未知总长的请求（D1，IV1043–IV1052，已闭合，评审为 A）、分块消息（D2，其中 D2-A，IV1053–IV1062，单个分块请求的转发与读取已证明，待评审；D2-B 覆盖它的响应与后面的请求，D2-C 是响应方向的分块）、HTTP/1.0（D3）。IV-XIII 的定理作为基线保持冻结。nginx + nginx 的差分建模由 DELTA 推进，安全证明排在其后，准备材料留存 | [`iv-xiv-a.md`](iv-xiv-a.md)、[`iv-xiv-b.md`](iv-xiv-b.md)、[`iv-xiv-d1.md`](iv-xiv-d1.md)、[`iv-xiv-d2.md`](iv-xiv-d2.md)、[`iv-xiii-final.md`](iv-xiii-final.md)、[`iv-pair-reuse.md`](iv-pair-reuse.md) |
+| 具体实现验证 IV-XIV（IV1016 起） | 进行中，目标：扩大 HAProxy + nginx 的执行域，最终覆盖默认配置下所有可达的 HTTP 协议版本、协议转换及通信行为。HTTP/1.1 是首个实施阶段。当前只证明了 HTTP/1.1 的一个子域。第一阶段 IV-XIV-A（IV1016–IV1025，覆盖审计）已完成，五项建议已获批准；`Laid` 的 18 个条款在扩大执行域之后是否适用，逐条见 IV1026。第二阶段 IV-XIV-B（IV1027–IV1042，客户端发送任意字节，HAProxy 接受或拒绝）已闭合，评审为 A。第三阶段 IV-XIV-D 进行中，分为未知总长的请求（D1，IV1043–IV1052，已闭合，评审为 A）、分块消息（D2，其中 D2-A，IV1053–IV1062，单个分块请求的转发与读取，已闭合，评审为 A，限定于它的实现对应目标；D2-B，IV1063–IV1072，它的响应与后面的任意有限个请求，已闭合，评审为 A，限定当前执行域；D2-B2 正在进行，处理分块正文内部的读取进度（IV-O455）、客户端分块输入的对应（IV-O454）以及连续请求、流式响应与拒绝的统一（IV-O457）；D2-C 是响应方向的分块，尚未开始）、HTTP/1.0（D3）。IV-XIII 的定理作为基线保持冻结。nginx + nginx 的差分建模由 DELTA 推进，安全证明排在其后，准备材料留存 | [`iv-xiv-a.md`](iv-xiv-a.md)、[`iv-xiv-b.md`](iv-xiv-b.md)、[`iv-xiv-d1.md`](iv-xiv-d1.md)、[`iv-xiv-d2.md`](iv-xiv-d2.md)、[`iv-xiv-d2b.md`](iv-xiv-d2b.md)、[`iv-xiii-final.md`](iv-xiii-final.md)、[`iv-pair-reuse.md`](iv-pair-reuse.md) |
 
 <!-- entry roadmap-done 2048 -->
 | 具体实现验证 IV-VI-D2（IV221–IV230） | 完成：五个字段与解析状态的初值由 `ngx_http_create_request` 的 C 证明给出，前提是最小的分配合同。缓冲区交接已由 IV-VI-D3 给出 | [`iv-vi-d2.md`](iv-vi-d2.md) |
@@ -361,7 +362,7 @@
 | 具体实现验证 IV-II 至 IV-V | IV-II：nginx 的 N5–N7、N8h、N8o5、N8u2、N8u3、N13（nginx 已阶段性闭合，按需要重新打开），N8f 剩余的 N8f3、N8f4，N8d 剩余的 N8d3、N8d5、N8t2，N8i 剩余的 N8i3、N8i4，N8j 剩余的 N8j2，N8k 剩余的 N8k2、N8k3；IV-III：HAProxy 的 H5–H7、H8f、H8h1、H8j、H8k1、H8k2、H8k4–H8k6、H8k8、H12（HAProxy 已阶段性闭合，按需要重新打开）；IV-IV：接口审计已完成；C 程序层的组合与性质传递（模型层已由 IV-I 完成），以及跨构建边界 N8k4、N8i5、N8j3、N8d4、N8f5，按需要重新打开；IV-V：Node.js/llhttp、Go net/http | [`iv-v1.md`](iv-v1.md)、[`iv-v2.md`](iv-v2.md)、[`iv-v3.md`](iv-v3.md)、[`iv-v4.md`](iv-v4.md)、[`iv-v5.md`](iv-v5.md)、[`iv-v6.md`](iv-v6.md)、[`iv-v7.md`](iv-v7.md)、[`iv-v8.md`](iv-v8.md)、[`iv-v9.md`](iv-v9.md)、[`iv-final.md`](iv-final.md)、[`iv-hap-v1.md`](iv-hap-v1.md)、[`iv-hap-v3.md`](iv-hap-v3.md)、[`iv-hap-v4.md`](iv-hap-v4.md)、[`iv-hap-v5.md`](iv-hap-v5.md)、[`iv-hap-final.md`](iv-hap-final.md)、[`iv-iv.md`](iv-iv.md) |
 
 <!-- entry limitations-scope 3300 -->
-| 具体实现验证 IV-I | 结论的对象是实现侧模型 `IStep`、`IStepH`，C 源码到这两个模型仍是人工审查或开放义务（nginx：N5–N7、N8h–N8j、N8o5、N13；HAProxy：H5–H7、H8f、H8h1、H8h3、H8j、H8k 各行、H12）；域是 nginx 的 `Env` 与 HAProxy 的 `IGave`；`GuarE`、`CausalE` 是安全性质，不保证后端提交被转发的请求（HAProxy 会拒绝某些合法转发，`IVHapPES.ka_h_not_all`）；只看第二跳请求方向的 method、target、content | [`iv-v1.md`](iv-v1.md) |
+| 具体实现验证 IV-I | 结论的对象是实现侧模型 `IStep`、`IStepH`，C 源码到这两个模型仍是人工审查或开放义务（nginx：N5–N7、N8h–N8j、N8o5、N13；HAProxy：H5–H7、H8f、H8h1、H8h3、H8j、H8k 各行、H12）；域是 nginx 的 `Env` 与 HAProxy 的 `IGave`；只看请求方向；PES 读法已退役 | [`iv-v1.md`](iv-v1.md) |
 
 <!-- entry limitations-scope 3310 -->
 | 具体实现验证 IV-II-A | 机器证明只覆盖 `ngx_http_handler` 从入口到调用 `ngx_http_core_run_phases` 的一段，配置与结构体布局固定（arm64 LP64，含 gzip，不含 SSL、HTTP/2、HTTP/3），请求不是内部请求；`ngx_http_process_request`、`ngx_http_read_early_body` 不改动相关字段是人工审查（N8k2）；之后只清零、不再置一是赋值表加审查（N8k3），提前关闭何时发生不作证明 | [`iv-v2.md`](iv-v2.md) |
@@ -541,25 +542,26 @@
 | 默认配置覆盖审计 IV-XIV-A（IV1016–IV1025） | 冻结的定理只覆盖默认配置的一个子域。默认可达而没有覆盖的：任意客户端输入与拒绝、HTTP/1.0、分块、`CONNECT` 与升级、304、中止与超时、重试、多条连接与连接池、客户端一侧的明文 HTTP/2。逐项分类见 [`iv-xiv-a.md`](iv-xiv-a.md)（COV-01–COV-53）；清单由人工阅读得到，没有机器检查它完整 |
 | 任意字节的客户端 IV-XIV-B（IV1027–IV1042） | 函数模型上的结论。对任意客户端，没有登记客户端写出、提出或使用了什么，所以客户端到 HAProxy 的请求方向不作结论。HAProxy 接受但不在转发模型中的请求（HTTP/1.0、分块、`CONNECT`、`Upgrade`、absolute-form）、目标或 `Host` 不合 RFC 语法却被接受的请求、解析之后的拒绝、nginx 的拒绝、超时、多条连接都仍在域外。头部解析器标志位的前提（IV-O444）对 C 代码没有证明；拒绝的步骤由阅读源码得到 | [`iv-xiv-b.md`](iv-xiv-b.md) |
 | 总长未知的请求 IV-XIV-D1（IV1043–IV1052） | 与实现无关的条件定理，加上 HAProxy 读取一侧的可达见证。具体实现是否满足这些条件须另外证明，分块请求见下一行 | [`iv-xiv-d1.md`](iv-xiv-d1.md) |
-| 分块请求 IV-XIV-D2-A（IV1053–IV1062） | 函数模型上的结论，只到一个分块请求被 nginx 读完或被放弃为止。它在模型中是连接上的最后一个请求：后面的请求、它的响应与提前响应没有步骤（IV-O452），也没有与 nginx 保持连接的生命周期接上（IV-O453）。客户端写入的分块与读出的内容没有对照严格语法（IV-O454）。HAProxy 的写出步骤由阅读源码得到（IV-O456）；nginx 的 400、413 与 HAProxy 自己的错误响应在域外 | [`iv-xiv-d2.md`](iv-xiv-d2.md) |
+| 分块请求 IV-XIV-D2-A（IV1053–IV1062） | 函数模型上的结论，只到一个分块请求被 nginx 读完或被放弃为止。它在模型中是连接上的最后一个请求：后面的请求、它的响应与提前响应见下一行。客户端写入的分块与读出的内容没有对照严格语法（IV-O454）。HAProxy 的写出步骤由阅读源码得到（IV-O456）；nginx 的 400、413 与 HAProxy 自己的错误响应在域外 | [`iv-xiv-d2.md`](iv-xiv-d2.md) |
+| 分块请求之后的连接 IV-XIV-D2-B（IV1063–IV1072） | 函数模型上的结论，一条客户端连接，一条上游连接。执行域是并集：分块请求之后的连续请求，与随到随转发的响应或 HAProxy 对客户端请求的拒绝不能出现在同一条历史中（IV-O457）。nginx 停在分块正文中间时的位置没有登记（IV-O455）；nginx 对请求头部的拒绝在域外（IV-O458）；一条连接上的总字节数有上限。客户端的请求方向不作结论 | [`iv-xiv-d2b.md`](iv-xiv-d2b.md) |
 
 <!-- entry architecture-relations 6950 -->
-| nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
+| nginx `IStep` ‖ HAProxy `IStepH` → 联合 Profile（IV-I） | 已证（单向；实现侧模型层；nginx 的五个局部合同由五个接口给出） | `IVNgxHapStage.nh_stage_i`、`PCNgxHapStage.nh_stage_profile_dis` | PES 读法已退役，见 [`history.md`](history.md) |
 
 <!-- entry architecture-relations 6960 -->
-| nginx `ngx_http_handler`（C，Clight 语义）→ `IStep` 的关闭标志（IV-II-A） | 已证（局部决策；字段传递部分为人工审查） | `KaRun.ka_run_model`、`KaWit.ka_run_exact`、`IVNgxClose.closek_contract`、`KeepLink.close_contract`、`IVNgxCloseConn.ngx_conn_evidence_k`、`IVNgxClosePES.nh_pes_k` | 提前关闭由 `early` 或 `SClose` 表示，见 [`iv-v2.md`](iv-v2.md) |
+| nginx `ngx_http_handler`（C，Clight 语义）→ `IStep` 的关闭标志（IV-II-A） | 已证（局部决策；字段传递部分为人工审查） | `KaRun.ka_run_model`、`KaWit.ka_run_exact`、`IVNgxClose.closek_contract`、`KeepLink.close_contract`、`IVNgxCloseConn.ngx_conn_evidence_k` | 提前关闭由 `early` 或 `SClose` 表示，见 [`iv-v2.md`](iv-v2.md) |
 
 <!-- entry architecture-relations 6970 -->
-| nginx 头部处理函数与分派 → 参考读者的处理状态 `t_handle`（IV-II-B1） | 已证（单向，条件性；三个处理函数按 VST 合同读出） | `SpecHeadersIn.dispatch_static`、`IVNgxHand.unique_refines`、`IVNgxHand.lines_refine`、`IVNgxHand.hand_contract`、`HandLink.hand_contract_c`、`IVNgxHandPES.nh_pes_h` | 前提为散列表内容 N8i3（其余处理函数的合同由 IV-II-B4 证明），见 [`iv-v3.md`](iv-v3.md) |
+| nginx 头部处理函数与分派 → 参考读者的处理状态 `t_handle`（IV-II-B1） | 已证（单向，条件性；三个处理函数按 VST 合同读出） | `SpecHeadersIn.dispatch_static`、`IVNgxHand.unique_refines`、`IVNgxHand.lines_refine`、`IVNgxHand.hand_contract`、`HandLink.hand_contract_c` | 前提为散列表内容 N8i3（其余处理函数的合同由 IV-II-B4 证明），见 [`iv-v3.md`](iv-v3.md) |
 
 <!-- entry architecture-relations 6980 -->
-| nginx 请求行解析函数的指针 → 参考读者的 target `t_target`（IV-II-B2） | 已证（完整 target；解析函数按 VST 合同读出） | `SpecTarget.target_hist`、`IVNgxTarget.target_contract`、`IVNgxTarget.target_graph`、`IVNgxTarget.absolute_uri`、`TargetLink.c_target_of`、`IVNgxTargetPES.nh_pes_t` | URI 只是 absolute-form target 的一部分，两者分开陈述，见 [`iv-v4.md`](iv-v4.md) |
+| nginx 请求行解析函数的指针 → 参考读者的 target `t_target`（IV-II-B2） | 已证（完整 target；解析函数按 VST 合同读出） | `SpecTarget.target_hist`、`IVNgxTarget.target_contract`、`IVNgxTarget.target_graph`、`IVNgxTarget.absolute_uri`、`TargetLink.c_target_of` | URI 只是 absolute-form target 的一部分，两者分开陈述，见 [`iv-v4.md`](iv-v4.md) |
 
 <!-- entry architecture-relations 6990 -->
-| nginx 请求行与头部的 Host 处理 → 参考决策 `c_host_ok`、`NgxReq.handle`（IV-II-B3） | 已证（环境没有中止时；函数按 VST 合同读出） | `IVNgxHost.host_contract`、`IVNgxHost.handler_refines`、`IVNgxHost.accepted_hosts`、`IVNgxHost.line_host_wins`、`HostLink.host_line_of`、`SemHost.host_call`、`IVNgxHostPES.nh_pes_s` | 前提为 N8d3，见 [`iv-v5.md`](iv-v5.md) |
+| nginx 请求行与头部的 Host 处理 → 参考决策 `c_host_ok`、`NgxReq.handle`（IV-II-B3） | 已证（环境没有中止时；函数按 VST 合同读出） | `IVNgxHost.host_contract`、`IVNgxHost.handler_refines`、`IVNgxHost.accepted_hosts`、`IVNgxHost.line_host_wins`、`HostLink.host_line_of`、`SemHost.host_call` | 前提为 N8d3，见 [`iv-v5.md`](iv-v5.md) |
 
 <!-- entry architecture-relations 7000 -->
-| nginx 五个局部决策 → 参考决策（IV-II-B4） | 已证（环境没有中止时；关闭决策是 Clight 执行，其余按 VST 合同读出） | `SpecPrhCall.seen_spec`、`IVNgxPrh.handed_over`、`PrhLink.prh_contract_c`、`PrhLink.local_contracts_all`、`PrhLink.conn_profile_all`、`IVNgxPrhPES.nh_pes_p` | 前提为散列表内容 N8i3 与各关系中的环境、表示条件，见 [`iv-v6.md`](iv-v6.md) |
+| nginx 五个局部决策 → 参考决策（IV-II-B4） | 已证（环境没有中止时；关闭决策是 Clight 执行，其余按 VST 合同读出） | `SpecPrhCall.seen_spec`、`IVNgxPrh.handed_over`、`PrhLink.prh_contract_c`、`PrhLink.local_contracts_all`、`PrhLink.conn_profile_all` | 前提为散列表内容 N8i3 与各关系中的环境、表示条件，见 [`iv-v6.md`](iv-v6.md) |
 
 <!-- entry architecture-relations 7010 -->
 | nginx 一个请求的五个阶段（同一份状态）→ 参考决策（IV-II-C1） | 已证（单向，对每条运行；环境没有中止时） | `IVNgxState.joint_refines`、`IVNgxState.joint_idec`、`StateLink.joint_refines_c`、`StateLink.joint_exists_c`、`SemLink.lines_state`、`IVNgxObsConn.run_obs` | 前提为散列表内容 N8i3；调用者的行为为人工审查，见 [`iv-v7.md`](iv-v7.md) |
@@ -698,6 +700,7 @@
 | 任意字节的客户端、HAProxy 接受或拒绝 → HAProxy 到 nginx 一跳没有 SD 2.0 失步（IV-XIV-B） | 一般定理，`DeltaAnySafe.Wide` 内任意历史；函数模型；客户端的请求方向不作结论 | `DeltaAnySafe.any_no_desync`、`DeltaAnyOld.old_wide`、`DeltaAnyWit.refused_run` |
 | 含有总长未知的请求的事实满足推广后的条件 → 没有 SD 2.0 失步（IV-XIV-D1） | 一般定理，任意一对实现；具体实现须另证条件 | `DeltaPend.no_desync_g`、`DeltaPendTab.table_laid_g`、`DeltaPend.laid_embeds` |
 | HAProxy 转发一个分块请求、nginx 读取它 → 读完的位置与写完的位置相同，HAProxy 到 nginx 一跳没有 SD 2.0 失步（IV-XIV-D2-A） | 一般定理，`DeltaChunkSafe.Cwide` 内任意历史；函数模型；分块请求是连接上的最后一个请求；客户端的请求方向不作结论 | `DeltaChunkRun.read_whole`、`DeltaChunkSafe.chunk_no_desync`、`DeltaChunkWit.both_ways` |
+| 一条保持的连接上任意有限个请求，按长度或分块 → nginx 读完的第 n 个就是 HAProxy 写出的第 n 个，HAProxy 到 nginx 一跳没有 SD 2.0 失步（IV-XIV-D2-B） | 一般定理，`DeltaSeqWide.Either` 内任意历史；函数模型；分块正文中间的读取位置没有登记；客户端的请求方向不作结论 | `DeltaSeqAll.seq_took`、`DeltaSeqAns.answers`、`DeltaSeqWide.either_no_desync`、`DeltaSeqWit.three_moments` |
 
 <!-- entry guide-paths 8200 -->
 
@@ -705,7 +708,7 @@
 
 <!-- entry guide-paths 8210 -->
 
-1. [`iv-v1.md`](iv-v1.md)：IV-I 基线报告。先读开头的三个问题，再读 IV07（三个前提的审计）与 IV08（组合定理）。代码在 `theories/IVHapPES.v` 与 `implementations/nginx/bridge/IVNgxHap.v`；前置阅读是 `theories/PESChain.v` 的文件头与 [`pc-final.md`](pc-final.md)。
+1. [`history.md`](history.md) 中 IV-I 的退役记录；组合定理现在读 `implementations/nginx/bridge/IVNgxHapStage.v`，前置阅读是 [`pc-final.md`](pc-final.md)。
 
 <!-- entry guide-paths 8220 -->
 2. [`iv-v2.md`](iv-v2.md)：IV-II-A 试点报告。先读三个问题与 IV19 的拆分表。代码从 `implementations/nginx/bridge/IVNgxClose.v` 读起，再读 `implementations/nginx/proofs/ngx_http_handler-proof/KaDefs.v` 与 `KaRun.v`，最后读合并两者的 `implementations/nginx/e2e/KeepLink.v`。`nh_pes` 中参考读取器的含义见 [`iv-reference-reader.md`](iv-reference-reader.md)。
@@ -828,7 +831,7 @@
 41. [`iv-ix-final.md`](iv-ix-final.md)：HAProxy 到 nginx 请求方向的总报告，IV-VIII 与 IV-IX 的入口。只想引用结论时从这里开始，总陈述在 `implementations/lifecycle/HapToNgxFinal.v`。
 
 <!-- entry guide-paths 8417 -->
-42. [`iv-x-a.md`](iv-x-a.md)：IV-X-A 报告。先读六个关口问题与 IV529 的责任表，再从 `implementations/lifecycle/HapFwdC.v` 的 `req_fwdc` 读起；前置阅读是 [`sd-ii-r-v2.md`](sd-ii-r-v2.md) 与 [`iv-ix-final.md`](iv-ix-final.md)。
+42. [`iv-x-a.md`](iv-x-a.md)：IV-X-A 报告。先读六个关口问题与 IV529 的责任表，再从 `implementations/lifecycle/HapFwdC.v` 的 `req_fwdc` 读起；前置阅读是 [`sd-ii-r-v2.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/sd-ii-r-v2.md) 与 [`iv-ix-final.md`](iv-ix-final.md)。
 
 <!-- entry guide-paths 8418 -->
 43. [`iv-x-b.md`](iv-x-b.md)：IV-X-B 报告。先读主定理与 IV558 的表，再从 `implementations/lifecycle/HapReqC.v` 的 `request_history` 读起；与实现无关的请求投影在 `implementations/lifecycle/ReqProj.v`。前置阅读是 [`iv-x-a.md`](iv-x-a.md)。
@@ -887,18 +890,6 @@
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `IVHapPES.view_hap` | `R_hap` 保持 PES 视图（method、target、content） | — |
-| `IVHapPES.hap_reader`、`IVHapPES.rfc_reader` | HAProxy 模型、RFC 后端都满足链对后端读取器的三项要求 | — |
-| `IVHapPES.ka_fwd` | nginx 的每个合法转发都满足接受条件 `KA_s` | `ok_of`、`part` 拼回原文 |
-| `IVHapPES.pesh_ok` | 链轨迹上被转发的请求都满足 `ok_of` 与 `KA_s` | `part` 拼回原文 |
-| `IVHapPES.racc_hap` | HAProxy 自己的解析器在自身接受条件 `KA_h` 上满足 `RAcc` | — |
-| `IVHapPES.hap_no_contract`、`IVHapPES.sysc_hap_false` | HAProxy 的解析器不满足任何界下的 `PContract`，以它为参考读取器时 `SysC` 恒为假 | — |
-| `IVHapPES.ka_h_not_all` | 有合法转发被严格读取器接受而被 HAProxy 拒绝 | 见证 |
-| `IVHapPES.chain_pes`、`IVHapPES.chain_trace_pes`、`IVHapPES.chain_impl_pes` | 链、链轨迹、符合链的实现满足 `GuarE`、`CausalE`，不需要 `KA`、`RAcc`、`SysC` 前提 | 后端读取器满足 `BackReader`、`part` 拼回原文 |
-| `IVNgxHap.nh_pes_cond` | 双实现组合的 `pes140_impl` 实例，保留 `KA`、`RAcc`、`SysC` | nginx 局部合同、配置、`Env`、`IGave` |
-| `IVNgxHap.nh_pes` | 同上，三个前提已消去；观察属于参考双端系统 | nginx 局部合同、配置、`Env`、`IGave` |
-| `IVNgxHap.nh_pes_witness` | 两请求联合运行同时满足全部前提，观察有两个输入、两个输出 | 具体配置 |
-| `IVNgxHap.nh_pes_excludes` | 没有转发的提交违反 `GuarE` 与 `CausalE` | — |
 
 <!-- entry theorems-lines 3310 -->
 
@@ -914,7 +905,7 @@
 | `IVNgxClose.closek_contract` | 程序侧关闭结果等于 `t_close` | 程序关系的答案符合 `handler_keepalive` |
 | `IVNgxClose.accepted_rep`、`IVNgxClose.closek_total` | `c_req` 接受的请求都满足状态表示，关系在其上有答案 | — |
 | `IVNgxClose.final_close` | 最终关闭标志是局部决策与之后清零的析取 | 同上 |
-| `IVNgxCloseConn.ngx_conn_evidence_k`、`IVNgxCloseConn.ngx_conn_profile_k`、`IVNgxClosePES.nh_pes_k` | 连接级证据、Profile 符合性与双实现 PES 结论，不再以关闭合同为前提 | 其余四个局部合同与原有环境前提 |
+| `IVNgxCloseConn.ngx_conn_evidence_k`、`IVNgxCloseConn.ngx_conn_profile_k` | 连接级证据与 Profile 符合性，不再以关闭合同为前提 | 其余四个局部合同与原有环境前提 |
 | `KeepLink.keepalive_close`、`KeepLink.close_contract` | 上面的程序关系取 Clight 执行 `KaRun ge`，在同一内核中得到关闭合同 | — |
 | `SemKeep.prh_keeps` | `ngx_http_process_request_header` 的 VST 合同归还 `method`、`http_version`、`connection_type` | — |
 
@@ -934,7 +925,7 @@
 | `IVNgxHand.ghand_graph`、`IVNgxHand.handp_total` | 取函数模型时关系恰好是 `t_handle` 的图；调用有答案时列表也有答案 | — |
 | `SemHand.unique_call`、`SemHand.conn_call`、`SemHand.line_call` | 三个处理函数的 VST 合同给出上述合同 | — |
 | `HandLink.hand_contract_c`、`HandLink.hand_total_c` | 头部处理合同，取 VST 合同；每个列表都有答案 | 其余三个处理函数的合同、散列表的内容 |
-| `HandLink.conn_evidence_c`、`HandLink.conn_profile_c`、`IVNgxHandPES.nh_pes_h` | 连接级证据、Profile 符合性与双实现 PES 结论，头部处理与关闭合同都来自程序一侧 | 其余三个局部合同与原有环境前提 |
+| `HandLink.conn_evidence_c`、`HandLink.conn_profile_c` | 连接级证据与 Profile 符合性，头部处理与关闭合同都来自程序一侧 | 其余三个局部合同与原有环境前提 |
 
 <!-- entry theorems-lines 3330 -->
 
@@ -952,7 +943,7 @@
 | `IVNgxTarget.accepted_form`、`IVNgxTarget.accepted_target` | 被接受的请求有 target，并且不是 authority-form | `c_req` 接受 |
 | `SemTarget.c_target`、`TargetLink.c_target_of` | 从 VST 后置条件的五个字段读出的 target 满足合同 | — |
 | `SemTarget.c_target_total` | 返回 `NGX_OK` 的调用留下这样的 target | 从新请求的初始状态开始的调用；缓冲区不绕过地址空间末尾（`buf_ok`） |
-| `IVNgxTarget.local_contracts_t`、`IVNgxTargetConn.conn_profile_t`、`IVNgxTargetPES.nh_pes_t`、`TargetLink.conn_profile_ct` | 局部合同、连接级 Profile 与双实现 PES 结论，头部处理、target 与关闭都来自程序一侧 | Host 检查与 `process_request_header` 的合同、处理函数的剩余合同、原有环境前提 |
+| `IVNgxTarget.local_contracts_t`、`IVNgxTargetConn.conn_profile_t`、`TargetLink.conn_profile_ct` | 局部合同与连接级 Profile，头部处理、target 与关闭都来自程序一侧 | Host 检查与 `process_request_header` 的合同、处理函数的剩余合同、原有环境前提 |
 
 <!-- entry theorems-lines 3340 -->
 
@@ -971,7 +962,7 @@
 | `Verif_process_host.body_ngx_http_process_host` | `ngx_http_process_host` 满足六种结局的合同 | 被调函数的合同 |
 | `SemHost.check_contract`、`HostLink.host_line_of`、`SemHost.host_line_total` | 从 VST 合同读出的请求行检查满足 Host 合同；解析器接受的每一行都有回答 | — |
 | `SemHost.host_call`、`HostLink.hand_contract_ch` | Host 处理函数的合同，以及只剩两个处理函数前提的头部处理合同 | 后者：其余两个处理函数的合同、散列表的内容 |
-| `HostLink.local_contracts_ch`、`HostLink.conn_profile_ch`、`IVNgxHostPES.nh_pes_s` | 局部合同、连接级 Profile 与双实现 PES 结论，四个关系都来自程序一侧 | `process_request_header` 的合同、处理函数的剩余合同、原有环境前提 |
+| `HostLink.local_contracts_ch`、`HostLink.conn_profile_ch` | 局部合同与连接级 Profile，四个关系都来自程序一侧 | `process_request_header` 的合同、处理函数的剩余合同、原有环境前提 |
 
 <!-- entry theorems-lines 3350 -->
 
@@ -988,7 +979,7 @@
 | `SemPrh.prh_call`、`PrhLink.prh_contract_c`、`PrhLink.prh_total_m` | 从 VST 合同读出的头部整理结果满足合同；连接模型的每个输入都有回答 | 后者：方法码与版本在 64 位范围内 |
 | `SemPrh.last_two`、`PrhLink.hand_contract_all`、`PrhLink.hand_total_all` | 六个处理函数都从 VST 合同读出的头部处理合同；每个行列表都有回答 | 前两项中的后者：散列表的内容；最后一项：每个值不以空格结尾 |
 | `PrhLink.local_contracts_all`、`PrhLink.conn_profile_all` | 五个局部合同同时实例化，以及由此得到的连接级 Profile 结论 | 散列表的内容；后者另有原有环境前提 |
-| `IVNgxPrhPES.nh_pes_p` | 双实现 PES 结论，nginx 的五个局部关系都在接口之后 | 五个接口、原有环境前提 |
+| `IVNgxHapStage.nh_stage_i` | nginx 与 HAProxy 组合符合联合 Profile，nginx 的五个局部关系都在接口之后 | 五个接口、原有环境前提 |
 
 <!-- entry theorems-lines 3360 -->
 
@@ -2078,3 +2069,19 @@
 | `DeltaChunkSafe.c_embeds`、`DeltaChunkSafe.c_deeds_before` | IV-XIV-B 的历史是其中一种情形，行为相同 | `DeltaAnySafe.Wide` |
 | `DeltaChunkAll.c_octet`、`DeltaChunkAll.chunk_took`、`DeltaChunkAll.chunk_half`、`DeltaChunkAll.chunk_behalf` | 写出的每个字节、每次读取与转发关系都有登记的行为 | 域内 |
 | `DeltaChunkWit.both_ways` | 末尾没有决定的中间状态可达，有读完与被放弃两种后续 | 具体执行 |
+
+## 分块请求之后的连接 IV-XIV-D2-B（IV1063–IV1072）
+
+见 [`iv-xiv-d2b.md`](iv-xiv-d2b.md)。条件“域内”指 `DeltaSeqSafe.Swide`：一条保持的连接，任意有限个请求，按长度或分块。都在函数模型上，带 IV-XIV-B 的可信前提。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `DeltaSeqPut.seq_inv`、`DeltaSeqNow.text_now` | 写到服务器连接上的字节是若干完整请求依次排列，再加最后一个的前段 | 任意客户端字节 |
+| `DeltaSeqAll.seq_took`、`DeltaSeqAll.seq_next` | nginx 读完的第 n 个请求就是 HAProxy 写出并已写完的第 n 个，下一个从它的末尾开始 | 域内 |
+| `DeltaSeqAns.answers` | HAProxy 读到的第 k 个响应是 nginx 的第 k 个，属于同一个请求；含提前响应 | 域内 |
+| `DeltaSeqSafe.s_laid`、`DeltaSeqSafe.seq_no_desync` | 事实满足 `Laid_g`；没有 SD 2.0 失步 | 域内；客户端的请求方向不作结论 |
+| `DeltaSeqAll.seq_octet`、`DeltaSeqAll.seq_under`、`DeltaSeqAll.seq_half`、`DeltaSeqAll.seq_passed` | 写出的每个字节、正在转发的请求、读到一部分的请求与转发的响应都有登记的行为 | 域内；分块正文中间的位置除外（IV-O455） |
+| `DeltaSeqWide.either_no_desync`、`DeltaSeqWide.either_embeds`、`DeltaSeqWide.either_same` | D2-A 的域与连续请求的域的并集没有失步，原有历史的行为相同 | 并集 |
+| `DeltaChunkCut.exact_no_desync`、`DeltaChunkCut.cut_once` | 截断只在停止发送时登记，一个请求只有一个截断位置，仍没有失步 | `DeltaChunkSafe.Cwide` |
+| `DeltaSeqWit.three_moments`、`DeltaSeqWit.and_given_up` | 正在传输的分块请求，之后两个请求在同一条连接上读完并得到响应，或者被放弃 | 具体执行 |
+| `DeltaSeqWit.last_before` | D2-A 的域中，分块请求之后没有别的状态，所以上面的历史不在其中 | 一般定理 |

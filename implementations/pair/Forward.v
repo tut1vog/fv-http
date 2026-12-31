@@ -2,6 +2,7 @@
 From Stdlib Require Import ZArith List Arith Lia.
 From DMNginx Require Import NgxSide NgxFacts NgxOrigin.
 From DMNgxProxy Require Import NgxProxy NgxProxyLife.
+From DMNgxProxy Require NgxProxyWide.
 From DMJoint Require Import RespAgree PassOn.
 From IVPair Require Import ConnDrawn.
 Import ListNotations.
@@ -13,7 +14,7 @@ Lemma sized_body cd host p E k x u f c cl :
   nth_error (p_cs p) k = Some u -> exists n, f = FLen n.
 Proof.
   intros R A T Ph U.
-  destruct (flowing _ _ _ _ _ u _ _ _ R T Ph U) as (i & e & l & r & L & I & _).
+  destruct (flowing _ _ _ _ u _ _ _ (NgxProxyWide.wide_good _ _ _ (NgxProxyWide.old_is_wide _ _ _ R)) T Ph U) as (i & e & l & r & L & I & _).
   destruct (A _ _ _ I) as (-> & q & w & w' & e' & t & P).
   destruct (p_cs p) as [|v cs] eqn:C; [discriminate|]. injection U as ->.
   destruct (pa_stands _ _ _ _ _ _ _ _ _ _ P u cs x f c cl C T Ph) as (_ & _ & F).

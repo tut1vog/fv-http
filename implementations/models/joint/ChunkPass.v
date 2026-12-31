@@ -24,8 +24,11 @@
 
     Conditions: as in [ReqAgree], now for the requests that were sent on
     ([Sent]): they can be passed on ([ReqMade.InDomain]), they have a version,
-    and the octets are fewer than nginx can count.  The answers on their way
-    back are not treated here for the new executions.  No axiom. *)
+    and the content of a body that came in chunks can be counted in an
+    [off_t].  [body_agree] asks nothing of the octets of a connection.
+    [body_kept] also speaks of the client's messages: each one that is chunked
+    needs [BodyCount.Fits], which bounds all the octets from its first one on
+    ([Countable]).  The answers on their way back are in [BodyAgree].  No axiom. *)
 From Stdlib Require Import ZArith NArith List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec HSExec H1Ser FwdSer ReqFwd Pair ReqFwdSp HFOctets.
 From NginxFV Require SpecBodyEnd SpecRequestInit SpecTarget SpecChunked.
@@ -38,7 +41,8 @@ From DMNgxProxy Require NgxProxy NgxProxyFacts NgxProxyWide NgxProxyChunk.
 From IVLife Require Import LifeHS NgxLife NgxReuse NgxEntry NgxInit NgxHand NgxBody NgxExit NgxTwo NgxLate HapToNgx HapFwdObs.
 From IVLife Require Import NgxRespGen NgxRespText CloseRules NgxClose NgxJoint.
 From DMJoint Require RoleRun ChunkReads.
-From DMJoint Require Import NgxCorr NgxReadsAs PxReads ReqMade ReqAgree.
+From DMJoint Require Import NgxCorr NgxReadsAs PxReads ReqMade ReqAgree NoChunk.
+From IVLife Require NgxPlace.
 Import ListNotations.
 Local Open Scope list_scope.
 Local Open Scope nat_scope.
@@ -65,27 +69,32 @@ Proof. destruct (RoleRun.fit_nginx_proxy cd host) as [_ F2 F3 F4]. split; [|exac
 
 (** ** The writer *)
 (** Of the requests that were sent on: read whole with a version, and such
-    that they can be passed on. *)
-Definition Sent (hostv : bytes) (p : X.pst) : Prop := (forall a l, In a (asked p) -> nth_error (D.s_lives (X.p_n p)) (X.a_no a) = Some l -> D.whole (D.l_end l) /\ InDomain hostv (D.l_end l)) /\ NgxHF.Short (concat (map X.a_text (asked p))).
-Lemma short_one os x : NgxHF.Short (concat os) -> In x os -> (Z.of_nat (length x) < 2 ^ 63)%Z.
+    that they can be passed on.  The length of a body that came in chunks can
+    be held in an [off_t], in which nginx counts it; that of a body with a
+    length is held there by itself ([held_length]).  Nothing is asked of the
+    octets of the connection. *)
+Definition Sent (hostv : bytes) (p : X.pst) : Prop := forall a l, In a (asked p) -> nth_error (D.s_lives (X.p_n p)) (X.a_no a) = Some l -> D.whole (D.l_end l) /\ InDomain hostv (D.l_end l) /\ (X.body_chunked (life_obj l) = true -> (Z.of_nat (length (X.body_octs (life_obj l))) < 2 ^ 63)%Z).
+Lemma held_length cd s l : Contracts cd -> NB.client_run cd s -> In l (D.s_lives s) -> D.whole (D.l_end l) -> (Q.rq_cl (c_rq (D.l_end l)) < 2 ^ 63)%Z.
 Proof.
-  intros Sh I. apply in_split in I as (a & b & ->). unfold NgxHF.Short in Sh. rewrite concat_app in Sh. cbn [concat] in Sh. rewrite !length_app in Sh.
-  assert (SpecChunked.MAXOFF - 9 < 2 ^ 63)%Z by (vm_compute; reflexivity). lia.
+  intros Ct R I Wh. destruct Ct as [on V Call Disp PCall KR IR BR CR K0 Expects CS IRm BRm BRi CRm Xf]. destruct (CR.life_star V Call Disp PCall KR IR BR CR K0 Expects IRm BRm BRi CRm s l R I Wh) as (K & R0 & q & d & W & pos & out & Fq & St & _).
+  assert (B : (Q.rq_cl (c_rq (start_in K R0 q)) < 2 ^ 63)%Z) by (cbn [start_in c_rq]; rewrite (Q.fr_cl _ Fq); reflexivity). clear - CS St B. induction St as [|s0 s1 s2 S _ IH]; [exact B|]. exact (IH (cl_step V Call Disp PCall KR on CS _ _ S B)).
+Qed.
+Lemma up_bound cd host p n l : Contracts cd -> Y.pbody_run cd host p -> nth_error (D.s_lives (X.p_n p)) n = Some l -> D.whole (D.l_end l) -> (X.body_chunked (life_obj l) = true -> (Z.of_nat (length (X.body_octs (life_obj l))) < 2 ^ 63)%Z) -> (X.up_len (life_obj l) < 2 ^ 63)%Z.
+Proof.
+  intros Ct R El Wh Bc. unfold X.up_len. destruct (X.body_chunked (life_obj l)); [exact (Bc eq_refl)|]. exact (held_length _ _ _ Ct (Y.pbody_client_run _ _ _ R) (nth_error_In _ _ El) Wh).
 Qed.
 (** The body of the client's request, as nginx holds it. *)
 Definition body_held (l : D.life) : bytes := zoct (X.body_octs (life_obj l)).
-Theorem body_made cd hostv p : hostv <> [] -> Y.pbody_run cd (zs hostv) p -> Sent hostv p -> forall n a, nth_error (asked p) n = Some a -> X.a_beg a = length (concat (firstn n (map X.a_text (asked p)))) /\
+Theorem body_made cd hostv p : Contracts cd -> hostv <> [] -> Y.pbody_run cd (zs hostv) p -> Sent hostv p -> forall n a, nth_error (asked p) n = Some a -> X.a_beg a = length (concat (firstn n (map X.a_text (asked p)))) /\
   exists q l, MadeOf hostv p a q /\ nth_error (D.s_lives (X.p_n p)) (X.a_no a) = Some l /\ req_body q = body_held l /\ req_trailers q = [] /\
     exists W e x, c_ph (D.l_end l) = PEnd (EAcc W e x) /\ body_held l = zoct x /\ x = map (fun z => nth (Z.to_nat z) W 0%Z) (KB.content_places (D.l_at l) W).
 Proof.
-  intros Nh R (Dm & Sh) n a E. pose proof (nth_error_In _ _ E) as Ia. assert (Bx : (Z.of_nat (length (X.a_text a)) < 2 ^ 63)%Z) by (apply (short_one _ _ Sh); apply in_map; exact Ia).
-  unfold asked in E, Dm, Ia |- *. destruct (X.p_cs p) as [|u cs] eqn:Ec; [destruct n; discriminate E|]. assert (E0 : nth_error (X.p_cs p) 0 = Some u) by (rewrite Ec; reflexivity).
+  intros Ct Nh R Dm n a E. pose proof (nth_error_In _ _ E) as Ia.
+  unfold Sent in Dm. unfold asked in E, Dm, Ia |- *. destruct (X.p_cs p) as [|u cs] eqn:Ec; [destruct n; discriminate E|]. assert (E0 : nth_error (X.p_cs p) 0 = Some u) by (rewrite Ec; reflexivity).
   destruct (Y.pbody_request _ _ _ _ _ _ _ R E0 E) as ((l & o & El & Eo & Ea & Tx) & Bg). split; [rewrite Bg; unfold XF.whole_of; rewrite firstn_map; reflexivity|].
-  destruct (Dm a l Ia El) as ((W & e & x & Ew) & Ind). pose proof (text_obj _ _ _ _ Eo Ea Tx) as Tx'.
+  destruct (Dm a l Ia El) as (Wh & Ind & Bc). pose proof Wh as (W & e & x & Ew). pose proof (text_obj _ _ _ _ Eo Ea Tx) as Tx'.
   destruct (Y.sent_content _ _ _ l (life_obj l) W e x R (nth_error_In _ _ El) eq_refl eq_refl Ew) as (B1 & B2 & B3 & _).
-  assert (Bl : (X.up_len (life_obj l) < 2 ^ 63)%Z).
-  { destruct Tx' as (l0 & _ & Et). apply (f_equal (@length _)) in Et. unfold zoct in Et. rewrite length_map, length_app, B2 in Et. lia. }
-  destruct (made_whole hostv (life_obj l) (X.a_text a) Nh Ind Tx' Bl ltac:(cbv zeta; rewrite B3, B2; reflexivity)) as (m & t & fs & lo & M1 & M2 & M3 & M4 & _ & _ & cl & M5).
+  destruct (made_whole hostv (life_obj l) (X.a_text a) Nh Ind Tx' (up_bound _ _ _ _ _ Ct R El Wh Bc) ltac:(cbv zeta; rewrite B3, B2; reflexivity)) as (m & t & fs & lo & M1 & M2 & M3 & M4 & _ & _ & cl & M5).
   eexists. exists l. split; [split; [exists l, m, t, fs, lo; auto 10|exists cl; exact M5]|]. split; [exact El|]. split; [reflexivity|]. split; [reflexivity|]. exists W, e, x. split; [exact Ew|]. split; [unfold body_held; rewrite B2; reflexivity|congruence].
 Qed.
 Lemma body_front cd host p : Y.pbody_run cd host p -> starts (X.up_gives p) (concat (map X.a_text (asked p))).
@@ -107,7 +116,7 @@ Proof. exact (joint_order _ _ _ _ _ (fit_body_proxy cd1 (zs hostv)) (fit_body_or
 Hypotheses (Ct1 : Contracts cd1) (Ct2 : Contracts cd2) (Nh : hostv <> []).
 Lemma asked_made p : Y.pbody_run cd1 (zs hostv) p -> Sent hostv p -> exists qs, Forall2 (MadeOf hostv p) (asked p) qs.
 Proof.
-  intros R Rc. pose proof (body_made _ _ _ Nh R Rc) as H. enough (G : forall A, (forall n a, nth_error A n = Some a -> exists q, MadeOf hostv p a q) -> exists qs, Forall2 (MadeOf hostv p) A qs).
+  intros R Rc. pose proof (body_made _ _ _ Ct1 Nh R Rc) as H. enough (G : forall A, (forall n a, nth_error A n = Some a -> exists q, MadeOf hostv p a q) -> exists qs, Forall2 (MadeOf hostv p) A qs).
   { apply G. intros n a E. destruct (H n a E) as (_ & q & l & Mq & _). eauto. }
   induction A as [|a A IH]; intros G; [exists []; constructor|]. destruct (G 0 a eq_refl) as (q & Mq). destruct IH as (qs & F); [intros n b E; exact (G (S n) b E)|]. exists (q :: qs). constructor; assumption.
 Qed.
@@ -116,19 +125,36 @@ Proof.
   intros J. destruct (body_order _ J) as (_ & _ & S1 & (z & E) & _). destruct (starts_trans _ _ _ S1 (body_front _ _ _ (proj1 (body_roles _ J)))) as (y & ->). exists (z ++ enc y).
   unfold enc. rewrite map_app, app_assoc. f_equal. exact E.
 Qed.
-(** For the client side: the messages are those of the client. *)
-Lemma places_of cd s os qs z : Contracts cd -> NB.client_run cd s -> Forall2 (fun o a => exists c, ReqOctets strict o a c) os qs -> NgxHF.Short (concat os) -> enc (concat os) = D.s_got s ++ z ->
+(** Where the messages lie on the connection of a reader.  [Countable]: each
+    request that it read is not chunked, or the octets from its first one on
+    can be counted ([BodyCount.Fits]).  It speaks of all that follows the
+    request, not of its own length. *)
+Definition Countable (os : list bytes) (s : D.st) : Prop := forall n l, nth_error (D.s_lives s) n = Some l -> BodyCount.Fits (concat (skipn n os)) (D.l_end l).
+Definition Placed (cd : D.code) (s : D.st) (os : list bytes) (qs : list request) : Prop :=
   forall n l, nth_error (D.s_lives s) n = Some l -> D.whole (D.l_end l) -> exists u a, nth_error os n = Some u /\ nth_error qs n = Some a /\ CR.IsMessage (D.cd_mem cd) l (CR.behind os n) u a /\ CR.behind os n + length u <= length (D.s_got s).
+Lemma places_of cd s os qs z : Contracts cd -> NB.client_run cd s -> Forall2 (fun o a => exists c, ReqOctets strict o a c) os qs -> Countable os s -> enc (concat os) = D.s_got s ++ z -> Placed cd s os qs.
 Proof.
-  intros Ct R Os Sh Ew. destruct Ct as [on V Call Disp PCall KR IR BR CR K0 Expects CS IRm BRm BRi CRm Xf]. exact (CR.places on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm os qs Os Sh s z R Ew).
+  intros Ct R Os Ft Ew. destruct Ct as [on V Call Disp PCall KR IR BR CR K0 Expects CS IRm BRm BRi CRm Xf]. refine (CR.places on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm os qs Os s z R _ Ew).
+  intros n l El K R0 q W pos out d y a _ _ _ _ _ _. exact (Ft n l El).
 Qed.
+(** Requests without the field are not chunked: nothing is asked. *)
+Lemma places_plain cd s os qs z : Contracts cd -> NB.client_run cd s -> Forall2 (fun o a => exists c, ReqOctets strict o a c) os qs -> Forall Unchunked qs -> enc (concat os) = D.s_got s ++ z -> Placed cd s os qs.
+Proof.
+  intros Ct R Os Un Ew. destruct Ct as [on V Call Disp PCall KR IR BR CR K0 Expects CS IRm BRm BRi CRm Xf]. refine (CR.places on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm os qs Os s z R _ Ew).
+  intros n l El K R0 q W pos out d y a Fq St Ac EW Ed Ea. left. intros Ch. assert (Eu : exists u c, nth_error os n = Some u /\ ReqOctets strict u a c).
+  { clear - Os Ea. revert n Ea. induction Os as [|u b os0 qs0 (c & U) F IH]; intros [|n] Ea; try discriminate Ea; cbn in *; [injection Ea as <-; eauto|exact (IH n Ea)]. }
+  destruct Eu as (u & c & Eu & U). rewrite (NgxPlace.from_cons os n u Eu) in Ed. destruct (whole_line on V Call Disp PCall KR CS K R0 q _ W pos out d y _ a c Fq St Ac EW Ed _ (proj2 U _) Ch) as (v & Fv).
+  rewrite Forall_forall in Un. specialize (Un a (nth_error_In _ _ Ea)). unfold Unchunked in Un. congruence.
+Qed.
+Lemma made_unchunked p A qs : Forall2 (MadeOf hostv p) A qs -> Forall Unchunked qs.
+Proof. induction 1 as [|a q A qs M F IH]; constructor; [exact (made_plain _ _ _ _ M)|exact IH]. Qed.
 Theorem body_agree j : Joined j -> Sent hostv (jo_px j) -> forall n l, nth_error (D.s_lives (jo_or j)) n = Some l -> D.whole (D.l_end l) ->
   exists a, nth_error (asked (jo_px j)) n = Some a /\ SameRequest cd2 hostv (jo_px j) n l a.
 Proof.
   intros J Rc n l El Wh. destruct (body_roles _ J) as (R1 & R2). destruct (asked_made _ R1 Rc) as (qs & Fq). pose proof (texts_read _ _ _ Fq) as Os. destruct (body_got_front _ J) as (z & Ew).
-  destruct (places_of _ _ _ _ z Ct2 (NB.body_client_run _ _ R2) Os (proj2 Rc) Ew n l El Wh) as (u & q & Eu & Eq & [I1 I2 (d & Hd & [C1 C2 C3 C4 C5 _])] & Lt).
+  destruct (places_plain _ _ _ _ z Ct2 (NB.body_client_run _ _ R2) Os (made_unchunked _ _ _ Fq) Ew n l El Wh) as (u & q & Eu & Eq & [I1 I2 (d & Hd & [C1 C2 C3 C4 C5 _])] & Lt).
   rewrite nth_error_map in Eu. destruct (nth_error (asked (jo_px j)) n) as [a|] eqn:Ea; [|discriminate Eu]. injection Eu as <-. exists a. split; [reflexivity|].
-  destruct (body_made _ _ _ Nh R1 Rc n a Ea) as (Bg & _). change (CR.behind (map X.a_text (asked (jo_px j))) n) with (length (concat (firstn n (map X.a_text (asked (jo_px j)))))) in *. rewrite <- Bg in I1, I2, Lt.
+  destruct (body_made _ _ _ Ct1 Nh R1 Rc n a Ea) as (Bg & _). change (CR.behind (map X.a_text (asked (jo_px j))) n) with (length (concat (firstn n (map X.a_text (asked (jo_px j)))))) in *. rewrite <- Bg in I1, I2, Lt.
   split; [unfold first_of; rewrite I1; lia|unfold end_of; rewrite I2; lia| |].
   - destruct (body_order _ J) as (_ & _ & (y & Ey) & (z0 & Ez) & _). rewrite Ey, length_app. apply (f_equal (@length Z)) in Ez. unfold D.octz in Ez. rewrite length_map, length_app in Ez. lia.
   - exists q, d. split; [|auto 10]. clear - Fq Ea Eq. revert n Ea Eq. induction Fq as [|b r A qs M F IH]; intros [|n] Ea Eq; try discriminate Ea; cbn in *; [injection Ea as <-; injection Eq as <-; exact M|exact (IH n Ea Eq)].
@@ -136,12 +162,12 @@ Qed.
 (** ** From the client to the origin *)
 Lemma held_out s d : Held s d -> forall W p x, c_ph s = PEnd (EAcc W p x) -> req_body d = zoct x.
 Proof. intros (w & r & o & z & A & ->) W p x E. unfold Agrees in A. rewrite E in A. destruct A as (l & _ & A). injection A as _ -> _. reflexivity. Qed.
-Theorem body_kept j cs ms z : Joined j -> Sent hostv (jo_px j) -> Forall2 (fun o a => exists c, ReqOctets strict o a c) cs ms -> NgxHF.Short (concat cs) -> enc (concat cs) = D.s_got (X.p_n (jo_px j)) ++ z ->
+Theorem body_kept j cs ms z : Joined j -> Sent hostv (jo_px j) -> Forall2 (fun o a => exists c, ReqOctets strict o a c) cs ms -> Countable cs (X.p_n (jo_px j)) -> enc (concat cs) = D.s_got (X.p_n (jo_px j)) ++ z ->
   forall n l, nth_error (D.s_lives (jo_or j)) n = Some l -> D.whole (D.l_end l) ->
   exists a m d, nth_error (asked (jo_px j)) n = Some a /\ SameRequest cd2 hostv (jo_px j) n l a /\ nth_error ms (X.a_no a) = Some m /\ Held (D.l_end l) d /\ req_body d = req_body m /\ req_trailers d = [].
 Proof.
   intros J Rc Os Sh Ew n l El Wh. destruct (body_agree j J Rc n l El Wh) as (a & Ea & Sm). destruct (body_roles _ J) as (R1 & R2).
-  destruct (body_made _ _ _ Nh R1 Rc n a Ea) as (_ & q & k & Mq & Ek & Bq & _ & W & e & x & Pk & Bh & _).
+  destruct (body_made _ _ _ Ct1 Nh R1 Rc n a Ea) as (_ & q & k & Mq & Ek & Bq & _ & W & e & x & Pk & Bh & _).
   destruct (places_of _ _ _ _ z Ct1 (Y.pbody_client_run _ _ _ R1) Os Sh Ew _ k Ek ltac:(do 3 eexists; exact Pk)) as (u & m & _ & Em & [_ _ (dk & Hk & Ck)] & _).
   pose proof Sm as [_ _ _ (q' & d & Mq' & Hd & _ & _ & _ & _ & Bd)]. exists a, m, d. split; [exact Ea|]. split; [exact Sm|]. split; [exact Em|]. split; [exact Hd|]. split.
   - rewrite Bd, <- (NgxHF.co_body _ _ Ck), (held_out _ _ Hk _ _ _ Pk), <- Bh. destruct Mq' as [(k' & m1 & t1 & fs1 & lo1 & Ek' & _ & _ & _ & _ & ->) _]. rewrite Ek in Ek'. injection Ek' as <-. reflexivity.

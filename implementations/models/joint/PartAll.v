@@ -64,7 +64,7 @@ Definition Within (p : X.pst) (s : D.st) (b e : nat) : Prop :=
 Theorem part_now j : Dom j -> ~ NE.Broken (jo_or j) -> (forall b e, half (jo_or j) = Some (b, e) -> Within (jo_px j) (jo_or j) b e) /\
   (forall o, D.s_cur (jo_or j) = Some o -> D.o_left o = true -> D.o_hand o = true -> half (jo_or j) <> None).
 Proof.
-  intros Do N. pose proof Do as (J & Rc). exact (part_request cd1 cd2 hostv Cl B Ct1 Ct2 Nh Ex _ (sized_joined _ _ _ _ _ _ J) Rc (proj2 (goes_iff _ _ (origin_of _ J)) N)).
+  intros Do N. pose proof Do as (J & Rc). exact (part_request cd1 cd2 hostv Cl B Ct1 Ct2 Nh _ (sized_joined _ _ _ _ _ _ J) Rc (proj2 (goes_iff _ _ (origin_of _ J)) N)).
 Qed.
 
 (** From [j1] to [j] the origin took nothing for its request. *)

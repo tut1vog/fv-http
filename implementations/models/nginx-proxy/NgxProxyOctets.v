@@ -13,7 +13,9 @@
     - [OctetDropped]: nginx is done with it, and it is in no response;
     - [OctetLeft]: it came, and nginx is not done with it.
 
-    For every run, any server and any server connection:
+    For every run of [NgxProxyChunk.nginx_proxy_body], and so for those of
+    [NgxProxy.nginx_proxy] ([NgxProxyChunk.old_is_body]), any server and any
+    server connection:
     - [octet_class]: an octet that came is in exactly one of the three;
     - [read_once]: it is read in one response only;
     - [read_stays], [dropped_stays]: the first two are for ever;
@@ -31,7 +33,7 @@ From Stdlib Require Import ZArith List Bool Arith Lia.
 From FvHttp Require Import Bytes.
 From DMCommon Require Import Facts Compose.
 From DMNginx Require Import NgxSide NgxOrigin.
-From DMNgxProxy Require Import NgxProxy NgxProxyFacts NgxProxyLife.
+From DMNgxProxy Require Import NgxProxy NgxProxyFacts NgxProxyLife NgxProxyWide NgxProxyChunk.
 Import ListNotations.
 Local Open Scope list_scope.
 Local Open Scope nat_scope.
@@ -161,8 +163,10 @@ Proof. intros [_ -> _|m r _ _ _ _ -> _|m l r r' _ _ _ _ _ _ -> _|_ _ ->]; cbn; l
 
 Section PROXY.
 Variables (cd : code) (host : list Z).
-Local Abbreviation Pstep := (pstep cd host).
-Local Abbreviation Prun := (prun cd host).
+Local Abbreviation Pstep := (pbody cd host).
+Local Abbreviation Prun := (pbody_run cd host).
+Local Abbreviation px_runs R := (go_runs _ _ (pbody_good _ _ _ R)).
+Local Abbreviation step0 := (pstep cd host).
 
 (** nginx keeps a connection behind a response without a body, and forgets the
     buffer. *)
@@ -170,9 +174,9 @@ Definition Leaves (p p' : pst) (k : nat) (u : uconn) : Prop :=
   bare_last u /\ nth_error (p_cs p') k = Some (emptied u) /\ p_tx p' = None /\ exists no x, p_tx p = Some (Tx no x (length x) (TDone k false)).
 
 Lemma same_moved D u : Moved D u u. Proof. apply MvSame; [reflexivity|reflexivity|apply more_refl]. Qed.
-Lemma step_moved p p' : Prun p -> Pstep p p' -> forall k u, nth_error (p_cs p) k = Some u -> exists u', nth_error (p_cs p') k = Some u' /\ Moved (Leaves p p' k u) u u'.
+Lemma step_moved0 p p' : Runs p -> step0 p p' -> forall k u, nth_error (p_cs p) k = Some u -> exists u', nth_error (p_cs p') k = Some u' /\ Moved (Leaves p p' k u) u u'.
 Proof.
-  intros R S. pose proof (px_runs _ _ _ R) as Ru.
+  intros Ru S.
   assert (Same : forall p', p_cs p' = p_cs p -> forall k u, nth_error (p_cs p) k = Some u -> exists u', nth_error (p_cs p') k = Some u' /\ Moved (Leaves p p' k u) u u') by (intros q Q k u E; exists u; rewrite Q; split; [exact E|apply same_moved]).
   assert (Set1 : forall q j v v', nth_error (p_cs p) j = Some v -> p_cs q = setn j v' (p_cs p) -> Moved (Leaves p q j v) v v' -> forall k u, nth_error (p_cs p) k = Some u -> exists u', nth_error (p_cs q) k = Some u' /\ Moved (Leaves p q k u) u u').
   { intros q j v v' Ev Q M k u E. rewrite Q. destruct (Nat.eq_dec k j) as [->|N]; [exists v'; split; [exact (setn_at _ _ _ _ Ev)|congruence]|exists u; rewrite setn_off by exact N; split; [exact E|apply same_moved]]. }
@@ -188,11 +192,17 @@ Proof.
     eapply (MvOn _ _ _ 0); [exact Q|exact Al|exact Op|cbn [closed reads u_rd]; rewrite Q, fin_snoc, Op; reflexivity|reflexivity|right; cbn; rewrite Nat.add_0_r; reflexivity|reflexivity|reflexivity].
   - (* left *) destruct (Tx1 _ _ _ H eq_refl eq_refl) as (_ & Al). apply MvDrop; [|exact Al|reflexivity]. split; [exact H0|]. split; [exact (setn_at _ _ _ _ H)|]. split; [reflexivity|]. exists no, x. reflexivity.
 Qed.
-Lemma new_conn p p' : Pstep p p' -> forall k u, nth_error (p_cs p') k = Some u -> nth_error (p_cs p) k = None -> u_rd u = [] /\ u_got u = [].
+Lemma step_moved p p' : Prun p -> Pstep p p' -> forall k u, nth_error (p_cs p) k = Some u -> exists u', nth_error (p_cs p') k = Some u' /\ Moved (Leaves p p' k u) u u'.
+Proof.
+  intros R S k u E. destruct (conns_shadow _ _ _ _ S) as [(C & _)|(p1 & S1 & C & T)]; rewrite C; [exists u; split; [exact E|apply same_moved]|]. destruct (step_moved0 _ _ (px_runs R) S1 _ _ E) as (u' & E' & M). exists u'. split; [exact E'|]. unfold Leaves in *. rewrite C, T. exact M.
+Qed.
+Lemma new_conn0 p p' : step0 p p' -> forall k u, nth_error (p_cs p') k = Some u -> nth_error (p_cs p) k = None -> u_rd u = [] /\ u_got u = [].
 Proof.
   intros S k u E N. apply nth_error_None in N. assert (L : k < length (p_cs p')) by (apply nth_error_Some; congruence).
   destruct S; cbn [p_cs] in *; rewrite ?setn_len in L; try lia. rewrite nth_error_app2 in E by exact N. destruct (k - length cs) as [|z]; [|destruct z; discriminate E]. injection E as <-. auto.
 Qed.
+Lemma new_conn p p' : Pstep p p' -> forall k u, nth_error (p_cs p') k = Some u -> nth_error (p_cs p) k = None -> u_rd u = [] /\ u_got u = [].
+Proof. intros S k u. destruct (conns_shadow _ _ _ _ S) as [(-> & _)|(p1 & S1 & -> & _)]; [congruence|exact (new_conn0 _ _ S1 k u)]. Qed.
 Theorem px_rows p : Prun p -> forall k u, nth_error (p_cs p) k = Some u -> Rows u.
 Proof.
   induction 1 as [|p p' R IH S]; [intros [|k] u E; discriminate E|]. intros k u' E. destruct (nth_error (p_cs p) k) as [u|] eqn:Eu.
@@ -205,7 +215,7 @@ Proof.
   induction 1 as [|p p' R IH S]; [intros [|k] u E; discriminate E|].
   assert (St : forall cs j v v', (forall k u, nth_error cs k = Some u -> u_used u <= length (u_got u)) -> nth_error cs j = Some v -> (u_used v <= length (u_got v) -> u_used v' <= length (u_got v')) -> forall k u, nth_error (setn j v' cs) k = Some u -> u_used u <= length (u_got u)).
   { intros cs j v v' A E H k u F. destruct (setn_find _ _ _ _ _ _ E F) as [(_ & ->)|(_ & G)]; [exact (H (A _ _ E))|exact (A _ _ G)]. }
-  destruct S; cbn [p_cs] in *; try exact IH; try (eapply St; [exact IH|eassumption|]; intros U0; try exact U0; cbn [reads closed emptied u_used u_got]).
+  destruct (conns_shadow _ _ _ _ S) as [(-> & _)|(p1 & S1 & -> & _)]; [exact IH|]. clear S R. destruct S1; cbn [p_cs] in *; try exact IH; try (eapply St; [exact IH|eassumption|]; intros U0; try exact U0; cbn [reads closed emptied u_used u_got]).
   - intros k u E. destruct (Nat.lt_ge_cases k (length cs)) as [L|L]; [rewrite nth_error_app1 in E by exact L; exact (IH _ _ E)|]. rewrite nth_error_app2 in E by exact L. destruct (k - length cs) as [|z]; [|destruct z; discriminate E]. injection E as <-. cbn. lia.
   - rewrite length_app. lia.
   - match goal with H : read_head (there u) = Some h |- _ => pose proof (head_end _ _ H) as L end. unfold there in L. rewrite length_skipn in L. lia.
@@ -237,7 +247,7 @@ Proof using R S E E'.
 Qed.
 Theorem left_next a : OctetLeft u a -> OctetLeft u' a \/ OctetRead u' a \/ OctetDropped u' a.
 Proof using R S E E'.
-  intros (U & L). pose proof (moved_got _ _ _ this_moved). destruct (class_of u' a (px_rows _ (PRS _ _ _ _ R S) _ _ E')) as [(A & _)|[(_ & A & _)|(_ & _ & A)]]; [lia|auto|auto|auto].
+  intros (U & L). pose proof (moved_got _ _ _ this_moved). destruct (class_of u' a (px_rows _ (PBS _ _ _ _ R S) _ _ E')) as [(A & _)|[(_ & A & _)|(_ & _ & A)]]; [lia|auto|auto|auto].
 Qed.
 (** Octets by which [u_used] grew are read, or they were left. *)
 Theorem grown a : u_used u <= a < u_used u' -> InRd u' a \/ Leaves p p' k u.
@@ -253,7 +263,7 @@ Theorem leave_drops a : Leaves p p' k u -> OctetDropped u' a <-> OctetDropped u 
 Proof using R S E E'.
   intros (_ & Q & _ & no & x & Et). assert (u' = emptied u) as Eu by congruence. split; [intros D; destruct (drop_only _ D) as [|(D' & _)]; auto|].
   intros [D|(B & L)]; [exact (dropped_stays _ D)|]. rewrite Eu. pose proof (px_rows _ R _ _ E) as Ro. split; [exact L|]. split; [cbn; unfold there; rewrite length_skipn; lia|]. intros (i & r & I & H).
-  destruct (px_runs _ _ _ R _ _ E) as [A _]. destruct (A _ Et ltac:(rewrite Et; reflexivity)) as (O & _). destruct O as (_ & Al). destruct (ends_at _ _ _ Al I) as (e & X). pose proof (ro_end _ Ro _ _ _ I X). unfold Holds, rd_to in H. rewrite X in H. lia.
+  destruct (px_runs R _ _ E) as [A _]. destruct (A _ Et ltac:(rewrite Et; reflexivity)) as (O & _). destruct O as (_ & Al). destruct (ends_at _ _ _ Al I) as (e & X). pose proof (ro_end _ Ro _ _ _ I X). unfold Holds, rd_to in H. rewrite X in H. lia.
 Qed.
 End STEP.
 End PROXY.

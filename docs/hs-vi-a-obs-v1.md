@@ -2,7 +2,7 @@
 
 > 本轮内容尚未经用户评审，**待用户验收**。
 
-HS-V-C 判的是 HCC v1。本轮起判的是冻结的 HCC-X v0.1 研究候选（`docs/sd-ii-t-final.md`），HCC v1 转为回归基线。新文件 `theories/HSXObs.v`，**既有文件里只改本研究线自己的报告与入口文档源**。
+HS-V-C 判的是 HCC v1。本轮起判的是冻结的 HCC-X v0.1 研究候选（[`docs/sd-ii-t-final.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/sd-ii-t-final.md)），HCC v1 转为回归基线。新文件 `theories/HSXObs.v`，**既有文件里只改本研究线自己的报告与入口文档源**。
 
 ## 一、HS611：固定单跳 H1 接口与依赖版本
 
@@ -10,7 +10,7 @@ HS-V-C 判的是 HCC v1。本轮起判的是冻结的 HCC-X v0.1 研究候选（
 |---|---|---|
 | 一跳核心 HCC-X1 | `theories/XOne.v`、`theories/XOneView.v`、`theories/XOneDec.v` | `XOne.obs`、`XOne.WF`、`XOne.Conflict`、`XOne.Complete`、`XOne.Evidence` |
 | H1 实例 | `theories/XOneH1B.v` | `XOneH1B.hobs`、`XOneH1B.HWF`、`XOneH1B.HConflict`、`XOneH1B.HComplete`，四类裁决 `XOneH1B.HSafe`／`HViol`／`HGap`／`HIll` |
-| 冻结登记 | `evidence/sd-ii-t/hccx-v01.json`、`scripts/check-sd-ii-tfinal.py` | 候选五个文件的 SHA-256 |
+| 冻结登记 | [`evidence/sd-ii-t/hccx-v01.json`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/evidence/sd-ii-t/hccx-v01.json)、[`scripts/check-sd-ii-tfinal.py`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/scripts/check-sd-ii-tfinal.py) | 候选五个文件的 SHA-256 |
 
 本轮**一个候选文件都没有改**。`HSXObs.x1_verdicts`、`HSXObs.x1_safe_parts`、`HSXObs.x1_gap_parts` 把裁决的定义在本线重述一遍，候选那边一旦改动，这个文件就编译不过。
 

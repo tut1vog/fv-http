@@ -1,10 +1,10 @@
 {
  "schema": "ar-local-evidence/2",
  "note": "由 scripts/ar-collect.py --write 生成，不要手改。只记录运行了什么、在哪些源码上、用哪个 Rocq；登记状态由 registry/assets.json 声明，scripts/ar-check.py 核对二者一致。",
- "generated": "2026-12-26",
- "git_head": "f1331af6",
+ "generated": "2026-12-30",
+ "git_head": "8d62a2a4",
  "rocq": "The Rocq Prover, version 9.3.0",
- "dune_build": "dune build ./implementations/nginx/bridge/BridgeReqLine.vo ./implementations/nginx/bridge/ImplSecure.vo ./theories/Ambiguity.vo ./theories/ApachePair.vo ./theories/BodyDev.vo ./theories/Candidates.vo ./theories/DACompare.vo ./theories/DAExternal.vo ./theories/E2E.vo ./theories/ESAbort.vo ./theories/ESSim.vo ./theories/Exec.vo ./theories/ExpectTiming.vo ./theories/H1Ser.vo ./theories/ILCore.vo ./theories/ILSD.vo ./theories/INVCore.vo ./theories/IPLinearBridge.vo ./theories/IPPreserve.vo ./theories/InstH1.vo ./theories/Kettle.vo ./theories/Main.vo ./theories/NgxReqLine.vo ./theories/PFDual.vo ./theories/PSCompose.vo ./theories/PSIdent.vo ./theories/ProfileV1.vo ./theories/SDBridge.vo ./theories/SDCore.vo ./theories/SDSpec.vo",
+ "dune_build": "dune build ./implementations/nginx/bridge/BridgeReqLine.vo ./implementations/nginx/bridge/ImplSecure.vo ./theories/Ambiguity.vo ./theories/ApachePair.vo ./theories/BodyDev.vo ./theories/Candidates.vo ./theories/DACompare.vo ./theories/DAExternal.vo ./theories/E2E.vo ./theories/ESAbort.vo ./theories/ESSim.vo ./theories/Exec.vo ./theories/ExpectTiming.vo ./theories/H1Ser.vo ./theories/ILCore.vo ./theories/ILSD.vo ./theories/INVCore.vo ./theories/IPLinearBridge.vo ./theories/IPPreserve.vo ./theories/InstH1.vo ./theories/Kettle.vo ./theories/Main.vo ./theories/NgxReqLine.vo ./theories/PFDual.vo ./theories/PSCompose.vo ./theories/PSIdent.vo ./theories/SDBridge.vo ./theories/SDCore.vo ./theories/SDSpec.vo",
  "source_sha256": {
   "implementations/nginx/bridge/BridgeReqLine.v": "80a8fe5d22bd089b09593958f768c014ad0e893915340a2ed91e581203b40a07",
   "implementations/nginx/bridge/ImplSecure.v": "8510fb9d4113c4a702975a74fbda8611a33b66361476fa885e4111cfdc255a47",
@@ -32,7 +32,6 @@
   "theories/PFDual.v": "ec3c96bc737409ee0268dc7b85885c7e0e18470a532b29591d3c85c14143a080",
   "theories/PSCompose.v": "c461837803f4c387e41101525a9e841c7067e718f32a76a3cadbb9639fd7fc52",
   "theories/PSIdent.v": "ef89ec433a704ce55501459d6ccee144eb764106682d6c54f4c6afb35f1966bb",
-  "theories/ProfileV1.v": "c84975559b72f6334baeb69e3e82e9b07b366091eef80375db86712d3196aea4",
   "theories/SDBridge.v": "b0b7396010b1976c14122c0bd8c40d1e9d877b4effe28a0460188d7cc533c604",
   "theories/SDCore.v": "35376daa9f116e9d6656f5b43a1dc4a0939da07171c9aa97b7de0cb8c42db778",
   "theories/SDSpec.v": "9fa357b81ed6d656b13cef49f2de5ffafff88277f693b0d2ff81ad7b62634718"
@@ -613,207 +612,6 @@
      "flake.lock"
     ],
     "inputs_fingerprint": "9318627a7f71b2b63771e1934cd5c5e542a7edf5719d3c7e5cecb179d3aa5948"
-   }
-  },
-  "FvHttp.ProfileV1.profile_v1_baseline": {
-   "printed": "ProfileV1.V1Identification /\\ ProfileV1.V1Algebra /\\ ProfileV1.V1Coverage /\\ ProfileV1.V1Abstraction /\\ ProfileV1.V1Limits",
-   "printed_sha256": "6a1739c18df0cc2a1048544f869d780ee0de300bd7f4618941ed11600641426b",
-   "assumptions": "closed",
-   "axioms": [],
-   "deps": {
-    "proof_direct": [
-     "Corelib.Init.Logic.conj",
-     "FvHttp.ProfileV1.v1_abstraction_baseline",
-     "FvHttp.ProfileV1.v1_algebra_baseline",
-     "FvHttp.ProfileV1.v1_coverage_baseline",
-     "FvHttp.ProfileV1.v1_identification_baseline",
-     "FvHttp.ProfileV1.v1_limits_baseline"
-    ],
-    "statement": [
-     "FvHttp.ProfileV1.V1Abstraction",
-     "FvHttp.ProfileV1.V1Algebra",
-     "FvHttp.ProfileV1.V1Coverage",
-     "FvHttp.ProfileV1.V1Identification",
-     "FvHttp.ProfileV1.V1Limits"
-    ],
-    "transitive_count": 3142,
-    "transitive_constants": 2961,
-    "transitive_inductive_names": 181,
-    "transitive_modules": {
-     "Corelib.BinNums.IntDef.Z": 10,
-     "Corelib.BinNums.NatDef.N": 6,
-     "Corelib.BinNums.PosDef.Pos": 20,
-     "Corelib.Classes.Init": 1,
-     "Corelib.Classes.Morphisms": 32,
-     "Corelib.Classes.Morphisms_Prop": 13,
-     "Corelib.Classes.RelationClasses": 37,
-     "Corelib.Classes.SetoidTactics": 3,
-     "Corelib.Init.Byte": 6,
-     "Corelib.Init.Datatypes": 44,
-     "Corelib.Init.Decimal": 1,
-     "Corelib.Init.Hexadecimal": 1,
-     "Corelib.Init.Logic": 34,
-     "Corelib.Init.Nat": 15,
-     "Corelib.Init.Number": 1,
-     "Corelib.Init.Peano": 19,
-     "Corelib.Init.Specif": 3,
-     "Corelib.Init.Wf": 7,
-     "Corelib.Lists.ListDef": 8,
-     "Corelib.Numbers.BinNums": 9,
-     "Corelib.Program.Basics": 2,
-     "Corelib.Relations.Relation_Definitions": 1,
-     "Corelib.Setoids.Setoid": 3,
-     "FvHttp.Abnf": 47,
-     "FvHttp.AcceptFilter": 26,
-     "FvHttp.Ambiguity": 1,
-     "FvHttp.Approximation": 8,
-     "FvHttp.BehaviourOrder": 49,
-     "FvHttp.BestApprox": 9,
-     "FvHttp.Bytes": 39,
-     "FvHttp.Candidates": 6,
-     "FvHttp.ClassCount": 32,
-     "FvHttp.Client": 6,
-     "FvHttp.CloseCoverage": 6,
-     "FvHttp.CloseExec": 11,
-     "FvHttp.CompStream": 2,
-     "FvHttp.Complete": 35,
-     "FvHttp.ConstrainedSilence": 49,
-     "FvHttp.CoverDecomp": 5,
-     "FvHttp.Coverage": 2,
-     "FvHttp.Dead": 37,
-     "FvHttp.Exec": 20,
-     "FvHttp.Facts": 21,
-     "FvHttp.Grammar": 90,
-     "FvHttp.H1Infer": 39,
-     "FvHttp.H1Ser": 14,
-     "FvHttp.InferResult": 12,
-     "FvHttp.InferenceValidation": 1,
-     "FvHttp.Main": 2,
-     "FvHttp.MeetClosure": 39,
-     "FvHttp.Mono": 63,
-     "FvHttp.ObsEquiv": 1,
-     "FvHttp.ParserSpace": 8,
-     "FvHttp.Prefix": 22,
-     "FvHttp.PrefixSufficient": 4,
-     "FvHttp.ProfileClosure": 31,
-     "FvHttp.ProfileEquiv": 48,
-     "FvHttp.ProfileRefine": 1,
-     "FvHttp.ProfileV1": 11,
-     "FvHttp.PropertyVerdict": 4,
-     "FvHttp.Sound": 13,
-     "FvHttp.SpRun": 136,
-     "FvHttp.Spec": 103,
-     "FvHttp.SpecStructure": 24,
-     "FvHttp.Stream": 2,
-     "FvHttp.TraceRefine": 1,
-     "FvHttp.Viable": 15,
-     "Stdlib.Arith.Compare_dec": 2,
-     "Stdlib.Arith.PeanoNat.Nat": 180,
-     "Stdlib.Arith.PeanoNat.Nat.Private_NZPow": 12,
-     "Stdlib.Arith.PeanoNat.Nat.Private_OrderTac.IsTotal": 5,
-     "Stdlib.Arith.PeanoNat.Nat.Private_OrderTac.Tac": 15,
-     "Stdlib.Arith.Wf_nat": 4,
-     "Stdlib.Bool.Bool": 19,
-     "Stdlib.Lists.List": 103,
-     "Stdlib.Logic.Decidable": 1,
-     "Stdlib.NArith.BinNat.N": 107,
-     "Stdlib.NArith.BinNat.N.Private_NZPow": 1,
-     "Stdlib.NArith.BinNat.N.Private_OrderTac.IsTotal": 5,
-     "Stdlib.NArith.BinNat.N.Private_OrderTac.Tac": 8,
-     "Stdlib.NArith.BinNatDef.N": 4,
-     "Stdlib.NArith.Nnat.N2Nat": 10,
-     "Stdlib.NArith.Nnat.Nat2N": 8,
-     "Stdlib.PArith.BinPos": 2,
-     "Stdlib.PArith.BinPos.Pos": 193,
-     "Stdlib.PArith.BinPos.Pos.Private_Dec": 1,
-     "Stdlib.PArith.BinPos.Pos.Private_Tac": 18,
-     "Stdlib.PArith.BinPosDef.Pos": 18,
-     "Stdlib.PArith.Pnat.Nat2Pos": 1,
-     "Stdlib.PArith.Pnat.Pos2Nat": 11,
-     "Stdlib.PArith.Pnat.SuccNat2Pos": 1,
-     "Stdlib.Strings.Ascii": 2,
-     "Stdlib.Strings.Byte": 8,
-     "Stdlib.Strings.String": 3,
-     "Stdlib.Structures.OrdersTac": 2,
-     "Stdlib.ZArith.BinInt.Pos2Z": 1,
-     "Stdlib.ZArith.BinInt.Z": 299,
-     "Stdlib.ZArith.BinInt.Z.Private_BootStrap": 13,
-     "Stdlib.ZArith.BinInt.Z.Private_NZDiv": 1,
-     "Stdlib.ZArith.BinInt.Z.Private_OrderTac.IsTotal": 5,
-     "Stdlib.ZArith.BinInt.Z.Private_OrderTac.Tac": 20,
-     "Stdlib.ZArith.BinIntDef.Z": 2,
-     "Stdlib.ZArith.Znat": 2,
-     "Stdlib.ZArith.Znat.N2Z": 7,
-     "Stdlib.ZArith.Znat.Nat2Z": 13,
-     "Stdlib.micromega.Env": 11,
-     "Stdlib.micromega.EnvRing": 77,
-     "Stdlib.micromega.OrderedRing": 67,
-     "Stdlib.micromega.Refl": 8,
-     "Stdlib.micromega.RingMicromega": 69,
-     "Stdlib.micromega.Tauto": 91,
-     "Stdlib.micromega.VarMap": 2,
-     "Stdlib.micromega.ZMicromega": 100,
-     "Stdlib.micromega.ZifyClasses": 8,
-     "Stdlib.setoid_ring.BinList": 8,
-     "Stdlib.setoid_ring.InitialRing": 26,
-     "Stdlib.setoid_ring.Ring_polynom": 115,
-     "Stdlib.setoid_ring.Ring_tac": 1,
-     "Stdlib.setoid_ring.Ring_theory": 78,
-     "Stdlib.setoid_ring.ZArithRing": 3
-    },
-    "transitive_assets": [
-     "FvHttp.Ambiguity.req_unique",
-     "FvHttp.Exec.spec"
-    ],
-    "transitive_names_sha256": "0540b8dc805f59f0b0f1514fb26f9b578bf1137bbb2b2e1f5fb87be6031ccccf",
-    "inputs": [
-     "theories/Abnf.v",
-     "theories/AcceptFilter.v",
-     "theories/Ambiguity.v",
-     "theories/Approximation.v",
-     "theories/BehaviourOrder.v",
-     "theories/BestApprox.v",
-     "theories/Bytes.v",
-     "theories/Candidates.v",
-     "theories/ClassCount.v",
-     "theories/Client.v",
-     "theories/CloseCoverage.v",
-     "theories/CloseExec.v",
-     "theories/CompStream.v",
-     "theories/Complete.v",
-     "theories/ConstrainedSilence.v",
-     "theories/CoverDecomp.v",
-     "theories/Coverage.v",
-     "theories/Dead.v",
-     "theories/Exec.v",
-     "theories/Facts.v",
-     "theories/Grammar.v",
-     "theories/H1Infer.v",
-     "theories/H1Ser.v",
-     "theories/InferResult.v",
-     "theories/InferenceValidation.v",
-     "theories/Main.v",
-     "theories/MeetClosure.v",
-     "theories/Mono.v",
-     "theories/ObsEquiv.v",
-     "theories/ParserSpace.v",
-     "theories/Prefix.v",
-     "theories/PrefixSufficient.v",
-     "theories/ProfileClosure.v",
-     "theories/ProfileEquiv.v",
-     "theories/ProfileRefine.v",
-     "theories/ProfileV1.v",
-     "theories/PropertyVerdict.v",
-     "theories/Sound.v",
-     "theories/SpRun.v",
-     "theories/Spec.v",
-     "theories/SpecStructure.v",
-     "theories/Stream.v",
-     "theories/TraceRefine.v",
-     "theories/Viable.v",
-     "flake.lock"
-    ],
-    "inputs_fingerprint": "a9590bbbea22060b825d091cd9578234e88fc82a34d2ada617d73a6a07924678"
    }
   },
   "FvHttp.Candidates.inference_sound": {
@@ -4498,46 +4296,6 @@
    "mentions": "FvHttp.Abnf.dedup FvHttp.Bytes.bytes",
    "library_mentions": 4
   },
-  "FvHttp.AcceptFilter.Galois": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.AcceptFilter.UpperL FvHttp.BehaviourOrder.accept_le FvHttp.Bytes.bytes FvHttp.Spec.Profile",
-   "library_mentions": 1
-  },
-  "FvHttp.AcceptFilter.Principal": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.BehaviourOrder.accept_le FvHttp.Bytes.bytes FvHttp.H1Infer.facc FvHttp.Spec.Profile",
-   "library_mentions": 1
-  },
-  "FvHttp.AcceptFilter.Representable": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.AcceptFilter.UpperL FvHttp.Bytes.bytes FvHttp.Spec.Profile",
-   "library_mentions": 1
-  },
-  "FvHttp.AcceptFilter.UpperL": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.AcceptFilter.gamma FvHttp.Bytes.bytes FvHttp.Spec.Profile",
-   "library_mentions": 2
-  },
-  "FvHttp.AcceptFilter.gamma": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes FvHttp.H1Infer.facc FvHttp.Spec.Profile",
-   "library_mentions": 1
-  },
-  "FvHttp.AcceptFilter.minacc": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.BehaviourOrder.meet FvHttp.BehaviourOrder.top FvHttp.Bytes.bytes FvHttp.ClassCount.nf_list FvHttp.H1Infer.facc FvHttp.Spec.Profile",
-   "library_mentions": 2
-  },
-  "FvHttp.AcceptFilter.run": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.AcceptFilter.strategy FvHttp.Bytes.bytes",
-   "library_mentions": 5
-  },
-  "FvHttp.AcceptFilter.strategy": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes",
-   "library_mentions": 2
-  },
   "FvHttp.ApachePair.ApChunk": {
    "kind": "CONSTRUCTOR",
    "mentions": "FvHttp.ApachePair.ApLen FvHttp.ApachePair.ap_frame FvHttp.Bytes.bytes",
@@ -4607,101 +4365,6 @@
    "kind": "DEFINITION",
    "mentions": "FvHttp.ApachePair.ApChunk FvHttp.ApachePair.ap_frame FvHttp.Bytes.bytes",
    "library_mentions": 2
-  },
-  "FvHttp.Approximation.LeastUpper": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Approximation.Upper FvHttp.BehaviourOrder.accept_le FvHttp.Coverage.parser FvHttp.Spec.Profile",
-   "library_mentions": 0
-  },
-  "FvHttp.Approximation.Lower": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes FvHttp.Coverage.parser FvHttp.H1Infer.acc FvHttp.H1Infer.facc FvHttp.Spec.Profile",
-   "library_mentions": 1
-  },
-  "FvHttp.Approximation.TraceProp": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.CloseCoverage.TraceCoverage FvHttp.Exec.spec FvHttp.Spec.Profile",
-   "library_mentions": 0
-  },
-  "FvHttp.Approximation.Upper": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Coverage.AcceptCoverage FvHttp.Coverage.parser FvHttp.Spec.Profile",
-   "library_mentions": 0
-  },
-  "FvHttp.Approximation.UpperRepresented": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Approximation.oracle_of FvHttp.Candidates.Cand FvHttp.Coverage.AcceptCoverage FvHttp.Coverage.parser FvHttp.H1Infer.Hall FvHttp.H1Infer.semA FvHttp.InferenceValidation.E_box FvHttp.Spec.Profile",
-   "library_mentions": 0
-  },
-  "FvHttp.Approximation.oracle_of": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes FvHttp.Coverage.parser FvHttp.H1Infer.acc",
-   "library_mentions": 1
-  },
-  "FvHttp.BehaviourOrder.accept_le": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes FvHttp.H1Infer.facc FvHttp.Spec.Profile",
-   "library_mentions": 1
-  },
-  "FvHttp.BehaviourOrder.canon": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.H1Infer.pform FvHttp.H1Infer.prof_of FvHttp.Spec.Profile",
-   "library_mentions": 1
-  },
-  "FvHttp.BehaviourOrder.cover_verdict": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.BehaviourOrder.obs_leb FvHttp.Bytes.bytes FvHttp.Candidates.verdict4 FvHttp.PropertyVerdict.decide_verdict FvHttp.Spec.Profile",
-   "library_mentions": 1
-  },
-  "FvHttp.BehaviourOrder.join": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.BehaviourOrder.canon FvHttp.BehaviourOrder.pjoin FvHttp.Spec.Profile",
-   "library_mentions": 0
-  },
-  "FvHttp.BehaviourOrder.meet": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.BehaviourOrder.canon FvHttp.BehaviourOrder.pmeet FvHttp.Spec.Profile",
-   "library_mentions": 0
-  },
-  "FvHttp.BehaviourOrder.obs_leb": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.H1Infer.pform FvHttp.Spec.Profile",
-   "library_mentions": 5
-  },
-  "FvHttp.BehaviourOrder.obs_leq": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.H1Infer.pform FvHttp.Spec.Profile",
-   "library_mentions": 2
-  },
-  "FvHttp.BehaviourOrder.pjoin": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.H1Infer.fld FvHttp.H1Infer.prof_of FvHttp.Spec.Profile",
-   "library_mentions": 1
-  },
-  "FvHttp.BehaviourOrder.pmeet": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.H1Infer.fld FvHttp.H1Infer.prof_of FvHttp.Spec.Profile",
-   "library_mentions": 1
-  },
-  "FvHttp.BehaviourOrder.top": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.H1Infer.prof_of FvHttp.Spec.Profile",
-   "library_mentions": 2
-  },
-  "FvHttp.BestApprox.GreatestLower": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Approximation.Lower FvHttp.BehaviourOrder.accept_le FvHttp.Coverage.parser FvHttp.Spec.Profile",
-   "library_mentions": 0
-  },
-  "FvHttp.BestApprox.LowerRepresented": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Approximation.Lower FvHttp.Approximation.oracle_of FvHttp.Candidates.Cand FvHttp.Coverage.parser FvHttp.H1Infer.Hall FvHttp.H1Infer.semA FvHttp.InferenceValidation.E_box FvHttp.Spec.Profile",
-   "library_mentions": 0
-  },
-  "FvHttp.BestApprox.SoundPlus": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Approximation.TraceProp FvHttp.Approximation.oracle_of FvHttp.Candidates.Confirmed FvHttp.Candidates.Judged FvHttp.CloseCoverage.TraceCoverage FvHttp.Coverage.parser FvHttp.H1Infer.Hall FvHttp.H1Infer.semA FvHttp.InferenceValidation.E_box FvHttp.Spec.Profile",
-   "library_mentions": 0
   },
   "FvHttp.BodyDev.BodyDev": {
    "kind": "INDUCTIVE",
@@ -4888,39 +4551,14 @@
    "mentions": "FvHttp.Candidates.evidence",
    "library_mentions": 3
   },
-  "FvHttp.Candidates.Confirmed": {
-   "kind": "CONSTRUCTOR",
-   "mentions": "FvHttp.Candidates.verdict4",
-   "library_mentions": 0
-  },
-  "FvHttp.Candidates.Conflict": {
-   "kind": "CONSTRUCTOR",
-   "mentions": "FvHttp.Candidates.verdict4",
-   "library_mentions": 0
-  },
-  "FvHttp.Candidates.Judged": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Candidates.Cand FvHttp.Candidates.Confirmed FvHttp.Candidates.Conflict FvHttp.Candidates.Refuted FvHttp.Candidates.Undetermined FvHttp.Candidates.evidence FvHttp.Candidates.verdict4",
-   "library_mentions": 0
-  },
   "FvHttp.Candidates.Observes": {
    "kind": "DEFINITION",
    "mentions": "FvHttp.Candidates.evidence FvHttp.Candidates.impl",
    "library_mentions": 3
   },
-  "FvHttp.Candidates.Refuted": {
-   "kind": "CONSTRUCTOR",
-   "mentions": "FvHttp.Candidates.verdict4",
-   "library_mentions": 0
-  },
   "FvHttp.Candidates.Represents": {
    "kind": "DEFINITION",
    "mentions": "FvHttp.Candidates.impl",
-   "library_mentions": 0
-  },
-  "FvHttp.Candidates.Undetermined": {
-   "kind": "CONSTRUCTOR",
-   "mentions": "FvHttp.Candidates.verdict4",
    "library_mentions": 0
   },
   "FvHttp.Candidates.evidence": {
@@ -4933,85 +4571,10 @@
    "mentions": "",
    "library_mentions": 0
   },
-  "FvHttp.Candidates.verdict4": {
-   "kind": "INDUCTIVE",
-   "mentions": "",
-   "library_mentions": 0
-  },
   "FvHttp.ChainTrace.ok_of": {
    "kind": "DEFINITION",
    "mentions": "FvHttp.Bytes.bytes FvHttp.Pair.ngx_fwd_ok FvHttp.Spec.req_fields FvHttp.Spec.req_method FvHttp.Spec.req_target FvHttp.Spec.request",
    "library_mentions": 1
-  },
-  "FvHttp.ClassCount.Ask": {
-   "kind": "CONSTRUCTOR",
-   "mentions": "FvHttp.ClassCount.Leaf FvHttp.ClassCount.dtree FvHttp.Spec.Profile",
-   "library_mentions": 2
-  },
-  "FvHttp.ClassCount.Leaf": {
-   "kind": "CONSTRUCTOR",
-   "mentions": "FvHttp.ClassCount.Ask FvHttp.ClassCount.dtree FvHttp.Spec.Profile",
-   "library_mentions": 2
-  },
-  "FvHttp.ClassCount.depth": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.ClassCount.Ask FvHttp.ClassCount.Leaf FvHttp.ClassCount.dtree",
-   "library_mentions": 3
-  },
-  "FvHttp.ClassCount.dtree": {
-   "kind": "INDUCTIVE",
-   "mentions": "FvHttp.ClassCount.Ask FvHttp.ClassCount.Leaf FvHttp.Spec.Profile",
-   "library_mentions": 2
-  },
-  "FvHttp.ClassCount.eval": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.ClassCount.Ask FvHttp.ClassCount.Leaf FvHttp.ClassCount.dtree FvHttp.Spec.Profile",
-   "library_mentions": 1
-  },
-  "FvHttp.ClassCount.mk": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Spec.Profile FvHttp.Spec.bare_cr_chunk FvHttp.Spec.bare_cr_fields FvHttp.Spec.bare_cr_start FvHttp.Spec.bare_cr_trailer FvHttp.Spec.bare_lf_fields FvHttp.Spec.bare_lf_start FvHttp.Spec.bare_lf_trailer FvHttp.Spec.chunked_params FvHttp.Spec.cl_duplicates FvHttp.Spec.comp_params FvHttp.Spec.consume_ws_lines FvHttp.Spec.ctl_fields FvHttp.Spec.ctl_trailer FvHttp.Spec.lenient_request_line FvHttp.Spec.nul_sp_fields FvHttp.Spec.nul_sp_trailer FvHttp.Spec.other_codings FvHttp.Spec.skip_leading_empty FvHttp.Spec.te_in_http10 FvHttp.Spec.te_with_cl FvHttp.Spec.unfold_obs_fold_fields FvHttp.Spec.unfold_obs_fold_trailer FvHttp.Spec.userinfo_ok FvHttp.Spec.ws_colon",
-   "library_mentions": 7
-  },
-  "FvHttp.ClassCount.nf_list": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.ClassCount.mk FvHttp.ClassCount.pairs_lb FvHttp.ClassCount.pairs_oc FvHttp.ClassCount.vecs FvHttp.Spec.Profile",
-   "library_mentions": 3
-  },
-  "FvHttp.ClassCount.pairs_lb": {
-   "kind": "DEFINITION",
-   "mentions": "",
-   "library_mentions": 5
-  },
-  "FvHttp.ClassCount.pairs_oc": {
-   "kind": "DEFINITION",
-   "mentions": "",
-   "library_mentions": 5
-  },
-  "FvHttp.ClassCount.vecs": {
-   "kind": "DEFINITION",
-   "mentions": "",
-   "library_mentions": 9
-  },
-  "FvHttp.CloseCoverage.CloseAwareCoverage": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.CloseCoverage.mr_of FvHttp.CompStream.mstream FvHttp.Coverage.parser FvHttp.SpRun.req_sim FvHttp.Spec.Profile FvHttp.Stream.spec_mr",
-   "library_mentions": 6
-  },
-  "FvHttp.CloseCoverage.SemanticCloseCoverage": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes FvHttp.Coverage.parser FvHttp.Exec.spec FvHttp.SpRun.req_sim FvHttp.Spec.OAccept FvHttp.Spec.Profile FvHttp.Spec.request",
-   "library_mentions": 2
-  },
-  "FvHttp.CloseCoverage.TraceCoverage": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.CloseCoverage.mr_of FvHttp.Coverage.parser FvHttp.SpRun.req_sim FvHttp.Spec.Profile FvHttp.Spec.request FvHttp.Stream.spec_mr FvHttp.TraceRefine.RefinesClose",
-   "library_mentions": 1
-  },
-  "FvHttp.CloseCoverage.mr_of": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.CompStream.MAcc FvHttp.CompStream.MMore FvHttp.CompStream.MRej FvHttp.CompStream.mreader FvHttp.Coverage.parser FvHttp.Spec.OAccept FvHttp.Spec.ONeedMore FvHttp.Spec.OReject FvHttp.Spec.request",
-   "library_mentions": 2
   },
   "FvHttp.CompRefine.carrier": {
    "kind": "DEFINITION",
@@ -5152,11 +4715,6 @@
    "kind": "INDUCTIVE",
    "mentions": "FvHttp.CompStream.MAcc FvHttp.CompStream.MMore FvHttp.CompStream.MRej",
    "library_mentions": 2
-  },
-  "FvHttp.CompStream.mstream": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.CompStream.MAcc FvHttp.CompStream.mreader",
-   "library_mentions": 4
   },
   "FvHttp.CompTrace.EAbort": {
    "kind": "CONSTRUCTOR",
@@ -5302,21 +4860,6 @@
    "kind": "DEFINITION",
    "mentions": "FvHttp.Bytes.bytes FvHttp.ReqFwd.backend",
    "library_mentions": 6
-  },
-  "FvHttp.ConstrainedSilence.Structured": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.CloseCoverage.SemanticCloseCoverage FvHttp.Coverage.parser FvHttp.ParserSpace.PointwiseRep FvHttp.PrefixSufficient.WellFormedPlus FvHttp.Spec.lenient",
-   "library_mentions": 0
-  },
-  "FvHttp.Coverage.AcceptCoverage": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes FvHttp.Coverage.parser FvHttp.H1Infer.acc FvHttp.H1Infer.facc FvHttp.Spec.Profile",
-   "library_mentions": 1
-  },
-  "FvHttp.Coverage.parser": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes FvHttp.Spec.outcome",
-   "library_mentions": 0
   },
   "FvHttp.DAAbs.firstpos": {
    "kind": "DEFINITION",
@@ -6428,111 +5971,6 @@
    "mentions": "FvHttp.Abnf.RChar FvHttp.Abnf.RPlus FvHttp.Abnf.rule",
    "library_mentions": 0
   },
-  "FvHttp.H1Infer.CRLF": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes",
-   "library_mentions": 3
-  },
-  "FvHttp.H1Infer.CRb": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes",
-   "library_mentions": 2
-  },
-  "FvHttp.H1Infer.Covers": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes FvHttp.Exec.spec FvHttp.SpRun.req_sim FvHttp.Spec.OAccept FvHttp.Spec.Profile FvHttp.Spec.request",
-   "library_mentions": 1
-  },
-  "FvHttp.H1Infer.Hall": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Spec.Profile",
-   "library_mentions": 1
-  },
-  "FvHttp.H1Infer.LFb": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes",
-   "library_mentions": 2
-  },
-  "FvHttp.H1Infer.acc": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Spec.OAccept FvHttp.Spec.outcome",
-   "library_mentions": 3
-  },
-  "FvHttp.H1Infer.base": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes FvHttp.H1Infer.CRLF FvHttp.H1Infer.host FvHttp.H1Infer.rline",
-   "library_mentions": 0
-  },
-  "FvHttp.H1Infer.chk": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes FvHttp.H1Infer.CRLF FvHttp.H1Infer.base FvHttp.H1Infer.s2b FvHttp.H1Infer.te_chunked",
-   "library_mentions": 5
-  },
-  "FvHttp.H1Infer.facc": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes FvHttp.Exec.spec FvHttp.H1Infer.acc FvHttp.Spec.Profile",
-   "library_mentions": 1
-  },
-  "FvHttp.H1Infer.fld": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Spec.Profile FvHttp.Spec.bare_cr_chunk FvHttp.Spec.bare_cr_fields FvHttp.Spec.bare_cr_start FvHttp.Spec.bare_cr_trailer FvHttp.Spec.bare_lf_fields FvHttp.Spec.bare_lf_start FvHttp.Spec.bare_lf_trailer FvHttp.Spec.chunked_params FvHttp.Spec.cl_duplicates FvHttp.Spec.comp_params FvHttp.Spec.consume_ws_lines FvHttp.Spec.ctl_fields FvHttp.Spec.ctl_trailer FvHttp.Spec.lenient_request_line FvHttp.Spec.nul_sp_fields FvHttp.Spec.nul_sp_trailer FvHttp.Spec.other_codings FvHttp.Spec.skip_leading_empty FvHttp.Spec.te_in_http10 FvHttp.Spec.te_with_cl FvHttp.Spec.unfold_obs_fold_fields FvHttp.Spec.unfold_obs_fold_trailer FvHttp.Spec.userinfo_ok FvHttp.Spec.ws_colon",
-   "library_mentions": 4
-  },
-  "FvHttp.H1Infer.fline": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes FvHttp.H1Infer.CRLF FvHttp.H1Infer.s2b",
-   "library_mentions": 1
-  },
-  "FvHttp.H1Infer.host": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes FvHttp.H1Infer.s2b",
-   "library_mentions": 5
-  },
-  "FvHttp.H1Infer.infer": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes FvHttp.H1Infer.probe_at",
-   "library_mentions": 9
-  },
-  "FvHttp.H1Infer.pform": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.H1Infer.fld FvHttp.Spec.Profile",
-   "library_mentions": 3
-  },
-  "FvHttp.H1Infer.probe_at": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes FvHttp.H1Infer.probes",
-   "library_mentions": 3
-  },
-  "FvHttp.H1Infer.probes": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes FvHttp.H1Infer.CRLF FvHttp.H1Infer.CRb FvHttp.H1Infer.LFb FvHttp.H1Infer.base FvHttp.H1Infer.chk FvHttp.H1Infer.fline FvHttp.H1Infer.host FvHttp.H1Infer.rline FvHttp.H1Infer.s2b FvHttp.H1Infer.te_chunked",
-   "library_mentions": 10
-  },
-  "FvHttp.H1Infer.prof_of": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Spec.Profile FvHttp.Spec.bare_cr_chunk FvHttp.Spec.bare_cr_fields FvHttp.Spec.bare_cr_start FvHttp.Spec.bare_cr_trailer FvHttp.Spec.bare_lf_fields FvHttp.Spec.bare_lf_start FvHttp.Spec.bare_lf_trailer FvHttp.Spec.chunked_params FvHttp.Spec.cl_duplicates FvHttp.Spec.comp_params FvHttp.Spec.consume_ws_lines FvHttp.Spec.ctl_fields FvHttp.Spec.ctl_trailer FvHttp.Spec.lenient_request_line FvHttp.Spec.nul_sp_fields FvHttp.Spec.nul_sp_trailer FvHttp.Spec.other_codings FvHttp.Spec.skip_leading_empty FvHttp.Spec.te_in_http10 FvHttp.Spec.te_with_cl FvHttp.Spec.unfold_obs_fold_fields FvHttp.Spec.unfold_obs_fold_trailer FvHttp.Spec.userinfo_ok FvHttp.Spec.ws_colon",
-   "library_mentions": 2
-  },
-  "FvHttp.H1Infer.rline": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes FvHttp.H1Infer.s2b",
-   "library_mentions": 5
-  },
-  "FvHttp.H1Infer.s2b": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes",
-   "library_mentions": 2
-  },
-  "FvHttp.H1Infer.semA": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes FvHttp.H1Infer.facc FvHttp.ObsEquiv.semf FvHttp.Spec.Profile",
-   "library_mentions": 1
-  },
-  "FvHttp.H1Infer.te_chunked": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes FvHttp.H1Infer.s2b",
-   "library_mentions": 4
-  },
   "FvHttp.H1Ser.CRLF_b": {
    "kind": "DEFINITION",
    "mentions": "FvHttp.Bytes.CR FvHttp.Bytes.LF FvHttp.Bytes.bytes",
@@ -6867,41 +6305,6 @@
    "kind": "DEFINITION",
    "mentions": "",
    "library_mentions": 1
-  },
-  "FvHttp.InferResult.IConflict": {
-   "kind": "CONSTRUCTOR",
-   "mentions": "FvHttp.InferResult.IConsistent FvHttp.InferResult.InferenceResult",
-   "library_mentions": 3
-  },
-  "FvHttp.InferResult.IConsistent": {
-   "kind": "CONSTRUCTOR",
-   "mentions": "FvHttp.InferResult.InferenceResult",
-   "library_mentions": 3
-  },
-  "FvHttp.InferResult.InferenceResult": {
-   "kind": "INDUCTIVE",
-   "mentions": "FvHttp.InferResult.IConsistent",
-   "library_mentions": 3
-  },
-  "FvHttp.InferResult.decode": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.H1Infer.prof_of FvHttp.Spec.Profile",
-   "library_mentions": 8
-  },
-  "FvHttp.InferResult.infer_r": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes FvHttp.H1Infer.infer FvHttp.InferResult.IConflict FvHttp.InferResult.IConsistent FvHttp.InferResult.InferenceResult FvHttp.InferResult.obs_consistent",
-   "library_mentions": 1
-  },
-  "FvHttp.InferResult.obs_consistent": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes FvHttp.H1Infer.probe_at",
-   "library_mentions": 2
-  },
-  "FvHttp.InferenceValidation.E_box": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes FvHttp.Candidates.evidence FvHttp.H1Infer.probes",
-   "library_mentions": 2
   },
   "FvHttp.InstH1.W_h1": {
    "kind": "DEFINITION",
@@ -7593,11 +6996,6 @@
    "mentions": "FvHttp.Bytes.bytes FvHttp.Bytes.bytes_eqb FvHttp.Bytes.lower FvHttp.NgxTomcat.framing_names FvHttp.ReqFwdDev.field_ok_ctl FvHttp.Spec.field",
    "library_mentions": 6
   },
-  "FvHttp.ObsEquiv.semf": {
-   "kind": "DEFINITION",
-   "mentions": "",
-   "library_mentions": 0
-  },
   "FvHttp.PFLogic.LEM": {
    "kind": "DEFINITION",
    "mentions": "",
@@ -7707,126 +7105,6 @@
    "kind": "DEFINITION",
    "mentions": "FvHttp.Grammar.s_chunked FvHttp.Pair.s2b FvHttp.Spec.field",
    "library_mentions": 5
-  },
-  "FvHttp.ParserSpace.PointwiseRep": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes FvHttp.Coverage.parser FvHttp.Exec.spec FvHttp.Spec.OAccept FvHttp.Spec.Profile FvHttp.Spec.request",
-   "library_mentions": 1
-  },
-  "FvHttp.ParserSpace.Progress": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes FvHttp.Coverage.parser FvHttp.Spec.OAccept FvHttp.Spec.request",
-   "library_mentions": 2
-  },
-  "FvHttp.ParserSpace.Stable": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes FvHttp.Coverage.parser FvHttp.Spec.OAccept FvHttp.Spec.OReject FvHttp.Spec.request",
-   "library_mentions": 4
-  },
-  "FvHttp.ParserSpace.Suffix": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes FvHttp.Coverage.parser FvHttp.Spec.OAccept FvHttp.Spec.request",
-   "library_mentions": 3
-  },
-  "FvHttp.ParserSpace.WellFormed": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Coverage.parser FvHttp.ParserSpace.Progress FvHttp.ParserSpace.Stable FvHttp.ParserSpace.Suffix",
-   "library_mentions": 0
-  },
-  "FvHttp.PrefixSufficient.ConsumedPrefixSufficient": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes FvHttp.Coverage.parser FvHttp.Spec.OAccept FvHttp.Spec.request",
-   "library_mentions": 4
-  },
-  "FvHttp.PrefixSufficient.WellFormedPlus": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Coverage.parser FvHttp.ParserSpace.WellFormed FvHttp.PrefixSufficient.ConsumedPrefixSufficient",
-   "library_mentions": 0
-  },
-  "FvHttp.ProfileClosure.DecidesUpper": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.AcceptFilter.UpperL FvHttp.Bytes.bytes FvHttp.Spec.Profile",
-   "library_mentions": 2
-  },
-  "FvHttp.ProfileClosure.ExactRep": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.AcceptFilter.gamma FvHttp.Bytes.bytes FvHttp.ProfileClosure.LEq FvHttp.Spec.Profile",
-   "library_mentions": 1
-  },
-  "FvHttp.ProfileClosure.LEq": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes",
-   "library_mentions": 1
-  },
-  "FvHttp.ProfileClosure.LSub": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes",
-   "library_mentions": 2
-  },
-  "FvHttp.ProfileClosure.Rho": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.AcceptFilter.Galois FvHttp.AcceptFilter.gamma FvHttp.Bytes.bytes FvHttp.ProfileClosure.LEq FvHttp.Spec.Profile",
-   "library_mentions": 1
-  },
-  "FvHttp.ProfileClosure.alpha_by": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.BehaviourOrder.meet FvHttp.BehaviourOrder.top FvHttp.ClassCount.nf_list FvHttp.Spec.Profile",
-   "library_mentions": 3
-  },
-  "FvHttp.ProfileClosure.alpha_fin": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes FvHttp.ProfileClosure.alpha_by FvHttp.ProfileClosure.upper_fin FvHttp.Spec.Profile",
-   "library_mentions": 1
-  },
-  "FvHttp.ProfileClosure.lang": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes FvHttp.Bytes.bytes_eqb",
-   "library_mentions": 3
-  },
-  "FvHttp.ProfileClosure.lunion": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes",
-   "library_mentions": 1
-  },
-  "FvHttp.ProfileClosure.upper_fin": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes FvHttp.H1Infer.facc FvHttp.Spec.Profile",
-   "library_mentions": 3
-  },
-  "FvHttp.ProfileEquiv.acc_equiv": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes FvHttp.H1Infer.facc FvHttp.Spec.Profile",
-   "library_mentions": 0
-  },
-  "FvHttp.ProfileV1.V1Abstraction": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.AcceptFilter.Galois FvHttp.AcceptFilter.Representable FvHttp.AcceptFilter.UpperL FvHttp.AcceptFilter.gamma FvHttp.AcceptFilter.minacc FvHttp.Approximation.LeastUpper FvHttp.Approximation.Lower FvHttp.Approximation.Upper FvHttp.Approximation.UpperRepresented FvHttp.Approximation.oracle_of FvHttp.BehaviourOrder.accept_le FvHttp.BehaviourOrder.join FvHttp.BestApprox.GreatestLower FvHttp.BestApprox.LowerRepresented FvHttp.Bytes.bytes FvHttp.Candidates.Cand FvHttp.Coverage.parser FvHttp.H1Infer.Hall FvHttp.H1Infer.semA FvHttp.InferResult.IConsistent FvHttp.InferResult.decode FvHttp.InferResult.infer_r FvHttp.InferenceValidation.E_box FvHttp.ProfileClosure.DecidesUpper FvHttp.ProfileClosure.ExactRep FvHttp.ProfileClosure.LEq FvHttp.ProfileClosure.LSub FvHttp.ProfileClosure.Rho FvHttp.ProfileClosure.alpha_by FvHttp.ProfileClosure.alpha_fin FvHttp.ProfileClosure.lang FvHttp.ProfileClosure.lunion FvHttp.ProfileEquiv.acc_equiv FvHttp.Spec.Profile",
-   "library_mentions": 4
-  },
-  "FvHttp.ProfileV1.V1Algebra": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.AcceptFilter.Principal FvHttp.AcceptFilter.gamma FvHttp.AcceptFilter.minacc FvHttp.BehaviourOrder.accept_le FvHttp.BehaviourOrder.canon FvHttp.BehaviourOrder.join FvHttp.BehaviourOrder.meet FvHttp.BehaviourOrder.obs_leq FvHttp.Bytes.bytes FvHttp.H1Infer.facc FvHttp.ProfileClosure.Rho FvHttp.ProfileClosure.lunion FvHttp.ProfileEquiv.acc_equiv FvHttp.Spec.Profile",
-   "library_mentions": 1
-  },
-  "FvHttp.ProfileV1.V1Coverage": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Approximation.UpperRepresented FvHttp.Approximation.oracle_of FvHttp.BehaviourOrder.accept_le FvHttp.BehaviourOrder.cover_verdict FvHttp.BehaviourOrder.obs_leb FvHttp.BehaviourOrder.obs_leq FvHttp.BestApprox.SoundPlus FvHttp.Bytes.bytes FvHttp.Candidates.Cand FvHttp.Candidates.Judged FvHttp.CloseCoverage.CloseAwareCoverage FvHttp.CloseCoverage.SemanticCloseCoverage FvHttp.CloseCoverage.TraceCoverage FvHttp.Coverage.AcceptCoverage FvHttp.Coverage.parser FvHttp.Exec.spec FvHttp.H1Infer.Covers FvHttp.H1Infer.Hall FvHttp.H1Infer.semA FvHttp.InferenceValidation.E_box FvHttp.ParserSpace.PointwiseRep FvHttp.Spec.Profile FvHttp.Spec.lenient",
-   "library_mentions": 2
-  },
-  "FvHttp.ProfileV1.V1Identification": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes FvHttp.Candidates.Cand FvHttp.ClassCount.depth FvHttp.ClassCount.dtree FvHttp.ClassCount.eval FvHttp.ClassCount.nf_list FvHttp.Exec.spec FvHttp.H1Infer.Hall FvHttp.H1Infer.facc FvHttp.H1Infer.pform FvHttp.H1Infer.probe_at FvHttp.H1Infer.probes FvHttp.H1Infer.semA FvHttp.InferResult.IConflict FvHttp.InferResult.infer_r FvHttp.InferenceValidation.E_box FvHttp.PrefixSufficient.WellFormedPlus FvHttp.ProfileEquiv.acc_equiv FvHttp.Spec.Profile",
-   "library_mentions": 8
-  },
-  "FvHttp.ProfileV1.V1Limits": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.AcceptFilter.run FvHttp.AcceptFilter.strategy FvHttp.Approximation.UpperRepresented FvHttp.Approximation.oracle_of FvHttp.BestApprox.LowerRepresented FvHttp.Bytes.bytes FvHttp.ConstrainedSilence.Structured FvHttp.Coverage.parser FvHttp.ParserSpace.PointwiseRep FvHttp.PrefixSufficient.WellFormedPlus",
-   "library_mentions": 3
-  },
-  "FvHttp.PropertyVerdict.decide_verdict": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.Bytes.bytes FvHttp.Candidates.Confirmed FvHttp.Candidates.Conflict FvHttp.Candidates.Refuted FvHttp.Candidates.verdict4 FvHttp.InferResult.IConflict FvHttp.InferResult.IConsistent FvHttp.InferResult.decode FvHttp.InferResult.infer_r FvHttp.Spec.Profile",
-   "library_mentions": 1
   },
   "FvHttp.Refine.gamma": {
    "kind": "DEFINITION",
@@ -9522,16 +8800,6 @@
    "kind": "DEFINITION",
    "mentions": "FvHttp.Spec.PStart FvHttp.Spec.Pos FvHttp.Spec.Profile FvHttp.Spec.ws_colon",
    "library_mentions": 2
-  },
-  "FvHttp.Stream.spec_mr": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.CompStream.MAcc FvHttp.CompStream.MMore FvHttp.CompStream.MRej FvHttp.CompStream.mreader FvHttp.Exec.spec FvHttp.Spec.OAccept FvHttp.Spec.ONeedMore FvHttp.Spec.OReject FvHttp.Spec.Profile FvHttp.Spec.request",
-   "library_mentions": 2
-  },
-  "FvHttp.TraceRefine.RefinesClose": {
-   "kind": "DEFINITION",
-   "mentions": "FvHttp.CompStream.MAcc FvHttp.CompStream.mreader",
-   "library_mentions": 3
   },
   "FvHttp.Viable.nonempty": {
    "kind": "DEFINITION",
@@ -13029,7 +12297,6 @@
    "FvHttp.PFDual",
    "FvHttp.PSCompose",
    "FvHttp.PSIdent",
-   "FvHttp.ProfileV1",
    "FvHttp.SDBridge",
    "FvHttp.SDCore",
    "FvHttp.SDSpec",
@@ -13042,7 +12309,7 @@
    "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec",
    "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec"
   ],
-  "checked_modules_total": 1331,
+  "checked_modules_total": 1309,
   "summary": {
    "Theory": [
     "Rewrite rules are not allowed",
@@ -13067,6 +12334,194 @@
   "log_tail": []
  },
  "history": [
+  {
+   "generated": "2026-12-26",
+   "git_head": "f1331af6",
+   "rocq": "The Rocq Prover, version 9.3.0",
+   "rocqchk_ok": true,
+   "entries": {
+    "FvHttp.Main.spec_sound": {
+     "printed_sha256": "c6a34ff7c7f8b3c3bbc193be0b7ca2c45bf3b37e4597b31626f8bb4ef880b2c8",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "4636831d20e9d498da0dccab613ab4a96e885fd49767ef6184c0502ada41d6ee"
+    },
+    "FvHttp.Ambiguity.req_unique": {
+     "printed_sha256": "e8579c50ef393969820d7520815301d79b5a8c4868880f1eed27558ff2da6f68",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "207a4c41f237c21b79fc40035ec9475d965b2c4a11a1be91859662a3bfe172fb"
+    },
+    "FvHttp.H1Ser.no_smuggling_through_proxy": {
+     "printed_sha256": "9d7e5a4b95797ec3f8959cc659dadacdf7b8bc80de6b323b2e9f0a2e82d9be3a",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "04ba79f13e977219662b4e654f6c8f95820f41b0d68463e796ad4bb09692c53c"
+    },
+    "FvHttp.Exec.spec": {
+     "printed_sha256": "67ce142bfc372609a842b9ae36483288ed729b3131f2c52cf4759eec7aa4f14d",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "9318627a7f71b2b63771e1934cd5c5e542a7edf5719d3c7e5cecb179d3aa5948"
+    },
+    "FvHttp.ProfileV1.profile_v1_baseline": {
+     "printed_sha256": "6a1739c18df0cc2a1048544f869d780ee0de300bd7f4618941ed11600641426b",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "a9590bbbea22060b825d091cd9578234e88fc82a34d2ada617d73a6a07924678"
+    },
+    "FvHttp.Candidates.inference_sound": {
+     "printed_sha256": "c628a5ad874aa2b1f2969f069bb4ea9c5993e69e81434f00899255a4743d03fd",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "56dc58a59ea6d1f92de235902c0ace8dd4b0a131f4b9f4b57d1e6e7c96c3d751"
+    },
+    "FvHttp.SDSpec.smuggling_iff": {
+     "printed_sha256": "ae3dcacd9162cf23713bc1ba1e5a42f2b158a03889c68f62cfc1b516f6c29394",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "fa86184384b12ca395c2034a0376b97336407cf67498d115648c6952abc463fb"
+    },
+    "FvHttp.SDCore.no_smuggling_iff": {
+     "printed_sha256": "ba129e100874a64d893db01d33741bfafd700f993ac7188066a3b6a9b43ce8c5",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "d6d64d13d6ec21e22933f5b30bd1e6d19211d9992033e3339d5267f3e1142fe6"
+    },
+    "FvHttp.SDBridge.bridge_cl0": {
+     "printed_sha256": "dbd2a751bce6665917f511056d34028c20956f8907ef2affd3c04e8965298ec2",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "a0dc38bee23251d770106bee041b4ceceea4b76139a13a0da7a77726d47563e6"
+    },
+    "FvHttp.BodyDev.cl0_backend_smuggles": {
+     "printed_sha256": "a9a96783f91bc8efa3949efe38e962e4d6d12b93406cb639d8d77f822cba6bcb",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "065f9b66b78d47fb16521e37fbd620abbbef7f3787c2fce3d58d3a54501800c7"
+    },
+    "FvHttp.Kettle.cl0_needs_a_deviation": {
+     "printed_sha256": "097f340ce60e9f8c5d1231139f0fd3c8bfd385b4f61c6f900531e8fc4ebdec17",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "a0344df08c189ed7cebf4b33915f438778118cb2ad664afd6f5f1fc586526b76"
+    },
+    "FvHttp.DAExternal.bv_iff_readings": {
+     "printed_sha256": "00e93ed9869eedf54a177b2a68f6c49b07595426a81ec43f3f88f3d7f2c5fa4f",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "0f2d4888f7ff30d63e24a76f49bc74e9166e385ea1b3d1704f6959e1c0ebaa5e"
+    },
+    "FvHttp.DACompare.resource_not_si": {
+     "printed_sha256": "6e2e34277ca54f7c15e07ff305d3844256a2625f879a859cdb1304324d452082",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "932088bededa9e7dd970692b7d585a1ec857475f04fa36f182b1fda34f136870"
+    },
+    "FvHttp.ESSim.es_sim": {
+     "printed_sha256": "98188f53e18c73e62484714ffaeee7326e93e14ffcb106d62388cc930fd8b198",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "7e2f5b37e53ba3734971e2302cf0446f3943373c14f1c871a6e770c869d72a91"
+    },
+    "FvHttp.ESAbort.es_x_received": {
+     "printed_sha256": "38b81d788fb54907bb9ae27b35a28de71bbff95510c6649bedb5e1521bcfc263",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "97374828470de75a71e33bc3e9e42984705e7f65ae0571ec91da5ac74c3e50b4"
+    },
+    "FvHttp.INVCore.reach_strongest": {
+     "printed_sha256": "7de3db4322ddbab214b9e4ccd42b19240554d0791741ce0d0b7bb64262919fa6",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "45aaf61761bb89a3865c94bc6b2533be02415b8cc6a6cfb189ce2b913e76a678"
+    },
+    "FvHttp.PFDual.calib_dichotomy_lem": {
+     "printed_sha256": "0b480b7ffa6011a322be9ee8ec6ac13fe1af6bf52b13692f3b57c864eb5c9f5c",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "cb95ae96c43d62e0684f78629a6e3149c1569e28ab359fdf68f0eb5e71a866d2"
+    },
+    "FvHttp.ILCore.ILw_unique": {
+     "printed_sha256": "ebc86eed7ff0b6e3b463880f7b7a982275b31497087e35b7a72dcb5f4302f332",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "cb212457529a8ac775e06cad9c74ae12a46cab3ce45e5920b5f40df293a3ee5e"
+    },
+    "FvHttp.ILSD.il_sd_safe": {
+     "printed_sha256": "83864f7e616f960c7d686b669a68acb001e022d35bf4be578cc713fe4d84d0c7",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "349169152e684d52cab08c62f7e54cb5d7da3cb810878d41443b768134cdd3af"
+    },
+    "FvHttp.IPPreserve.ip_exact_iff": {
+     "printed_sha256": "e602354debc81fab487fb8b98841a2aef79caf1fedc1af3c430e95f0fa32653d",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "4a5c36c9758bb093ce4707b81cd7e29b6a4dee72972ef18ac325d5cf34fb5759"
+    },
+    "FvHttp.IPLinearBridge.ri_linear": {
+     "printed_sha256": "32545c0366d255b221b665f9e194999831875d3d217200841bf91d2c99674b72",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "320fbe12d6994f8cf8e80768bad56c8d42cf37e2f0cc87179f7ab6ff9840b1c3"
+    },
+    "FvHttp.PSCompose.contract_compose": {
+     "printed_sha256": "1fada8ea8ca9982f0d73dae559a071efb82c55e585d8719dbc4ebac58cfc5469",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "b89a91d33bc1ea1e967126b520b45543f1429d569826048121bf9813c647a246"
+    },
+    "FvHttp.PSIdent.h1_ident": {
+     "printed_sha256": "696d5a2ec7a2ee82e23fd988f17850cf82e6e9c738c60ed108f649ae9f1fcc18",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "b5dcb721fe890d24bcdbe8e1777d7ff5b89fb1bc227f8ddbf86250a3eb24e018"
+    },
+    "FvHttp.ExpectTiming.expect_timing_safe": {
+     "printed_sha256": "a3599bed664a780451e24616f546d59cc9df7ab957ad844e45c28bc3b7c898a3",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "7ebf7a637ef5b796527c40fa0cfb943f6c7b40e6be65c38f584be96447f3d934"
+    },
+    "FvHttp.InstH1.h1_full": {
+     "printed_sha256": "80a833f2f844373af2dfc8d79c50019bed95516c771ab22f914dec855c9ed74e",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "ca02baaa6b7eee44bf54da9328619afc356247aadc5745cae3f5b866a41c8542"
+    },
+    "FvHttp.ApachePair.pair_ap_rfc": {
+     "printed_sha256": "59ed42173406e0c80e214260ddbcaea73bba58c05e6691d6c1207293a48ca7bb",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "81c5634f1636fd11ee7a9579401eab0705d9ef956488025201d9d887052c1efb"
+    },
+    "FvHttp.NgxReqLine.ngx_reqline_refines": {
+     "printed_sha256": "deee81475b7cf7ea682e67897095b8cf48b0c64dcd7a184df64de4c0bb2b6d68",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "60ebd260cc79e834b675bf021e36a88706922ef4a1ecb14ac9ff1d94b3d9bb24"
+    },
+    "FvNgxBridge.BridgeReqLine.reqline_bridge": {
+     "printed_sha256": "b6f62614f2579c8ca7b400b8e0bad1be1457db9bca34cebbcf24a77d11956cbd",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "4bede740c66bd2128a48243dabbc6ca2c34d6ba2790393bd1a2935e3fb208401"
+    },
+    "FvNgxBridge.ImplSecure.impl_no_smuggle": {
+     "printed_sha256": "6dc8ab1d02b858ad6dc24cf365e6bcf71042be7ac1239936efd5b2a470dc2544",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "276de3562abaff5e422f21d227b83daee0e6ed1a176e1fa66a549bca10b09680"
+    },
+    "FvHttp.E2E.h1_chain_full": {
+     "printed_sha256": "a23ac3601e58918182564a61a3d65f1ce2706ea08b44d78437ff9ae5746fc3cd",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "9047588de1b7a62629c2f8d26c3cc6304c1e65556a971c0d303f9d3d50ef2cf3"
+    }
+   }
+  },
   {
    "generated": "2026-12-24",
    "git_head": "4529fe6",
@@ -13816,194 +13271,6 @@
      "assumptions": "closed",
      "axioms": [],
      "inputs_fingerprint": "128a11f79b0725087075ca997e0efe15a0344c2f05fdb604051073dd112fd4fc"
-    }
-   }
-  },
-  {
-   "generated": "2026-12-21",
-   "git_head": "b2c3e31",
-   "rocq": "The Rocq Prover, version 9.3.0",
-   "rocqchk_ok": true,
-   "entries": {
-    "FvHttp.Main.spec_sound": {
-     "printed_sha256": "c6a34ff7c7f8b3c3bbc193be0b7ca2c45bf3b37e4597b31626f8bb4ef880b2c8",
-     "assumptions": "closed",
-     "axioms": [],
-     "inputs_fingerprint": "a3166a2a320538b85d435351ccc0d8aab9c151eb974c2eb5693065b46a361c55"
-    },
-    "FvHttp.Ambiguity.req_unique": {
-     "printed_sha256": "e8579c50ef393969820d7520815301d79b5a8c4868880f1eed27558ff2da6f68",
-     "assumptions": "closed",
-     "axioms": [],
-     "inputs_fingerprint": "a3431fbf30949cc35a18883f039909a6c1329a72bc3f34c8d992094b6e8fafcb"
-    },
-    "FvHttp.H1Ser.no_smuggling_through_proxy": {
-     "printed_sha256": "9d7e5a4b95797ec3f8959cc659dadacdf7b8bc80de6b323b2e9f0a2e82d9be3a",
-     "assumptions": "closed",
-     "axioms": [],
-     "inputs_fingerprint": "09a30633f14c93a3ee0f9eab4b731fa6edd185f433b125abeb9a5c67d9898c66"
-    },
-    "FvHttp.Exec.spec": {
-     "printed_sha256": "67ce142bfc372609a842b9ae36483288ed729b3131f2c52cf4759eec7aa4f14d",
-     "assumptions": "closed",
-     "axioms": [],
-     "inputs_fingerprint": "201ef7b50be083ef6defea83972bb1e840b7e44dff246875739653f81d5608fd"
-    },
-    "FvHttp.ProfileV1.profile_v1_baseline": {
-     "printed_sha256": "6a1739c18df0cc2a1048544f869d780ee0de300bd7f4618941ed11600641426b",
-     "assumptions": "closed",
-     "axioms": [],
-     "inputs_fingerprint": "185d0a6d93366fc6f9c27a4a935ba40bfb0f96c0e65af834e1239ece8fd0dd9f"
-    },
-    "FvHttp.Candidates.inference_sound": {
-     "printed_sha256": "c628a5ad874aa2b1f2969f069bb4ea9c5993e69e81434f00899255a4743d03fd",
-     "assumptions": "closed",
-     "axioms": [],
-     "inputs_fingerprint": "c7eefcda63c3659c59b4e7f3348ac735e6488f93fd733be3c9c1ffeb66452756"
-    },
-    "FvHttp.SDSpec.smuggling_iff": {
-     "printed_sha256": "ae3dcacd9162cf23713bc1ba1e5a42f2b158a03889c68f62cfc1b516f6c29394",
-     "assumptions": "closed",
-     "axioms": [],
-     "inputs_fingerprint": "23ca979286c9f8e1aa4a07ef6f15f2819fc86f6645b58a0267c60cdf2c6bb5b6"
-    },
-    "FvHttp.SDCore.no_smuggling_iff": {
-     "printed_sha256": "ba129e100874a64d893db01d33741bfafd700f993ac7188066a3b6a9b43ce8c5",
-     "assumptions": "closed",
-     "axioms": [],
-     "inputs_fingerprint": "c0806894fc3213b8e1b4bda1b2b96fd5cf23b9d09f924ce183e5b9fb666fc24e"
-    },
-    "FvHttp.SDBridge.bridge_cl0": {
-     "printed_sha256": "dbd2a751bce6665917f511056d34028c20956f8907ef2affd3c04e8965298ec2",
-     "assumptions": "closed",
-     "axioms": [],
-     "inputs_fingerprint": "6fc0860e3d83c3ce4cf3c7cc084e563507dccfa8ffe260c2a1468d44a2d88c18"
-    },
-    "FvHttp.BodyDev.cl0_backend_smuggles": {
-     "printed_sha256": "a9a96783f91bc8efa3949efe38e962e4d6d12b93406cb639d8d77f822cba6bcb",
-     "assumptions": "closed",
-     "axioms": [],
-     "inputs_fingerprint": "623068a6ecdbf374f959feb520164d15f90c4bc7fbd4bfe14c2f7e2decb7349e"
-    },
-    "FvHttp.Kettle.cl0_needs_a_deviation": {
-     "printed_sha256": "097f340ce60e9f8c5d1231139f0fd3c8bfd385b4f61c6f900531e8fc4ebdec17",
-     "assumptions": "closed",
-     "axioms": [],
-     "inputs_fingerprint": "c5e6913c459059bd9e60f6d24e600ce37e6b06825c90db582a8c2dd8bfe88692"
-    },
-    "FvHttp.DAExternal.bv_iff_readings": {
-     "printed_sha256": "00e93ed9869eedf54a177b2a68f6c49b07595426a81ec43f3f88f3d7f2c5fa4f",
-     "assumptions": "closed",
-     "axioms": [],
-     "inputs_fingerprint": "8fafaaea1df4c1bbb47376fffff4d6fc1a2f1314cc579fac98521e31caf90802"
-    },
-    "FvHttp.DACompare.resource_not_si": {
-     "printed_sha256": "6e2e34277ca54f7c15e07ff305d3844256a2625f879a859cdb1304324d452082",
-     "assumptions": "closed",
-     "axioms": [],
-     "inputs_fingerprint": "4047ad45920b15bc74638e5fffa98f6eb1fe599fffc5894df874604e9fe7e81a"
-    },
-    "FvHttp.ESSim.es_sim": {
-     "printed_sha256": "98188f53e18c73e62484714ffaeee7326e93e14ffcb106d62388cc930fd8b198",
-     "assumptions": "closed",
-     "axioms": [],
-     "inputs_fingerprint": "5880d657a1c0190f0c4244269760114bdd51557aecb1c16c530a45294700fbe6"
-    },
-    "FvHttp.ESAbort.es_x_received": {
-     "printed_sha256": "38b81d788fb54907bb9ae27b35a28de71bbff95510c6649bedb5e1521bcfc263",
-     "assumptions": "closed",
-     "axioms": [],
-     "inputs_fingerprint": "0dc8798b9fecb6ed9929860cf80c584b433b50ce93ddf6a1ace5d81f86d90fa7"
-    },
-    "FvHttp.INVCore.reach_strongest": {
-     "printed_sha256": "7de3db4322ddbab214b9e4ccd42b19240554d0791741ce0d0b7bb64262919fa6",
-     "assumptions": "closed",
-     "axioms": [],
-     "inputs_fingerprint": "dfaac81b1a9dad2bc1f7672764052369813360c9ece65f3c23cc7e26a5aa3782"
-    },
-    "FvHttp.PFDual.calib_dichotomy_lem": {
-     "printed_sha256": "0b480b7ffa6011a322be9ee8ec6ac13fe1af6bf52b13692f3b57c864eb5c9f5c",
-     "assumptions": "closed",
-     "axioms": [],
-     "inputs_fingerprint": "3e58fb21441e1f1a43ee9d8f1240e43a2fbce4774280ca47001f550a11d582af"
-    },
-    "FvHttp.ILCore.ILw_unique": {
-     "printed_sha256": "ebc86eed7ff0b6e3b463880f7b7a982275b31497087e35b7a72dcb5f4302f332",
-     "assumptions": "closed",
-     "axioms": [],
-     "inputs_fingerprint": "c1e71a2972a10c6e768a3d061842ae5b5eca4cf18147a1d3f30444f70f0b6f81"
-    },
-    "FvHttp.ILSD.il_sd_safe": {
-     "printed_sha256": "83864f7e616f960c7d686b669a68acb001e022d35bf4be578cc713fe4d84d0c7",
-     "assumptions": "closed",
-     "axioms": [],
-     "inputs_fingerprint": "ce404ca9c3ffddbc2bd652e38c43de3b666e3deda56b75456d82a021bf0a3566"
-    },
-    "FvHttp.IPPreserve.ip_exact_iff": {
-     "printed_sha256": "e602354debc81fab487fb8b98841a2aef79caf1fedc1af3c430e95f0fa32653d",
-     "assumptions": "closed",
-     "axioms": [],
-     "inputs_fingerprint": "f36df5dd2e26a62816e049259581da1e79dd1122c6abd14c00b8e217225068ab"
-    },
-    "FvHttp.IPLinearBridge.ri_linear": {
-     "printed_sha256": "32545c0366d255b221b665f9e194999831875d3d217200841bf91d2c99674b72",
-     "assumptions": "closed",
-     "axioms": [],
-     "inputs_fingerprint": "587b1883a0634b26668f2c68e0a7c2c269699f4589bc408501528e2595584e3e"
-    },
-    "FvHttp.PSCompose.contract_compose": {
-     "printed_sha256": "1fada8ea8ca9982f0d73dae559a071efb82c55e585d8719dbc4ebac58cfc5469",
-     "assumptions": "closed",
-     "axioms": [],
-     "inputs_fingerprint": "485fa1b0b56bf357583bc68d6ed5d11874f7c041d946fe5bbd1cfbc74033306a"
-    },
-    "FvHttp.PSIdent.h1_ident": {
-     "printed_sha256": "696d5a2ec7a2ee82e23fd988f17850cf82e6e9c738c60ed108f649ae9f1fcc18",
-     "assumptions": "closed",
-     "axioms": [],
-     "inputs_fingerprint": "fea86081333466f4440f65380d7f689a272eec400ed46e64d1cb48692a1b8b88"
-    },
-    "FvHttp.ExpectTiming.expect_timing_safe": {
-     "printed_sha256": "a3599bed664a780451e24616f546d59cc9df7ab957ad844e45c28bc3b7c898a3",
-     "assumptions": "closed",
-     "axioms": [],
-     "inputs_fingerprint": "7652718e215bfb38cb6906f6a607360b2be57149d91e3276ded7cafce1de1370"
-    },
-    "FvHttp.InstH1.h1_full": {
-     "printed_sha256": "80a833f2f844373af2dfc8d79c50019bed95516c771ab22f914dec855c9ed74e",
-     "assumptions": "closed",
-     "axioms": [],
-     "inputs_fingerprint": "4083e7629064d6ca28636e0d449ce8cfd41028dbae882138f8c9e0d2cab66021"
-    },
-    "FvHttp.ApachePair.pair_ap_rfc": {
-     "printed_sha256": "59ed42173406e0c80e214260ddbcaea73bba58c05e6691d6c1207293a48ca7bb",
-     "assumptions": "closed",
-     "axioms": [],
-     "inputs_fingerprint": "8021d0d2d3ee68eb9ad3ccf042ca292809b57640c3c4afaf8ce987f9be9cb173"
-    },
-    "FvHttp.NgxReqLine.ngx_reqline_refines": {
-     "printed_sha256": "deee81475b7cf7ea682e67897095b8cf48b0c64dcd7a184df64de4c0bb2b6d68",
-     "assumptions": "closed",
-     "axioms": [],
-     "inputs_fingerprint": "9ab9757139b90c7973cfe433c7d630573505ff261a335ae66be8519ef918e457"
-    },
-    "FvNgxBridge.BridgeReqLine.reqline_bridge": {
-     "printed_sha256": "b6f62614f2579c8ca7b400b8e0bad1be1457db9bca34cebbcf24a77d11956cbd",
-     "assumptions": "closed",
-     "axioms": [],
-     "inputs_fingerprint": "63ec9fee4495efea7094cf2fac1b27de8a8befd54be28673d032b95ef749d96f"
-    },
-    "FvNgxBridge.ImplSecure.impl_no_smuggle": {
-     "printed_sha256": "6dc8ab1d02b858ad6dc24cf365e6bcf71042be7ac1239936efd5b2a470dc2544",
-     "assumptions": "closed",
-     "axioms": [],
-     "inputs_fingerprint": "92460588471a7c8246ce8d28758081637c97fecec55badc2db4384a5c5476f82"
-    },
-    "FvHttp.E2E.h1_chain_full": {
-     "printed_sha256": "a23ac3601e58918182564a61a3d65f1ce2706ea08b44d78437ff9ae5746fc3cd",
-     "assumptions": "closed",
-     "axioms": [],
-     "inputs_fingerprint": "ffe52b342fd91a313841bbe0d6210f8bb4a612175d261d6d2372ea9c8ed58875"
     }
    }
   }

@@ -91,7 +91,7 @@
 
 - 主张的分解与「由定理哪部分建立」都由同一个评价者判断，脚本只检查格式与规则。评价者与 EVAL-I、EVAL-II 是同一个 Agent，不独立。
 - 在 round-2 中为「仅相关」的对，本轮没有逐条重新分解，只沿用 round-2 的判断。
-- 依据类的判断（写出方没有实现证据）依据的是 `docs/profile-v3-coverage.md` 的覆盖表，没有逐个核对 PC 分支的证据清单。
+- 依据类的判断（写出方没有实现证据）依据的是 [`docs/profile-v3-coverage.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/profile-v3-coverage.md) 的覆盖表，没有逐个核对 PC 分支的证据清单。
 
 ## 7. 汇总（脚本生成）
 

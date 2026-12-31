@@ -25,9 +25,6 @@
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `ProfileV1.profile_v1_baseline` | v1 的五个基线命题：辨识、代数、覆盖、抽象、限制 | 冻结，见 `profile-v1.md` |
-| `ProfileV2.profile_v2_baseline` | v2 的七个基线命题：分解、抽象、可实现、契约、序、选择、限制 | 冻结，见 `profile-research-summary.md` 第 2 节 |
-| `ProfileV2Life.v2_lifecycle_baseline` | 经 EA3 的 v2 生命周期命题 | 冻结 |
 | `Candidates.inference_sound` | 候选 profile 推断可靠 | 观察来自模型 oracle |
 | `Limits.finite_observation_insufficient` | 有限观测一般不能恢复完整实现语义 | — |
 | `BestApprox.least_upper_computed` | 最小接受上界可计算 | `UpperRepresented` |
@@ -539,13 +536,6 @@ HAProxy、curl 的代码层结论以 VST 证明单元的形式在 `implementatio
 | `PFTransfer.pull_valid_gap` | 抽象状态在某个抽象世界正确，不推出在实际具体世界的像上正确 | — |
 | `PFTransfer.safe_transfer_comp`、`PFTransfer.chain_transfer`、`PFTransfer.comp_unproved_layer` | 多层迁移组合成端到端迁移；中间一层缺少保持时失败 | 每层覆盖与保持 |
 | `PFExpress.preserves_not_expresses`、`PFExpress.unexpressible_but_transferable` | 性质保持不蕴含精确表达；不可表达的性质仍可有非空的充分保证并迁移安全 | — |
-| `ProfileAssure.upper_covers`、`ProfileAssure.upper_safe_transfer` | `Upper` 恰好是 PF 的覆盖；profile 上的安全迁移到实现的接受语言 | — |
-| `ProfileAssure.accept_not_parse` | 接受语言的覆盖不给出解析层覆盖，解析结果的性质不迁移 | — |
-| `ProfileAssure.consistency_no_cover`、`ProfileAssure.probe_check_needed` | 观察一致的安全 profile 不推出实现安全；合同界限可靠而推断结果不可靠 | — |
-| `ProfileAssure.contract_transfer`、`ProfileAssure.hcontract_transfer` | 合同（及探针检查）作为显式前提时安全迁移到实现 | 合同 |
-| `ProfileAssure.candidate_assurance`、`ProfileAssure.c1_c3_not_c2`、`ProfileAssure.no_c1_vacuous`、`ProfileAssure.c3_needed` | 候选集合的实际覆盖（C2）与全部安全（C3）推出实现安全；C2 ⇒ C1，三者是三种不同的保证责任而非相互独立的必要条件：缺 C2 时实现可以违反，缺 C1 时 C3 空真，缺 C3 时模型层不安全 | 实际覆盖 |
-| `ProfileAssure.cjudge_sound`、`ProfileAssure.cviolated_upper_not_enough` | 候选三值结论在上下界都有时可靠；只有上界时「全部违反」可以是虚假反例 | 上界、下界 |
-| `ProfileAssure.pf47_jointly_unsat`、`ProfileAssure.c3_monotone`、`ProfileAssure.c2_lost` | 分别一致的观察证据可以联合不一致；增加证据保持全部安全，可能丢失非空与实际覆盖 | — |
 | `PFAssure.reported_holds`、`PFAssure.residual_unsound` | 主张有效、证据可靠、剩余义务为空 ⇒ 主张成立；剩余不空就报告不可靠 | 证据可靠 |
 | `PFAssure.chain_valid`、`PFAssure.chain_keeps_hyps`、`PFAssure.chain_report_needs`、`PFAssure.drop_unsound` | A ⇒ P 与 B ∧ P ⇒ Q 组合成 A ∧ B ⇒ Q，假设一个不丢；Q 只有在 A、B 都解除时才能报告；丢掉 A 不可靠 | 结论编号一致 |
 | `PFAssure.external_not_dropped`、`PFAssure.derive_keeps_ext`、`PFAssure.circular_unsound` | 外部证据在报告与依赖中都不会被吞掉；循环依赖不给出保证 | — |
@@ -1278,8 +1268,6 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `PCNgxCover.idec_acc11` | 一个 HTTP/1.1 请求经请求行、头部、处理器、`process_request_header`、无请求体与保活决定被转发 | 局部合同取函数模型 |
 | `PCSynth.synth_evidence`、`PCSynth.synth_conforms` | 合成中继的实现侧模型对其连接模型满足四条义务，因此在环境上符合（PC125，方法接入测试，不是 HTTP 实现） | 收到的字节都小于 256；累计不超过 `max` |
 | `PCSynth.synth_witness` | 合成中继有一条两次内部搬移、观察为一次接收一次送出的可达运行 | — |
-| `PCFinal.pcf_ngx_p3`、`PCFinal.pcf_nh_p3` | nginx 实现侧模型、nginx 与 HAProxy 实现侧模型的组合，在环境上的有序观察包含于 nginx 组件 profile、联合 profile（Profile 3.0 读法，PC137，单向） | 与 `ngx_conn_profile`、`nh_stage_profile_dis` 相同 |
-| `PCFinal.pcf_p3o45` | P3 的链实例 `P3NgxChain.conn_hap_p3` 的 HAProxy 证据前提由 `hap_stage_evidence_gave` 代入（关闭 P3-O45） | 同上；HAProxy 未放弃（`IGave`） |
 
 ## 68. 理论解释能力评价 EVAL-I（EVAL01–EVAL10）
 
@@ -1291,18 +1279,6 @@ EVAL-I 没有新增定理。它在 `evidence/eval/prior-results.json` 中登记 
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `IVHapPES.view_hap` | `R_hap` 保持 PES 视图（method、target、content） | — |
-| `IVHapPES.hap_reader`、`IVHapPES.rfc_reader` | HAProxy 模型、RFC 后端都满足链对后端读取器的三项要求 | — |
-| `IVHapPES.ka_fwd` | nginx 的每个合法转发都满足接受条件 `KA_s` | `ok_of`、`part` 拼回原文 |
-| `IVHapPES.pesh_ok` | 链轨迹上被转发的请求都满足 `ok_of` 与 `KA_s` | `part` 拼回原文 |
-| `IVHapPES.racc_hap` | HAProxy 自己的解析器在自身接受条件 `KA_h` 上满足 `RAcc` | — |
-| `IVHapPES.hap_no_contract`、`IVHapPES.sysc_hap_false` | HAProxy 的解析器不满足任何界下的 `PContract`，以它为参考读取器时 `SysC` 恒为假 | — |
-| `IVHapPES.ka_h_not_all` | 有合法转发被严格读取器接受而被 HAProxy 拒绝 | 见证 |
-| `IVHapPES.chain_pes`、`IVHapPES.chain_trace_pes`、`IVHapPES.chain_impl_pes` | 链、链轨迹、符合链的实现满足 `GuarE`、`CausalE`，不需要 `KA`、`RAcc`、`SysC` 前提 | 后端读取器满足 `BackReader`、`part` 拼回原文 |
-| `IVNgxHap.nh_pes_cond` | 双实现组合的 `pes140_impl` 实例，保留 `KA`、`RAcc`、`SysC` | nginx 局部合同、配置、`Env`、`IGave` |
-| `IVNgxHap.nh_pes` | 同上，三个前提已消去；观察属于参考双端系统 | nginx 局部合同、配置、`Env`、`IGave` |
-| `IVNgxHap.nh_pes_witness` | 两请求联合运行同时满足全部前提，观察有两个输入、两个输出 | 具体配置 |
-| `IVNgxHap.nh_pes_excludes` | 没有转发的提交违反 `GuarE` 与 `CausalE` | — |
 
 ## 69. 理论解释能力评价 EVAL-II（EVAL11–EVAL20）
 
@@ -1336,7 +1312,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `IVNgxClose.closek_contract` | 程序侧关闭结果等于 `t_close` | 程序关系的答案符合 `handler_keepalive` |
 | `IVNgxClose.accepted_rep`、`IVNgxClose.closek_total` | `c_req` 接受的请求都满足状态表示，关系在其上有答案 | — |
 | `IVNgxClose.final_close` | 最终关闭标志是局部决策与之后清零的析取 | 同上 |
-| `IVNgxCloseConn.ngx_conn_evidence_k`、`IVNgxCloseConn.ngx_conn_profile_k`、`IVNgxClosePES.nh_pes_k` | 连接级证据、Profile 符合性与双实现 PES 结论，不再以关闭合同为前提 | 其余四个局部合同与原有环境前提 |
+| `IVNgxCloseConn.ngx_conn_evidence_k`、`IVNgxCloseConn.ngx_conn_profile_k` | 连接级证据与 Profile 符合性，不再以关闭合同为前提 | 其余四个局部合同与原有环境前提 |
 | `KeepLink.keepalive_close`、`KeepLink.close_contract` | 上面的程序关系取 Clight 执行 `KaRun ge`，在同一内核中得到关闭合同 | — |
 | `SemKeep.prh_keeps` | `ngx_http_process_request_header` 的 VST 合同归还 `method`、`http_version`、`connection_type` | — |
 
@@ -1354,144 +1330,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `IVNgxHand.ghand_graph`、`IVNgxHand.handp_total` | 取函数模型时关系恰好是 `t_handle` 的图；调用有答案时列表也有答案 | — |
 | `SemHand.unique_call`、`SemHand.conn_call`、`SemHand.line_call` | 三个处理函数的 VST 合同给出上述合同 | — |
 | `HandLink.hand_contract_c`、`HandLink.hand_total_c` | 头部处理合同，取 VST 合同；每个列表都有答案 | 其余三个处理函数的合同、散列表的内容 |
-| `HandLink.conn_evidence_c`、`HandLink.conn_profile_c`、`IVNgxHandPES.nh_pes_h` | 连接级证据、Profile 符合性与双实现 PES 结论，头部处理与关闭合同都来自程序一侧 | 其余三个局部合同与原有环境前提 |
-
-## 异构理论族原型 TD-Σ-II-A（TDS11–TDS20）
-
-见 [`td-sigma-ii-a-v1.md`](td-sigma-ii-a-v1.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `TSFamily.emb_label`、`TSFamily.emb_apart`、`TSFamily.emb_inj` | 标签区分理论；嵌入是单射 | 单射要求标签相等可判定 |
-| `TSFamily.says_emb`、`TSFamily.sound_emb` | 不交并在嵌入的观察上所说的就是原理论所说的；局部可靠性保留（Σ-A） | — |
-| `TSFamily.sound_no_conflict`、`TSFamily.sound_answer`、`TSFamily.says_perm`、`TSFamily.blind_same` | 适用的理论都可靠时回答为真且没有矛盾；结果与顺序无关；由声明事实计算的适用关系看不到答案 | 适用推出在研究域内 |
-| `TSFamily.sound_conservative` | 增加子理论不减少已有的确定回答（Σ-B 的正面部分） | 扩展后的子理论都可靠 |
-| `TSFamily.conflict_blame` | 矛盾推出适用关系越出研究域或有子理论不可靠 | — |
-| `TSFamily.Synthetic.cons_changes`、`TSFamily.Synthetic.unsound_breaks`、`TSFamily.Synthetic.first_breaks` | 结论整体不保持；去掉可靠性或改用按顺序选择时，一般保证会失效 | 合成例子 |
-| `TSProto.fam_sound`、`TSProto.fam_no_conflict`、`TSProto.fam_agree` | SD、T1、关系表在三类问题上可靠、不矛盾、回答一致 | D1 的合法执行 |
-| `TSProto.sd_factor`、`TSProto.product_t1`、`TSProto.union_is_t1` | SD 载体与关系表是 T1 观察的函数；三者的积与 T1 区分相同；理论族的回答等于 T1 的（Σ-C） | D1 的合法执行；Q-CROSS、Q-END、来源 |
-| `TSProto.tb_coarser` | 关系表严格少于 T1，对三类问题仍可靠且完整 | D1 的合法执行 |
-| `TSProto.sd_qc_complete`、`TSProto.sd_silent` | SD 只回答 Q-CROSS | D1 的合法执行 |
-| `TSProto.alpha_legal`、`TSProto.alpha_sd`、`TSProto.entry_sd`、`TSProto.alpha_t1` | TD-α 保证的系统，每条执行合法、SD 安全且没有 Q-END | GuarR，或 `decideAlpha` 为 Guaranteed |
-
-## 异构候选 TD-Σ v0.1（TDS31–TDS40）
-
-见 [`td-sigma-v0.1.md`](td-sigma-v0.1.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `TSCand.SDSig_emb`、`TSCand.sysSig_emb`、`TSCand.transfer` | SD_Σ 在 ι_i 上就是 SD_i；成员的安全定理原样迁移到 P_Σ | — |
-| `TSCand.rfc_safe`、`TSCand.ps_safe` | 两个 RFC 读法在共同接受处边界相同；作为消息读方共同接受唯一 | 全部 Profile 对 |
-| `TSCand.compose_safe`、`TSCand.rfc_backend_safe` | 写出类落在后端忠实闭包内即不走私；合规写出接 RFC 后端安全 | — |
-| `TSCand.dev_is_pair`、`TSCand.dev_refuted` | 偏差后端的系统就是配对系统；nginx 前端接 CL.0 偏差后端时安全谓词不成立 | 已有见证 |
-| `TSCand.brw_safe`、`TSCand.brw_of_pair` | 浏览器的允许请求序列上，后端读出转发序列的前缀；配对安全推出浏览器系统安全 | 后端只对 POST 之外的方法忽略正文；`br_ok`；允许的非 Cors fetch |
-| `TSCand.time_safe`、`TSCand.h2_safe`、`TSCand.resp_safe`、`TSCand.tda_safe` | Expect 时机、HTTP/2 降级、响应经代理、TD-α 语言对各自的安全定理 | 服务器不跳过最终响应；按数据长度写 Content-Length；序列化闸门；GuarR |
-| `TSCand.sd_t1`、`TSCand.tdb_t1`、`TSCand.tda_t1` | SD 载体、TD-β、TD-α 与 T1 的对应 | D1 的合法执行 |
-| `TSCand.tda_v1_safe` | TD-α v1.0 判定为 Guaranteed 时，得到 L_alpha 上的 GuarR 与原生 SysSafe | `decideAlpha` 的证据 |
-| `TSCand.sigma_nonuniform` | SD_Σ 不是常值 | — |
-
-## 评价接口 TD-Σ v0.2（TDS41–TDS50）
-
-见 [`td-sigma-v0.2.md`](td-sigma-v0.2.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `TSEval.D1.d1_blind`、`TSEval.Pair.prefix_blind` | 哪些成员适用只由哪些事实给出决定 | — |
-| `TSEval.D1.d1_sound`、`TSEval.D1.d1_answer`、`TSEval.D1.d1_no_conflict` | D1 评价族的四个成员可靠；回答为真；没有冲突 | 事实是值加证明 |
-| `TSEval.Pair.prefix_sound`、`TSEval.Pair.prefix_answer`、`TSEval.Pair.prefix_no_conflict` | 两跳评价族的两个成员可靠；回答为真；没有冲突 | 同上 |
-| `TSEval.D1.skip2_out`、`TSEval.D1.close4_out`、`TSEval.D1.bare_out` | 记录上的确定回答；没有事实时不适用 | JDDomain 的示例执行 |
-| `TSEval.D1.close4_sd_undecided`、`TSEval.D1.system_undecided` | 成员适用而沉默：证据不足时未决 | 只有 MSD；或 TD-α 未判为 Guaranteed |
-| `TSEval.D1.system_out` | 没有执行记录时，TD-α v1.0 的 Guaranteed 判定回答两个目标都不发生 | decideAlpha 为 Guaranteed |
-| `TSEval.Pair.rfc_pair_out`、`TSEval.Pair.cl0_pair_out` | 两跳问题的两个方向：RFC 后端不可能，cl0_all 偏差后端可能 | — |
-
-## 输出记录 TD-Σ v0.3（TDS51–TDS54）
-
-见 [`td-sigma-v0.3.md`](td-sigma-v0.3.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `TSOut.legalb_spec`、`TSOut.Out.explain_exec_refuses` | 合法性可判定；执行入口恰好拒绝不合法的输入 | — |
-| `TSOut.Out.step_said`、`TSOut.Out.step_complete`、`TSOut.Out.sd_not_kept` | 记录中的每一个回答都是成员真正说的话；MT1、MTDB、MTDA 的回答都进入记录，MSD 的不进入 | — |
-| `TSOut.Out.explain_correct`、`TSOut.Out.explain_iff` | 计算出的判断就是 TSEval.D1 的结果；从不是冲突 | — |
-| `TSOut.Out.v_exec_no_sys`、`TSOut.Out.v_sys_no_rec`、`TSOut.Out.exec_sys_consistent` | 执行判断与系统判断分开计算，两者都回答时相同；`TSOut.Out.exec_without_sys`：一个回答、另一个未决是可能的 | — |
-| `TSOut.Out.out_skip2` 等九个实例 | 原始输入上的完整记录 | `out_system` 等需要 decideAlpha 的判定 |
-
-## 独立证据 TD-Σ v0.4（TDS66、TDS69）
-
-见 [`td-sigma-v0.4.md`](td-sigma-v0.4.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `TSIV.reads_legal`、`TSIV.reads_explained` | 读方的接受连成合法的 D1 读记录，执行入口接受它 | 每次接受消耗字节；写方首尾相接写完整条流 |
-| `TSIV.reads_bytes` | 第 i 条读 (s, m, c) 是流上从第 s 个字节起的接受，剩下第 c 个字节起的输入 | `Leaves`（没有它时不成立：`TSIV.jump_legal_not_bytes`） |
-| `TSIV.reads_unique` | 同一输入上的两份完整记录相同 | `Settled`（只用到它蕴含的 `Determined`） |
-| `TSIV.reads_scope` | `Reads` 的记录读完整个输入 | — |
-| `TSET.exec_verdict`、`TSET.verdict_pairs` | 合法执行上的判断是 MT1 的回答，只看写方报文和读的 (s, m) | 执行合法 |
-| `TSIV.reads_no_skip` | 这样的记录中每条读都停在消耗的末尾 | — |
-| `TSIV.one_two_messages`、`TSIV.one_one_message` | 同一份读记录，写方边界不同，答案相反 | — |
-
-## 同一内核的 IV 对应 TD-Σ v0.5（TDS72、TDS73）
-
-见 [`td-sigma-v0.5.md`](td-sigma-v0.5.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `TSIVLink.chain` | 有 Leaves、Consumes、Settled 的读方：接受链与字节对应、唯一，执行入口的判断是 MT1 的回答 | 接受链读到流的末尾；写方边界 |
-| `TSIVLink.ngx_chain` | 同上，nginx 的读方 | Calls；固定配置；IV 的可信前提 |
-| `TSIVLink.hap_chain` | 同上，HAProxy 的读方 | IncOk、QuietOk；QuietReports |
-| `TSIV.consumes_reads` | 有 Consumes 时接受链就是 Reads 记录 | — |
-
-## 历史解释报告 TD-Σ v0.6（TD-L2-I）
-
-见 [`td-sigma-v0.6.md`](td-sigma-v0.6.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `TSL2.cl0_iff_skip`、`TSL2.cl0_iff_skip_sp` | nginx 转发 Kettle 载荷后，后端读出 POST（无内容）与 GET /evil 当且仅当它跳过这一请求的内容，否则读出带内容的一条 POST | 一条连接、一条转发请求、strict |
-| `TSL2.skip_is_cl0` | 跳过这一请求内容的读法，等于把 Content-Length 读成 0 | 载荷 |
-| `TSL2.w_cl_valid`、`TSL2.kw_valid_sp` | 客户端请求与转发请求都是一条 strict 请求 | 载荷 |
-| `TSL2Link.cl0_c` | 上述结论在规格 `SpecUpstream.bufs` 为这一输入算出的字节上成立；C 代码写出这些字节靠外部 VST 合同 | 输入对应、NGX_OK、部分正确性；接到读方还要 MI3-P1 与传输 |
-| `TSL2Link.joint_model` | 全部条件在模型中同时成立的一个见证 | 模型层，不是一次 C 执行 |
-
-## 解释方法的复用 TD-L2-II-A
-
-见 [`td-sigma-l2-ii-a.md`](td-sigma-l2-ii-a.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `TSL2X.get_iff_skip` | 带任意内容偏差的一跳，读出无内容的 GET 并留下内容，当且仅当它跳过这一请求的内容 | 固定载荷、strict |
-| `TSL2X.get_rfc_all` | 所有接受这一 GET 载荷的 RFC Profile 都读出内容、不留剩余 | 固定载荷 |
-| `TSL2X.h2_progressive` | 逐步转发的 HTTP/2 前端发现消息不合法时内容已转发，后端读出两条请求；截到声明长度后只读出一条 | 固定消息、lenient |
-
-## 评价方法修订 TD-L2-R1
-
-见 [`td-sigma-l2-r1.md`](td-sigma-l2-r1.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `TSL2R.skip_sd` | 跳过 v0.6 那一请求内容的任何偏差，使（nginx 前端、该后端、strict）不满足 SD | 偏差 d 跳过 POST /x 的内容 |
-| `TSL2R.sd_contrast` | 同一前端下，RFC 后端满足 SD，这样的 d 不满足 | 同上 |
-
-## 共同陈述 TD-L2-II-B
-
-见 [`td-sigma-l2-ii-b.md`](td-sigma-l2-ii-b.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `TSL2B.excess_refutes` | 读方从一组写出读出的请求多于写出的条数，则这一写方类与后端不满足 `Refine.NoSmuggle` | 写出属于该类 |
-| `TSL2B.l21_excess`、`l22_excess`、`l23_excess`、`l24_excess` | 四个见证在 `CompStream.mstream` 上读出两条，对照（有的话）读出一条 | 固定实例 |
-| `TSL2B.l24_shape` | 只含 L2-4 见证写出的类与 nginx 后端不满足 NoSmuggle | 固定写出 |
-
-## 候选冻结说明 TD-L2-II-D
-
-见 [`td-sigma-l2-ii-d.md`](td-sigma-l2-ii-d.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `TSL2D.l22_profiles` | 在固定输入及两种消息 Profile 与两种读方 Profile 的四种组合下，Excess 与 Exact 两项观察均保持成立 | 固定消息 |
-| `TSL2D.l22_tprofiles` | 同一消息上，连接字段不加 `Connection: close` 的全部转换 Profile 下两项观察都成立 | 固定消息 |
-| `TSL2D.l22_close` | 一个固定配置（`p_strict`、`strict`、连接字段改为 close 的 `t_base`）上 Excess 不成立 | 固定消息、固定配置 |
-| `TSL2D.ngx_fwd_part_unused` | 缓冲开启时 nginx 写方不用 part 参数 | 无 |
+| `HandLink.conn_evidence_c`、`HandLink.conn_profile_c` | 连接级证据与 Profile 符合性，头部处理与关闭合同都来自程序一侧 | 其余三个局部合同与原有环境前提 |
 
 ## 具体实现验证 IV-II-B2（IV31–IV40）
 
@@ -1507,7 +1346,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `IVNgxTarget.accepted_form`、`IVNgxTarget.accepted_target` | 被接受的请求有 target，并且不是 authority-form | `c_req` 接受 |
 | `SemTarget.c_target`、`TargetLink.c_target_of` | 从 VST 后置条件的五个字段读出的 target 满足合同 | — |
 | `SemTarget.c_target_total` | 返回 `NGX_OK` 的调用留下这样的 target | 从新请求的初始状态开始的调用；缓冲区不绕过地址空间末尾（`buf_ok`） |
-| `IVNgxTarget.local_contracts_t`、`IVNgxTargetConn.conn_profile_t`、`IVNgxTargetPES.nh_pes_t`、`TargetLink.conn_profile_ct` | 局部合同、连接级 Profile 与双实现 PES 结论，头部处理、target 与关闭都来自程序一侧 | Host 检查与 `process_request_header` 的合同、处理函数的剩余合同、原有环境前提 |
+| `IVNgxTarget.local_contracts_t`、`IVNgxTargetConn.conn_profile_t`、`TargetLink.conn_profile_ct` | 局部合同与连接级 Profile，头部处理、target 与关闭都来自程序一侧 | Host 检查与 `process_request_header` 的合同、处理函数的剩余合同、原有环境前提 |
 
 ## 具体实现验证 IV-II-B3（IV41–IV50）
 
@@ -1524,7 +1363,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `Verif_process_host.body_ngx_http_process_host` | `ngx_http_process_host` 满足六种结局的合同 | 被调函数的合同 |
 | `SemHost.check_contract`、`HostLink.host_line_of`、`SemHost.host_line_total` | 从 VST 合同读出的请求行检查满足 Host 合同；解析器接受的每一行都有回答 | — |
 | `SemHost.host_call`、`HostLink.hand_contract_ch` | Host 处理函数的合同，以及只剩两个处理函数前提的头部处理合同 | 后者：其余两个处理函数的合同、散列表的内容 |
-| `HostLink.local_contracts_ch`、`HostLink.conn_profile_ch`、`IVNgxHostPES.nh_pes_s` | 局部合同、连接级 Profile 与双实现 PES 结论，四个关系都来自程序一侧 | `process_request_header` 的合同、处理函数的剩余合同、原有环境前提 |
+| `HostLink.local_contracts_ch`、`HostLink.conn_profile_ch` | 局部合同与连接级 Profile，四个关系都来自程序一侧 | `process_request_header` 的合同、处理函数的剩余合同、原有环境前提 |
 
 ## 具体实现验证 IV-II-B4（IV51–IV60）
 
@@ -1539,7 +1378,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `SemPrh.prh_call`、`PrhLink.prh_contract_c`、`PrhLink.prh_total_m` | 从 VST 合同读出的头部整理结果满足合同；连接模型的每个输入都有回答 | 后者：方法码与版本在 64 位范围内 |
 | `SemPrh.last_two`、`PrhLink.hand_contract_all`、`PrhLink.hand_total_all` | 六个处理函数都从 VST 合同读出的头部处理合同；每个行列表都有回答 | 前两项中的后者：散列表的内容；最后一项：每个值不以空格结尾 |
 | `PrhLink.local_contracts_all`、`PrhLink.conn_profile_all` | 五个局部合同同时实例化，以及由此得到的连接级 Profile 结论 | 散列表的内容；后者另有原有环境前提 |
-| `IVNgxPrhPES.nh_pes_p` | 双实现 PES 结论，nginx 的五个局部关系都在接口之后 | 五个接口、原有环境前提 |
+| `IVNgxHapStage.nh_stage_i` | nginx 与 HAProxy 组合符合联合 Profile，nginx 的五个局部关系都在接口之后 | 五个接口、原有环境前提 |
 
 ## 具体实现验证 IV-II-C1（IV61–IV70）
 
@@ -2245,60 +2084,6 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HapToNgxRules.hops_with_via`、`HapRulesWit.all_go` | 两跳上的正向见证；全部例子满足前提 | 函数模型的运行 |
 | `HapRulesWit.trace_zero`、`HapRulesWit.keep_alive_left`、`HapRulesWit.hop_differs`、`HapRulesWit.host_named`、`HapRulesWit.te_unnamed`、`HapRulesWit.loop_goes` | 各项差异的反例 | 函数模型的运行 |
 
-## 语义对应 SC-I（SC01–SC10）
-
-见 [`sc-i-v1.md`](sc-i-v1.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `SCPair.core_both`、`SCPair.core_both_sys` | 在写方类 `W` 上忠实的后端同时满足 `TSCand.SD_pair` 与 SD 1.0 | `faithful_on W be` |
-| `SCPair.sdpair_not_sd10`、`SCPair.sd10_not_pair`、`SCPair.sdpair_sd10_incomparable` | 一般 PAIR 系统空间上 `SD_pair` 与 SD 1.0（经 `HSDomain.pi`）互不蕴含 | 具体反例；MPAIR、MDEV 可构造子域未审 |
-| `SCL2.sc01_iff`、`SCL2.sc01_both` | L2-1 见证上 SD 1.0 边界违例当且仅当偏差跳过 POST /x 的内容（违例与行为属性的等价）；跳过时两谓词同时失败 | 固定输入、任意偏差 |
-| `SCL2.sc01_family`、`SCL2.sc01_rfc_family`、`SCL2.sc04_safe_family` | 安全侧的 SD 1.0 族结论 | 写方类上的忠实性 |
-| `SCL2.sc02_violation`、`SCL2.sc02_capped_safe`、`SCL2.sc03_proxy_violation`、`SCL2.sc03_server_safe`、`SCL2.sc04_violation`、`SCL2.sc04_violation_ngx` | L2-2、L2-3、L2-4 的 SD 1.0 实例结论 | 固定实例 |
-| `SCHS.spec_suffix` | RFC 接收方留下的剩余字节是输入的后缀 | `spec q x = OAccept r rest c` |
-| `SCHS.sc07_cover`、`SCHS.sc07_transfer`、`SCHS.sc07_transfer_pi` | 写方是 `SpecSends`、后端在 `ProtoRecv` 的局部执行被一跳 `ProtoExec` 执行精确覆盖，由 `hs_proto_no` 得 SD 1.0 安全 | 协议合规子域 |
-| `SCHS.sc07_nogo`、`SCHS.sc07_writer_or_reader`、`SCL2.sc07_attribution` | 违例观察不被当前 `ProtoExec` 中任何执行产生；四个见证的归因 | 只到当前冻结域 |
-
-## 语义对应 SC-II（SC11–SC20）
-
-见 [`sc-ii-v1.md`](sc-ii-v1.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `SCCount.excess_bv`、`SCCount.count_bound` | 读方报文多于写方报文的一跳有边界违例 | 任意 `hop nat` |
-| `SCCount.excess_hobs`、`SCCount.excess_pi` | `TSL2B.Excess`（参考数为写入条数）推出 SD 1.0 违例 | 任意读方、任意写方切分 |
-| `SCCount.rends_mstream_length` | π 的读方终点与 #605 的读方流条数相同 | — |
-| `SCCount.common_necessary`、`SCCount.noexcess_not_or` | `SD_pair` 与 SD 1.0 都推出 `NoExcess`（读方请求数量不超过写入数量）；它不是两者的析取 | 不保证来源完整性 |
-| `SCSub.tight_pair_sd10` | 视图紧致时 `SD_pair` 推出 SD 1.0 | `ViewTight F be` |
-| `SCSub.mpair_both`、`SCSub.mdev_pair_sd10` | 合规写方上 MPAIR 两者恒成立；MDEV 上 `SD_pair` 推出 SD 1.0 | `F ⊆ qw_ok_ctl` |
-| `SCSub.mpair_sd10_not_pair`、`SCSub.mdev_sd10_not_pair` | 可构造子域上 SD 1.0 不推出 `SD_pair` | 写方声明的视图与字节不符 |
-| `SCSub.spec_not_tight` | `be_spec` 在不合规写方上不紧致 | 具体写入 |
-| `SCSub.pim_be_mr`、`SCSub.eclose_pair_sd10m`、`SCSub.close_aware_safe` | 经 `be_mr` 嵌入的读方上关闭感知观察等于 π；`be_eclose` 族上 `SD_pair` 推出其下的 SD 1.0；SC-I 的反例在其下无违例 | `F ⊆ qw_ok_ctl`；一般关闭型读方的忠实性未证 |
-| `SCSub.stream_same_ends_differ`、`SCSub.ends_same_stream_differ` | 同一输入上完整视图流相同而终点不同、终点相同而视图流不同 | 具体输入 |
-
-## 语义对应 SC-III（SC21–SC30）
-
-见 [`sc-iii-v1.md`](sc-iii-v1.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `SCChar.sd10_aligned`、`SCChar.sd10_iff_pos` | SD 1.0 在 π 上等价于读方终点逐条等于写方终点、最后一次可提前结束；否定形式与正面形式等价 | 任意写入、后端、读取次数 |
-| `SCChar.srcby_count`、`SCChar.noexcess_srcby`、`SCChar.sd10_srcby`、`SCChar.pairx_srcview` | `NoExcess`、SD 1.0、`SD_pair` 与单射来源的关系 | — |
-| `SCChar.noexcess_not_srcview`、`SCChar.three_dims` | 数量与边界都不推出内容来源；三个维度的八种组合 | 见证均为已有 |
-| `SCChar.exact_sd10_iff`、`SCChar.sd10_full`、`SCChar.exact_hop_not_sd10` | 读出条数恰好相等时的 SD 1.0；读到末尾时终点全部相等；条数相等不推出 SD 1.0 | 最后一条只到 hop 级 |
-| `SCDev.sp_sd10sys`、`SCDev.mdev_reverse_fails` | 合规写方的 MDEV 上 SD 1.0 不推出 `SD_pair` | 系统级，具体系统 |
-| `SCDev.sd10_content`、`SCDev.covers_needed`、`SCDev.endview_needed` | SD 1.0 推出 `SD_pair` 的两个补充条件及其必要性 | `BeSuf be` |
-| `SCDev.mdev_pair_iff` | `SD_pair` 等价于读取覆盖写入，也等价于终点是写方终点的前缀 | `F ⊆ qw_ok_ctl`，任意偏差与 profile |
-| `SCRead.mobs_er_safe`、`SCRead.mobs_zr_safe`、`SCRead.mobs_noclose` | 关闭感知观察不增加违例；不关闭时与忽略关闭相同 | 写方报文非空；第二条要求读方不接受空输入 |
-| `SCRead.ho2_same`、`SCRead.ho4_same`、`SCRead.same_eq` | `spec_view_mr` 与 `be_spec`、`ngx_mr` 与 `be_ngx` 取出相同的请求，不关闭时流相等 | — |
-| `SCRead.mexcess_bv`、`SCRead.four_not_noexcessm` | 任意读方上多读即 SD 1.0 违例；四项 TD-L2 主张否定各自的计数界 | 后者的写方类只含一条连接 |
-| `SCRead.sdh2_sd10`、`SCRead.sdh2_noexcess` | MH2 的 SD 推出 SD 1.0 与计数界 | 写方报文为 `h1_ok` 请求的翻译 |
-| `SCInt.ri_pair_iff`、`SCInt.ri_sys`、`SCInt.csi_content` | `RequestIntegrity` 等于 SD 1.0 与 `SD_pair` 的合取；给定 SD 1.0 时 `CommitSemIntegrity` 是内容条款 | PAIR 执行，视图相等为策略 |
-| `SCCore.ri_srcby`、`SCCore.ri_count_origin`、`SCCore.csi_not_count` | `RequestIntegrity` 推出满足策略的单射来源与计数界；`CommitSemIntegrity` 单独不给计数界 | 任意链；后者为 SD 已有见证 |
-| `SCCore.rim_iff`、`SCCore.sdh2_ri` | 任意读方上 `RequestIntegrity` 的分解；MH2 的 SD 推出它 | 写方报文非空；`h1_ok` 请求，策略 `req_sim` |
-| `SCInt.mdev_pair_ri`、`SCInt.mpair_ri` | 合规 MDEV 上 `SD_pair` 等价于 `RequestIntegrity`；合规 MPAIR 上恒成立 | `F ⊆ qw_ok_ctl` |
-
 ## HTTP 标准安全性 HS-IV-C2-R（HS121–HS130）
 
 见 [`hs-iv-c2-r-v1.md`](hs-iv-c2-r-v1.md)。
@@ -2517,32 +2302,6 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HccFeed.to_interim`、`HccFeed.feed_observed` | 两个请求到齐后满足 `HccInterim.IJoint`；观察良构、一致，目标都能识别时是 `Safe` | `HccFeed.Done`、`HccPartial.Reading` |
 | `HccFeedWit.waits_run`、`HccFeedWit.waits_safe` | HAProxy 写出 100 时正文尚未发送，随后正文发送、转发并得到回答；同一终态的四种观察都是 `Safe` | 函数模型的运行 |
 | `HccFeedWit.body_waits` | 对这个客户端的每个执行：HAProxy 有第二个请求的正文字节时，它的输出已经含有 100 | 客户端策略 `Waits` |
-
-## HTTP 语义完整性 SD-II（SD-II-B 至 SD-II-F）
-
-见 [`sd-ii-b-v1.md`](sd-ii-b-v1.md)、[`sd-ii-c-v1.md`](sd-ii-c-v1.md)、[`sd-ii-d-v1.md`](sd-ii-d-v1.md)、[`sd-ii-e-v1.md`](sd-ii-e-v1.md)、[`sd-ii-f-v1.md`](sd-ii-f-v1.md)。都是候选规约上的结论，不是冻结定义。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `HISem.r3_not_authorized`、`HISem.r3plus_keeps` | R3 不蕴含授权；$R3^+$ 下途中没有获权改变的方面在两端相同 | 抽象模型 |
-| `HISem.recheck_live_not_strict`、`HISem.sem_int_not_dec`、`HISem.live_effective` | 合法改写后重新检查只满足有效版；改写后不再检查两版都不满足；有效版下被依赖的视图满足途中某次检查 | 抽象模型 |
-| `HIResp.r7_iff_emits` | 客户端正确识别最终响应时，R7 等价于响应按请求次序发出 | 一条 HTTP/1.1 连接，请求数与次序给定 |
-| `HIHttp.twohop_r3sem`、`HIHttp.twohop_front_safe` | 后端读到的每个请求在六个方面与前端写出的一致；只由这些方面决定、在写出视图上成立的条件在后端仍成立 | `qw_ok_ctl`、任一 RFC 解析配置、恒等步骤、`hnf`；检查记录是构造的 |
-| `HITarget.twohop_r3sem_t` | 同上，对任意目标语义 `tsem` | 同上 |
-| `HIAdmit.framed_not_admissible`、`HIAdmit.wire_differs`、`HIAdmit.proxy_keeps_target` | 声明一致不等于授权合法；同一字节的写方与读方之间任何方面不同即违反 `R3sem`；经过 Proxy 方法、目标、内容不变 | 角色表是人工读法 |
-| `HIAdmit.ph13_r3plus`、`HIAdmit.ph13_canon` | 按第一个 Host 定键的决定满足 $R3^+$；加上 `R3canon` 后通不过 `R3int` | 固定实例 |
-| `HIRespHttp.resp_r1_r7`、`HIRespHttp.view_not_bytes` | 响应视图前缀，R7 当且仅当按次序回答；视图前缀推不出字节级 R1 | `rfaithful`、`rs_ok`；归属列表给定 |
-| `H1Joint.req_spans`、`H1Joint.resp_spans` | 请求与响应方向的字节级 R1：读出的区间恰好是前 $k$ 个写出的区间 | 忠实的读取器、正确的写出 |
-| `H1Joint.r7_of_parts` | R1req、R1resp、后端按读取次序回答、前端识别最终响应推出 R7；归属由事件推出 | 联合事件模型 |
-| `H1Joint.h1_transport`、`H1Joint.h1_integrity`、`H1Joint.h1_integrity_fails` | 合规执行域的每次运行上传输层条款成立；`H1Integrity` 当且仅当 `R3int` 与 R6 | `qw_ok_ctl`、RFC 解析配置、`answers_f`、`rfaithful`；一条 HTTP/1.1 连接 |
-| `H1Exact.r1exact_sd10`、`H1Exact.sd10_early`、`H1Exact.exact_iff` | `R1Exact` 蕴含 SD 1.0，逆向不成立；相继读取上 `R1Exact` 等价于 SD 1.0 加上最后一次读取完整 | 非空写出；`exact_iff` 要求写出递增、相继读取终点不减 |
-| `H1Joint.h1_exists_fail`、`H1Joint.sel_control`、`H1Joint.h1_split` | 域中一个前端不检查的成员使 `H1Integrity` 不成立；只执行适用检查的前端也不满足当前 R6；`H1Integrity` 拆成 `TransportIntegrity` 与 `PolicyIntegrity` | 具体运行 `u0`（一个 GET、RFC 后端、204 回答） |
-| `SSOrigin.hidden_safe`、`SSOrigin.overread_safe`、`SSOrigin.dupread_safe` | SD 1.0 违反的三种读法各自出现在一个按序原样处理发出请求（`IsoSafe`）的执行上 | 抽象后端，两个相同的 GET |
-| `SSOrigin.cons_sound`、`SSOrigin.cons_violation`、`SSOrigin.cons_needed` | 读取器满足 `ConsHonest` 时，`IsoSafe` 推出 SD 1.0 与最后一次读取完整，因此 SD 1.0 违反单向推出 `IsoSafe` 违反；三个见证的后端都不满足该条件（不说明条件必要） | `ConsHonest W be`、写出属于 `W`；PAIR 执行与 `pi` |
-| `SSOrigin.early_stop` | `IsoSafe` 与 SD 1.0 成立而 `R1Exact` 不成立 | 抽象后端，一个 GET；未证明是 RFC 合法执行 |
-| `SSOrigin.cons_nontrivial` | 一个不忠实的读取器在 `qw_ok` 上满足 `ConsHonest`，并在两个合规 GET 上违反 SD 1.0 | 抽象后端：RFC 分帧后多读一字节 |
-| `SFOrigin.content_not_origin`、`SFOrigin.cons_origin`、`SFOrigin.close_not_origin` | 内容一致推不出事件来源一致；`ConsHonest` 下可以；回答后关闭的读取有两个来源 | 来源由字节的产生与消费定义；PAIR 执行与 `pi` |
-| `SFAuth.auth_not_gated`、`SFAuth.gated_auth` | 满足有效授权 `AuthSafe` 而违反 R6 的运行；`R3dec_strict` 下 R6 推出 `AuthSafe` | SD-II-D 的运行 `u0`；策略守卫为真 |
 
 ## 具体实现验证 IV-X-D3-B1-R：正文晚到后的 nginx 连接复用（IV771–IV800）
 
@@ -2851,13 +2610,29 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `DeltaChunkAll.c_octet`、`DeltaChunkAll.chunk_took`、`DeltaChunkAll.chunk_half`、`DeltaChunkAll.chunk_behalf` | 写出的每个字节、每次读取与转发关系都有登记的行为 | 域内 |
 | `DeltaChunkWit.both_ways` | 末尾没有决定的中间状态可达，有读完与被放弃两种后续 | 具体执行 |
 
+## 分块请求之后的连接 IV-XIV-D2-B（IV1063–IV1072）
+
+见 [`iv-xiv-d2b.md`](iv-xiv-d2b.md)。条件“域内”指 `DeltaSeqSafe.Swide`：一条保持的连接，任意有限个请求，按长度或分块。都在函数模型上，带 IV-XIV-B 的可信前提。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `DeltaSeqPut.seq_inv`、`DeltaSeqNow.text_now` | 写到服务器连接上的字节是若干完整请求依次排列，再加最后一个的前段 | 任意客户端字节 |
+| `DeltaSeqAll.seq_took`、`DeltaSeqAll.seq_next` | nginx 读完的第 n 个请求就是 HAProxy 写出并已写完的第 n 个，下一个从它的末尾开始 | 域内 |
+| `DeltaSeqAns.answers` | HAProxy 读到的第 k 个响应是 nginx 的第 k 个，属于同一个请求；含提前响应 | 域内 |
+| `DeltaSeqSafe.s_laid`、`DeltaSeqSafe.seq_no_desync` | 事实满足 `Laid_g`；没有 SD 2.0 失步 | 域内；客户端的请求方向不作结论 |
+| `DeltaSeqAll.seq_octet`、`DeltaSeqAll.seq_under`、`DeltaSeqAll.seq_half`、`DeltaSeqAll.seq_passed` | 写出的每个字节、正在转发的请求、读到一部分的请求与转发的响应都有登记的行为 | 域内；分块正文中间的位置除外（IV-O455） |
+| `DeltaSeqWide.either_no_desync`、`DeltaSeqWide.either_embeds`、`DeltaSeqWide.either_same` | D2-A 的域与连续请求的域的并集没有失步，原有历史的行为相同 | 并集 |
+| `DeltaChunkCut.exact_no_desync`、`DeltaChunkCut.cut_once` | 截断只在停止发送时登记，一个请求只有一个截断位置，仍没有失步 | `DeltaChunkSafe.Cwide` |
+| `DeltaSeqWit.three_moments`、`DeltaSeqWit.and_given_up` | 正在传输的分块请求，之后两个请求在同一条连接上读完并得到响应，或者被放弃 | 具体执行 |
+| `DeltaSeqWit.last_before` | D2-A 的域中，分块请求之后没有别的状态，所以上面的历史不在其中 | 一般定理 |
+
 ## 实现差分语义库 DELTA-I（DELTA01–DELTA10）
 
 见 [`delta-i.md`](delta-i.md)。证明不依赖任何安全定义。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `JointCorr.iv_there` | IV 的组合的每个可达状态，在两个独立模型的组合中都有对应的可达状态 | 无另外条件 |
+| `JointCorr.iv_there` | IV 的组合的每个可达状态，在两个独立模型的组合中都有对应的可达状态 | 例外：IV 的源站给出过长度达到 $2^{63}$ 的响应（`NgxCorr.Long`） |
 | `JointCorr.iv_back` | 反向 | 源站只给出 IV 的响应；HAProxy 首次读取拿到客户端已发送的全部字节 |
 | `JointCorr.same_view` | 对应的状态在四个方向上字节相同，读写事件、响应与请求的记录相同 | 状态对应 |
 | `JointCorr.more_responses` | 源站有 IV 的 nginx 不给出的响应 | 具体响应 |
@@ -2962,6 +2737,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `ClientOwn.reads_all` | 客户端读走的第 `i` 条消息是代理写的第 `i` 条，计数等于代理的编号 | 域内 |
 | `WholeSafe.whole_safe`、`WholeSafe.whole_core`、`WholeSafe.whole_backed` | 整条链路没有失步，核心与 `Backed` 成立 | 域内 |
 | `WholeBefore.domain_before_included`、`WholeBefore.whole_safe_before_O13BC` | 删除两个总字节数上限之前的执行域包含于现在的执行域；旧域上的安全结论由现在的 `whole_safe` 得到 | 没有证明包含是严格的 |
+| `WholeBefore.whole_hist_same`、`WholeBefore.domain_w_same`、`WholeBefore.whole_safe_before_O13D` | 响应长度的上限写进源站角色之前与之后，整条链路的历史与执行域相同，两个方向；旧源站上的安全结论由现在的 `whole_safe` 得到 | 无另外条件；安全结论的条件与 `whole_safe` 相同 |
 | `WholeSafe.whole_right` | 客户端与代理把响应归给同一个请求；来自源站的响应，回答的是由它生成的上游请求 | 域内 |
 | `WholeSafe.client_reads`、`WholeSafe.client_stays` | 客户端不拒绝、不跳过响应，不丢弃字节，不离开 HTTP | 域内 |
 | `WholeSafe.whole_seen`、`WholeSafe.did_into` | 三方的每个事实都进入判断；第一步的行为都在整条链路中 | 域内 |
@@ -2979,7 +2755,8 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `RefusedReads.refused_agree` | 代理读到的响应与源站给出的同序号响应一致，也包括拒绝时的错误响应 | `ReqAgree.Reach`；错误响应的长度有上限；函数合同 |
+| `CallerBody.small_run`、`WireLen.request_any` | nginx 取过数据的块小于 $2^{59}$ 字节；nginx 接受的请求就是 HF 读出的请求，正文按长度或按分块读都可以 | 函数合同；没有总字节数的条件 |
+| `RefusedReads.refused_agree` | 代理读到的响应与源站给出的同序号响应一致，也包括拒绝时的错误响应 | `ReqAgree.Reach`；函数合同 |
 | `RefusedReads.refused_shape` | 源站从不因请求行的语法或版本拒绝代理的请求；错误响应按代理的方法定界，总有头部 | `ReuseAgree.Domain`；函数合同 |
 | `RefusedRun.refused_history`、`RefusedRun.refused_run_agrees` | 源站拒绝代理写出的合法请求，代理读完错误响应并转发 | 具体执行 |
 | `BothRefuse.wide_split` | 双方都可拒绝的执行，在上游连接上与代理没有拒绝的某个执行相同；或者客户端有过 HTTP/0.9 形式的请求 | 函数合同 |
@@ -3006,24 +2783,73 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSTrip.HFCompliant`、`HSTrip.hs_hf_no`、`HSTrip.hs_hf_not_yes` | 前提里只出现协议线关系的 NO 定理：每条写入是一次 `Trip` 的客户端一侧，接收方由 `ServerSays` 支撑 | 组合方式仍是 `HSMain.gexec` |
 | `HSTrip.spec_server_backed`、`HSTrip.hs_hf_nonvacuous` | 域非空：RFC 读方 `be_spec lenient_req` 被 `ServerSays` 支撑；两条报文的执行里读方消息恰为 2 且无走私 | `Main.spec_accept` ＋ `HFServerRead.ServerSays` 的读构造子 |
 
+## nginx 接 nginx 的 SD 2.1 结论 IV-XVI（IV1245–IV1261）
+
+见 [`iv-xvi.md`](iv-xvi.md)。执行域与前提同 IV-XV；`WholeSafe.whole_safe` 仍是 SD 2.0 的裁决。这里的 SD 2.1 结论只在流式执行的专用接口 `ConnSide.conn_side` 上成立，没有与 `TRLinks.pledge1` 统一（IV-O605）。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `ConnSide.conn_fair`、`ConnSide.conn_quiet`、`ConnSide.conn_grows` | 一条连接的事实、来源与使用满足 `TRRelay` 的要求，自己没有失步，随历史增长而保留 | `PairLined.Lined` 与 `ConnSide.Firm` |
+| `ConnRun.conn_lawful` | 这种连接满足 `TRLink.Lawful` | 同上，对实现的每段执行 |
+| `ConnRun.bound_settled` | 服务器确定的请求结尾，在以后任何执行中都不变 | 同上 |
+| `ConnDrawn.step_drawn`、`ConnDrawn.head_taken` | 代理一步中取走的八位组，都属于它正在写的那条转发响应的来源；转发响应的第一个八位组有取材 | 代理的步骤 |
+| `FrontEnd.end_in`、`WholeConn.firm_down`、`WholeConn.firm_up` | 代理与源站确定的结尾，就是写方那条请求的结尾 | 域内 |
+| `LinkRun.links_run`、`LinkRun.links_right`、`LinkRun.links_source` | 各条连接合成 `TRLink.JRun`；没有失步，来源齐全且正确；不使用任何实现的常量 | `LinkRun.Possible`、`LinkRun.Chained` |
+| `WholeLinks.whole_run`、`WholeLinks.whole_record` | nginx 接 nginx 的历史是 SD 2.1 的执行，登记齐全 | 域内 |
+| `WholeLinks.whole_sd21`、`WholeLinks.whole_core21` | 每个时刻都没有 SD 2.1 的失步，五项核心成立 | 域内；`conn_side` 接口 |
+| `WholeLinks.whole_source`、`WholeLinks.source_first` | 客户端使用的每个八位组，取材来自源站为同一请求生成的内容；转发响应的第一个八位组取材不为空 | 域内 |
+| `JobNo.job_answer`、`JobNo.job_sent` | 响应与上游请求的编号，等于另外数出的处理程序启动次数 | 历史中的每一步 |
+| `LinkWit.link_two`、`LinkWit.link_wrong` | 有取材的正常执行；连接事件不变、取材登记错误时构成失步 | 具体执行 |
+
 ## 实现差分语义库 DELTA-III-C（DELTA61–DELTA70）
 
 见 [`delta-iii-c.md`](delta-iii-c.md)。函数合同与 DELTA-II-A 相同。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `ChunkPass.body_agree` | 源站读完的请求与代理写出的同序号请求，边界、方法、目标、版本、字段与正文相同；客户端可以用分块正文，双方都可以拒绝 | `ChunkPass.Sent`；源站的函数合同；上游名不为空 |
-| `ChunkPass.body_kept` | 源站读到的正文就是客户端那条消息的内容，没有 trailer | 同上；代理的函数合同；客户端的字节是严格文法下的一串消息；数的上限 |
+| `ChunkPass.body_agree` | 源站读完的请求与代理写出的同序号请求，边界、方法、目标、版本、字段与正文相同；客户端可以用分块正文，双方都可以拒绝 | `ChunkPass.Sent`；代理与源站的函数合同；上游名不为空 |
+| `ChunkPass.body_kept` | 源站读到的正文就是客户端那条消息的内容，没有 trailer | 同上；客户端的字节是严格文法下的一串消息；`ChunkPass.Countable` |
 | `ChunkPass.body_made`、`NgxProxyChunk.sent_content`、`NgxProxyChunk.sent_read` | 上游请求由已读完的客户端请求生成，正文是它的全部内容，长度字段正确 | 第一条为 `ChunkPass.Sent`、上游名不为空；后两条为代理的可达状态 |
 | `NgxProxyChunk.unread_unsent` | 正文被拒绝或停在中途的请求，以后也不会有上游请求 | 代理的可达状态 |
 | `NgxBodies.content_conserved`、`NgxBodies.absent_no_class`、`NgxBodies.not_come_no_class`、`NgxBodies.pending_behind`、`NgxBodies.one_way` | 已到达的内容恰好是已处理、等待、已丢弃之一；没有到达的位置与分块的编码不属于任何一类；同一请求只有一种取用方式 | 任一角色的可达状态 |
 | `NgxBodies.completed_none_pending`、`NgxBodies.content_whole`、`NgxBodies.abandoned_stays_pending`、`NgxBodies.content_bounded` | 读完则没有等待；程序持有的就是全部内容；停止之后等待的内容不再被取用；内容不超过 1 MiB | 同上 |
 | `NgxContent.content_at`、`NgxContent.reads_star`、`NgxContent.received_split` | 内容与它在连接上的位置；读取循环取到的恰好是越过的内容 | 只涉及字节 |
 | `NgxWire.wire_end`、`NgxWire.grammar_end` | 逐字节解码的结束与内容，就是整段解析与文法的结束与内容 | nginx 的数的上限；后一条排除块中单独的 CR |
-| `ChunkReads.places` | 角色读完的第 $n$ 个请求就是对端第 $n$ 条消息，边界与内容相同 | 对端的字节是合法请求串的前面一段；函数合同；数的上限 |
+| `ChunkReads.places` | 角色读完的第 $n$ 个请求就是对端第 $n$ 条消息，边界与内容相同 | 对端的字节是合法请求串的前面一段；函数合同；`ChunkReads.Fitted` |
 | `NgxChunk.body_old`、`NgxProxyChunk.old_is_body`、`ChunkPass.old_pair_is_body` | 原来的执行都在新的执行中，状态相同 | 无另外条件 |
 | `ChunkRun.chunk_exchange`、`ChunkRun.chunk_exchange_fits` | 分块进、定长出、应答返回的完整通信，满足上面各定理的条件 | 具体执行 |
 | `ChunkRun.half_proxy`、`NgxChunkNormal.chunk_normal`、`NgxChunkNormal.chunk_partial`、`NgxChunkNormal.chunk_refused`、`NgxChunkNormal.chunk_discarded` | 中途放弃、读完、部分读取、拒绝、丢弃的见证 | 具体执行，单个角色 |
+
+## 源站拒绝请求之后没有失步 IV-XVII（IV1262–IV1267）
+
+见 [`iv-xvii.md`](iv-xvii.md)。条件“拒绝域”指 `RefusedFacts.RDom`；另有两个 nginx 的函数合同。结论不含独立的客户端。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `RefusedFacts.r_says_grows`、`RefusedFacts.tail_reads` | 说过的事实在拒绝与关闭之后仍然成立；源站关于请求的事实，拒绝之前都已有 | 拒绝域 |
+| `RefusedLined.refused_lined` | 可以拒绝的源站与代理的历史满足 `PairLined.Lined` | 拒绝域 |
+| `RefusedLined.refused_core`、`RefusedLined.refused_backed`、`RefusedLined.refused_safe` | 核心与 `Backed` 成立，不构成 `TRUnits.Desync_u` | 拒绝域 |
+| `RefusedWit.header_begun` | 处于头部中的 nginx 已取用当前请求的字节 | 源站的执行 |
+| `RefusedWit.refused_told` | DELTA 的拒绝见证：部分读取、错误响应、放弃与关闭都有事实，以上结论对它成立 | 具体执行 |
+| `RefusedWit.refused_sharp` | 错误页的一个字节算给另一个请求，就构成失步 | 具体执行 |
+
+## 实现差分语义库 DELTA-III-C2（DELTA71–DELTA80）
+
+见 [`delta-iii-c2.md`](delta-iii-c2.md)。执行域是 `BodyPair.BodyDomain`；函数合同与 DELTA-II-A 相同。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `BodyAgree.old_domain_body`、`BodyAgree.both_is_body`、`OldPair.old_hist` | 状态不变：原来执行域的状态在新执行域中；双方都可以拒绝的联合执行，可达状态在新的联合执行中可达（不说它们满足新执行域的其他条件）；原来执行域的历史是新的联合执行的历史 | 第一条为函数合同；后两条无另外条件 |
+| `BodyPair.sent_no_chunk`、`BodyPair.pair_inv` | 源站读不到分块的正文；它或者是原来的源站，或者以一次拒绝结束了连接 | 执行域 |
+| `BodyAgree.body_gave`、`BodyAgree.body_response_agree`、`BodyAgree.body_request_agree` | 请求与响应两个方向的边界与归属一致 | 执行域 |
+| `BodyAgree.body_settled`、`BodyAgree.body_settled_stays`、`BodyAgree.body_moment`、`BodyAgree.body_conserved` | 复用时之前的事务已结算且字节分开，以后不变；响应的守恒 | 执行域 |
+| `BodyAgree.body_passed_on`、`BodyAgree.body_passed_apart`、`BodyAgree.body_own_made` | 写给客户端的响应的来源 | 执行域 |
+| `BodyFacts.says_grows`、`BodyFacts.fact_moment`、`BodyFacts.octet_moments`、`BodyFacts.decided_right` | 事实的保持与首次时刻；字节的次序；读方持有的终点正确 | 执行域内的历史 |
+| `BodyCause.gave_cause`、`BodyCause.passed_cause`、`BodyCause.cause_moments`、`BodyCause.request_fate` | 用通信事实陈述的因果链、它的时序与请求的结束状态 | 执行域内的状态或历史 |
+| `BodyStop.shut_for_ever`、`BodyStop.broken_never_whole`、`BodyAll.nothing_silent`、`BodyAll.stop_facts` | 关闭与截断；没有遗漏的字节、请求与响应 | 同上 |
+| `BodyBytes.message_taken`、`BodyBytes.body_all`、`BodyBytes.open_all` | 消息的字节全部被取用，没有丢弃；正文的每个位置在连接上都有字节，恰好是内容或编码之一 | 新的联合执行的可达状态；后两条另需函数合同 |
+| `BodySD.facts_d_kept`、`BodySD.deeds_d_kept`、`BodySD.none_unsent`、`BodySD.exchange_told` | 到 SD 2.0 的映射随历史延长保持；没有来源不明的字节；完整的交换每一环都在 | 前两条无另外条件；后两条为执行域 |
+| `MixedRun.mixed_run`、`MixedRun.mixed_fit`、`MixedRun.mixed_told`、`MixedRun.mixed_octets` | 同一连接上先分块、后定长的两个事务，以及上面各定理在其上的结论 | 具体执行 |
 
 ## HTTP 标准安全性 HS-IV-F（HS171–HS180）
 
@@ -4851,6 +4677,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 - `TRLink.desync_stays`、`TRLink.link_settled`：前缀保持。
 - `TRLinkNine.nine_seen`、`TRLinkNine.nine_unseen`：每种组合上的七种执行；只看连接的判定不能代替来源记录。
 - `TRLinkOld.old_kept`、`TRLinkOld.new_only`、`TRLinkOld.nine_old`：与 SD 2.0 的差别只在来源与使用；裁决相同的条件。
+- `TRLinkOldEx.nine_met`：九种组合上满足上述条件的执行，正确交付时两个版本都没有失步，交叉交付时都判为失步。
 - `TRLinkHist.past_stands`、`TRLinkHist.foreign`、`TRLinkHist.controls_stand`、`TRLinkHist.view_stands`、`TRLinkFree.past_linked`：历史失步与对照。
 - `TRLinkNeed.each_needed_on`、`TRLinkNeed.none_spared_on`：五项核心缺一不可。
 - `TRLinkDuty.duties_exact`、`TRLinkDuty.spans_enough`、`TRLinkDuty.lent_is_on`：实现方的义务；来源可按区间登记；授权是输入。
@@ -5121,6 +4948,15 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSDLateH1.v`
 
 `late_h1`、`at_h1_counter`。
+### `theories/HSDStrict.v`
+
+`pipe_run`、`pipe_xrun`、`pipe_no_refusal`、`pipe_trace`、`pipe_desync`、`pipe_desync1`、`pipe_strict`、`pipe_strict_sent`、`pipe_answers`、`pipe_zrule`、`pipe_h1`、`pipe_admit`、`h1_strict_counter`、`h1_table`。
+### `theories/HSDWireSem.v`
+
+`rbody_nil`、`octets_head_empty`、`close_head_empty`、`gen_text`、`wire_sem`、`h1_is_wire`、`wire_only`。
+### `theories/HSDSd21.v`
+
+`stray_astray`、`xrun_of`、`s21_rest`、`s21_is`、`s21_counted`、`s21_safe`、`z_run`、`z_zrule`、`z_ready`、`z_filed`、`z_begun`、`zt_run`、`zt_conn`、`zt_takes`、`zt_octet`、`z_gens`、`zt_turn`、`zt_filed`、`zt_astray`、`z_h1`、`zt_is`、`s21_fine`、`s21_need`、`s21_cells`、`s21_both_off`、`s21_agree`。
 ### `theories/HSXPin.v`
 
 `gtexts_texts`、`gtexts_pin`、`firstn_snoc_nth`、`run_gspans`、`nth_error_det`、`spans_from_len`、`spans_from_slen`、`recs_match`、`forall2_nth`、`sentas_body_full`、`exchange_fields`、`two_match`。
@@ -5251,6 +5087,34 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ### `theories/HSH3Made.v`
 
 `HSH3Made.ahead_is_a_run`、`HSH3Made.ahead_split`、`HSH3Made.ahead_starts`、`HSH3Made.ahead_unread`、`HSH3Made.ahead_stray`、`HSH3Made.any_source_over`、`HSH3Made.read_then_answers`、`HSH3Made.unread_then_stray`、`HSH3Made.grounded_not_from_wire`、`HSH3Made.no_desync_from_domain`、`HSH3Made.ahead_not_in_domain`、`HSH3Made.fit_split`、`HSH3Made.mix_split`、`HSH3Made.mix_other_request`。
+| `HSH3Turn.prompted_drained` | `Prompted` 下每个 `CDone` 处该 lane 已 `HFXH3End.Drained` | 无 |
+| `HSH3Turn.settled_promptly` | `Settled` 的执行可以补回缺的 `CEnd`，运行与投影不变 | 无 |
+| `HSH3Turn.deeds_promptly` | 补声明不改 `TRDesyncThree.deeds3` 的任何一条 | 无 |
+| `HSH3Turn.settled_no_desync` | 域内 ＋ `Settled` ＋ `TRConn3.In_turn` ⟹ 无 SD 2.0 失步（不要 `Prompted`） | 无 |
+| `HSH3Turn.lift_settled` | `HSH3Core.lift_ends` 的 `Can_end` 前提即 `Settled` | 无 |
+| `HSH3Turn.fit_settled`、`HSH3Turn.mix_settled` | HS660 与 HS663 的执行都满足 `Settled` | 无 |
+| `HSH3Turn.part_early_not_settled` | 提前声明的执行不满足 `Settled` | 无 |
+| `HSH3Turn.bare_settled`、`HSH3Turn.bare_not_prompted` | 有真实声明、满足义务、没有记账 | 无 |
+| `HSH3Turn.stopped_prompted`、`HSH3Turn.stopped_not_settled` | 交付完毕后合法叫停：`Prompted` 成立而 `Settled` 不成立 | 无 |
+| `HSH3Turn.unasked_undelivered` | 域内一无所读就作答者，此前这条流上也没有过交付 | 无 |
+| `HSH3Blind.blind_is_a_pair` | 「没读就作答」的执行在形式化合规域里（`HSH3Fit.H3Fit`） | 无 |
+| `HSH3Blind.blind_request_arrived` | 响应开始写出时请求已全部到达、客户端已结束该流，服务器未读 | 无 |
+| `HSH3Blind.blind_order` | 读取、字段交付、段确认的下标次序：确认在解码之后 | 无 |
+| `HSH3Blind.blind_not_in_turn` | `HSH3Fit.H3Fit` 推不出 `TRConn3.In_turn` | 无 |
+| `HSH3Blind.blind_desync3` | 同一条执行上有冻结 SD 2.0 的归属失步 | 无 |
+| `HSH3Blind.blind_settled` | 同一条执行满足 HS675 的 `HSH3Turn.Settled` | 无 |
+| `HSH3Blind.blind_state_at_answer` | 作答时刻 lane `(AtClient, 0)` 的实际状态与两处 `heard` | 无 |
+| `HSH3Lanes.mix_two_sources` | 同一投影上两条 `HXMade3.Grounded` 的执行，来源登记不同，只有一条是 `HXMade3.Own_stream` | 无 |
+| `HSH3Lanes.blind_no_own` | 投影为 `HSH3Blind.blind_c` 时 `Grounded` 与 `Own_stream` 不能同时成立 | 无 |
+| `HSH3Lanes.blind_answer_elsewhere` | 在 `Grounded` 下那条 200 的来源必然不是流 0 自己 | 无 |
+| `HSH3Lanes.blind_any_source` | 任何 `HXMade3.Named` 的来源标签在盲答执行上都可达 | 无 |
+| `HSH3Lanes.blind_grounded` | 盲答执行上 `Grounded` 可达（响应登记为无来源） | 无 |
+| `HSH3Lanes.blind_w_no_own` | 同一结论在 SD 2.1 的 `TRMade3.WRun` 上 | 无 |
+| `HSH3Lanes.heard_at_writes` | 在 `firstn k c` 上听到过，就在每个响应帧写出位置都听到过 | 无 |
+| `HSH3Lanes.mix_two_verdicts` | 同一连接、同一使用事实的两次 SD 2.1 运行，一条无失步一条失步 | 无 |
+| `HSH3Lanes.message_plus` | 投影上的 `TRDesync.D_message` 在任何 SD 2.1 运行上都给 `TRMade3.Desync_plus` | 无 |
+| `HSH3Lanes.part_early_plus` | HS672 的提前声明见证在 SD 2.1 下也判失步 | 无 |
+| `HSH3Lanes.blank_w` | 任何连接都有一条不登记任何来源的 SD 2.1 运行（经 `TRMade3.mrun_w`） | 无 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

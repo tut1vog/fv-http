@@ -76,7 +76,7 @@ Theorem end_in cd host p os qs z i a e : Contracts cd -> NgxProxy.prun cd host p
 Proof.
   intros Ct R Os Ew G. pose proof (span_in cd host p os qs z Ct R Os Ew) as In. pose proof (fitting_proxy os cd host p Ct R) as Fh. unfold req_end in G. unfold req_at in In. destruct (nth_error (D.s_lives (NgxProxy.p_n p)) i) as [l|] eqn:El.
   - injection G as <- <-. destruct (In i _ _ Complete true ltac:(rewrite El; reflexivity)) as (u & Eu & Ea & _ & _ & _ & _ & Q). exists u. auto.
-  - destruct (Nat.eqb_spec i (len (D.s_lives (NgxProxy.p_n p)))) as [->|]; [|discriminate G]. destruct (D.s_cur (NgxProxy.p_n p)) as [o|] eqn:Eo; [|discriminate G]. destruct (half (NgxProxy.p_n p)) as [(b, e0)|] eqn:Hf; [|discriminate G]. destruct (D.o_hand o) eqn:Ho; [|discriminate G]. injection G as <- <-.
+  - destruct (Nat.eqb_spec i (len (D.s_lives (NgxProxy.p_n p)))) as [->|]; [|discriminate G]. destruct (D.s_cur (NgxProxy.p_n p)) as [o|] eqn:Eo; [|discriminate G]. destruct (half (NgxProxy.p_n p)) as [(b, e0)|] eqn:Hf; [|discriminate G]. destruct (D.o_hand o) eqn:Ho; cbn [andb] in G; [|discriminate G]. match type of G with (if ?f then _ else _) = _ => destruct f; [|discriminate G] end. injection G as <- <-.
     destruct (In (len (D.s_lives (NgxProxy.p_n p))) b e0 SoFar true ltac:(rewrite El, Nat.eqb_refl, ?Hf; reflexivity)) as (u & Eu & Ea & _). exists u. split; [exact Eu|]. split; [exact Ea|].
     pose proof Hf as Hh. unfold half in Hh. rewrite Eo in Hh. destruct (D.o_left o) eqn:Lo; [|discriminate Hh]. destruct (taken o =? 0); [discriminate Hh|]. injection Hh as Hb He.
     destruct Ct as [on V Call Disp PCall KR IR BR CR K0 Expects CS IRm BRm BRi CRm Xf].

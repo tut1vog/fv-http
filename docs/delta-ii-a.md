@@ -21,7 +21,7 @@
 | 临时响应 | 源站不发 100：代理写出的请求没有 `Expect`，这是证明的结论。源站模型不产生其他 1xx | `RespAgree.no_expect` |
 | 连接 | 一条客户端连接，一条上游连接；上游连接上可以依次有多个请求 | `NgxProxy.up_covers`（DELTA-O9） |
 | 传输 | 按序、不改动，任意分段；到达的是已写出的前面一部分 | `Compose.jo_step` |
-| 数的上限 | 响应正文的长度小于 $2^{63}$。源站等待的正文末尾与一条上游连接上请求的总字节数原来也有上限，已经消除，见[第八节](#delta-o13) | `RespAgree.sized_step` |
+| 数的上限 | 响应正文的长度小于 $2^{63}$，这是源站角色自己的规则。源站等待的正文末尾与一条上游连接上请求的总字节数原来也有上限，已经消除，见[第八节](#delta-o13) | `NgxOrigin.counted` |
 | 初态 | 两个角色各自的初态，上游没有字节在途 | `Compose.JoInit` |
 
 执行可以停在任何时刻。重试、关闭、丢弃、滞留关闭等步骤都没有从模型中去掉。
@@ -46,7 +46,7 @@ $$|R|\le|W|\ \wedge\ \forall i<|R|,\ \mathrm{Corresponds}(R_i,W_i)。$$
 
 ### 两个执行域的关系
 
-两条一般定理用的联合执行不完全相同。请求方向 $D_{req}$ 是接 `NgxOrigin.nginx_origin` 的可达状态加 `ReqAgree.Reach`；响应方向 $D_{resp}$ 是接 `RespAgree.sized_origin` 的可达状态加同一个 `ReqAgree.Reach`。后者的源站只多一个数值上限（`RespAgree.sized_step`）：响应正文的长度。源站的一步若不满足 `sized_step`，就给出了超过这个上限的响应（`RespAgree.sized_all`）。`RespAgree.sized_joined` 给出
+两条一般定理用的联合执行原来不完全相同。请求方向 $D_{req}$ 是接 `NgxOrigin.nginx_origin` 的可达状态加 `ReqAgree.Reach`；响应方向 $D_{resp}$ 是接 `RespAgree.sized_origin` 的可达状态加同一个 `ReqAgree.Reach`。响应正文长度的范围现在是源站角色自己的规则，所以两者相同（`sized_origin` 是 `nginx_origin` 的别名，见[第八节](#delta-o13)）。`RespAgree.sized_joined` 给出
 
 $$D_{resp}\subseteq D_{req}。$$
 
@@ -156,7 +156,7 @@ DELTA-O10（没有 nginx 接 nginx 的完整见证）由本阶段关闭。[`delt
 
 | 编号 | 内容 |
 | --- | --- |
-| DELTA-O13 | 数的上限是前提，没有从 nginx 的检查推出。拆成 O13-A 至 O13-E 五项，O13-A 已关闭，其余开放，见[第八节](#delta-o13) |
+| DELTA-O13 | 数的上限原来是前提。拆成 O13-A 至 O13-E 五项，五项都已关闭，见[第八节](#delta-o13)。以分块读取的正文另有两个条件，见 [`delta-iii-c2.md`](delta-iii-c2.md) 第八节 |
 | DELTA-O14 | `InDomain` 排除了 nginx 会接受并转发、但严格的发送方写不出的请求。对这些请求没有结论，不能当作一致，也不能当作不一致 |
 | DELTA-O15 | 只比较一条上游连接。同一条连接的复用与空闲连接上的多余字节已由 [`delta-ii-b.md`](delta-ii-b.md) 解决；重试后换到另一条连接的尝试仍没有结论（DELTA-O22） |
 | DELTA-O16 | 204、304 已由 [`delta-iii-a.md`](delta-iii-a.md#delta49) 加入域内。分块、以关闭定界与 1xx 的响应仍不在，因为源站模型不产生它们 |
@@ -182,8 +182,10 @@ DELTA-O10（没有 nginx 接 nginx 的完整见证）由本阶段关闭。[`delt
 | DELTA-O13-A | 源站请求正文计数 `Small` | 关闭 |
 | DELTA-O13-B | 一条上游连接上请求的总字节数 | 关闭 |
 | DELTA-O13-C | 客户端请求的总字节数 | 关闭 |
-| DELTA-O13-D | 源站响应正文的长度 | 开放，稍后处理 |
-| DELTA-O13-E | 错误响应的长度 | 开放，稍后处理 |
+| DELTA-O13-D | 源站响应正文的长度 | 关闭：范围写进源站角色 |
+| DELTA-O13-E | 错误响应的长度 | 关闭：与 O13-D 同一条角色规则 |
+
+用户裁决（2026-12-30）：O13-D、O13-E 在原执行域上通过，在 DELTA-III-C2 的联合域上等 DELTA-F30 完成后一起关闭。F30 已验收通过（`BodyPair.body_counted`，由可达与 `ChunkPass.Sent` 推出，见 [`delta-iii-c2.md`](delta-iii-c2.md)），批准关闭 O13-D 与 O13-E。IV 与独立模型的整数范围差异（DELTA-O40）仍然开放，不影响这两项的关闭。
 
 O13-D 与 O13-E 允许保留合理的机器整数限制，但它应由实现角色的语义产生，并说明与实际实现的对应关系。
 
@@ -218,13 +220,62 @@ O13-D 与 O13-E 允许保留合理的机器整数限制，但它应由实现角�
 
 - **已删除两个连接总字节数前提。旧执行域包含于新执行域，尚未证明该包含关系为严格包含。** `WholeSafe.whole_safe` 的文字没有改，改变的是它引用的执行域。
 - 删除前的定义原样保留在 `implementations/pair/WholeBefore.v`（DELTA-F25）：`WholeBefore.Reach_before_O13B` 与 `WholeBefore.Domain_w_before_O13BC` 带有两个上限，`WholeBefore.domain_before_included` 证明旧域推出新域，`WholeBefore.whole_safe_before_O13BC` 由现在的 `whole_safe` 得到旧域上的安全结论。`ClientRun.domain_was` 只涉及客户端的上限，因为它引用的 `Domain` 已经是新的。
-- 通用定理仍然覆盖分块正文：`BodyCount.fit_short` 说明，总字节数在范围内是满足第 1 步的另一种方式。以后代理接受分块的客户端请求时，上限只对这样的请求出现；要连它也去掉，须先在分块调用者的步骤 `SpecBodyCaller.KStep` 中写进 `ngx_http_parse_chunked` 对块长度的末尾检查。
+- 通用定理仍然覆盖分块正文：`BodyCount.fit_short` 说明，总字节数在范围内是满足第 1 步的另一种方式。这个条件对分块正文其实也不需要，见下一节。
 - 没有构造旧域之外、新域之内的执行。
 - `BodyCount.Fits` 对按分块读的请求约束的是从这个请求开始的整个剩余字节串，不是这个请求自身的长度。
 
-### 还留下的上限
+### 分块读取的末尾检查（`SpecBodyCaller.KStep` 的审查）
 
-| 编号 | 上限 | 为什么还在 | 消除它需要什么 |
-| --- | --- | --- | --- |
-| O13-D | 源站响应正文小于 $2^{63}$（`RespAgree.sized_step`） | `NgxOrigin.resp_ok` 对长度没有限制，而 nginx 用 `off_t` 保存它（`headers_out.content_length_n`），写不出更大的长度。`RespAgree.sized_all` 证明一个方向：源站的一步或者满足 `sized_step`，或者给出长度达到 $2^{63}$ 的响应。没有证明后一种步骤一定不满足 `sized_step` | 把 `off_t` 写进源站的角色模型。这是角色模型的事实，不能由现有模型推出 |
-| O13-E | 错误响应的长度（`RefusedReads.Paged`） | 与 O13-D 相同（DELTA-F18） | 同上，或者由错误页的生成规则推出 |
+`ngx_http_parse_chunked` 有两处检查块长度：读长度行的每个字符之前，要求 `ctx->size` 不大于 `NGX_MAX_OFF_T_VALUE / 16`；循环结束之后，要求它不大于 `NGX_MAX_OFF_T_VALUE - 9`（`ngx_http_parse.c` 第 2260 行与第 2410 行）。`KStep` 只有前一处，没有后一处。
+
+结论是不需要改 `KStep`：
+
+- 第一处检查也在结束长度的那个字符（回车、分号或空白）之前执行。所以长度行读完之后，块的长度小于 $2^{59}$（`CallerBody.small_step`、`CallerBody.small_run`）。凡是 nginx 取过数据的块，末尾检查都不会拒绝它。
+- 两者只在一种情形下不同：缓冲区恰好在长度的数字中间结束，而已读的数字已经超过上限。nginx 立即拒绝，`KStep` 先等待，读到下一个字符时拒绝。这种正文在两边都不会被接受，所以不影响关于已接受请求的定理。拒绝的时刻不同，这一点登记在这里，没有写成定理。
+
+因此“总字节数不超过 $2^{63}-10$”对读取已接受的请求从来不是必要的，它只是证明便利：
+
+| 定理 | 变化 |
+| --- | --- |
+| `CallerBody.kref_caller`、`CallerBody.body_caller_bc`、`CallerHandoff.chunked_at`、`CallerCompose.body_c_req_chunked`、`CallerCompose.callers_c_req`、`callers_accept`、`callers_model` | 删去总字节数的前提 |
+| `CallerCompose.BodyLater` | 删去长度的部分，只要求后面的字节合法。使用它的 `unified_c_req`、`IDec` 等随之适用于任意长度 |
+| `WireLen.wire_any`、`WireLen.request_any` | 新的一般定理：nginx 接受的请求就是 HF 读出的请求，不论正文按长度还是按分块读，都没有上限 |
+
+还没有做的：`NgxHF.Short`、`BodyCount.Fits` 以及 PC 的环境条件 N15 仍在原来的陈述里。前两者可以用 `request_any` 逐步去掉，N15 还涉及拒绝一侧（`PCNgxFinal.krefe_caller`）。正文还没有读完的分块请求，位置定理仍不覆盖（`BodyCount.Goes`）。
+
+### O13-D 与 O13-E 怎样消除的
+
+响应的长度不再是执行域或定理的前提，而是源站角色的一条规则：`NgxOrigin.counted` 说响应正文的长度小于 $2^{63}$，源站给出响应的两种步骤都带有它。一种是处理函数的响应（`NgxOrigin.OAnswer`），另一种是拒绝请求时的错误响应（`NgxRefuse.LRefuse`）。
+
+这条规则与 nginx 1.31.10 源码的对应由人工审查：
+
+| 事实 | 源码（`src/http/`） |
+| --- | --- |
+| 长度保存在 `headers_out.content_length_n`，类型是 `off_t`，即 64 位有符号整数 | `ngx_http_request.h` |
+| 响应头中的 `Content-Length` 只在这个数非负时写出，所以写不出 $2^{63}$ 或更大的长度 | `ngx_http_header_filter_module.c` 第 508 至 513 行 |
+| 静态文件的长度是文件大小，也是 `off_t` | `modules/ngx_http_static_module.c` 第 230 行 |
+| `return` 的长度来自内存中的字符串 | `ngx_http_core_module.c` 第 1866 行 |
+| 内置错误页的长度是几个静态字符串长度之和 | `ngx_http_special_response.c` 第 707 至 723 行 |
+
+结果：
+
+- `RespAgree.sized_step` 与 `RespAgree.sized_origin` 现在只是 `NgxOrigin.origin_step` 与 `NgxOrigin.nginx_origin` 的别名，请求方向与响应方向的定理用同一个源站。原来的 `RespAgree.sized_all` 不再需要，已删除。
+- `RefusedReads.Paged` 已删除。`RefusedReads.refused_agree` 与 `BothRefuse.both_agree` 少了一个前提。
+- 从源站角色中去掉的执行只有给出长度达到 $2^{63}$ 的响应的那些，按上表 nginx 没有这样的执行。`ReuseAgree.Domain` 与 `WholeSafe.whole_safe` 覆盖的执行不变，这一点有机器证明（DELTA-F28，见下）。
+- 与 IV 的对应因此多出一个例外。IV 的 nginx 允许长度到 $2^{64}-1$，那是 HAProxy 的上限（DELTA-F2）。`JointCorr.iv_there` 现在的结论是：IV 的可达状态在独立模型的组合中有对应，或者 IV 的源站已经给出过长度达到 $2^{63}$ 的响应（`NgxCorr.Long`）。这比原来的结论弱，所以不能说 IV 到独立模型的完整对应已经成立；差异登记为 DELTA-O40。
+- 代理自己生成的响应（`NgxProxy.own`）没有写这条规则，那里的模型比实现宽。目前没有定理需要它。
+
+执行域中不再有关于数的上限的前提。
+
+#### 与原来的源站等价（DELTA-F28）
+
+旧的 `sized_step` 原样保留在 `implementations/models/joint/SizedBefore.v`，名为 `SizedBefore.sized_step_before`，长度的上限写在它自己的规则里，不引用 `NgxOrigin.counted`。以下结论都是双向的：
+
+| 层次 | 定理 |
+| --- | --- |
+| 源站的一步、源站单独的执行 | `SizedBefore.step_same`、`SizedBefore.origin_same` |
+| 与任意代理、任意客户端的组合：每一步、可达状态、带时刻的历史 | `SizedBefore.joint_step_same`、`SizedBefore.joint_run_same`、`SizedBefore.joint_hist_same` |
+| nginx 接 nginx 的执行域 `ReuseAgree.Domain` | `SizedBefore.domain_same` |
+| 加上客户端的整条链路：每一步、历史、执行域 | `WholeBefore.whole_step_same`、`WholeBefore.whole_hist_same`、`WholeBefore.domain_w_same` |
+
+由此得到旧源站上的安全结论 `WholeBefore.whole_safe_before_O13D`。再加上 O13-B、O13-C 删去的两个上限，就是提交 0a860ac 时的执行域，对应 `WholeBefore.whole_safe_before_O13BCD`；这一步只有一个方向，即旧域包含于新域。更早的 IV-O600 与 O13-A 删去的条件不在比较之内。拒绝请求的源站（O13-E）原来的条件 `Paged` 是对状态提出的，也没有比较。

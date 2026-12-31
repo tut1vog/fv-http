@@ -45,11 +45,6 @@ GROUPS = {
     "static": [
         ("block", "python3 scripts/check-eval.py --require-history --base {base}"),      # docs/eval-protocol-v2.md §6
         ("block", "python3 scripts/check-ev.py --frozen"),               # the frozen EV evidence (docs/ev-protocol.md)
-        ("block", "python3 scripts/check-profile-v1.py"),                # Profile v1, v2 freezes and their scripts' tests
-        ("block", "python3 scripts/test_check_profile_v1.py"),
-        ("block", "python3 scripts/check-profile-v2.py"),
-        ("block", "python3 scripts/test_check_profile_v2.py"),
-        ("block", "python3 scripts/test_check_p3_freeze.py"),            # the freeze itself: check-p3.sh
         ("block", "python3 scripts/impl-deps.py"),                       # refinement lemmas on the path of the implementation theorems
         ("block", "python3 scripts/check-impl-closure.py"),              # closure map and pinned scope (docs/impl-closure.md)
         ("block", "python3 implementations/nginx/tools/check-e2e.py --closure"),   # e2e/closure.txt, and syntax Rocq 9.1 lacks (docs/vst-link.md)
@@ -73,8 +68,8 @@ GROUPS = {
         ("block", "scripts/check-assumptions.sh"),
     ],
     # research lines, with their freezes
-    "lines-1": [("block", f"scripts/check-{x}.sh") for x in ("sd", "da", "es", "pf", "p3", "mt")],
-    "lines-2": [("block", f"scripts/{x}.sh") for x in ("check-inv", "check-il", "check-ip", "check-ps", "check-hs", "check-hf", "check-hf-viii", "pes-audit", "check-iv", "check-iv-hf", "check-iv-life", "check-iv-xi", "check-delta-i", "check-iv-pair", "check-iv-loans")] + [
+    "lines-1": [("block", f"scripts/check-{x}.sh") for x in ("sd", "da", "es", "pf")],
+    "lines-2": [("block", f"scripts/{x}.sh") for x in ("check-inv", "check-il", "check-ip", "check-ps", "check-hs", "check-hf", "check-hf-viii", "check-iv", "check-iv-hf", "check-iv-life", "check-iv-xi", "check-delta-i", "check-iv-pair", "check-iv-loans")] + [
         ("block", "scripts/check-legacy.sh"),                            # docs/legacy-proof-audit.md
         ("block", "scripts/check-e2e.sh"),                         # docs/assurance-e2e.md
         ("block", "python3 scripts/check-indep.py"),               # docs/impl-evidence.md (BK04, BP09)
@@ -103,108 +98,8 @@ GROUPS = {
         ("report", "python3 scripts/check-readme-theorems.py"),          # statements quoted in the documents
         ("report", "python3 scripts/check-ev.py"),                       # docs/ev-protocol.md
         ("report", "python3 scripts/test_check_ev.py", "ev_tests"),
-        ("report", "python3 scripts/check-jd.py"),                       # docs/jd-v1.md
-        ("report", "python3 scripts/jd_c1.py"),                          # docs/jd-c1-eval-v1.md
-        ("report", "python3 scripts/test_jd_c1.py", "jd_tests"),
-        ("report", "python3 scripts/check-jdc.py"),                      # docs/jd-c-v1.md
-        ("report", "python3 scripts/test_check_jdc.py", "jd_tests"),                 # docs/jdc-final-v1.md (JDC-F17)
-        ("report", "python3 scripts/check-td.py"),                       # docs/td-v1.md
-        ("report", "python3 scripts/test_check_td.py", "td_tests"),
-        ("report", "python3 scripts/check-td.py --measure"),             # docs/td-ii-a-v1.md, TJ-1
-        ("report", "python3 scripts/check-td-sigma.py"),                 # docs/td-sigma-v1.md
-        ("report", "python3 scripts/test_check_td_sigma.py", "tds_tests"),
-        ("report", "python3 scripts/check_lr.py"),                       # docs/lr-v1.md
-        ("report", "python3 scripts/test_check_lr.py", "lr_tests"),
-        ("report", "python3 scripts/check-sd-ii.py"),                    # docs/sd-ii-a-v1.md
-        ("report", "python3 scripts/test_check_sd_ii.py"),
-        ("report", "python3 scripts/check-sd-ii-b.py"),                  # docs/sd-ii-b-v1.md
-        ("report", "python3 scripts/test_check_sd_ii_b.py"),
-        ("report", "python3 scripts/check-sd-ii-c.py"),                  # docs/sd-ii-c-v1.md
-        ("report", "python3 scripts/test_check_sd_ii_c.py"),
-        ("report", "python3 scripts/check-sd-ii-d.py"),                  # docs/sd-ii-d-v1.md
-        ("report", "python3 scripts/test_check_sd_ii_d.py"),
-        ("report", "python3 scripts/check-sd-ii-e.py"),                  # docs/sd-ii-e-v1.md
-        ("report", "python3 scripts/test_check_sd_ii_e.py"),
-        ("report", "python3 scripts/check-sd-ii-f.py"),                  # docs/sd-ii-f-v1.md
-        ("report", "python3 scripts/test_check_sd_ii_f.py"),
-        ("report", "python3 scripts/check-sd-ii-g.py"),                  # docs/sd-ii-g-v1.md
-        ("report", "python3 scripts/test_check_sd_ii_g.py"),
-        ("report", "python3 scripts/check-sd-ii-h.py"),                  # docs/sd-ii-h-v1.md
-        ("report", "python3 scripts/test_check_sd_ii_h.py"),
-        ("report", "python3 scripts/check-sd-ii-i.py"),                  # docs/sd-ii-i-v1.md
-        ("report", "python3 scripts/test_check_sd_ii_i.py"),
-        ("report", "python3 scripts/check-sd-ii-j.py"),                  # docs/sd-ii-j-v1.md
-        ("report", "python3 scripts/test_check_sd_ii_j.py"),
-        ("report", "python3 scripts/check-sd-ii-k.py"),                  # docs/sd-ii-k-v1.md
-        ("report", "python3 scripts/test_check_sd_ii_k.py"),
-        ("report", "python3 scripts/check-sd-ii-l.py"),                  # docs/sd-ii-l-v1.md
-        ("report", "python3 scripts/test_check_sd_ii_l.py"),
-        ("report", "python3 scripts/check-sd-ii-m.py"),                  # docs/sd-ii-m-v1.md
-        ("report", "python3 scripts/test_check_sd_ii_m.py"),
-        ("report", "python3 scripts/check-sd-ii-n.py"),                  # docs/sd-ii-n-v1.md
-        ("report", "python3 scripts/test_check_sd_ii_n.py"),
-        ("report", "python3 scripts/check-sd-ii-n2.py"),                 # docs/sd-ii-n-v2.md
-        ("report", "python3 scripts/test_check_sd_ii_n2.py"),
-        ("report", "python3 scripts/check-sd-ii-n3.py"),                 # docs/sd-ii-n-v3.md
-        ("report", "python3 scripts/test_check_sd_ii_n3.py"),
-        ("report", "python3 scripts/check-sd-ii-o.py"),                  # docs/sd-ii-o-v1.md
-        ("report", "python3 scripts/test_check_sd_ii_o.py"),
-        ("report", "python3 scripts/check-sd-ii-rc.py"),                 # docs/sd-ii-rc-a.md
-        ("report", "python3 scripts/test_check_sd_ii_rc.py"),
-        ("report", "python3 scripts/check-sd-ii-rc-b.py"),               # docs/sd-ii-rc-b.md
-        ("report", "python3 scripts/test_check_sd_ii_rc_b.py"),
-        ("report", "python3 scripts/check-sd-ii-p-i.py"),                # docs/sd-ii-p-i.md
-        ("report", "python3 scripts/test_check_sd_ii_p_i.py"),
-        ("report", "python3 scripts/check-sd-ii-p-ii.py"),               # docs/sd-ii-p-ii.md
-        ("report", "python3 scripts/test_check_sd_ii_p_ii.py"),
-        ("report", "python3 scripts/check-sd-ii-p-iii.py"),              # docs/sd-ii-p-iii.md
-        ("report", "python3 scripts/test_check_sd_ii_p_iii.py"),
-        ("report", "python3 scripts/check-sd-ii-q-i.py"),               # docs/sd-ii-q-i.md
-        ("report", "python3 scripts/test_check_sd_ii_q_i.py"),
-        ("report", "python3 scripts/check-sd-ii-q-ii.py"),              # docs/sd-ii-q-ii.md
-        ("report", "python3 scripts/test_check_sd_ii_q_ii.py"),
-        ("report", "python3 scripts/check-sd-ii-r.py"),                 # docs/sd-ii-r-v1.md
-        ("report", "python3 scripts/test_check_sd_ii_r.py"),
-        ("report", "python3 scripts/check-sd-ii-r2.py"),                # docs/sd-ii-r-v2.md
-        ("report", "python3 scripts/test_check_sd_ii_r2.py"),
-        ("report", "python3 scripts/check-sd-ii-r3.py"),                # docs/sd-ii-r-v3.md
-        ("report", "python3 scripts/test_check_sd_ii_r3.py"),
-        ("report", "python3 scripts/check-sd-ii-r4.py"),                # docs/sd-ii-r-v4.md
-        ("report", "python3 scripts/test_check_sd_ii_r4.py"),
-        ("report", "python3 scripts/check-sd-ii-r5.py"),                # docs/sd-ii-r-v5.md
-        ("report", "python3 scripts/test_check_sd_ii_r5.py"),
-        ("report", "python3 scripts/check-sd-ii-s1.py"),                # docs/sd-ii-s1.md
-        ("report", "python3 scripts/test_check_sd_ii_s1.py"),
-        ("report", "python3 scripts/check-sd-ii-s2.py"),                # docs/sd-ii-s2.md
-        ("report", "python3 scripts/test_check_sd_ii_s2.py"),
-        ("report", "python3 scripts/check-sd-ii-s3.py"),                # docs/sd-ii-s3.md
-        ("report", "python3 scripts/test_check_sd_ii_s3.py"),
-        ("report", "python3 scripts/check-sd-ii-sfinal.py"),            # docs/sd-ii-sfinal.md
-        ("report", "python3 scripts/test_check_sd_ii_sfinal.py"),
-        ("report", "python3 scripts/check-sd-ii-tfinal.py"),            # docs/sd-ii-t-final.md
-        ("report", "python3 scripts/test_check_sd_ii_tfinal.py"),
-        ("report", "python3 scripts/check-sd-ii-u1.py"),                # docs/sd-ii-u1.md
-        ("report", "python3 scripts/test_check_sd_ii_u1.py"),
-        ("report", "python3 scripts/check-sd-ii-u2.py"),                # docs/sd-ii-u2.md
-        ("report", "python3 scripts/test_check_sd_ii_u2.py"),
-        ("report", "python3 scripts/check-sd-ii-u3.py"),                # docs/sd-ii-u3.md
-        ("report", "python3 scripts/test_check_sd_ii_u3.py"),
-        ("report", "python3 scripts/check-sd-ii-v1.py"),                # docs/sd-ii-v1.md
-        ("report", "python3 scripts/test_check_sd_ii_v1.py"),
-        ("report", "python3 scripts/check-baseline21.py"),              # docs/sd-ii-vi.md F288
-        ("report", "python3 scripts/test_check_baseline21.py"),
         ("report", "python3 scripts/check-sd2-xa.py"),                   # docs/sd2-x-a.md
         ("report", "python3 scripts/test_check_sd2_xa.py"),
-        ("report", "python3 scripts/check-eb.py"),                       # docs/eb-v1.md
-        ("report", "python3 scripts/test_check_eb.py", "jd_tests"),
-        ("report", "python3 scripts/eb_pilot.py"),                       # docs/eb-ii-a-v1.md
-        ("report", "python3 scripts/test_eb_pilot.py", "jd_tests"),
-        ("report", "python3 scripts/eb_protocol.py"),                    # docs/eb-ii-b-v1.md
-        ("report", "python3 scripts/test_eb_protocol.py", "jd_tests"),
-        ("report", "python3 scripts/eb_freeze.py"),                      # docs/eb-ii-c1-v1.md
-        ("report", "python3 scripts/test_eb_freeze.py", "jd_tests"),
-        ("report", "python3 scripts/test_jd_eval.py", "jd_tests"),
-        ("report", "python3 scripts/test_check_jd.py", "jd_tests"),             # the projection of the records (JD-F14)
         ("report", "bash scripts/pc-accept.sh"),                         # docs/pc-method.md PC130
         ("report", "python3 scripts/ar-check.py"),                       # docs/asset-registry.md, ar-ii.md, ar-iii.md, ar-iv.md
         ("report", "python3 scripts/ar-graph.py check"),
@@ -232,12 +127,9 @@ AFTER = [("report", "python3 scripts/entry-docs.py reset --base {base}", "branch
 # Groups whose commands run side by side: Python only, on copies of the repository.
 PARALLEL = {"self-tests"}
 
-# The long audits, whose inputs scripts/audit-cache.py lists.  `pes` is the
-# comparison inside scripts/pes-audit.sh, which reads AUDIT_SKIP and
-# AUDIT_LEDGER itself; the rest of that script always runs.
+# The long audits, whose inputs scripts/audit-cache.py lists.
 AUDIT = {"python3 scripts/check-vacuous.py": "vacuous", "python3 scripts/check-indep.py": "indep",
-         "python3 scripts/check-blind.py": "blind", "python3 scripts/ar-collect.py --check": "ar",
-         "scripts/pes-audit.sh": "pes"}
+         "python3 scripts/check-blind.py": "blind", "python3 scripts/ar-collect.py --check": "ar"}
 
 # A change of what decides here runs every script in LINES and every test.  Not
 # one of GROUPS alone, which most stages of a research line make to add their
@@ -246,8 +138,8 @@ ME = "scripts/pr-check.py"
 DECIDE = {ME, "scripts/line_scope.py", "scripts/verified-base.py"}
 # The scripts of research lines that take long, left out when nothing that
 # changed can affect them (scripts/line_scope.py).  Not check-legacy.sh, which
-# reads every theory; pes-audit.sh has its own list (AUDIT).
-LINES = {f"scripts/{x}.sh" for x in ("check-sd", "check-es", "check-p3", "check-mt", "check-inv", "check-il", "check-ip", "check-ps",
+# reads every theory.
+LINES = {f"scripts/{x}.sh" for x in ("check-sd", "check-es", "check-inv", "check-il", "check-ip", "check-ps",
                                      "check-iv", "check-ref")}
 
 
@@ -374,19 +266,12 @@ def run(groups, event, base, env=None, root=REPO, call=None, full=False, verifie
                 continue
             if name and local:
                 if unchanged(name, changed, root):
-                    if name == "pes":
-                        e = dict(env, AUDIT_SKIP="pes")
-                    else:
-                        skip = same
+                    skip = same
                 else:
                     e = {**env, **ledger_env(root)}
-                    if name != "pes":
-                        cmd = f"python3 scripts/audit-cache.py run {name} --ledger {shlex.quote(e['AUDIT_LEDGER'])} --mode reuse --record -- {cmd}"
+                    cmd = f"python3 scripts/audit-cache.py run {name} --ledger {shlex.quote(e['AUDIT_LEDGER'])} --mode reuse --record -- {cmd}"
             elif name and since and unchanged(name, changed, root):
-                if name == "pes":
-                    e = dict(env, AUDIT_SKIP="pes")
-                else:
-                    skip = same
+                skip = same
             if cmd in LINES and not skip and lines and not lines.affected(root, cmd, changed):
                 skip = "nothing that changed can affect it"
             if skip:

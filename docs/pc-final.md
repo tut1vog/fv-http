@@ -169,70 +169,9 @@ PC v1.0 明确保留五项开放义务：
 
 这些都保留在 [`pc-statements.md`](pc-statements.md) 的 PC136 汇总表和报告的可信基一节里。
 
-## PC137：与 Profile 3.0 的接口
+## PC137、PC138：与 Profile 3.0 和 MT 的接口（已退役）
 
-Profile 3.0 已由 P3-FINAL 冻结（[`p3-final.md`](p3-final.md)，`theories/P3Final.v`）。PC 没有冻结，`P3PC`、`P3Chain` 陈述的含义随 PC 的定义而定（`p3-final.md` 的冻结范围表）。
-
-PC 用 `ConformsOn` 陈述结论，Profile 3.0 把带标签的系统读成有序观察 profile（`P3PC.lsp`），把域上的包含读成 `P3PC.OObsLeOn`。`P3PC.conforms_oobs` 把前者推到后者。
-
-| PC 对象 | Profile 3.0 对象 | 状态 | 定理 |
-| --- | --- | --- | --- |
-| `ConformsOn` | `OObsLeOn`（有序观察包含） | 已证（通用） | `P3PC.conforms_oobs`；分类单射时等价：`P3PC.conforms_iff_oobs` |
-| 实现证据 | 有序观察包含与安全迁移 | 已证（通用） | `P3PC.evidence_oobs`、`P3PC.evidence_safe` |
-| 联合 Profile `JStepL` 与两组件拆分 `ParChain` | P3 的联合 profile `JProf` | 已证，双向 | `P3Chain.parchain_jprof`、`P3Chain.jprof_parchain` |
-| 隐藏后端后的联合 Profile | nginx 组件 profile | 已证 | `P3Chain.front_conforms`、`P3Chain.jprof_front` |
-| 组件证据加组合合同 | 系统级有序观察包含 | 已证 | `P3Chain.evid_sys_oobs` |
-| nginx 实现侧模型 `IStep`（N14） | nginx 组件 profile 上的 `OObsLeOn`（域 `Env`） | 本轮已证 | `PCFinal.pcf_ngx_p3`（N14p3） |
-| HAProxy 实现侧模型 `IStepH` | 后端 profile 上的 `OObsLeOn`（域 `IEnv`） | 已证（MT） | `MTHttpHap.hap_p3` |
-| 组合 `IStep ‖ IStepH`（P4） | 联合 profile 上的 `OObsLeOn`（域 Env ∧ IGave） | 本轮已证 | `PCFinal.pcf_nh_p3`（对 `JStepL`）、`PCFinal.pcf_p3o45`（对 `JProf`，P4p3） |
-| C 程序（N12、H11、P3） | 同上 | 候选：与对应的 PC 声明同样有条件 | 无单独定理 |
-| 反向包含（profile 的观察都是实现的观察） | `OObsLe` 反向 | 未证 | — |
-| 缓冲区上限、四种拒绝、提交点的观察选择（N8n、N16、N17、H14a、H14b） | P3 的观察域 | 候选，由 P3 决定 | — |
-
-`PCFinal.pcf_p3o45` 关闭了 `p3-final.md` 登记的 P3-O45：P3 的实例 `P3NgxChain.conn_hap_p3` 以 HAProxy 的 `Evidence` 为前提，这里用 `PCHapImpl.hap_stage_evidence_gave` 代入，`h_gave = false` 由 `IGave` 直接给出。P3-O44（双实现模型的非空联合执行）已由 PC-F23 的 `PCNgxHapStageRun.nh_stage_witness` 给出：`IStep ‖ IStepH` 有一条留在 Env ∧ IGave 中、两个请求转发并提交的可达运行。PES-O50（`pes140_impl` 在双实现组合上的实例）仍属 PES。
-
-`PCFinal.v` 三条定理都 Closed under the global context，只用 PC 定理已有的前提，在证据表里是 P3、N12 的辅助证据。它们只是读法：单向，不增加 PC 结论的强度。
-
-## PC138：与 MT 的接口
-
-MT 关心的命题比 PC 强。下面逐条说明 PC 能提供什么、不能提供什么。不为了满足 MT 而加强 PC 的结论。
-
-**PC 可以直接提供的前提**
-
-| MT 需要 | PC 提供 | 定理 |
-| --- | --- | --- |
-| 组件被 profile 模拟（`MTHttp.SimTo`） | 实现证据加模型模拟推出 `SimTo` | `MTHttp.evidence_then_sim`、`MTHttpHap.hap_simto` |
-| 过近似（`CompOver`，`Overapprox`） | 模拟在两种上下文中给出过近似；MT-II-C 起只要端口轨迹包含即可提升到每个上下文 | `MTHttp.simto_over`、`MTHttpCompose.over_ctx`；前端上下文用 `PCComp.subst_both_on` |
-| 组合下的包含 | 右组件端口轨迹包含提升到任意左组件的组合 | `MTPortTrace.par_trace_mono`；PC 一侧是 `PCEvid.evidence_par` |
-| 内部步不可见 | 停止与内部发散不被观察；只有静默自循环无条件不可见，改变状态的静默步可以改变以后的观察 | `PCCore.conforms_diverge`、`MTHttp.stutter_ice`、`MTHttp.silent_move_visible` |
-
-**只能提供单向推论**
-
-| 推论 | 定理 |
-| --- | --- |
-| 实现的每个观察都是 profile 的观察 | `MTHttpHap.hap_over`、`PCFinal.pcf_ngx_p3`、`PCFinal.pcf_nh_p3` |
-| profile 的安全性质迁移到实现 | `PCCore.conforms_safe_pf`、`MTHttpHap.hap_safe` |
-
-单向包含推不出双向的安全观察等价 I ≈_sec P：在 H1 中安全等价恰好是端口轨迹相等（`MTHttpCompose.seceq_iff_traceeqp`），两个方向都要。隐藏全部事件时任何实现都符合（`PCCore.conforms_hide`），这说明包含本身不排除丢失观察；进展也不迁移（`PCCore.conforms_not_live`）。
-
-**需要额外证明**
-
-| 需要 | 已有 | 还缺 |
-| --- | --- | --- |
-| 精确性（`CompUnder`、`Exact`、`ExactOn`） | MT 已证：端口轨迹的反向包含推出每个上下文中的反向包含（`MTHttpCompose.rev_ctx`、`MTHttpCompose.rev_under`），相等推出每个上下文观察相等（`MTHttpCompose.traceeqp_ctx`）；前端上下文的反向义务由此闭合，不再需要模拟关系；独立的精确实例是缓冲式后端（`MTHttpBuf.buf_traceeq`、`MTHttpBuf.buf_ctx`） | 对 PC 的实现侧模型证明反向包含。HAProxy 的 `IStepH` 还缺 stage 完备性与 `IEnv` 中的可达性（MT38）；nginx 的 `IStep` 没有对应工作；PC 不提供 |
-| 环境相对的精确性 | `MTHttpCompose.exacton_front`：前端保证环境时提升到前端上下文 | PC 的环境（`Env`、`IEnv`、`IGave`）限制实现自己的迁移，profile 一侧没有对应限制（两侧环境不同）；要写成端口轨迹上的环境 |
-| 观察充分性 | — | PC 的投影只登记，不证明（PC128）；需要 P3/PES 的论证 |
-
-**仍属于 MT 的开放研究问题**
-
-| 问题 | 已知 |
-| --- | --- |
-| 整个研究域上的可表达性 | 完整 H1 不可表达（`MTHttp.h1_not_expressive`），可表示子域 `MTHttpCompose.H1X` 上精确可表达（`MTHttpCompose.h1x_expressive`）；PC 的实现侧模型是否在 `H1X` 中，取决于上面的反向包含 |
-| 有效表示与可判定性 | 完整 H1 没有有效原始表示（`MTHttpEff.h1_no_rawrep`）；有效子域 `MTHttpEff.H1E` 上安全问题的可判定性、`EffectiveCQFor` 仍开放 |
-| 两个可变组件与多端口组件的组合 | `MTPortTrace.par_trace_eq` 只换一个组件；对称版本与多端口划分开放 |
-| 从 H1 观察到 SD 载体的映射；SD 的普遍充分性与必要性 | 开放 |
-
-PC 的三份声明可以作为 MT 的具体实例：一个前端、一个后端、一个组合，加一个合成组件。它们不是这些普遍命题的证明。
+Profile 3.0 与 MT 已经退役，`PCFinal.v` 的三条 Profile 3.0 读法和这两节的对照表随之移出，见[固定提交中的原文](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/pc-final.md)与[历史复核入口](history.md)。它们只是单向的读法，不增加 PC 结论的强度，三份最终声明不受影响。
 
 ## PC139：复现、成本与接入
 
@@ -273,7 +212,6 @@ HAProxy 的 Rocq 规模约为 nginx 的一半，任务数是 nginx 的五分之�
 | 证据表 | 97 行；三条结论都有条件 |
 | `pc-proof-deps.py` | 45 个机器行的依赖与证明双向一致 |
 | 前提登记 | 与定理陈述和 Section 双向一致 |
-| `PCFinal.v` 三条新定理 | Closed under the global context |
 
 审计中没有发现影响已有定理成立的问题。PC-F27 改正的是依赖登记，不是定理。
 
@@ -294,6 +232,6 @@ HAProxy 的 Rocq 规模约为 nginx 的一半，任务数是 nginx 的五分之�
 - 通用符合性理论（PC132）；
 - 三份条件性声明，前提、人工假设、开放义务与观察语义限制逐行登记（PC133–PC136）；
 - 一套跨实现复用、证据分级、支持组合并可自动审计的方法；
-- 与 Profile 3.0、MT 的接口（PC137、PC138），并关闭 P3 登记的 P3-O45。
+- 与 Profile 3.0、MT 的接口（PC137、PC138）已随 P3、MT 退役，见 [`history.md`](history.md)。
 
 闭合不表示开放义务已经解决：N13、N8n、H12、H8g、H8h1 仍然开放；C 程序到实现侧模型仍只有人工审查。以后若有工作推进这些义务，按本方法登记即可，不需要改方法。后续的理论重心转到 MT。

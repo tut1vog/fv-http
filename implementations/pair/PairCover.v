@@ -317,7 +317,7 @@ Lemma behalf_place k u j n : F k (Behalf u j n) -> exists a z q, F k (Put (Line 
 Proof.
   intros (K & Bh). pose proof (dom_k k K) as Dk. destruct (dom_runs _ _ _ _ _ _ Dk) as (R1 & _). unfold jsays, PairFacts.jsays in Bh. cbn [says] in Bh. unfold sent_for, on_conn in Bh. destruct (nth_error (X.p_cs (jo_px (h k))) u) as [v|] eqn:Eu; [|discriminate Bh]. destruct (nth_error (X.u_att v) j) as [a|] eqn:Ea; [|discriminate Bh]. injection Bh as <-.
   destruct (PA.attempts_told cd1 cd2 hostv (h k) u v j a Eu Ea) as (P & _). destruct (XF.px_request _ _ _ _ _ _ _ R1 Eu Ea) as ((l & o & El & _) & _). exists (X.a_beg a), (X.a_beg a + len (X.a_text a)), (first_of cd1 l). split; [split; [exact K|exact P]|].
-  exists k, (end_of cd1 l), Complete, true. split; [exact K|]. exact (proj1 (PA.requests_told cd1 cd2 hostv (h k) (X.a_no a) l) El).
+  exists k, (end_of cd1 l), Complete, true. split; [exact K|]. exact (proj1 (PA.requests_told cd1 cd2 hostv Cl B (h k) (X.a_no a) l (proj1 Dk)) El).
 Qed.
 
 (** IV1209 *)
@@ -353,7 +353,7 @@ Proof.
   - destruct (behalf_place _ _ _ _ X) as (a & z & q & P & St). exists a, z, q. split; [exact P|]. split; [exact St|]. split; [eapply S_behalf; eassumption|eapply D_behalf; eassumption].
   - destruct (passed_cause _ _ _ _ _ Ct1 Ct2 Nh Ex (h k) i u m Dk (proj2 X)) as (-> & n & [(a & z & a0 & z0 & [_ _ Gc] & _) _ _ (b & y & y1 & g1 & Pr & _) Fo (b' & y' & g & Pd & _)]).
     assert (U : forall f, jsays (h k) f -> F k f) by (intros f Y; split; [exact K|exact Y]). apply U in Gc, Pr, Fo, Pd. assert (St : Stands F Down n a0) by (exists k; eauto). exists n, b', y', g, b, y, Complete, a0. do 4 (split; [assumption|]). split; [eapply S_from; eassumption|]. eapply D_passed; eassumption.
-  - destruct (own_cause _ _ _ _ _ (h k) i Dk (proj2 X)) as (n & b & y & A & P & No). assert (U : forall f, jsays (h k) f -> F k f) by (intros f Y; split; [exact K|exact Y]). apply U in A, P. destruct (answer_place _ _ _ _ _ _ _ P) as (j' & q & A' & St). assert (j' = n) as -> by exact (li_answer _ (pair_lined _ _ _ _ _ Ct1 Ct2 Nh Ex h M H Do) _ _ _ _ _ _ A' A).
+  - destruct (own_cause _ _ _ _ _ Ct1 (h k) i Dk (proj2 X)) as (n & b & y & A & P & No). assert (U : forall f, jsays (h k) f -> F k f) by (intros f Y; split; [exact K|exact Y]). apply U in A, P. destruct (answer_place _ _ _ _ _ _ _ P) as (j' & q & A' & St). assert (j' = n) as -> by exact (li_answer _ (pair_lined _ _ _ _ _ Ct1 Ct2 Nh Ex h M H Do) _ _ _ _ _ _ A' A).
     exists n, b, y, q. do 3 (split; [assumption|]). split; [intros u m (_ & Y); exact (No u m Y)|]. split; [eapply S_own; eassumption|]. split; [eapply S_answer; eassumption|eapply D_made; eassumption].
   - intros k' n L W. exact (shut_written k l k' n X L W).
 Qed.

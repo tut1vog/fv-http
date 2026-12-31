@@ -17,8 +17,12 @@
     is so for the static files, "return" and the error pages, and not with a
     filter that changes the body (gzip, ssi, sub).
 
-    Outside: chunked responses, responses that end with the connection.  The header filter writes the length as an [off_t]; the
-    model puts no bound on it.  No axiom. *)
+    The length is a number of the C code ([counted], DELTA-O13-D): the handlers
+    keep it in [headers_out.content_length_n], an [off_t], and the header filter
+    writes a line from it only if it is not negative.  So no response of this
+    origin says a length of 2^63 or more, and [OAnswer] gives none.
+
+    Outside: chunked responses, responses that end with the connection.  No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec Response H1Ser RSer.
 From FvNgxBridge Require Import IVNgxCaller.
@@ -47,6 +51,10 @@ Definition other_field (f : field) : bool :=
 Record resp_ok (r : resp) : Prop := mkRespOk {
   ro_code : 200 <= r_code r < 600; ro_some : no_body (r_code r) = true -> r_body r = []; ro_why : reason_good (r_why r) = true;
   ro_pre : forallb other_field (r_pre r) = true; ro_mid : forallb other_field (r_mid r) = true; ro_post : forallb other_field (r_post r) = true }.
+
+(** The length can be held in [headers_out.content_length_n], a signed number
+    of 64 bits. *)
+Definition counted (r : resp) : Prop := (Z.of_nat (length (r_body r)) < 2 ^ 63)%Z.
 
 (** ngx_http_not_modified_header_filter: the 304 for a response that would
     have been [r].  Content-Type, Accept-Ranges and Content-Encoding go, the
@@ -79,7 +87,7 @@ Definition holds (s : st) (f : obj -> Prop) : Prop := exists o, s_cur s = Some o
 Inductive origin_step (cd : code) (s s' : st) : Prop :=
 | OSide : side cd s s' -> origin_step cd s s'
 | OAnswer h b m r : answer h b false s s' -> resp_ok r -> h ++ b = resp_text m r ->
-    holds s (fun o => Meth (o_c o) m /\ r_keep r = o_keep o /\ (o_left o = false -> whole (o_c o))) -> origin_step cd s s'.
+    holds s (fun o => Meth (o_c o) m /\ r_keep r = o_keep o /\ (o_left o = false -> whole (o_c o))) -> counted r -> origin_step cd s s'.
 Inductive origin_run (cd : code) : st -> Prop :=
 | OR0 : origin_run cd s0
 | ORS s s' : origin_run cd s -> origin_step cd s s' -> origin_run cd s'.

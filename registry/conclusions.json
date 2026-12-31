@@ -9,14 +9,6 @@
  },
  "conclusions": [
   {
-   "id": "ARCN-EXPR-01",
-   "kind": "PROFILE_EXPRESSIVENESS",
-   "text": "Profile v1 的辨识、代数、覆盖、抽象与界限五项基线性质",
-   "assets": ["AR-PROF-0001"],
-   "describes": ["V1Identification", "V1Algebra", "V1Coverage", "V1Abstraction", "V1Limits"],
-   "limits": ["只描述 HTTP/1.1 已形式化片段（A:RFC-FIDELITY）", "ARCL-PG-MODEL-COVERS-CVE"]
-  },
-  {
    "id": "ARCN-EXPR-02",
    "kind": "PROFILE_EXPRESSIVENESS",
    "text": "候选推断：在候选类与表示关系下，观察推出候选 profile",

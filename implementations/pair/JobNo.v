@@ -98,7 +98,7 @@ Proof.
 Qed.
 Lemma origin_moves k : k < M -> origin_at (S k) = origin_at k \/ moves cd2 (origin_at k) (origin_at (S k)).
 Proof.
-  intros K. unfold origin_at. destruct (hi_step _ _ _ _ H k K) as [e k' _ _ _|j' S1]; [left; reflexivity|]. destruct S1; [destruct H0|left; reflexivity|left; reflexivity|right]. apply sized_is in H0. destruct H0; [apply MSide; assumption|eapply MAnswer; eassumption].
+  intros K. unfold origin_at. destruct (hi_step _ _ _ _ H k K) as [e k' _ _ _|j' S1]; [left; reflexivity|]. destruct S1; [destruct H0|left; reflexivity|left; reflexivity|right]. destruct H0; [apply MSide; assumption|eapply MAnswer; eassumption].
 Qed.
 (** IV1258 *)
 Theorem job_answer : (forall k i e, k < M -> nth_error (s_resp (proxy_at k)) i = None -> nth_error (s_resp (proxy_at (S k))) i = Some e -> handed (proxy_at (S k)) = true /\ jobs proxy_at (S k) = S (e_no e)) /\
