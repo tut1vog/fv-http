@@ -2860,7 +2860,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
 | `ChunkPass.body_agree` | 源站读完的请求与代理写出的同序号请求，边界、方法、目标、版本、字段与正文相同；客户端可以用分块正文，双方都可以拒绝 | `ChunkPass.Sent`；代理与源站的函数合同；上游名不为空 |
-| `ChunkPass.body_kept` | 源站读到的正文就是客户端那条消息的内容，没有 trailer | 同上；客户端的字节是严格文法下的一串消息 |
+| `ChunkPass.body_kept` | 源站读到的正文就是客户端那条消息的内容，没有 trailer | 同上；客户端的字节是一串消息，每条严格或在 `NgxPassed.Passable` 之内 |
 | `ChunkPass.body_made`、`NgxProxyChunk.sent_content`、`NgxProxyChunk.sent_read` | 上游请求由已读完的客户端请求生成，正文是它的全部内容，长度字段正确 | 第一条为 `ChunkPass.Sent`、上游名不为空；后两条为代理的可达状态 |
 | `NgxProxyChunk.unread_unsent` | 正文被拒绝或停在中途的请求，以后也不会有上游请求 | 代理的可达状态 |
 | `NgxBodies.content_conserved`、`NgxBodies.absent_no_class`、`NgxBodies.not_come_no_class`、`NgxBodies.pending_behind`、`NgxBodies.one_way` | 已到达的内容恰好是已处理、等待、已丢弃之一；没有到达的位置与分块的编码不属于任何一类；同一请求只有一种取用方式 | 任一角色的可达状态 |
@@ -2967,6 +2967,19 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `NgxBook.nginx_no_inter` | 这条连接上没有中间响应 | 同上 |
 | `NgxReal.nginx_duties`、`NgxReal.nginx_real`、`NgxReal.nginx_source` | 满足全部义务；结论用 nginx 自己的来源记录陈述 | 同上 |
 | `NgxBoth.nginx_both`、`NgxBoth.nginx_told` | IV-XV 的每个状态上新旧结论同时成立，旧的消息事实都在新的里 | IV-XV 上游连接定理的执行域 |
+
+## 实现差分语义库 DELTA-III-D（客户端可以发送任意字节）
+
+见 [`delta-iii-d.md`](delta-iii-d.md)。nginx 接 nginx 的第一条上游连接；前提是函数合同、可以写进字段行的非空主机名与 `Expecting`，对客户端没有要求。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `NgxPassed.headers_passed`、`NgxPassed.text_read` | nginx 的头部解析只给出范围内的字段；范围内的文本若被接受，读回的就是写出的各部分 | 无；后一条是函数读法 |
+| `WidePass.run_passed` | 任意执行中读完的每个请求都在转发范围内，包括没有版本的请求 | 函数合同，`HostOk` |
+| `WidePass.wide_domain` | `BodyPair.BodyDomain` 等于可达的联合状态加分块长度条件 `ChunkSized` | 同上 |
+| `NgxAnyClient.same_ends` | 源站读完的第 n 个请求就是代理写出的第 n 个请求，首尾位置相同 | 上述前提与 `ChunkSized` |
+| `NgxAnyClient.any_client_safe` | 没有 SD 2.1 失步；用于请求 n 的响应内容来自源站对第 n 个请求的响应 | 同上 |
+| `LooseRun.not_strict`、`LooseRun.loose_run`、`NgxAnyClient.loose_client_safe` | 存在这样的执行：请求不是任何严格请求，被原样转发，完整读入，没有失步 | 具体执行 |
 
 ## 实现差分语义库 DELTA-IV-B4（统一 nginx 实现证明）
 
