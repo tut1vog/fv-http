@@ -140,7 +140,7 @@
 | --- | --- |
 | 新的代理 | 证明 `orderly`。若能证明 `bare`，对两类源站都可用；否则只对满足 `once` 的源站可用 |
 | 新的源站 | 证明 `begun` 与 `once`，或者 `begun` 与 `late` |
-| 多客户端（选题 A） | 把（客户端连接，请求）对应到（上游连接，次序）；每条上游连接上用第一节的定理 |
+| 多客户端（选题 A） | 把（客户端连接，请求）对应到（上游连接，次序）；每条上游连接上用第一节的定理。见 [`iv-xxii.md`](iv-xxii.md)（待评审） |
 | 判断某种复用规则够不够 | `EarlyExact.reuse_wrong` |
 
 阅读次序：`EarlyConn`、`EarlySafe`、`EarlyExact`，然后是 `NodeSource` 与 `EarlyCases`。检查脚本是 `scripts/check-delta-i.sh`。

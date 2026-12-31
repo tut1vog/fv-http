@@ -10,7 +10,7 @@
 - IV-XVII（源站拒绝请求之后的 SD 2.0 判定）：nginx 源站可以拒绝请求时，代理与源站之间以及代理内部的转发仍没有 SD 2.0 失步，核心与 `Backed` 成立；对任意长的执行、任意一条拒绝规则成立（`RefusedLined.refused_safe`）。DELTA-III-B 的拒绝见证是它的实例，部分读取、错误响应与随后的关闭都在事实里（`RefusedWit.refused_told`）；把错误页的一个字节算给另一个请求就构成失步（`RefusedWit.refused_sharp`）。没有接上独立的客户端（IV-O607）。见 [`iv-xvii.md`](iv-xvii.md)。
 
 <!-- entry results-proved 1484 -->
-- IV-XXII（多个客户端共用上游连接，待评审）：任意多个客户端、任意多条上游连接的交错执行中，每条连接自身没有失步时，整体没有 SD 2.1 失步，当且仅当代理的账目正确，即给某个请求的内容取自它为同一个请求读到的响应（`PoolRight.ledger_exact`）。借用式连接池的三条规则保证账目，少任何一条都有反例（`PoolRule.lent_right`、`PoolRule.each_counts`）；按队列分发的做法不满足这三条，同样正确（`PoolRule.queue_right`）。源站与代理各自的保证合起来推出每个客户端只得到为它产生的内容；只要有一条连接自身会出错，就有客户端得到别人的内容（`PoolSource.whole_right`、`PoolSource.whole_exact`）。nginx 代理模型的共享连接池不增加失步（`PoolNgx.ngx_pool_exact`）。见 [`iv-xxii.md`](iv-xxii.md)。
+- IV-XXII（多个客户端共用上游连接，待评审）：任意多个客户端、任意多条上游连接的交错执行中，若每条连接自身没有失步，给出的内容都有登记、都曾被当作某个响应读取，则整体没有 SD 2.1 失步，当且仅当代理的账目正确，即给某个请求的内容取自它为同一个请求读到的响应（`PoolRight.ledger_exact`）。借用式连接池的三条规则保证账目，少任何一条都有反例（`PoolRule.lent_right`、`PoolRule.each_counts`）；按队列分发的做法不满足这三条，同样正确（`PoolRule.queue_right`）。源站与代理各自的保证合起来推出每个客户端只得到为它产生的内容；只要有一条连接自身会出错，就有客户端得到别人的内容（`PoolSource.whole_right`、`PoolSource.whole_exact`）。nginx 代理模型的共享连接池不增加失步（`PoolNgx.ngx_pool_exact`），前提是模型执行与 SD 执行的对应 `PoolNgx.Told`，这个对应还没有构造。见 [`iv-xxii.md`](iv-xxii.md)。
 
 <!-- entry roadmap-done 2076 -->
 | 具体实现验证 IV-XV（IV1200–IV1244） | 验收为 A，`WholeSafe.whole_safe` 冻结为第二个实现组合的安全定理：nginx 接 nginx 的 SD 2.0 映射覆盖与安全证明。第一步是上游连接与代理内部，第二步接上独立的客户端。验收后消除了代理与源站正文计数的条件（IV-O600、DELTA-O13）。登记的 IV-O603、IV-O604 由 IV-XVII、IV-XVI 完成，IV-O601、IV-O602 推迟 | `implementations/pair/`、[`iv-xv.md`](iv-xv.md) |
