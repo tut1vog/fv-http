@@ -71,7 +71,7 @@ Qed.
 Definition pair_ : list act := hello ++ get1 ++ pass_ Client 0 (HFXH2Ex.head_ 3 5 (HFXH2Ex.get_ ++ auth (B "b"))) ++
   pass_ Server 0 (HFXH2Ex.head_ 3 4 HFXH2Ex.ok_) ++ pass_ Server 0 (HFXH2Ex.data_ 3 1 (B "ho")) ++ pass_ Server 0 (HFXH2Ex.head_ 1 4 HFXH2Ex.ok_) ++ pass_ Server 0 (HFXH2Ex.data_ 1 1 (B "hi")) ++ pass_ Server 0 (bye_ 3) ++ pass_ Client 0 (bye_ 0).
 Definition pair_c : list iev := run_ pair_.
-Lemma pair_conf v r : Conf v r lims tops pair_c.
+Lemma crossing_conf v r : Conf v r lims tops pair_c.
 Proof. apply conf_there; [vm_compute; reflexivity|]. intros who. destruct who, (v _), (r _); vm_compute; reflexivity. Qed.
 Fixpoint first_answer (c : list iev) : nat := match c with [] => 0 | e :: r => if carries2 e then 0 else S (first_answer r) end.
 (** The server's octets from 24 on are the response on stream 3, and from
@@ -86,10 +86,10 @@ Theorem conf21_open v r : exists t, Conf v r lims tops t /\
   (exists rt, conn rt = t /\ Conf21 v r lims tops rt /\ Grounded2 rt /\ By_filing rt /\ ~ Own_source rt /\ Astray rt /\ Desync_plus rt) /\
   (exists rt, conn rt = t /\ Conf21 v r lims tops rt /\ Grounded2 rt /\ ~ By_filing rt /\ Own_source rt /\ Astray rt /\ Desync_plus rt).
 Proof.
-  assert (Mk : forall rt, goes_r rt = true -> conn rt = pair_c -> Conf21 v r lims tops rt) by (intros rt G E; split; [exact (goes_run _ G)|rewrite E; apply pair_conf]).
+  assert (Mk : forall rt, goes_r rt = true -> conn rt = pair_c -> Conf21 v r lims tops rt) by (intros rt G E; split; [exact (goes_run _ G)|rewrite E; apply crossing_conf]).
   assert (C1 : Conf21 v r lims tops right_) by (apply Mk; vm_compute; reflexivity). assert (C2 : Conf21 v r lims tops wrong_source) by (apply Mk; vm_compute; reflexivity). assert (C3 : Conf21 v r lims tops wrong_use) by (apply Mk; vm_compute; reflexivity).
   assert (Fine : forall rt, Conf21 v r lims tops rt -> Grounded2 rt -> Own_source rt -> By_filing rt -> ~ Astray rt) by (intros rt C G O F; pose proof (conf21_consistent _ _ _ _ _ C) as Co; destruct C as ((s & R) & _); exact (own_fine _ _ R Co G O F)).
-  exists pair_c. split; [apply pair_conf|]. split; [|split].
+  exists pair_c. split; [apply crossing_conf|]. split; [|split].
   - exists right_. assert (G : Grounded2 right_) by (apply grounded_ok; vm_compute; reflexivity). assert (F : By_filing right_) by (apply filedb_ok; vm_compute; reflexivity). assert (O : Own_source right_) by (apply ownb_ok; vm_compute; reflexivity).
     split; [vm_compute; reflexivity|]. split; [exact C1|]. split; [exact G|]. split; [exact F|]. split; [exact O|]. split; [exists 24, 3; vm_compute; tauto|]. rewrite (conf21_verdict _ _ _ _ _ C1). split; exact (Fine _ C1 G O F).
   - exists wrong_source. assert (G : Grounded2 wrong_source) by (apply grounded_ok; vm_compute; reflexivity). assert (F : By_filing wrong_source) by (apply filedb_ok; vm_compute; reflexivity).

@@ -98,7 +98,7 @@ Proof. intros H p n T. exact (proj1 (forallb_forall _ _) H _ T). Qed.
 Theorem exempt_seen v r : exists rt, Conf21 v r lims tops rt /\ Grounded2 rt /\ Own_source rt /\ Astray rt /\ ~ By_filing rt /\ exists A, Per_stream (fun i => i = 3) A /\ Uses_by A rt.
 Proof.
   exists wrong_use.
-  assert (C : Conf21 v r lims tops wrong_use) by (split; [apply goes_run; vm_compute; reflexivity|replace (conn wrong_use) with pair_c by (vm_compute; reflexivity); apply pair_conf]).
+  assert (C : Conf21 v r lims tops wrong_use) by (split; [apply goes_run; vm_compute; reflexivity|replace (conn wrong_use) with pair_c by (vm_compute; reflexivity); apply crossing_conf]).
   assert (G : Grounded2 wrong_use) by (apply grounded_ok; vm_compute; reflexivity). assert (O : Own_source wrong_use) by (apply ownb_ok; vm_compute; reflexivity).
   assert (A : Astray wrong_use) by (apply (astray_at _ 24 1 3); [vm_compute; tauto|vm_compute; reflexivity]).
   split; [exact C|]. split; [exact G|]. split; [exact O|]. split; [exact A|]. split; [intros F; pose proof (conf21_consistent _ _ _ _ _ C) as Co; destruct C as ((s & R) & _); exact (own_fine _ _ R Co G O F A)|].
@@ -200,7 +200,7 @@ Qed.
 Theorem well_but_astray v r : exists rt, Conf21 v r lims tops rt /\ Asks base (conn rt) /\ Answers base (conn rt) /\ Grounded2 rt /\ By_filing rt /\ Desync_plus rt.
 Proof.
   exists wrong_source. replace (conn wrong_source) with pair_c by (vm_compute; reflexivity).
-  assert (C : Conf21 v r lims tops wrong_source) by (split; [apply goes_run; vm_compute; reflexivity|replace (conn wrong_source) with pair_c by (vm_compute; reflexivity); apply pair_conf]).
+  assert (C : Conf21 v r lims tops wrong_source) by (split; [apply goes_run; vm_compute; reflexivity|replace (conn wrong_source) with pair_c by (vm_compute; reflexivity); apply crossing_conf]).
   split; [exact C|]. split; [exact asks_pair|]. split; [exact answers_pair|]. split; [apply grounded_ok; vm_compute; reflexivity|]. split; [apply filedb_ok; vm_compute; reflexivity|]. rewrite (conf21_verdict _ _ _ _ _ C). apply (astray_at _ 24 3 3); [vm_compute; tauto|vm_compute; reflexivity].
 Qed.
 (** 204 with content, to the one GET. *)
