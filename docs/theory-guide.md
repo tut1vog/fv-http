@@ -95,6 +95,7 @@
 | 取材的登记 | [`iv-xvi.md`](iv-xvi.md) | 写出一个八位组时，从上游缓冲区实际取走了哪些八位组。登记可以是错的，登记正确是定理，不是执行的条件 |
 | 取用、内容与丢弃 | [`delta-iii-c2.md`](delta-iii-c2.md) | 取用说字节属于一条被读走的消息，内容说它属于正文，丢弃说它不属于任何消息。块大小与行尾被取用而不是内容，也不是丢弃 |
 | 源站保证与代理保证 | [`delta-iv-b1.md`](delta-iv-b1.md) | 各自只说一侧的历史，都不提归属；归属是两者合起来的定理。新的实现只要证明自己一侧的保证，就能使用同一条定理 |
+| 来源缺失与来源错误 | [`delta-iv-b2.md`](delta-iv-b2.md) | 前者是响应不为代理的任何请求产生，后者是为代理的另一个请求产生。两者与消息边界失步合起来，就是这个映射下 SD 2.1 在一条连接上的全部失步 |
 <!-- END entry guide-concepts -->
 
 ## 3. 阅读路径
@@ -340,8 +341,14 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - [`delta-iii-c2.md`](delta-iii-c2.md)：分块正文执行域上的一般证明。先读第一节的执行域与第五节的三种字节，再读第七节的限定。代码先读 `implementations/models/joint/BodyPair.v` 与 `BodyAgree.v` 开头的说明，再读 `BodyFacts.v` 的 `says`、`BodyBytes.v`，最后读 `MixedRun.v`。
 - [`iv-xvii.md`](iv-xvii.md)：源站拒绝请求之后的 SD 2.0 判定。先读第二节（见证里保留的事实）与第四节（没有包括什么）。代码先读 `RefusedWit.v` 的 `refused_told`，再读 `RefusedLined.v` 的 `refused_lined`，最后读 `RefusedFacts.v` 的 `tail_reads`。
 - [`delta-iv-b1.md`](delta-iv-b1.md)：源站提前响应时的组合安全。先读第一、三节，再读第四节的见证表。代码先读 `implementations/models/source/EarlyConn.v`，再读 `EarlySafe.v` 与 `EarlyExact.v` 的定理陈述，然后读 `NodeSource.v` 开头的机制说明。
+- [`delta-iv-b2.md`](delta-iv-b2.md)：单连接归属与 SD 2.1 的关系。先读第一、三节，再读第五节的接口与第九节的剩余假设。代码先读 `implementations/models/attribution/ConnSide.v`，再读 `ConnSafe.v` 的定理陈述。
+- [`iv-xviii.md`](iv-xviii.md)：流式接口与正式接口的对应。先读第一节的条件与第四节（没有证明的）。代码先读 `PledgeSame.v` 的 `Same_seen` 与 `same_verdict`，再读 `OverHops.v`；拒绝响应的归属读 `RefusedStood.v`。
+- [`iv-xix.md`](iv-xix.md)：两个 nginx 都可以拒绝请求。先读第一节的四个问题与第五节（没有证明的）。代码先读 `WideTwin.v` 的 `twins`，再读 `WideWhole.v` 开头的说明，最后读 `WideFrontWit.v`。
 
 23. [`hs-iv-j-v1.md`](hs-iv-j-v1.md)：HS-IV-J 报告。第 1 节是八项任务的完成情况（含两项未开始、一项部分完成的说明），**第 2 节是严格归属命题的固定、「两半强度不一样」与两处不能多读**，第 3 节是区间与客户端记录的对接、三个层次的状态表及其「要说准」，第 4 节是五个阶段的判定表，第 6 节是对 SD 1.0 与 SD-II 候选性质的影响，第 8 节是 OPEN。
+- [`iv-xx.md`](iv-xx.md)：nginx + nginx 在任意时刻的正式 SD 2.1 结论。先读第一节的四个问题与第五节（没有证明的）。代码先读 `PartLink.v` 的 `Rightly` 与 `one_quiet`，再读 `PartWhole.v` 的 `Kept` 与 `ngx_link`，最后读 `PartWit.v`。
+- [`iv-xxi.md`](iv-xxi.md)：nginx + nginx 的实际取材都在登记之内。先读第二节（来源的定义）与第六节（没有证明的）。代码先读 `TakenFrom.v` 的 `wrote`，再读 `TakenLink.v` 的 `real_took` 与 `registers_seen`，最后读 `SameHead.v` 的 `Framed_by`。
+- [`iv-xxiv.md`](iv-xxiv.md)：两个 nginx 的拒绝执行迁移到 SD 2.1。先读第二节（规则 `refusing`）与第五节（没有说什么）。代码先读 `RefuseRun.v` 开头的说明，再读 `RefuseConn.v` 的 `conn_refused`、`RefuseNgx.v` 的 `both_link`，最后读 `RefuseWit.v`。
 
 24. [`hs-iv-k-v1.md`](hs-iv-k-v1.md)：HS-IV-K 报告。第 2 节是区间里的 `Wrote` 见证，第 3 节是解析与消费偏移，**第 4 节是「存在一条运行原样记下」及其三条「要说准」**，第 6 节是解析确定性与 `SentAs` 的差距，**第 7 节是 HS-O48 的分项判定表（含 HS-O48b 的语义一致／字面相等两项）与剩余条件**，第 9 节是 OPEN。第 3 节另有消费终点的四种强度表。
 
