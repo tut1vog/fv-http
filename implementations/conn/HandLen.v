@@ -23,6 +23,7 @@ From IVLife Require Import NgxRespGen NgxRespText CloseRules NgxClose NgxJoint N
 From DMJoint Require RoleRun RespHead ChunkPass.
 From DMJoint Require Import NgxCorr NgxReadsAs PxReads ReqMade ReqAgree RespAgree ReuseAgree PartRead.
 From IVLife Require BodyCount.
+From IVLife Require Import SentText.
 Import ListNotations.
 Local Open Scope list_scope.
 Local Open Scope nat_scope.
@@ -47,7 +48,7 @@ Proof.
   - assert (Lo : length out' = Z.to_nat (Q.rq_cl (c_rq s))) by (rewrite B; unfold PL.seg, PL.blen in *; rewrite length_firstn, length_skipn; lia). rewrite Z.max_r by lia. congruence.
 Qed.
 Variables (os : list bytes) (qs : list request).
-Hypothesis Os : Forall2 (fun o a => exists c, ReqOctets strict o a c) os qs.
+Hypothesis Os : Forall2 (fun o a => exists c, Text o a c) os qs.
 Lemma hand_len i E z0 o : klog Q.conf_default V Call Disp PCall KR IR BR CR K0 Expects i E -> enc (concat os) = j_got (i_j i) ++ z0 -> BodyCount.Goes (i_j i) -> j_cur (i_j i) = Some o -> o_left o = true -> o_hand o = true -> Q.rq_ch (c_rq (o_req o)) <> 1%Z ->
   exists a, nth_error qs (length (j_lives (i_j i))) = Some a /\ length (req_body a) = count (o_req o).
 Proof.

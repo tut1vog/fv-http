@@ -34,6 +34,7 @@ From FvHttp Require Import Bytes Abnf Grammar Spec HSExec H1Ser FwdSer ReqFwd Pa
 From FvNgxBridge Require ReqLineStep.
 From FvNgxBridge Require Import IVNgxCaller.
 From IVLife Require Import NgxLife.
+From IVLife Require SentText.
 From DMCommon Require Import MsgText Facts Compose Hist CommFacts.
 From DMNginx Require NgxSide NgxFacts NgxOrigin NgxEnds NgxChunk NgxRefuse.
 From DMNgxProxy Require NgxProxy NgxProxyFacts NgxProxyLife NgxProxyWide NgxProxyChunk.
@@ -418,7 +419,7 @@ Local Abbreviation jdecided j := (decided cd1 cd2 (jo_px j) (jo_or j)).
 Lemma put_asked p s i a : nth_error (asked p) i = Some a -> put p s asking i = Some (X.a_beg a, X.a_beg a + len (X.a_text a), Complete, true).
 Proof. unfold asked, put, on_conn. destruct (X.p_cs p) as [|u cs]; [destruct i; discriminate|]. cbn. unfold att_at. intros ->. reflexivity. Qed.
 Lemma text_some p a q : MadeOf hostv p a q -> 0 < len (X.a_text a).
-Proof. intros [_ (cl & T)]. destruct (NgxPartial.text_z _ _ _ T) as (x & y & E & _). apply (f_equal (@length Z)) in E. unfold ReqLineStep.zs in E. rewrite length_map, !length_app in E. cbn in E. lia. Qed.
+Proof. intros [_ (cl & T)]. destruct (IVLife.SentText.text_shape _ _ _ T) as (x & y & E & _). apply (f_equal (@length Z)) in E. unfold ReqLineStep.zs in E. rewrite length_map, !length_app in E. cbn in E. lia. Qed.
 Lemma lives_got j i l : Dom j -> nth_error (D.s_lives (jo_or j)) i = Some l -> end_of cd2 l <= len (D.s_got (jo_or j)).
 Proof.
   intros Do El. pose proof (body_sends _ _ _ _ _ Ct1 Nh j Do) as [_ _ (z & Ew) _]. destruct Do as (J & Sn). destruct (body_roles _ _ _ _ _ j J) as (R1 & R2). destruct (asked_made _ _ Ct1 Nh _ R1 Sn) as (qs & Fq). pose proof (texts_read _ _ _ Fq) as Os.

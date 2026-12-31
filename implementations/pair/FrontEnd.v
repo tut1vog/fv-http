@@ -22,7 +22,7 @@ From DMNgxProxy Require NgxProxy NgxProxyFacts NgxProxyLife.
 From IVLife Require Import LifeHS NgxLife NgxReuse NgxEntry NgxInit NgxHand NgxBody NgxExit NgxTwo NgxLate HapToNgx HapFwdObs.
 From IVLife Require Import NgxRespGen NgxRespText CloseRules NgxClose NgxJoint NgxInterim RespEvents NgxPartial NgxLateRun NgxLateNext NgxEarly NgxFate NgxEarlyNext NgxPlace HccWhose NgxSpans NgxOctets.
 From DMJoint Require Import NgxCorr NgxReadsAs PxReads ReqAgree PartRead PairFacts.
-From IVLife Require BodyCount.
+From IVLife Require BodyCount SentText.
 From IVPair Require Import PairPlace FrontReads.
 Import ListNotations.
 Local Open Scope list_scope.
@@ -45,8 +45,8 @@ Lemma klog_ends i E z o u : Klog i E -> enc (concat os) = j_got (i_j i) ++ z -> 
   nth_error os (len (j_lives (i_j i))) = Some u -> (Z.of_nat (NgxPartial.taken o) + D.to_come (o_req o))%Z = Z.of_nat (len u) /\ (0 <= D.to_come (o_req o))%Z.
 Proof.
   intros R Ew Go Eo Lo By Eu. set (n := len (j_lives (i_j i))) in *.
-  destruct (BodyCount.at_hand on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os i E z o R Ew Eo Lo Go) as (K & R0 & q & d & t & a & Eb & Fq & G & Er & St & Rl & Ea & Tk & _). fold n in Er.
-  pose proof (srel_got _ _ _ Rl) as Gt. rewrite G in Gt. apply app_inv_head in Gt. destruct (os_at os qs Os n u Eu) as (a3 & c3 & _ & U3).
+  destruct (BodyCount.at_hand on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs (SentText.all_texts _ _ Os) i E z o R Ew Eo Lo Go) as (K & R0 & q & d & t & a & Eb & Fq & G & Er & St & Rl & Ea & Tk & _). fold n in Er.
+  pose proof (srel_got _ _ _ Rl) as Gt. rewrite G in Gt. apply app_inv_head in Gt. destruct (os_at os qs Os n u Eu) as (a3 & c3 & _ & U3). apply SentText.TxStrict in U3.
   assert (Rn : CallerRun Q.conf_default V Call Disp PCall KR (enc (concat (skipn n os))) t) by (exists R0, q; split; [exact Fq|]; split; [exact St|]; exists z; rewrite <- Gt; exact Er).
   rewrite (from_cons os n u Eu) in Rn. pose proof (reader_in V Call Disp PCall KR IR BR CR K0 Expects IRm BRm BRi CRm Xf i E o (late_runs _ _ _ _ _ _ _ _ _ _ _ _ _ R) Eo Lo) as Li.
   destruct Rl as [Pr _ _ _]. unfold D.by_length in By. rewrite Tk. unfold scan in Ea. destruct (o_req o) as [ph rq lh tr]. unfold D.to_come. cbn [c_ph c_rq c_ls] in *. destruct ph as [| | | | |c0| |e]; try contradiction; destruct (c_ph t) as [| | | | |c5| |e5] eqn:Et; cbn [prel] in Pr; try contradiction.

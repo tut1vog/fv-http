@@ -27,6 +27,7 @@ From IVLife Require Import LifeHS NgxLife NgxReuse NgxEntry NgxInit NgxHand NgxB
 From IVLife Require Import NgxRespGen NgxRespText CloseRules NgxClose NgxJoint NgxInterim RespEvents NgxPartial NgxLateRun NgxLateNext NgxEarly NgxFate NgxEarlyNext NgxPlace HccWhose NgxSpans.
 From IVLife Require BodyCount.
 From DMJoint Require Import NgxCorr.
+From IVLife Require Import SentText.
 Import ListNotations.
 Local Open Scope list_scope.
 Local Open Scope nat_scope.
@@ -149,7 +150,7 @@ Qed.
 Hypotheses (IRm : forall i, IR i -> i = SI.new_request) (BRm : forall x, BR x -> SE.kept_ok x) (BRi : forall x, BR x -> SE.kept_in x) (CRm : forall c, CR c -> SE.copied_ok c).
 Hypothesis Xf : forall s s', c_rq s' = c_rq s -> c_ls s' = c_ls s -> Expects s -> Expects s'.
 Variables (os : list bytes) (qs : list request).
-Hypothesis Os : Forall2 (fun o a => exists c, ReqOctets strict o a c) os qs.
+Hypothesis Os : Forall2 (fun o a => exists c, Text o a c) os qs.
 Variables (s : D.st) (z : list Z).
 Hypotheses (R : O.origin_run ocd s) (Ew : enc (concat os) = D.s_got s ++ z).
 Lemma live_of x t n l : NR x t -> Alike s t -> nth_error (D.s_lives s) n = Some l -> exists l0, nth_error (j_lives (x_j x)) n = Some l0 /\ l = ml l0.
@@ -196,7 +197,7 @@ Variables (IR : SI.req_init -> Prop) (BR : SE.kept -> Prop) (CR : SE.copied -> P
 Hypotheses (IRm : forall i, IR i -> i = SI.new_request) (BRm : forall x, BR x -> SE.kept_ok x) (BRi : forall x, BR x -> SE.kept_in x) (CRm : forall c, CR c -> SE.copied_ok c).
 Hypothesis Xf : forall s s', c_rq s' = c_rq s -> c_ls s' = c_ls s -> Expects s -> Expects s'.
 Variables (os : list bytes) (qs : list request).
-Hypothesis Os : Forall2 (fun o a => exists c, ReqOctets strict o a c) os qs.
+Hypothesis Os : Forall2 (fun o a => exists c, Text o a c) os qs.
 Theorem origin_hand s z o : O.origin_run (ocd V Call Disp PCall KR IR BR CR K0 Expects) s -> enc (concat os) = D.s_got s ++ z -> D.s_cur s = Some o -> D.o_hand o = true ->
   exists a s2 d, nth_error qs (D.now s) = Some a /\ Held s2 d /\ NgxHF.Corresponds a d /\ c_rq s2 = c_rq (D.o_c o) /\ c_ls s2 = c_ls (D.o_c o).
 Proof.

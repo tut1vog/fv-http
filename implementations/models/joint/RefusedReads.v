@@ -31,6 +31,7 @@ From IVLife Require Import NgxRespGen NgxRespText CloseRules NgxClose NgxJoint N
 From IVLife Require NgxPlace NgxSpans NgxLateNext NgxEarlyNext.
 From DMJoint Require RoleRun RespHead.
 From DMJoint Require Import NgxCorr NgxReadsAs PxReads ReqMade ReqAgree RespAgree ReuseAgree PartRead Refused LineRead.
+From IVLife Require Import SentText.
 Import ListNotations.
 Local Open Scope list_scope.
 Local Open Scope nat_scope.
@@ -98,9 +99,8 @@ Proof.
   destruct (XF.px_request _ _ _ _ _ _ _ R E0 E) as ((l & o & El & Eo & Ea & Tx) & _). pose proof (text_obj _ _ _ _ Eo Ea Tx) as Tx'. rewrite Forall_forall in Dm. specialize (Dm l (nth_error_In _ _ El)).
   destruct (made_whole hostv (life_obj l) (X.a_text a) Nh Dm Tx' (proj2 (up_held _ _ _ _ _ Ct R El)) (body_len _ _ _ _ _ Ct R El)) as (m & t & fs & lo & M1 & M2 & M3 & _ & Ok & Etx & _).
   destruct Mq as [(l1 & m1 & t1 & fs1 & lo1 & El1 & N1 & N2 & _ & _ & Eq) _]. rewrite El in El1. injection El1 as <-. cbn [life_obj D.o_c] in M1. rewrite <- (shown_one _ _ _ N1 M1), M2 in N2. apply ReqLineStep.zs_inj in N2. subst m1. cbv zeta in Eq.
-  destruct Ct as [on V Call Disp PCall KR IR BR CR K0 Expects CS IRm BRm BRi CRm Xf]. destruct (px_line V Call Disp PCall KR IR BR CR K0 Expects (zs hostv) IRm BRm BRi CRm Xf p _ l lo R Bg El M1) as (t0 & Fl & B0 & S0).
   assert (Em : req_method q = m) by (rewrite Eq; reflexivity). unfold Lined. rewrite Em. cbv zeta in Etx. unfold qser_sp in Etx.
-  destruct (made_line hostv t0 lo m t fs (flat_map ser_field_sp (made_fs hostv (of_len (X.up_len (life_obj l)) (zoct (X.body_octs (life_obj l)))) fs) ++ CRLF_b ++ zoct (X.body_octs (life_obj l))) Fl B0 S0 M2 M3 Ok) as (Lt & Ln).
+  destruct (made_line m t fs (flat_map ser_field_sp (made_fs hostv (of_len (X.up_len (life_obj l)) (zoct (X.body_octs (life_obj l)))) fs) ++ CRLF_b ++ zoct (X.body_octs (life_obj l))) Ok) as (Lt & Ln).
   split; [exact Lt|]. exists t. eexists. split; [exact Etx|]. rewrite Etx. exact Ln.
 Qed.
 
@@ -114,7 +114,7 @@ Hypotheses (IRm : forall i, IR i -> i = SI.new_request) (BRm : forall x, BR x ->
 Hypothesis Xf : forall s s', c_rq s' = c_rq s -> c_ls s' = c_ls s -> Expects s -> Expects s'.
 Local Abbreviation cdo := (ocd V Call Disp PCall KR IR BR CR K0 Expects).
 Variables (os : list bytes) (qs : list request).
-Hypothesis Os : Forall2 (fun o a => exists c, ReqOctets strict o a c) os qs.
+Hypothesis Os : Forall2 (fun o a => exists c, Text o a c) os qs.
 (** The octets of the request at hand, wherever its reader is. *)
 Lemma at_open i E z o : klog Q.conf_default V Call Disp PCall KR IR BR CR K0 Expects i E -> enc (concat os) = j_got (i_j i) ++ z -> j_cur (i_j i) = Some o -> o_left o = true ->
   exists K R0 q t, Q.Fresh q /\ enc (concat (skipn (length (j_lives (i_j i))) os)) = got (c_ph t) ++ z /\ CStar Q.conf_default V Call Disp PCall KR (start R0 q) t /\ srel K (o_req o) t.

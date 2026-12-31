@@ -28,6 +28,7 @@
 - DELTA-IV-B1（源站提前响应时的组合安全）：源站保证与代理保证各自只说自己一侧的历史，归属由两者推出，不依赖具体实现。源站只答已开始读的请求、最终响应之后不再给出内容，则与每个守序的代理组合，归属都正确（`EarlySafe.right_once`）；源站在正文读完之前可能再给一次，则代理不在有正文的请求之后复用连接时正确（`EarlySafe.right_late`），而且对这一类源站，这条复用规则是准确的界线（`EarlyExact.exact_weak`）：请求已写完、缓冲区为空、源站随后关闭，都不能代替它。Node.js 26.15.1 的默认配置属于后一类，前提是第一个请求及时到达；`clientError` 监听器只关闭时属于前一类（`NodeSource.node_weak`、`NodeSource.node_quiet_once`）。Node.js 的机制来自源码阅读，双方对消息边界的一致是假设。见 [`delta-iv-b1.md`](delta-iv-b1.md)
 - DELTA-IV-B2（单连接归属到 SD 2.1）：在守序的代理与源站的任一可达执行上，SD 2.1 判这条连接没有失步，当且仅当两个方向的消息边界都相合、且每个被取用的响应单位来源正确（`ConnSide.conn_safe_is`）。DELTA-IV-B1 的 `right` 只是其中一部分，单独不能推出没有失步（`ConnCases.right_not_sd`）。源站只答已开始读的请求、最终响应之后不再给出内容时，SD 2.1 判失步当且仅当消息边界失步（`ConnSafe.once_exact`）；源站较弱时，只有消息边界一致不够（`ConnCases.lines_not_enough`）；已证的充分条件是两端读法逐段相同加上复用规则（`ConnSafe.late_safe`），更弱的充分条件见 DELTA-IV-B3。对应建立在 `TRLink` 的单连接接口上，单位是抽象的，没有得出任何真实组合的结论。见 [`delta-iv-b2.md`](delta-iv-b2.md)。
 - DELTA-IV-B3（实现需要提供哪些证明）：实现的模型证明五项只说自己状态与记录的义务，就得到一条连接没有 SD 2.1 失步，并且响应来源由实现自己的记录决定（`ConnDuty.impl_conn`）。nginx 1.31.10 接 nginx 1.31.10 的函数模型满足全部五项：单个客户端、第一条上游连接、任意可达状态，包括分块的客户端正文与两侧的拒绝；请求与响应的边界一致、代理守序、源站保证都由模型推出，不再是假设（`NgxReal.nginx_duties`、`NgxBook.nginx_conn_safe`）。对会重复回答的源站，边界一致加上头部终点一致仍不够（`WeakCases.heads_not_enough`），源站及时承认请求已经结束时才够（`WeakReads.heads_safe`）。没有连接池的结论。见 [`delta-iv-b3.md`](delta-iv-b3.md)。
+- DELTA-III-D（客户端可以发送任意字节）：nginx 1.31.10 接 nginx 1.31.10 时，不论客户端发送什么，两端对每个请求的边界一致，第一条上游连接没有 SD 2.1 失步（`NgxAnyClient.same_ends`、`NgxAnyClient.any_client_safe`）。以前要求客户端请求能由严格发送方写出；现在由 nginx 自己的解析代码推出它会转发的范围（`NgxPassed.Passable`、`WidePass.run_passed`），HTTP/0.9 形式的请求也在内。只留下对配置的要求与分块正文累计长度小于 $2^{63}$。见证 `LooseRun.loose_run` 是一次不严格的请求被原样转发并完整读入的执行。见 [`delta-iii-d.md`](delta-iii-d.md)。
 - DELTA-IV-B4（整链与上游连接合到一个执行）：遵守 RFC 9112 的单个客户端接 nginx 1.31.10 代理与源站的函数模型，两侧都可以拒绝请求。同一个 SD 2.1 执行上，上游连接就是 DELTA-IV-B3 的历史，来源是 nginx 自己的记录，`TRLinkReal.Registers` 五项全部成立，没有登记层的失步，也没有实际取材的失步（`OneRegister.one_registers`）。对上游连接不再假设它满足保持条件。没有多连接、连接池或多客户端的结论。见 [`delta-iv-b4.md`](delta-iv-b4.md)。
 
 <!-- entry roadmap-done 2071 -->
@@ -49,7 +50,8 @@
 | 实现差分语义库 DELTA-III-C（DELTA61–DELTA70） | 完成，结果 A：分块的请求正文进入两个 nginx 角色的生命周期；内容位置的守恒；正文保持与请求方向的联合对应；正常、部分读取、拒绝与丢弃的见证。响应方向与通信事实（DELTA-O39）由 DELTA-III-C2 完成 | `implementations/models/`、[`delta-iii-c.md`](delta-iii-c.md) |
 
 <!-- entry roadmap-done 2078 -->
-| 实现差分语义库 DELTA-III-C2（DELTA71–DELTA80） | 完成，结果 A：响应方向、事务结算、因果链、通信事实与到 SD 2.0 的映射接到分块正文的执行域；DELTA-O39 关闭；原执行域的定理成为推论。余下的条件是原有的 DELTA-O14、O37、O38、O9、O35 与来自分块的正文的累计内容长度（DELTA-O41）。验收后的长度专题（DELTA-F27 至 F31）已结束：读完的请求，边界与内容的证明不受连接总字节数限制；没有读完的分块正文登记为 DELTA-O42 | `implementations/models/`、[`delta-iii-c2.md`](delta-iii-c2.md) |
+| 实现差分语义库 DELTA-III-C2（DELTA71–DELTA80） | 完成，结果 A：响应方向、事务结算、因果链、通信事实与到 SD 2.0 的映射接到分块正文的执行域；DELTA-O39 关闭；原执行域的定理成为推论。余下的条件是原有的 DELTA-O37、O9、O35（O14、O38 由 DELTA-III-D 去掉）与来自分块的正文的累计内容长度（DELTA-O41）。验收后的长度专题（DELTA-F27 至 F31）已结束：读完的请求，边界与内容的证明不受连接总字节数限制；没有读完的分块正文登记为 DELTA-O42 | `implementations/models/`、[`delta-iii-c2.md`](delta-iii-c2.md) |
+| 实现差分语义库 DELTA-III-D（DELTA101–DELTA113） | 完成：nginx 接 nginx 的结论不再要求客户端严格。DELTA-O14 在代理到源站一侧关闭，DELTA-O38 在分块正文的执行域上关闭。余下 DELTA-O61（客户端到代理的连接）、DELTA-O62（其他源站）、DELTA-O63（上游连接写成 HF-X 执行的定理仍要求代理写出的请求是严格的） | `theories/NgxPassed.v`、`implementations/models/joint/`、`implementations/conn/`、[`delta-iii-d.md`](delta-iii-d.md) |
 
 <!-- entry roadmap-done 2079 -->
 | 实现差分语义库 DELTA-IV-B1（选题 B 第一阶段） | 用户裁决 A：跨实现的组合安全定理，两种源站保证与各自足够的代理规则，较弱一类的准确界线；Node.js 作为第一个源站接入；三个性质任何两个推不出第三个。余下的部分登记为 DELTA-O43 至 DELTA-O47。到 SD 2.1 的对应见 DELTA-IV-B2 | `implementations/models/source/`、[`delta-iv-b1.md`](delta-iv-b1.md) |
@@ -64,28 +66,29 @@
 | 实现差分语义库 DELTA-I | 三个模型都是函数模型：nginx 的 upstream、proxy、keepalive 模块与两个程序的控制流程由人工审查源码写出，没有证明 C 程序的执行落在模型里。HAProxy 不含随到随转发、分块与以关闭定界的响应、多条上游连接；nginx 源站不含分块响应（204、304 与错误响应见 DELTA-III-A 一行）；nginx 代理不含 101、缓存、多个上游服务器，nginx 接 nginx 的结论见 DELTA-II-A 一行。HAProxy 的桥接文件为几条引理加载五个关于 nginx 解析器的理论文件，模型与定理没有用到它们的定义（DELTA-O1）。与 IV 的对应只到可达状态，不是执行轨迹的对应（DELTA-O12）；IV 到独立模型的方向还排除了长度达到 $2^{63}$ 的响应，两个模型的整数范围不同（DELTA-O40）。这一阶段的通信事实不含时刻；nginx 接 nginx 的完整事实见 DELTA-II-C 一行，HAProxy 接 nginx 没有做。清单见 [`delta-i.md`](delta-i.md) 第七节 |
 
 <!-- entry limitations-scope 3502 -->
-| nginx 接 nginx 的消息对应（DELTA-II-A） | 只在函数模型上成立。客户端请求须能由严格的发送方写出（`ReqMade.InDomain`，DELTA-O14），以 `Content-Length` 定界或没有正文，分块的请求正文见 DELTA-III-C 一行；响应限于源站模型的 `NgxOrigin.resp_ok`，不含分块与 1xx（DELTA-O16）；数的上限都不再是前提，响应正文的长度小于 $2^{63}$ 是源站角色的规则（DELTA-O13）。已删除两个连接总字节数前提。旧执行域包含于新执行域，尚未证明该包含关系为严格包含；只比较一条上游连接，跨连接的归属没有结论（DELTA-O15）；连续事务与写给客户端的响应见 DELTA-II-B 一行。不是安全结论，到 SD 2.0 的映射见 DELTA-II-C 一行。清单见 [`delta-ii-a.md`](delta-ii-a.md) 第七节 |
+| nginx 接 nginx 的消息对应（DELTA-II-A） | 只在函数模型上成立。对客户端的字节没有要求（DELTA-III-D，DELTA-O14 在代理到源站一侧关闭），以 `Content-Length` 定界或没有正文，分块的请求正文见 DELTA-III-C 一行；响应限于源站模型的 `NgxOrigin.resp_ok`，不含分块与 1xx（DELTA-O16）；数的上限都不再是前提，响应正文的长度小于 $2^{63}$ 是源站角色的规则（DELTA-O13）。已删除两个连接总字节数前提。旧执行域包含于新执行域，尚未证明该包含关系为严格包含；只比较一条上游连接，跨连接的归属没有结论（DELTA-O15）；连续事务与写给客户端的响应见 DELTA-II-B 一行。不是安全结论，到 SD 2.0 的映射见 DELTA-II-C 一行。清单见 [`delta-ii-a.md`](delta-ii-a.md) 第七节 |
 
 <!-- entry limitations-scope 3503 -->
 | nginx 接 nginx 的连续事务（DELTA-II-B） | 执行域与 DELTA-II-A 相同，只在函数模型上成立。只有一条上游连接：重试后换到另一条连接的尝试，与源站的对应没有结论（DELTA-O22）。事务结算不表示源站已读完那个请求，两者的区分见 DELTA-III-A 一行；写出的响应是否到达客户端，本阶段没有模型，IV-XV 只在限定域内补上（DELTA-O23）。生命周期规则与源码的对照是人工审查。清单见 [`delta-ii-b.md`](delta-ii-b.md) 第九节 |
 
 <!-- entry limitations-scope 3504 -->
-| 默认配置的建模范围（DELTA-III-A） | 目标是覆盖默认配置下的全部真实执行，现在没有达到。没有完成的主要各项：多条客户端连接与连接池（DELTA-O35；nginx 代理一侧的普通步骤见 IV-XXII）、任意字节的客户端（DELTA-O14）、多条上游连接（DELTA-O9）。拒绝与错误响应见 DELTA-III-B 一行，分块的请求正文见 DELTA-III-C 一行。标为源码限制的各项只有阅读依据。清单见 [`delta-iii-a.md`](delta-iii-a.md) 第三节 |
+| 默认配置的建模范围（DELTA-III-A） | 目标是覆盖默认配置下的全部真实执行，现在没有达到。没有完成的主要各项：多条客户端连接与连接池（DELTA-O35；nginx 代理一侧的普通步骤见 IV-XXII）、多条上游连接（DELTA-O9）。任意字节的客户端见 DELTA-III-D 一行。拒绝与错误响应见 DELTA-III-B 一行，分块的请求正文见 DELTA-III-C 一行。标为源码限制的各项只有阅读依据。清单见 [`delta-iii-a.md`](delta-iii-a.md) 第三节 |
 
 <!-- entry limitations-scope 3506 -->
-| 拒绝与错误响应（DELTA-III-B） | 模型允许一次拒绝，不表示程序在那里会拒绝：十条规则中三条依赖函数合同，一条为覆盖而放宽，其余多数只有阅读依据；除 `RfLine`（不可达）与 `RfBig`（可达）外，各条在联合执行中是否可达没有决定（DELTA-O37）。客户端用 HTTP/0.9 形式提出的请求，与源站的联合对应没有证明（DELTA-O38）。没有证明错误响应一定会给出。没有 HTTP/2、HTTP/3 只对固定的 nginx 构建成立。清单见 [`delta-iii-b.md`](delta-iii-b.md) 第二、八、九节 |
+| 拒绝与错误响应（DELTA-III-B） | 模型允许一次拒绝，不表示程序在那里会拒绝：十条规则中三条依赖函数合同，一条为覆盖而放宽，其余多数只有阅读依据；除 `RfLine`（不可达）与 `RfBig`（可达）外，各条在联合执行中是否可达没有决定（DELTA-O37）。客户端用 HTTP/0.9 形式提出的请求，本阶段的联合对应除外（DELTA-O38）；在分块正文的执行域上已由 DELTA-III-D 证明。没有证明错误响应一定会给出。没有 HTTP/2、HTTP/3 只对固定的 nginx 构建成立。清单见 [`delta-iii-b.md`](delta-iii-b.md) 第二、八、九节 |
 
 <!-- entry limitations-scope 3507 -->
-| 分块的请求正文（DELTA-III-C） | 响应方向、事务结算、因果与通信事实见 DELTA-III-C2 一行。送往上游的请求须带版本（DELTA-O38），头部须能由严格的发送方写出（DELTA-O14），来自分块的正文长度有上限（DELTA-O41）。停在分块正文中间时的读取位置与拒绝的对应没有完成（DELTA-O42）。413 与 400 的条件是对源码的阅读，模型说的是允许，不是必然。限于默认的 `client_max_body_size` 与 `proxy_request_buffering`。没有证明正文最终会读完。与客户端原始正文相同（`ChunkPass.body_kept`）还要求客户端发出的是一串严格文法下的消息；双方一致（`ChunkPass.body_agree`）不要求。以 SD 2.0 为基线，到它的映射不含分块正文；响应的来源取自模型中当前处理的请求，是使用映射的前提。清单见 [`delta-iii-c.md`](delta-iii-c.md) 第五、八、九节 |
+| 分块的请求正文（DELTA-III-C） | 响应方向、事务结算、因果与通信事实见 DELTA-III-C2 一行。对客户端的字节与版本没有要求（DELTA-III-D），来自分块的正文长度有上限（DELTA-O41）。停在分块正文中间时的读取位置与拒绝的对应没有完成（DELTA-O42）。413 与 400 的条件是对源码的阅读，模型说的是允许，不是必然。限于默认的 `client_max_body_size` 与 `proxy_request_buffering`。没有证明正文最终会读完。与客户端原始正文相同（`ChunkPass.body_kept`）还要求客户端发出的是一串消息，每条是严格的，或在 `NgxPassed.Passable` 之内；双方一致（`ChunkPass.body_agree`）不要求。以 SD 2.0 为基线，到它的映射不含分块正文；响应的来源取自模型中当前处理的请求，是使用映射的前提。清单见 [`delta-iii-c.md`](delta-iii-c.md) 第五、八、九节 |
 
 <!-- entry limitations-scope 3508 -->
-| 分块正文执行域上的联合结论（DELTA-III-C2） | 限于 nginx 接 nginx、HTTP/1、第一条上游连接。送往上游的请求须带版本（DELTA-O38），头部须能由严格的发送方写出（DELTA-O14）；来自分块的请求正文，累计内容长度有上限（DELTA-O41），没有读完时，读取位置与拒绝的对应没有完成（DELTA-O42）；响应正文的长度小于 $2^{63}$ 是源站角色的规则，连接的总字节数没有上限。响应属于哪个请求依据角色模型，没有对 C 程序的证明；事实与行为互相一致不说明来源忠实。映射按消息说，不含正文的哪些字节是内容；源站没有取用任何字节就拒绝时，映射中没有这条回答，通信事实中有。没有证明正文会读完或响应会给出。见 [`delta-iii-c2.md`](delta-iii-c2.md) 第七、八节 |
+| 分块正文执行域上的联合结论（DELTA-III-C2） | 限于 nginx 接 nginx、HTTP/1、第一条上游连接。对客户端的字节与版本没有要求（DELTA-III-D）；来自分块的请求正文，累计内容长度有上限（DELTA-O41），没有读完时，读取位置与拒绝的对应没有完成（DELTA-O42）；响应正文的长度小于 $2^{63}$ 是源站角色的规则，连接的总字节数没有上限。响应属于哪个请求依据角色模型，没有对 C 程序的证明；事实与行为互相一致不说明来源忠实。映射按消息说，不含正文的哪些字节是内容；源站没有取用任何字节就拒绝时，映射中没有这条回答，通信事实中有。没有证明正文会读完或响应会给出。见 [`delta-iii-c2.md`](delta-iii-c2.md) 第七、八节 |
 
 <!-- entry limitations-scope 3509 -->
 | 提前响应的组合安全（DELTA-IV-B1） | 限于 HTTP/1.1 的一条上游连接、不使用流水线的代理。双方对请求边界与响应定界的一致是假设（DELTA-O43、DELTA-O44）；以关闭定界或截断的响应没有研究。Node.js 的机制是对源码的阅读，没有证明；默认配置的结论以第一个请求及时到达为前提。到 SD 2.1 的对应见下一行；字节级的 nginx 角色只接上了 nginx + nginx 的一条连接（DELTA-IV-B3，DELTA-O46）。`EarlyExact.exact_weak` 的必要性只对它写明的一类源站与代理成立 |
 | 单连接归属到 SD 2.1（DELTA-IV-B2） | 单位是抽象的段与项，对应建立在 `TRLink` 的连接接口上，不是字节级的 HTTP/1.1 结论（DELTA-O46）。两个方向的边界一致由定理列为需要证明的条件，目前只为 nginx + nginx 的一条连接证明过（DELTA-IV-B3，DELTA-O43、DELTA-O44）。中间响应与最终响应的区别不在映射之内（DELTA-O50）。源站较弱时使用的 `Same_words` 是充分条件，不是最弱的条件；只增加头部终点一致不够。`ConnSafe.late_exact` 是对一类源站说的，不是对某个具体源站 |
 | 一条 nginx + nginx 连接的 SD 2.1 结论（DELTA-IV-B3） | 函数模型上的结论，限于单个客户端与第一条上游连接，执行域与前提同 DELTA-III-C2。没有连接池或多客户端的结论：各连接的共同历史仍须证明；`TRLinkReal.Registers` 的五项只对单个客户端、第一条上游连接证明过（DELTA-IV-B4，DELTA-O52）。以关闭定界的响应与转发中间响应不在内（DELTA-O46、DELTA-O50）。拒绝之后，源站看了被拒请求的多少内容没有记录，只记第一个八位组。五项义务须与执行对应（`ConnBook.runs`）一起证明才能得到结论；两者合起来充分，没有证明必要；较弱源站的最弱条件未知（DELTA-O51）。Node.js 与 Tomcat 没有接入 |
 | nginx + nginx 整链的登记与实际取材（DELTA-IV-B4） | 函数模型上的结论，执行域同 IV-XXIV：单个遵守 RFC 9112 的客户端、定长正文，客户端连接满足保持条件。对上游连接不再要求保持条件。第一条之后的上游连接在这个域内没有响应，所以没有连接池或多连接的结论（DELTA-O52）。B3 适用域中的分块正文没有进入整链结论 |
+| 任意字节的客户端（DELTA-III-D） | 只说代理到源站的第一条连接。IV-XV 的定理同时谈客户端到代理的连接，仍要求严格的客户端（DELTA-O61）。源站换成别的软件时，转发范围内不严格的字节要另外判断（DELTA-O62）。上游主机名须非空并能写进字段行；分块正文累计长度小于 $2^{63}$（DELTA-O41）。函数合同与到 C 源码的对应同 DELTA-III-C2。见 [`delta-iii-d.md`](delta-iii-d.md) 第三、六节 |
 
 <!-- entry limitations-scope 3505 -->
 | nginx 接 nginx 的通信事实（DELTA-II-C） | 执行域与 DELTA-II-B 相同。上游连接的事实是双方的，下游连接只有代理一方：客户端写了哪几条消息、怎样读取响应在本阶段都没有模型，IV-XV 只在限定域内补上（DELTA-O23）。源站拒绝或中断请求的那一步里，解析器看过多远没有记录；源站拒绝之后的错误响应、HTTP/0.9 形式的请求没有接入事实（DELTA-O32、DELTA-O34）；第二条以后的上游连接没有源站一侧的事实（DELTA-O9、DELTA-O22）。关闭的原因不区分。101 与隧道在模型之外，所以“没有离开 HTTP”是模型范围，不是已证明的性质。映射到 SD 2.0 的事实是否满足它的核心，由 IV-XV 在限定域内证明。清单见 [`delta-ii-c.md`](delta-ii-c.md) 第八节与第十节的行为覆盖表 |
@@ -109,7 +112,7 @@
 | 都可以拒绝的 nginx 代理 ↔ nginx 源站（DELTA-III-B） | 一般定理，任意可达的联合状态；客户端用 HTTP/0.9 形式的请求除外 | `BothRefuse.wide_split`、`BothRefuse.both_agree`、`BothRefuse.both_placed`、`RefusedReads.refused_agree`、`RefusedLook.joint_look`；见证 `RefusedRun.refused_run`、`RefusedRun.refused_run_agrees` | 建立在 DELTA-III-A 的归结定理之上，见 [`delta-iii-b.md`](delta-iii-b.md) |
 
 <!-- entry architecture-relations 7094 -->
-| 客户端的分块正文 ↔ nginx 代理的上游请求 ↔ nginx 源站读到的正文（DELTA-III-C） | 一般定理，任意可达的联合状态，请求方向；限于送往上游的、带版本的请求 | `ChunkPass.body_made`、`ChunkPass.body_agree`、`ChunkPass.body_kept`、`ChunkPass.old_pair_is_body`、`ChunkReads.places`；见证 `ChunkRun.chunk_exchange`、`ChunkRun.chunk_exchange_fits`、`ChunkRun.half_proxy` | 两个角色的客户端一侧共用同一组步骤，见 [`delta-iii-c.md`](delta-iii-c.md) |
+| 客户端的分块正文 ↔ nginx 代理的上游请求 ↔ nginx 源站读到的正文（DELTA-III-C） | 一般定理，任意可达的联合状态，请求方向 | `ChunkPass.body_made`、`ChunkPass.body_agree`、`ChunkPass.body_kept`、`ChunkPass.old_pair_is_body`、`ChunkReads.places`；见证 `ChunkRun.chunk_exchange`、`ChunkRun.chunk_exchange_fits`、`ChunkRun.half_proxy` | 两个角色的客户端一侧共用同一组步骤，见 [`delta-iii-c.md`](delta-iii-c.md) |
 
 <!-- entry architecture-relations 7095 -->
 | 分块正文执行域：nginx 代理 ↔ nginx 源站的响应、事务、因果与通信事实（DELTA-III-C2） | 一般定理，任意可达的联合状态与历史；条件是 `BodyPair.BodyDomain` | `BodyPair.pair_inv`、`BodyAgree.body_response_agree`、`BodyAgree.body_settled`、`BodyAgree.body_passed_on`、`BodyFacts.lined_up`、`BodyCause.passed_cause`、`BodySD.exchange_told`；见证 `MixedRun.mixed_run`、`MixedRun.mixed_fit` | DELTA-II-B、II-C 的联合定理是它的推论（`OldPair`），见 [`delta-iii-c2.md`](delta-iii-c2.md) |
@@ -118,6 +121,7 @@
 | 守序的代理 ↔ 给出行为保证的源站（DELTA-IV-B1） | 一般定理，任意可达的联合历史；条件是双方各自的保证，不提具体实现 | `EarlySafe.right_once`、`EarlySafe.right_late`、`EarlyExact.exact_weak`、`NodeSource.node_right`、`NodeSource.node_quiet_right` |
 | 一条连接的两份历史 ↔ SD 2.1 的连接接口（DELTA-IV-B2） | 一般定理，两端可以各自切分的任意可达执行；代理守序 | `ConnSide.conn_desync`、`ConnEngine.conn_lawful`、`ConnSafe.once_exact`、`ConnEngine.upstream_core` |
 | 实现的状态 ↔ 一条连接的历史 ↔ SD 2.1（DELTA-IV-B3） | 一般定理，前提是五项义务，不提具体实现；nginx + nginx 的第一条上游连接是实例，逐八位组 | `ConnBook.book_run`、`ConnDuty.impl_conn`、`NgxReal.nginx_duties`、`NgxReal.nginx_real` |
+| 任意字节的客户端 ↔ nginx 代理写出的请求 ↔ nginx 源站（DELTA-III-D） | 一般定理，任意可达的联合状态，对客户端没有要求 | `WidePass.run_passed`、`WidePass.wide_domain`、`NgxAnyClient.same_ends`、`NgxAnyClient.any_client_safe`；见证 `LooseRun.loose_run` |
 
 <!-- entry guide-concepts 6021 -->
 | 独立角色模型 | [`delta-i.md`](delta-i.md) | 固定版本与配置的一个程序在一个角色上的状态、初态、步骤与端口；不提对端，读到什么由组合规定。通信事实只说这个角色做了什么 |
@@ -310,7 +314,7 @@
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
 | `ChunkPass.body_agree` | 源站读完的请求与代理写出的同序号请求，边界、方法、目标、版本、字段与正文相同；客户端可以用分块正文，双方都可以拒绝 | `ChunkPass.Sent`；代理与源站的函数合同；上游名不为空 |
-| `ChunkPass.body_kept` | 源站读到的正文就是客户端那条消息的内容，没有 trailer | 同上；客户端的字节是严格文法下的一串消息 |
+| `ChunkPass.body_kept` | 源站读到的正文就是客户端那条消息的内容，没有 trailer | 同上；客户端的字节是一串消息，每条严格或在 `NgxPassed.Passable` 之内 |
 | `ChunkPass.body_made`、`NgxProxyChunk.sent_content`、`NgxProxyChunk.sent_read` | 上游请求由已读完的客户端请求生成，正文是它的全部内容，长度字段正确 | 第一条为 `ChunkPass.Sent`、上游名不为空；后两条为代理的可达状态 |
 | `NgxProxyChunk.unread_unsent` | 正文被拒绝或停在中途的请求，以后也不会有上游请求 | 代理的可达状态 |
 | `NgxBodies.content_conserved`、`NgxBodies.absent_no_class`、`NgxBodies.not_come_no_class`、`NgxBodies.pending_behind`、`NgxBodies.one_way` | 已到达的内容恰好是已处理、等待、已丢弃之一；没有到达的位置与分块的编码不属于任何一类；同一请求只有一种取用方式 | 任一角色的可达状态 |
@@ -392,6 +396,19 @@
 | `NgxBook.nginx_no_inter` | 这条连接上没有中间响应 | 同上 |
 | `NgxReal.nginx_duties`、`NgxReal.nginx_real`、`NgxReal.nginx_source` | 满足全部义务；结论用 nginx 自己的来源记录陈述 | 同上 |
 | `NgxBoth.nginx_both`、`NgxBoth.nginx_told` | IV-XV 的每个状态上新旧结论同时成立，旧的消息事实都在新的里 | IV-XV 上游连接定理的执行域 |
+
+## 实现差分语义库 DELTA-III-D（客户端可以发送任意字节）
+
+见 [`delta-iii-d.md`](delta-iii-d.md)。nginx 接 nginx 的第一条上游连接；前提是函数合同、可以写进字段行的非空主机名与 `Expecting`，对客户端没有要求。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `NgxPassed.headers_passed`、`NgxPassed.text_read` | nginx 的头部解析只给出范围内的字段；范围内的文本若被接受，读回的就是写出的各部分 | 无；后一条是函数读法 |
+| `WidePass.run_passed` | 任意执行中读完的每个请求都在转发范围内，包括没有版本的请求 | 函数合同，`HostOk` |
+| `WidePass.wide_domain` | `BodyPair.BodyDomain` 等于可达的联合状态加分块长度条件 `ChunkSized` | 同上 |
+| `NgxAnyClient.same_ends` | 源站读完的第 n 个请求就是代理写出的第 n 个请求，首尾位置相同 | 上述前提与 `ChunkSized` |
+| `NgxAnyClient.any_client_safe` | 没有 SD 2.1 失步；用于请求 n 的响应内容来自源站对第 n 个请求的响应 | 同上 |
+| `LooseRun.not_strict`、`LooseRun.loose_run`、`NgxAnyClient.loose_client_safe` | 存在这样的执行：请求不是任何严格请求，被原样转发，完整读入，没有失步 | 具体执行 |
 
 ## 实现差分语义库 DELTA-IV-B4（统一 nginx 实现证明）
 

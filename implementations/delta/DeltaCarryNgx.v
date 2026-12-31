@@ -31,7 +31,7 @@ From DMCommon Require Import MsgText Facts Compose.
 From DMNginx Require NgxSide NgxFacts NgxOrigin NgxChunk.
 From IVLife Require Import LifeHS NgxLife NgxReuse NgxEntry NgxInit NgxHand NgxBody NgxExit NgxTwo NgxLate HapToNgx HapFwdObs.
 From IVLife Require Import NgxPartial NgxPlace.
-From IVLife Require BodyCount.
+From IVLife Require BodyCount SentText.
 From DMJoint Require Import NgxCorr NgxReadsAs ChunkReads RespAgree.
 From DMHaproxy Require Import HapProxy.
 From DMHaproxy Require HapFacts.
@@ -90,7 +90,7 @@ Proof.
   set (s1 := St (PEnd (EAcc (BSC.l_w c ++ z ++ zs (repeat x00 n)) (BSC.l_d c + BSC.l_p c + BSC.l_rest c)%Z (BSC.l_out c ++ out))) q1 ls tr) in *.
   assert (Rx : CRun (zs (concat [u; y ++ repeat x00 n])) s1).
   { exists w1, q0. split; [exact F|]. split; [exact (cstar_trans _ _ _ _ _ _ _ _ _ Sr Sx)|]. exists []. unfold s1. cbn [c_ph IVNgxCaller.got]. rewrite app_nil_r, !app_assoc, <- Ez. unfold ReqLineStep.zs. cbn. rewrite app_nil_r, app_assoc, (map_app _ (u ++ y)). reflexivity. }
-  rewrite <- xs_concat in Rx. destruct (BodyCount.first_len on V Call Disp PCall KA u q cl [y ++ repeat x00 n] s1 _ _ _ CS U Rx eq_refl) as (_ & r & _ & Co). exists (NgxHF.D.bs out). rewrite <- (NgxHF.co_body _ _ Co), <- dec_app. reflexivity.
+  rewrite <- xs_concat in Rx. destruct (BodyCount.first_len on V Call Disp PCall KA u q cl [y ++ repeat x00 n] s1 _ _ _ CS (SentText.TxStrict _ _ _ U) Rx eq_refl) as (_ & r & _ & Co). exists (NgxHF.D.bs out). rewrite <- (NgxHF.co_body _ _ Co), <- dec_app. reflexivity.
 Qed.
 Theorem taken_front u q cl y s k : ReqOctets strict u q cl -> CRun (zs (u ++ y)) s -> Taken (c_ph s) k -> exists r, req_body q = NgxHF.D.bs k ++ r.
 Proof.

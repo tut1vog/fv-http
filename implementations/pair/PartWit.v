@@ -77,7 +77,7 @@ Proof.
     pose proof (Mo Down _ (or_introl eq_refl) eq_refl) as Ln. rewrite Es in Ln |- *. apply keeps_part; [exact Ln| |].
     + cbn [gave_on]. rewrite (proj1 (bo_down _ Bo)). apply goes_on_two; [vm_compute; reflexivity|]. apply persists_iff. split; [vm_compute; reflexivity|left; vm_compute; lia].
     + cbn [gave_on]. rewrite (proj1 (bo_down _ Bo)). exact Ow.
-  - apply keeps_part; [exact (Mo (Up 0) _ (or_intror eq_refl) As)|exact Ku|]. cbn [gave_on]. rewrite (proj1 (bo_origin _ Bo)). pose proof (Forall2_length As) as Le. unfold asked in Le. rewrite (proj1 (bo_conn _ Bo)) in Le. cbn in Le. rewrite <- Le. exact Ow.
+  - apply keeps_part; [exact (Mo (Up 0) _ (or_intror eq_refl) As)|exact Ku|]. cbn [gave_on]. rewrite (proj1 (bo_origin _ Bo)). pose proof (Forall2_length (proj1 As)) as Le. unfold asked in Le. rewrite (proj1 (bo_conn _ Bo)) in Le. cbn in Le. rewrite <- Le. exact Ow.
 Qed.
 Lemma has_part : G M (Got to_client 1 n1 (n1 + 64) SoFar true) /\ G M (Paired Down 1 1).
 Proof.

@@ -17,6 +17,7 @@
       though those of the chunk framing are in no content.
     No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia String.
+From FvHttp Require NgxPassed.
 From FvHttp Require Import Bytes Abnf Grammar Spec Response H1Ser RSer FwdSer Pair.
 From NginxFV Require SpecRequestInit SpecHandoff SpecBodyEnd SpecJoin SpecJoinWit SpecChunked.
 From FvNgxBridge Require ReqLineStep.
@@ -164,7 +165,7 @@ Proof.
     unfold jc, ne, l2. cbn [jo_px X.p_n s_lives map l_at]. rewrite Ck1. unfold chunked. rewrite Nc2. reflexivity.
   - intros a l I E. destruct I as [<-|[<-|[]]]; cbn in E; injection E as <-.
     + refine (Se m1 l1 _ _); rewrite Ej; [left; reflexivity|reflexivity].
-    + split; [do 3 eexists; exact En|]. split; [|intros Ch; exfalso; revert Ch; unfold X.body_chunked, RQ.life_obj; cbn [l2 l_end o_c]; rewrite (proj2 (PT.r1_cl _ _ _ _ _ _ _ _ _ _ _ C2)); discriminate]. exists wpost, [x2f], [([x48; x6f; x73; x74], [x61]); (n_length, [x32])]. split; [exists wline; split; [exact Lc2|split; reflexivity]|]. split; [cbn [l2 l_end]; rewrite (PT.r1_ls _ _ _ _ _ _ _ _ _ _ _ C2); reflexivity|vm_compute; reflexivity].
+    + split; [|intros Ch; exfalso; revert Ch; unfold X.body_chunked, RQ.life_obj; cbn [l2 l_end o_c]; rewrite (proj2 (PT.r1_cl _ _ _ _ _ _ _ _ _ _ _ C2)); discriminate]. exists wpost, [x2f], [([x48; x6f; x73; x74], [x61]); (n_length, [x32])]. split; [exists wline; split; [exact Lc2|split; reflexivity]|]. split; [cbn [l2 l_end]; rewrite (PT.r1_ls _ _ _ _ _ _ _ _ _ _ _ C2); reflexivity|split; [apply FvHttp.NgxPassed.passed_b_ok|apply FvHttp.NgxPassed.passable_b_ok]; vm_compute; reflexivity].
 Qed.
 
 
