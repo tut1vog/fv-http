@@ -19,6 +19,7 @@
       of client 0 was closed; that to the origin was not.
     No axiom. *)
 From Stdlib Require Import String ZArith List Bool Arith Lia Relation_Operators.
+From FvHttp Require NgxPassed.
 From FvHttp Require HFConnEx.
 From FvHttp Require Import Bytes Abnf Grammar Spec Response RRole HFContext HFOctets HFServerRead HFClientRead HFAssoc HFPersist HFSeq HFServerConn HFClientConn HFConn HFXRun.
 From FvNgxBridge Require ReqLineStep.
@@ -207,7 +208,7 @@ Proof.
     + split; [left; reflexivity|]. exists rq2, [], CKeep. split; [reflexivity|]. split; [exact (reads2 ro)|]. split; vm_compute; reflexivity.
     + split; [reflexivity|]. split; [reflexivity|]. split; [vm_compute; lia|]. exists rq2, []. split; [reflexivity|vm_compute; reflexivity].
   - constructor; [|constructor]. cbn [l2 l_end].
-    exists wpost, [x2f], [([x48; x6f; x73; x74], [x61]); (n_length, [x32])]. split; [exists wline; split; [exact (r1_line _ _ _ _ _ _ _ _ _ _ _ C2)|split; reflexivity]|]. split; [rewrite (r1_ls _ _ _ _ _ _ _ _ _ _ _ C2); reflexivity|vm_compute; reflexivity].
+    exists wpost, [x2f], [([x48; x6f; x73; x74], [x61]); (n_length, [x32])]. split; [exists wline; split; [exact (r1_line _ _ _ _ _ _ _ _ _ _ _ C2)|split; reflexivity]|]. split; [rewrite (r1_ls _ _ _ _ _ _ _ _ _ _ _ C2); reflexivity|split; [apply FvHttp.NgxPassed.passed_b_ok|apply FvHttp.NgxPassed.passable_b_ok]; vm_compute; reflexivity].
 Qed.
 End FOR.
 
