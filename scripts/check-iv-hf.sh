@@ -19,7 +19,7 @@ if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjectur
   echo "error: unfinished proof or axiom in $dir" >&2
   exit 1
 fi
-if grep -rnwE 'IVHF' --include='*.v' --include=dune theories implementations common | grep -vE "^($dir|implementations/lifecycle|implementations/delta|implementations/models/joint|implementations/pair|implementations/conn|implementations/hapconn)/"; then
+if grep -rnwE 'IVHF' --include='*.v' --include=dune theories implementations common | grep -vE "^($dir|implementations/lifecycle|implementations/delta|implementations/models/joint|implementations/pair|implementations/conn|implementations/whole|implementations/hapconn)/"; then
   echo "error: a file outside $dir loads IVHF" >&2
   exit 1
 fi

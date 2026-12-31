@@ -2,8 +2,8 @@
 # DELTA-IV-B3 (docs/delta-iv-b3.md): the connection between nginx as a proxy
 # and nginx as an origin in the terms of SD 2.1, implementations/conn/ (library
 # IVConn), over the general duties of implementations/models/attribution/:
-# - nothing else loads it, and it defines no judgement and no inductive
-#   relation of its own;
+# - only implementations/whole/ (scripts/check-iv-whole.sh) loads it, and it
+#   defines no judgement and no inductive relation of its own;
 # - its theorems use no safety theorem and no desync of IV-XV and later but in
 #   NgxBoth, whose subject is that both hold of one state;
 # - they use no constant of a model or bridge of HAProxy;
@@ -17,7 +17,7 @@ if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjectur
   echo "error: unfinished proof, axiom or inductive relation in $dir" >&2
   exit 1
 fi
-if grep -rnwE 'IVConn' --include='*.v' --include=dune theories implementations common | grep -v "^$dir/"; then
+if grep -rnwE 'IVConn' --include='*.v' --include=dune theories implementations common | grep -vE "^($dir|implementations/whole)/"; then
   echo "error: a file outside $dir loads IVConn" >&2
   exit 1
 fi
