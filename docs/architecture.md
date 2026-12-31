@@ -262,6 +262,7 @@ flowchart TD
 
 | HF 的拒绝路径 ⇄ 两个前提（HS-IV-H） | 已证：拒绝记录的来源与消费范围（`HSRefuse.refused_source`、`refused_span`）、记录方法与客户端请求的对应（`HSRefuse.conn_refused_method`）、`Framings` 由运行与 `HeadKnown` 推出（`HSRefuse.conn_framings`）、日志长度界 `+1` 且紧（`HSRefuse.conn_log_bound`、`log_can_pass_sent`）、可达运行上 `HeadKnown ⟺ Framings`（`HSRefuse.head_known_iff`）、`Steady` 数量界在可达运行上被超出（`HSRefuse.done_can_pass_sent`，只决定未写出）、同一见证上归属仍成立（`HSRefuse.resp_integrity_without_steady`，空真）、偏差只在最后一条拒绝上（`HSRefuse.conn_log_extra`） | `theories/HSRefuse.v` | `RespAttrib` 在非 `Steady` 运行上是否失效（HS-O42）、HEAD 盲拒是否可达（HS-O43）、传输与错误语义三项（HS-O44a–c，交还 HF）、三种意义下的必要性（HS-O41a–c） |
 | nginx 代理与可以拒绝的 nginx 源站的执行 → 没有 SD 2.0 失步（IV-XVII） | 一般定理，任意历史，含拒绝与随后的关闭；函数模型；不含客户端 | `RefusedLined.refused_lined`、`RefusedLined.refused_safe`；见证 `RefusedWit.refused_told`、`RefusedWit.refused_sharp` | 建立在 DELTA-III-B 的 `Refused.refusing_origin` 与 IV-XV 的 `PairLined.Lined` 之上，见 [`iv-xvii.md`](iv-xvii.md) |
+| 守序的代理 ↔ 给出行为保证的源站（DELTA-IV-B1） | 一般定理，任意可达的联合历史；条件是双方各自的保证，不提具体实现 | `EarlySafe.right_once`、`EarlySafe.right_late`、`EarlyExact.exact_weak`、`NodeSource.node_right`、`NodeSource.node_quiet_right` |
 
 | HF 的响应组区间 ⇄ 字节级对应（HS-IV-I） | 已证：区间上两端字节一致（`HSSpan.span_at_bytes`、`resp_span_agree`）、后续步骤与关闭不移动区间（`HSSpan.resp_span_fixed`，用 `HFMulti.gtexts_unique`、`wrote_unique`）、`Steady` 的三条充分条件（`HSAnswer.jrun_steady`、`HSSpan.jrun_steady_if`、`jrun_steady_reading`）、记录级与字节级汇总（`HSSpan.hs_conn_span`） | `theories/HSSpan.v` | 组内单条响应的区间与解析一侧的对接（HS-O40）、响应方向的 SD 1.0 字节载体（HS-O45） |
 

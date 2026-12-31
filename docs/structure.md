@@ -16,7 +16,7 @@
 | `extraction/`、`tests/` | 抽取的可执行解析器与回归语料 |
 | `validation/`、`diff/`、`garden/` | 规约验证、独立用例对照与早期差分实测工具（不进证明） |
 | `implementations/delta/` | [具体实现的差分语义](delta-i.md) |
-| `implementations/lifecycle/`、`implementations/pair/` | 连接生命周期、组合执行和安全定理 |
+| `implementations/lifecycle/`、`implementations/pair/`、`implementations/conn/` | 连接生命周期、组合执行和安全定理 |
 | `ref/`、`experiments/` | 参考实现和独立实现实验 |
 | `evidence/`、`registry/` | 回归与评价输入、证明资产和前提登记 |
 | `scripts/` | 构建、生成、回归和 CI 检查 |
@@ -1243,6 +1243,9 @@
 | `docs/delta-iii-c2.md` | DELTA-III-C2：分块正文执行域上的响应方向、事务结算、因果链、通信事实与到 SD 2.0 的映射；线路字节、内容、编码与丢弃的区别；与原执行域的包含关系；DELTA-O39 的关闭与给 IV 的接口（结果 A）；长度专题的收尾与 DELTA-O41、O42 |
 | `implementations/haproxy/h1/theories/MachExt.v`、`MachRun.v`、`MachSim.v`、`MachStage.v`、`MachObs.v`、`MachWit.v` | IV102–IV109：标签机的结果只由消费的字节决定；读成头部与 trailer 阶段（`mach_ok`、`mach_total`、`body_head`）；运行的定理与见证 |
 | `docs/iv-mi3-assessment.md` | MI3-E01–E04：写方组件语义（MI-3）的可行性评估，不含新证明 |
+| `implementations/models/source/`、`docs/delta-iv-b1.md` | DELTA-IV-B1：源站提前响应时的组合安全。`EarlyConn` 是两侧的历史与各自的保证，`EarlySafe` 是充分条件，`EarlyExact` 是较弱源站之下的准确界线，`EarlyPool` 是一种复用连接的代理规则，`NodeSource` 是 Node.js，`EarlyCases` 是见证，`EarlyStops` 是关闭后终止的限制 |
+| `implementations/models/attribution/`、`docs/delta-iv-b2.md` | DELTA-IV-B2：单连接归属与 SD 2.1 的对应。`LineCuts` 是一条线上两端的切分，`ConnRun` 是两端可以不一致的连接，`ConnSide` 是到 SD 2.1 的映射，`ConnSafe` 是归属定理的提升与单连接定理，`ConnEngine` 接到 `TRLink`，`ConnCases` 是见证 |
+| `implementations/conn/`、`docs/delta-iv-b3.md`、`scripts/check-iv-conn.sh` | DELTA-IV-B3：实现要证明什么才能使用单连接定理。通用部分在 `implementations/models/attribution/`：`LineDuty` 是两个方向的义务，`WeakReads` 与 `WeakCases` 是较弱源站的条件与反例，`ConnBook`、`ConnUnits` 从状态到历史，`ConnReal`、`ConnDuty` 从实现记录到 SD 2.1。`implementations/conn/` 是 nginx 接 nginx 的实例：`NgxHeads`、`NgxView`、`NgxFront`、`NgxOwn` 是两个方向的对应，`NgxBook` 是单连接定理，`NgxReal` 是来源，`NgxBoth` 与 IV-XV 比较 |
 | `docs/iv-v8.md` | IV-II-C2-A 报告：独立语义的接口、覆盖范围与可信前提 |
 | `implementations/nginx/pc-source/keepalive-writes.tsv`、`scripts/check-keepalive-writes.py` | IV11：连接保持相关字段的全部直接赋值，与源码双向比较 |
 | `implementations/nginx/model/SpecHeadersIn.v` | IV22、IV23、IV26：nginx 头部处理函数表、单次调用与查表的程序关系、`Lines`、`dispatch_static` |

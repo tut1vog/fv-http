@@ -1,0 +1,5 @@
+; What a source and a proxy owe each other on one connection.  No
+; implementation is loaded in the general part (EarlyConn, EarlySafe, EarlyExact).
+(rocq.theory
+ (name DMSource)
+ (theories Stdlib))
