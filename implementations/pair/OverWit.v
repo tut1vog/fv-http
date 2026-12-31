@@ -73,15 +73,17 @@ Qed.
 Lemma down_keeps px : Keeps px [(rq1, cl1); (rq2, cl2)] (gave_on cdp cdr hostb Down (h M)).
 Proof. destruct La as (_ & _ & Bo). cbn [gave_on]. rewrite (proj1 (bo_down _ Bo)). apply goes_on_two; [vm_compute; reflexivity|]. apply persists_iff. split; [vm_compute; reflexivity|left; vm_compute; lia]. Qed.
 Definition uq1 : request := Eval vm_compute in match Exec.spec strict up1 with OAccept q _ _ => q | _ => no_req end.
-Lemma up_keeps px : exists qu, asked_on cdp cdr hostb (Up 0) (h M) qu /\ len qu = 2 /\ Keeps px qu (gave_on cdp cdr hostb (Up 0) (h M)).
+Lemma up_kept px : Both (w_j (h M)) -> exists qu, asked_on cdp cdr hostb (Up 0) (h M) qu /\ len qu = 2 /\ Keeps px qu (gave_on cdp cdr hostb (Up 0) (h M)).
 Proof.
-  destruct La as (_ & _ & Bo). destruct (asked_all cdp hostb cdp_contracts host_there _ (dom_proxy _ _ _ _ Do) (proj2 Do)) as (qs & Q).
+  intros Bo. destruct (asked_all cdp hostb cdp_contracts host_there _ (dom_proxy _ _ _ _ Do) (proj2 Do)) as (qs & Q).
   assert (As : asked (jo_px (w_j (h M))) = [a1; a2]) by (unfold asked; rewrite (proj1 (bo_conn _ Bo)); reflexivity). rewrite As in Q. inversion Q as [|? q1 ? l1 Q1 Q2]; subst. inversion Q2 as [|? q2 ? l2 Q3 Q4]; subst. inversion Q4; subst.
   exists [(q1, X.a_text a1); (q2, X.a_text a2)]. split; [cbn [asked_on]; rewrite As; constructor; [split; [reflexivity|exact Q1]|constructor; [split; [reflexivity|exact Q3]|constructor]]|]. split; [reflexivity|]. cbn [gave_on]. rewrite (proj1 (bo_origin _ Bo)).
   destruct (mo_text _ _ _ _ Q1) as (cl & U). change (X.a_text a1) with up1 in U. assert (V : ReqOctets strict up1 uq1 false) by (apply req_text; vm_compute; reflexivity).
   destruct (req_one_cut _ _ _ _ _ _ _ _ _ (proj2 U []) (proj2 V [])) as (_ & (E1 & _ & E3 & E4 & _)). apply goes_on_two; [rewrite E1; vm_compute; reflexivity|].
   unfold ReqPersists. rewrite E3. apply P_11; [rewrite (HFDuplex.says_close_sim _ _ E4); vm_compute; reflexivity|vm_compute; lia].
 Qed.
+Lemma up_keeps px : exists qu, asked_on cdp cdr hostb (Up 0) (h M) qu /\ len qu = 2 /\ Keeps px qu (gave_on cdp cdr hostb (Up 0) (h M)).
+Proof. exact (up_kept px (proj2 (proj2 La))). Qed.
 (** Octet [n1] is used for the second request, by the client and by nginx. *)
 Lemma second_used u : u = Down \/ u = Up 0 -> Used_c G u tt n1 1.
 Proof.

@@ -4,7 +4,7 @@
 
 > nginx + nginx 在指定函数模型及执行域内，依据 `ConnSide.conn_side` 提取的通信事实，满足 SD 2.1 的无失步性质。
 
-目前不能宣称已经完成 SD 2.1 正式接口的全面迁移。HTTP/1.1 的正式接口是 `TRLinks.pledge1`，它与 `ConnSide.conn_side` 的裁决，在交换满足 [`Closed_out` 完成条件](iv-xviii.md#closed-out)的连接上由 [IV-XVIII](iv-xviii.md) 证明一致；流式执行仍没有证明（IV-O605，见[第四节](#pledge1)）。本报告与入口文档中其他地方说到的 SD 2.1 结论，都按上面这句话理解。
+目前不能宣称已经完成 SD 2.1 正式接口的全面迁移。HTTP/1.1 的正式接口是 `TRLinks.pledge1`，它与 `ConnSide.conn_side` 的裁决，在交换满足 [`Closed_out` 完成条件](iv-xviii.md#closed-out)的连接上由 [IV-XVIII](iv-xviii.md) 证明一致；任意时刻的执行由 [IV-XX](iv-xx.md) 接到正式接口，条件是 `PartWhole.Kept`（IV-O605 已在限定范围内关闭，见[第四节](#pledge1)）。本报告与入口文档中其他地方说到的 SD 2.1 结论，都按上面这句话理解。
 
 客户端、nginx 代理、nginx 源站的历史在函数模型上转换成 SD 2.1 的联合执行 `TRLink.JRun`，在每个时刻判断（`WholeLinks.whole_sd21`），来源登记齐全、指向正确的请求（`WholeLinks.whole_source`）。
 
@@ -81,7 +81,7 @@ SD 2.1 的裁决要求 HTTP/1.1 的正式结论统一通过 `TRLinks.pledge1`（
 - `ConnRun.bound_settled`：确定之后，执行无论怎样继续，这个请求只会按这个结尾完整读走，或者没有读走，不会出现另一个结尾。这是 `TRPledge.Pledged` 中“只有一个结尾”的要求；
 - `WholeConn.firm_down`、`WholeConn.firm_up`：代理与源站确定的结尾，就是写方那条请求的结尾。
 
-**本阶段没有证明的**：响应都已写完时，`conn_side` 与 `TRLinks.pledge1` 给出同样的裁决。登记为 IV-O605，已由 [IV-XVIII](iv-xviii.md) 完成这一步；还没有写完的执行仍未证明。用户的裁决原则上允许 `conn_side` 作为流式执行的专用接口；在 IV-O605 完成之前，本阶段的结论只登记为这个接口上的 SD 2.1 结论，不能写作“通过 `pledge1` 得到”，也不能写作已与 `pledge1` 统一。它用的失步定义 `TRLink.Link_desync` 与五项核心是 SD 2.1 冻结的，没有修改。
+**本阶段没有证明的**：响应都已写完时，`conn_side` 与 `TRLinks.pledge1` 给出同样的裁决。登记为 IV-O605，已由 [IV-XVIII](iv-xviii.md) 完成这一步；还没有写完的执行由 [IV-XX](iv-xx.md) 接到正式接口，IV-O605 已在[限定范围](iv-xx.md#o605)内关闭。用户的裁决原则上允许 `conn_side` 作为流式执行的专用接口；本阶段自己的结论只登记为这个接口上的 SD 2.1 结论，不能写作“通过 `pledge1` 得到”，也不能写作已与 `pledge1` 统一。它用的失步定义 `TRLink.Link_desync` 与五项核心是 SD 2.1 冻结的，没有修改。
 
 `Pledged` 还要求这个结尾对任何客户端都成立，并且确实存在读完的继续执行。`bound_settled` 对同一执行域内的所有继续执行成立，没有证明这两项。
 
@@ -104,6 +104,7 @@ IV-O606 是从函数模型走到完整 C 程序的义务，优先级 P2，保留
 
 - 列表以代理的一步为单位：同一步写出的八位组共用一个列表，即这一步取走的全部上游字节。它没有把每个输出字节对应到恰好一个输入字节。整个列表都证明属于同一条响应，所以不影响归属。
 - 列表只含当时这一步取走的字节。写出的八位组若依据较早一步已取走的内容，那些较早的字节不在它的列表中。没有取走字节时列表为空，与自产内容相同，所以**空列表不能单独说明内容是自产的**；是否自产由 `SelfMade` 与 `Source` 区分（`WholeBound.whole_apart`）。转发响应的第一个八位组一定有不空的列表（`source_first`）；在本执行域内，转发响应任何新增的八位组也是如此（`Forward.domain_nonempty`，[第十节](#o606)）。
+- 逐字节的实际来源由 [IV-XXI](iv-xxi.md) 另行定义，并证明都在这个列表里：较早一步读入缓冲区的字节在写出的那一步才算取走，所以不会漏；较早一步取走的只有头部与分块长度行，它们不是正文字节值的来源。
 
 ## 七、范围
 
@@ -117,7 +118,7 @@ IV-O606 是从函数模型走到完整 C 程序的义务，优先级 P2，保留
 | 编号 | 内容 | 状态 |
 | --- | --- | --- |
 | IV-O604 | nginx 接 nginx 迁移到 SD 2.1，验证来源真实性 | 按模型层成果验收：在函数模型的步骤级来源真实性范围内关闭，两项限制见报告开头；保留程序对应假设；接口对应由 IV-O605 承接，C 程序一层由 IV-O606 承接 |
-| IV-O605 | `ConnSide.conn_side` 与 `TRLinks.pledge1` 的裁决相同 | 第一步（交换满足 [`Closed_out` 完成条件](iv-xviii.md#closed-out)的连接）由 [IV-XVIII](iv-xviii.md) 完成；第二步（流式执行）保持开放 |
+| IV-O605 | `ConnSide.conn_side` 上的结论接入 HTTP/1.1 的正式接口 | **关闭**（2026-12-31），限当前 nginx + nginx 函数模型执行域内的正式接口接入义务：交换满足 [`Closed_out` 完成条件](iv-xviii.md#closed-out)的连接由 [IV-XVIII](iv-xviii.md) 证明双向裁决等价，流式执行由 [IV-XX](iv-xx.md) 证明可在正式接口上表达并保持安全结论。任意流式执行（包括失步执行）的双向等价不是关闭条件，见 [IV-XX](iv-xx.md#o605) |
 | IV-O606 | 请求对象与上游缓冲区从模型到 C 程序的对应 | OPEN，P2，暂停全面推进。已有局部证明，组合对应没有证明，见[第十节](#o606)；完成之前仍是前提 |
 
 ## 九、任务与文件

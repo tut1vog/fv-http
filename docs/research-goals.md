@@ -132,7 +132,7 @@ fv-http 研究两类请求走私成因。
 | B | nginx 的响应生成与缓冲区取材和模型步骤一致 | nginx 1.31.10，C 程序 | OPEN | 暂停 | [来源的实现义务](iv-xvi.md)；请求对象与上游缓冲区的对应（IV-O606，P2），已有的[局部证明](iv-xvi.md#o606)没有消去这项假设。下面的模型层结论把它列为实现假设 |
 | C | 客户端、nginx 代理、nginx 源站没有失步 | 函数模型，`ClientRun.Domain_w`，最小角色配置，SD 2.0 | YES | 已接入 | [`WholeSafe.whole_safe`](iv-xv.md)；推广到程序需要上一行 |
 | C | 同上，两个 nginx 都可以拒绝请求 | 函数模型，`WideWhole.BDom`，最小角色配置，SD 2.0 | YES | 待接入 | [`WideWhole.both_safe`](iv-xix.md)，裁决 A；没有迁移到 SD 2.1 |
-| C | 同上，没有拒绝 | 函数模型，`ClientRun.Domain_w`，SD 2.1，正式接口 `TRLinks.pledge1` | OPEN | 待接入 | 流式执行的专用接口 `ConnSide.conn_side` 上已证明（[`iv-xvi.md`](iv-xvi.md)，裁决 B）；两个接口在交换满足 [`Closed_out` 完成条件](iv-xviii.md#closed-out)的连接上裁决一致（[`iv-xviii.md`](iv-xviii.md)，裁决 A）；还没有写完的执行没有证明（IV-O605 第二步） |
+| C | 同上，没有拒绝 | 函数模型，`ClientRun.Domain_w` 与连接保持条件 `PartWhole.Kept`，SD 2.1，正式接口 `TRLinks.pledge1` | YES | 待接入 | 流式执行的专用接口 `ConnSide.conn_side` 上已证明（[`iv-xvi.md`](iv-xvi.md)，裁决 B）；两个接口在交换满足 [`Closed_out` 完成条件](iv-xviii.md#closed-out)的连接上裁决一致（[`iv-xviii.md`](iv-xviii.md)，裁决 A）；任意时刻的执行由 [`PartWhole.ngx_link`](iv-xx.md) 证明，裁决 A；流式执行首选引用 `PartWhole.ngx_link_part`，它在正式扩展接口 `TRPart1` 上，包括响应到齐之前的使用；模型定义的数据取材都在登记之内（[`TakenLink.ngx_registers_part`](iv-xxi.md)，裁决 A） |
 | C | HAProxy 到 nginx 的后跳与转发归属没有失步 | 函数模型的限定域，nginx 自带配置，SD 2.0 | YES | 已接入 | [分块请求](iv-xiv-d2.md)、[任意字节的客户端](iv-xiv-b.md)；客户端到 HAProxy 的请求方向不作结论，其余缺口见各报告 |
 
 一行的结论不能用于另一行。改变执行域、SD 版本、软件配置或可信前提时，新增一行或写明迁移关系。
@@ -143,7 +143,7 @@ fv-http 研究两类请求走私成因。
 
 | 优先级 | 任务 | 完成时要交付的证据 |
 | --- | --- | --- |
-| P0 | IV-O605：流式执行的专用接口 `ConnSide.conn_side` 与正式接口 `TRLinks.pledge1` 的裁决一致 | 第一步（交换满足 [`Closed_out` 完成条件](iv-xviii.md#closed-out)的连接）已完成；第二步是流式执行。完成之前，结论只登记为专用接口上的 SD 2.1 结论 |
+| P0 | 拒绝执行迁移到 SD 2.1，承接 IV-XIX | 代理拒绝与源站拒绝接入 `TRPart1`，包含独立客户端的 `JRun`，自产与转发错误页的真实来源，`Registers` 与没有 `Real_desync`；写明新旧 SD 版本的执行覆盖差异。IV-O605 已在[限定范围](iv-xx.md#o605)内关闭 |
 | P0 | DELTA：扩大差分语义覆盖的现实执行行为 | 新增行为的见证，以及组合安全证明对它的实际使用 |
 | P0 | HTTP/3 未读取请求就作答的执行 | 在 SD 2.1 下重新裁决；合规性、来源、判定分别回答 |
 | P1 | HAProxy 到 nginx 的组合安全 | 继续消除剩余限制 |
