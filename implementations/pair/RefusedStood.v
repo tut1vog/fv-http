@@ -55,7 +55,7 @@ Local Abbreviation from_client := (Line Down ToServer).
 Local Abbreviation to_client := (Line Down ToClient).
 
 (** Where the request at hand begins, as the server has it. *)
-Definition stood (cd : D.code) (s : D.st) : nat := match rev (D.s_lives s) with l :: _ => end_of cd l | [] => 0 end.
+Definition stood (cd : D.code) (s : D.st) : nat := match rev (D.s_lives s) with l :: _ => life_end cd l | [] => 0 end.
 
 Section PAIR.
 Variables (cd1 cd2 : D.code) (hostv : bytes) (Cl : bytes -> bytes -> bytes -> Prop) (B : bytes).
@@ -76,7 +76,7 @@ Proof.
   { unfold stood. destruct (XF.last_split (D.s_lives (jo_or j))) as [Q|(ls & l & Q)].
     - rewrite Q in *. cbn [rev]. split; [exact Pl|]. unfold RefusedFacts.rsays. cbn [says]. lia.
     - assert (Er : rev (D.s_lives (jo_or j)) = l :: rev ls) by (rewrite Q, rev_app_distr; reflexivity). rewrite Er. assert (Li : len (D.s_lives (jo_or j)) = Datatypes.S (len ls)) by (rewrite Q, length_app; cbn; lia). rewrite Li in *.
-      assert (G : got cd1 cd2 (jo_px j) (jo_or j) asking (len ls) = Some (first_of cd2 l, end_of cd2 l, Complete, true)) by (cbn [got]; unfold req_at; rewrite Q, nth_error_app2, Nat.sub_diag by lia; reflexivity).
+      assert (G : got cd1 cd2 (jo_px j) (jo_or j) asking (len ls) = Some (first_of cd2 l, life_end cd2 l, Complete, true)) by (cbn [got]; unfold req_at; rewrite Q, nth_error_app2, Nat.sub_diag by lia; reflexivity).
       destruct (r_got_put cd1 cd2 hostv Cl B Ct1 Ct2 Nh Ex j asking _ _ _ _ _ Do G) as [X|(z' & P & _ & W & Ez)]; [discriminate X|]. rewrite (Ez eq_refl) in *. split; [|exact W].
       destruct (nth_error (X.u_att u) (len ls)) as [b|] eqn:Eb; [|apply nth_error_None in Eb; assert (Datatypes.S (len ls) < len (X.u_att u)) by (apply nth_error_Some; congruence); lia]. unfold RefusedFacts.rsays in P. cbn [says] in P. rewrite (Pu _ _ Eb) in P. injection P as Pa Pz.
       rewrite Pl, (whole_next _ _ _ Eb), <- (proj2 (XF.px_request _ _ _ _ _ _ _ R1 Eu Eb)). exact Pz. }
@@ -90,7 +90,7 @@ Proof.
 Qed.
 Lemma number_there (j : Jt) i e : RDom j -> nth_error (D.s_resp (jo_or j)) i = Some e -> D.e_no e <= len (D.s_lives (jo_or j)).
 Proof.
-  intros [J Rc _] E. destruct (joint_split _ _ _ _ _ _ J) as [(j0 & J0 & ->)|(j1 & s2 & J1 & L & T & _ & Fr)]; [exact (sized_number j0 i e (conj J0 Rc) E)|].
+  intros [J Rc] E. destruct (joint_split _ _ _ _ _ _ J) as [(j0 & J0 & ->)|(j1 & s2 & J1 & L & T & _ & Fr)]; [exact (sized_number j0 i e (conj J0 Rc) E)|].
   destruct (onward_px _ _ _ _ _ _ T) as (R1 & _). cbn [jo_px] in R1. destruct (NR.last_at _ _ _ L) as (e1 & o & _ & _ & _ & _ & _ & _ & _ & E4 & E5 & _ & _ & _ & E8 & _). rewrite (NR.fr_lives _ _ Fr), E8. rewrite (NR.fr_resp _ _ Fr), E4 in E.
   destruct (RespEvents.nth_snoc _ _ _ _ E) as [E1|(_ & ->)]; [exact (sized_number j1 i e (conj J1 (R1 Rc)) E1)|lia].
 Qed.
@@ -154,7 +154,7 @@ Lemma answer_stands k i j : F k (Answer (Up 0) i j) -> exists q, Stands RAll (Up
 Proof.
   intros (K & A). pose proof (dom k K) as Dk. pose proof A as A0. unfold RefusedFacts.rsays in A0. cbn [says gave_for] in A0. destruct (nth_error (D.s_resp (jo_or (h k))) i) as [e|] eqn:Ee; [|discriminate A0]. injection A0 as <-.
   destruct (nth_error (D.s_lives (jo_or (h k))) (D.e_no e)) as [l|] eqn:El.
-  - exists (first_of cd2 l), k, (end_of cd2 l), Complete, true. left. split; [exact K|]. unfold RefusedFacts.rsays. cbn [says got]. unfold req_at. rewrite El. reflexivity.
+  - exists (first_of cd2 l), k, (life_end cd2 l), Complete, true. left. split; [exact K|]. unfold RefusedFacts.rsays. cbn [says got]. unfold req_at. rewrite El. reflexivity.
   - apply nth_error_None in El. pose proof (number_there _ _ _ Dk Ee) as Le. assert (Q : D.e_no e = lives k) by lia. exists (stood cd2 (jo_or (h k))), k, (stood cd2 (jo_or (h k))), SoFar, true. right. split; [exact K|]. rewrite Q. split; [reflexivity|]. exists i. rewrite <- Q. exact A.
 Qed.
 (** IV1280 *)

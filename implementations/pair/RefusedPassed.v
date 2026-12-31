@@ -47,7 +47,7 @@ Proof.
   pose proof (rdom_front _ _ _ _ _ _ _ J S (mkRDom _ _ _ _ _ _ (JoStep _ _ _ _ _ _ J S) Rc)) as Do. specialize (IH (rd_reach _ _ _ _ _ _ Do)).
   pose proof (rd_px _ _ _ _ _ _ Do) as R1. pose proof (rd_fed _ _ _ _ _ _ Do) as Fd. pose proof (rd_gave _ _ _ _ _ Ct1 Ct2 Nh Ex _ Do) as Gv. pose proof (rd_reads _ _ _ _ _ Ct1 Ct2 Nh Ex _ Do) as Rd.
   destruct S as [c p r o x H|c p r o p' H _ _|c p r o x H|c p r o o' H _]; cbn [jo_px jo_or] in *; try exact IH.
-  - exact (proj2 (PO.pass_step cd1 hostv _ _ _ R1 H Fd Gv Rd IH)).
+  - refine (proj2 (PO.pass_step cd1 hostv _ _ _ (PO.old_good _ _ _ R1) (XL.px_turns _ _ _ R1) H _ Fd Gv Rd IH)). intros (y & v & Ey & Hy & P) _. exact (PO.W.run_versioned _ _ _ R1 y v Ey Hy P).
   - destruct (wide_more _ _ _ H) as (x & ->). intros i k m I. destruct (IH _ _ _ I) as (K & q & r0 & r' & P). split; [exact K|]. exists q, r0, r'. apply PO.asked_more. exact P.
 Qed.
 Variables (os : list bytes) (qs : list request).

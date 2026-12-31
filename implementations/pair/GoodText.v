@@ -73,7 +73,7 @@ Hypotheses (R1 : X.prun cd1 (zs hostv) p) (Rc : Reach hostv p) (Rd : Reading E0 
 Lemma pass_fine i m q r r' e : In (i, Some (0, m)) (X.p_src p) -> PO.Passed hostv p E0 i m q r r' -> nth_error (D.s_resp (X.p_n p)) i = Some e ->
   D.e_upto e = D.Whole \/ (D.e_upto e = D.Open /\ exists x k0 f c cl, X.p_tx p = Some x /\ X.t_ph x = X.TBody k0 f c cl) -> Fine qs e.
 Proof.
-  intros I (e1 & t & Pa) E Up. pose proof Pa as [(E1 & Fi) (g1 & Eg1 & Tg1) (a & Ea & Mq) _ Rl Tx (Lt & Wh) St]. assert (e1 = e) as -> by congruence.
+  intros I (e1 & t & Pa) E Up. pose proof Pa as [(E1 & Fi) (g1 & Eg1 & Tg1) (a & Ea & Mq) _ Rl _ Tx (Lt & Wh) St]. assert (e1 = e) as -> by congruence.
   destruct (XF.iv_src _ _ (XF.px_inv _ _ _ R1) _ _ _ I) as (e2 & u2 & x2 & a2 & Q1 & Q2 & Q3 & Q4 & No). assert (e2 = e) as -> by congruence.
   assert (a2 = a) as -> by (unfold asked, Reading in *; destruct (X.p_cs p); [discriminate Q2|]; injection Q2 as ->; destruct Rd as [Al _ _]; destruct (Al _ _ Q3) as (_ & _ & _ & Fo & _); congruence). clear Q1 Q2 Q3 Q4.
   destruct Mq as [(l & m0 & t0 & fs0 & lo & El & Ln & Lm & Lu & Ls & Eq) _]. rewrite No in El. cbv zeta in Eq.
@@ -82,7 +82,6 @@ Proof.
   assert (Nc : req_method q <> s_CONNECT).
   { pose proof Rc as Ri. unfold Reach in Ri. rewrite Forall_forall in Ri. destruct (Ri _ (nth_error_In _ _ El)) as (m1 & t1 & fs1 & (l1 & Ln1 & Lm1 & _) & _ & Ok). rewrite (shown_one _ _ _ Ln Ln1), Lm in Lm1. apply (f_equal D.zoct) in Lm1. rewrite !zoct_zs in Lm1. subst m1. rewrite Eq. cbn [req_method made]. unfold ngx_fwd_ok in Ok. rewrite !andb_true_iff in Ok.
     destruct Ok as ((((_ & N) & _) & _) & _). intros Q. apply negb_true_iff in N. rewrite Q in N. vm_compute in N. discriminate N. }
-  destruct Ps as (e1 & t & Pa). pose proof Pa as [(E1 & _) (g1 & Eg1 & Tg1) _ (Ok & _) Rl' _ Tx (Lt & Wh) St]. assert (e1 = e) as -> by congruence. clear Rl'.
   exists q0. split; [exact Eq0|]. rewrite Fi, <- Mm. exists r', (skipn t (O.resp_body (req_method q) r)). split; [exact (PO.rl_ok _ _ Rl)|]. pose proof (O.ro_code _ (PO.rl_ok _ _ Rl)) as Bc. split; [apply no_tunnel; [lia|right; exact Nc]|].
   split; [rewrite RH.resp_split, (PO.relays_text _ _ (req_method q) Rl), Tx, (BodyAgree.head_there _ _ _ _ _ r' R1 El), <- app_assoc, firstn_skipn; reflexivity|]. split; [intros W; rewrite (Wh W); apply skipn_all|].
   intros Nw. destruct Up as [Up|(Up & x1 & k0 & f & c & cl & Et & Ph)]; [contradiction|].

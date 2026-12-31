@@ -132,7 +132,7 @@ Theorem page_history : exists h M, fhist h M /\ FDom cdw cdw hostb (h M) /\ f_t 
 Proof.
   destruct refused_history as (g & k & M & H & Lk & Rk & RM & Rc). destruct (with_client g M H) as (w0 & I & W). destruct (W M (le_n M)) as ([t kk j] & Gw & Wj & Wk & A). cbn [f_j f_k f_t] in *. subst j kk.
   pose proof (proj1 (proj2 (re_down _ RM))) as Wd. destruct A as [(Q & ->)|(Oc & ->)].
-  { exfalso. pose proof (RefusedWit.wit_dom g M H RM Rc) as Do. pose proof (r_dom_at cdw cdw hostb once [] g M H Do k Lk) as Dk. destruct (r_sent cdw cdw hostb once [] _ Dk) as (_ & _ & _ & _ & S).
+  { exfalso. pose proof (RefusedWit.wit_dom g M H Rc) as Do. pose proof (r_dom_at cdw cdw hostb once [] g M H Do k Lk) as Dk. destruct (r_sent cdw cdw hostb once [] _ Dk) as (_ & _ & _ & _ & S).
     assert (Wk : rsays cdw cdw hostb (g k) (Written from_client 1)) by (unfold rsays; cbn [says wrote]; pose proof (f_equal (@List.length Z) (proj1 (ry_read _ Rk))) as Gk; assert (C1 : 1 <= len creq) by (vm_compute; lia); exact (Nat.le_trans _ _ _ (eq_ind_r (fun n => 1 <= n) C1 Gk) S)).
     apply (r_last_so cdw cdw hostb once [] Ct Ct Nh Ex g M H Do k _ Lk) in Wk; [|reflexivity]. unfold rsays in Wk. cbn [says wrote] in Wk. exact (Nat.nle_succ_0 _ (eq_ind _ (fun b : bytes => 1 <= len b) Wk _ Q)). }
   assert (Gl : Go w0 (mkSeen u2 (kof u2) (g M))) by (destruct (g M) as [out p r o]; cbn [jo_client jo_px] in Oc, Wd; subst out; exact (go_app _ _ _ Gw (page_read p r o Wd))).

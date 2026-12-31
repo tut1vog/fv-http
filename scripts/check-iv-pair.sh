@@ -99,7 +99,7 @@ uses LinkProof "$hap" 'ClientRun\.Kstep' "From IVPair Require WholeLinks JobNo L
   IVPair.WholeLinks.source_first IVPair.JobNo.job_answer IVPair.JobNo.job_sent IVPair.LinkWit.link_two IVPair.LinkWit.link_wrong
 uses Refusal "$hap|HFClientConn|HFClientRead|HFXRun|HFConn|ClientRun" 'Refused\.refusing_origin' "From IVPair Require RefusedWit." \
   IVPair.RefusedLined.refused_core IVPair.RefusedLined.refused_backed IVPair.RefusedLined.refused_safe IVPair.RefusedWit.refused_told IVPair.RefusedWit.refused_sharp
-uses Agree "$(echo "$roles|$bridge" | tr '|' '\n' | grep -vxF PairSD | paste -sd'|')" 'TRLinks\.pledge1' "From IVPair Require OverConn OverLink." \
+uses Agree "$(echo "$roles|$bridge" | tr '|' '\n' | grep -vxE 'PairSD|BodySD' | paste -sd'|')" 'TRLinks\.pledge1' "From IVPair Require OverConn OverLink." \
   IVPair.PledgeSame.same_verdict IVPair.PledgeSame.lined_pledge IVPair.OneConn.talk_spoken IVPair.OverConn.over_expressed IVPair.OverLink.same_relay
 uses Expressed "$hap" 'TRLinks\.pledge1' "From IVPair Require OverHops." \
   IVPair.OverNgx.ngx_expressed IVPair.OverWit.over_two IVPair.OverHops.ngx_hops IVPair.OverHops.hops_two

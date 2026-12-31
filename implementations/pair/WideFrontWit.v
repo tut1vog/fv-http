@@ -111,7 +111,7 @@ Proof.
   eapply go_app; [apply (side_does D.s0 (D.N (Some (D.Obj line0 false true false [] false false line0 None cz)) None [] false cz [] false D.c0 [] [] []) []); [|apply cover; reflexivity]|].
   { refine (D.NNew cdw None [] [] [] false D.c0 [] [] [] _ cz _ eq_refl). apply (D.StFirst cdw SpecRequestInit.new_request); [reflexivity|]. repeat split. }
   eapply go_app; [apply (px_does _ (px0 (gave ptext [] false NR.kr []) [(0, None)])); [|apply cover; reflexivity|reflexivity]|].
-  { pose proof (NR.LRefuse cdw line0 line1 400 false false false line0 None cz None [] cz [] false [] [] [] ptext [] (RN.refuser 400) Rf (RN.refuser_ok 400 ltac:(lia)) eq_refl ltac:(cbn; lia) eq_refl ltac:(vm_compute; reflexivity) Nx) as L. rewrite !app_nil_r in L.
+  { pose proof (NR.LRefuse cdw line0 line1 400 false false false line0 None cz None [] cz [] false [] [] [] ptext [] (RN.refuser 400) Rf (RN.refuser_ok 400 ltac:(lia)) eq_refl ltac:(cbn; lia) eq_refl ltac:(vm_compute; reflexivity) Nx ltac:(vm_compute; reflexivity)) as L. rewrite !app_nil_r in L.
     refine (W.WRefuse cdw (ReqLineStep.zs hostb) _ _ [] [] L _). intros (x & v & E & _ & P). injection E as <-. vm_compute in P. discriminate P. }
   eapply go_app; [apply (side_does _ (gave [] ptext false NR.kr [])); [|apply cover; reflexivity]|].
   { pose proof (D.NSend cdw (D.Obj line1 false true true [] false false line0 None cz) None ptext [] cz [] false NR.kr [] [D.OutEv 0 true ptext D.Whole] [] Nx) as Y. rewrite app_nil_r in Y. exact Y. }
@@ -139,7 +139,7 @@ Theorem refused_client : exists h M, fhist h M /\ BDom cdw cdw hostb (h M) /\ le
   Did G (TRDesync.Made_at (to_client, 0) (from_client, 0)) /\ TRCommon.Core (Said G) /\ ~ TRUnits.Desync_u (Did G) (Took_all G) (Unsent_all G) /\
   TRDesync.Desync (fun d => Did G d \/ d = TRDesync.Used (to_client, 0) (xid Down 1)).
 Proof.
-  destruct page_history as (h & M & H & E). exists h, M. split; [exact H|]. assert (Do : BDom cdw cdw hostb (h M)) by (rewrite E; split; [constructor|intros e m r []]). split; [exact Do|]. cbv zeta. set (G := Both_all cw cdw cdw hostb h M).
+  destruct page_history as (h & M & H & E). exists h, M. split; [exact H|]. assert (Do : BDom cdw cdw hostb (h M)) by (rewrite E; split; constructor). split; [exact Do|]. cbv zeta. set (G := Both_all cw cdw cdw hostb h M).
   assert (Uc : forall f, client_facts cw u2 (kof u2) f -> G M f) by (intros f X; left; split; [apply le_n|right; rewrite E; exact X]).
   assert (Us : forall f, wsays cdw cdw hostb (f_j over) f -> WUpto cdw cdw hostb (hj cdw cdw hostb h) M M f) by (intros f X; split; [apply le_n|unfold hj; rewrite E; exact X]).
   assert (Lf : forall f, WUpto cdw cdw hostb (hj cdw cdw hostb h) M M f -> G M f) by (intros f X; exact (f_all cw cdw cdw hostb h M H M f X)).

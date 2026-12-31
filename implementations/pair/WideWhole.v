@@ -113,7 +113,7 @@ Lemma t_place k x : k <= M -> nth_error (starts_of (f_t (h k))) (len (D.s_lives 
 Proof.
   intros K Ei. pose proof (ow_place _ _ (fo_own _ _ _ (own k K))) as Pl. rewrite (Pl _ _ Ei). unfold stood. destruct (XF.last_split (D.s_lives (nx k))) as [Q|(ls & l & Q)]; [rewrite Q; cbn; split; [reflexivity|lia]|].
   assert (Er : rev (D.s_lives (nx k)) = l :: rev ls) by (rewrite Q, rev_app_distr; reflexivity). rewrite Er. assert (Li : len (D.s_lives (nx k)) = Datatypes.S (len ls)) by (rewrite Q, length_app; cbn; lia). rewrite Li.
-  assert (Gt : req_at cd1 (nx k) (len ls) = Some (first_of cd1 l, end_of cd1 l, Complete, true)) by (unfold req_at; rewrite Q, nth_error_app2, Nat.sub_diag by lia; reflexivity).
+  assert (Gt : req_at cd1 (nx k) (len ls) = Some (first_of cd1 l, life_end cd1 l, Complete, true)) by (unfold req_at; rewrite Q, nth_error_app2, Nat.sub_diag by lia; reflexivity).
   destruct (asked_of k _ _ _ _ _ K Gt) as (y & Ey & Ea & _ & _ & L & _ & Ez). split; [|exact L]. rewrite (Ez eq_refl), Ea, (Pl _ _ Ey), (NgxFacts.firstn_snoc _ _ _ Ey), map_app, concat_app, length_app. cbn. rewrite app_nil_r. reflexivity.
 Qed.
 Lemma t_lined : Lined Both_all.
@@ -148,7 +148,7 @@ Proof.
   intros Du A. pose proof A as (K & A0). pose proof (bes k K) as Be.
   assert (Rd : forall q z g fin l, F k (Got l j q z g fin) -> l = Line u ToServer -> exists q, Stands Both_all u j q) by (intros q z g fin l Q ->; exists q, k, z, g, fin; left; exact (b_lift _ _ Q)).
   destruct Du as [->| ->].
-  - destruct (nth_error (D.s_lives (nx k)) j) as [l|] eqn:El; [refine (Rd (first_of cd1 l) (end_of cd1 l) Complete true from_client (conj K _) eq_refl); change (req_at cd1 (nx k) j = Some (first_of cd1 l, end_of cd1 l, Complete, true)); unfold req_at; rewrite El; reflexivity|].
+  - destruct (nth_error (D.s_lives (nx k)) j) as [l|] eqn:El; [refine (Rd (first_of cd1 l) (life_end cd1 l) Complete true from_client (conj K _) eq_refl); change (req_at cd1 (nx k) j = Some (first_of cd1 l, life_end cd1 l, Complete, true)); unfold req_at; rewrite El; reflexivity|].
     assert (Q : j = len (D.s_lives (nx k))).
     { apply nth_error_None in El. change (option_map D.e_no (nth_error (D.s_resp (nx k)) i) = Some j) in A0. destruct (nth_error (D.s_resp (nx k)) i) as [e|] eqn:Ee; [|discriminate A0]. injection A0 as <-.
       assert (Old : In e (D.s_resp (X.p_n (jo_px (h1 (at_ k))))) -> D.e_no e <= len (D.s_lives (X.p_n (jo_px (h1 (at_ k)))))).
@@ -156,7 +156,7 @@ Proof.
       destruct (bs_px _ _ _ _ _ Be) as [(Ep & _)|Af]; [rewrite Ep in Old; specialize (Old (nth_error_In _ _ Ee)); change (jo_px (f_j (h k))) with (px k) in *; lia|].
       pose proof (tw_lives _ _ (af_twin _ _ _ _ Af)) as Lv. destruct (af_page _ _ _ _ Af) as (e1 & Er & Pg). rewrite Er in Ee. apply nth_error_In in Ee. rewrite Lv in *. apply in_app_or in Ee as [I|[<-|[]]]; [specialize (Old I); lia|exact (pg_no _ _ _ Pg)]. }
     exists (stood cd1 (nx k)), k, (stood cd1 (nx k)), SoFar, true. right. right. split; [exact K|]. cbv zeta. rewrite <- Q. split; [reflexivity|eauto].
-  - destruct (nth_error (D.s_lives (ox k)) j) as [l|] eqn:El; [refine (Rd (first_of cd2 l) (end_of cd2 l) Complete true asking (conj K _) eq_refl); change (req_at cd2 (ox k) j = Some (first_of cd2 l, end_of cd2 l, Complete, true)); unfold req_at; rewrite El; reflexivity|].
+  - destruct (nth_error (D.s_lives (ox k)) j) as [l|] eqn:El; [refine (Rd (first_of cd2 l) (life_end cd2 l) Complete true asking (conj K _) eq_refl); change (req_at cd2 (ox k) j = Some (first_of cd2 l, life_end cd2 l, Complete, true)); unfold req_at; rewrite El; reflexivity|].
     assert (Q : j = len (D.s_lives (ox k))).
     { apply nth_error_None in El. change (option_map D.e_no (nth_error (D.s_resp (ox k)) i) = Some j) in A0. destruct (nth_error (D.s_resp (ox k)) i) as [e|] eqn:Ee; [|discriminate A0]. injection A0 as <-.
       pose proof (bs_or _ _ _ _ _ Be) as Eo. rewrite <- Eo in Ee, El |- *. pose proof (number_there cd1 cd2 hostv Free [] Ct1 Ct2 Nh Ex _ i e (dom k K) Ee). lia. }
