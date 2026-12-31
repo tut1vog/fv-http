@@ -18,6 +18,8 @@
 #   ([JobNo.jobs]) uses nothing of the client;
 # - IV-XVII (docs/iv-xvii.md): the same for an origin that may refuse; it uses
 #   no constant of HAProxy or of the client;
+# - IV-XXII (docs/iv-xxii.md): what a pool of connections has to keep is said
+#   with no implementation named (PoolRight, PoolRule, PoolSource);
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -34,7 +36,8 @@ if grep -rnwE 'IVPair' --include='*.v' --include=dune theories implementations c
 fi
 python3 - <<'PY'
 import glob, re, sys
-own = {"ClientRun.v": ["wstep"], "ConnSide.v": ["Conn_facts", "Conn_deeds"], "WholeWit.v": ["Go"], "WholeBefore.v": ["wstep_before"]}
+own = {"ClientRun.v": ["wstep"], "ConnSide.v": ["Conn_facts", "Conn_deeds"], "WholeWit.v": ["Go"], "WholeBefore.v": ["wstep_before"],
+       "PoolView.v": ["xstep", "xrun", "mrun"], "PoolRule.v": ["step", "run", "qstep", "qrun"], "PoolSource.v": ["wstep", "wrun"], "PoolWit.v": ["psteps"]}
 bad = []
 for f in sorted(glob.glob("implementations/pair/*.v")):
     s = open(f, encoding="utf-8").read()
@@ -54,7 +57,7 @@ m=implementations/models
 args=(-R $b/theories FvHttp -R $b/implementations/nginx/model NginxFV -R $b/common/compcert compcert.lib
   -R $b/implementations/nginx/bridge FvNgxBridge -R $b/implementations/haproxy/model HapFV -R $b/implementations/haproxy/bridge FvHapBridge
   -R $b/implementations/conformance IVHF -R $b/implementations/lifecycle IVLife
-  -R $b/$m/common DMCommon -R $b/$m/nginx DMNginx -R $b/$m/nginx-proxy DMNgxProxy -R $b/$m/haproxy DMHaproxy -R $b/$m/joint DMJoint -R $b/$dir IVPair)
+  -R $b/$m/common DMCommon -R $b/$m/nginx DMNginx -R $b/$m/nginx-proxy DMNgxProxy -R $b/$m/haproxy DMHaproxy -R $b/$m/joint DMJoint -R $b/$m/source DMSource -R $b/$dir IVPair)
 {
   echo "From IVPair Require $(for f in $dir/*.v; do basename "${f%.v}"; done | tr '\n' ' ')."
   for f in $dir/*.v; do
@@ -93,5 +96,11 @@ uses LinkProof "$hap" 'ClientRun\.Kstep' "From IVPair Require WholeLinks JobNo L
   IVPair.WholeLinks.source_first IVPair.JobNo.job_answer IVPair.JobNo.job_sent IVPair.LinkWit.link_two IVPair.LinkWit.link_wrong
 uses Refusal "$hap|HFClientConn|HFClientRead|HFXRun|HFConn|ClientRun" 'Refused\.refusing_origin' "From IVPair Require RefusedWit." \
   IVPair.RefusedLined.refused_core IVPair.RefusedLined.refused_backed IVPair.RefusedLined.refused_safe IVPair.RefusedWit.refused_told IVPair.RefusedWit.refused_sharp
+uses Pool "$roles|$bridge|NodeSource|EarlyPool" 'TRMany\.Sent_for' "From IVPair Require PoolRight PoolRule." \
+  IVPair.PoolRight.ledger_safe IVPair.PoolRight.ledger_exact IVPair.PoolRule.lent_right IVPair.PoolRule.each_counts IVPair.PoolRule.queue_right IVPair.PoolRule.books_ledger
+uses PoolBoth "$roles|$bridge|NodeSource|EarlyPool" 'EarlyConn\.right' "From IVPair Require PoolSource." \
+  IVPair.PoolSource.whole_right IVPair.PoolSource.whole_exact IVPair.PoolSource.once_whole IVPair.PoolSource.late_whole
+uses PoolNginx "$hap|HFClientConn|HFClientRead|HFXRun|HFConn|ClientRun" 'PoolView\.as_one' "From IVPair Require PoolNgx PoolWit." \
+  IVPair.PoolView.pool_seen IVPair.PoolDraw.pool_drawn IVPair.PoolNgx.ngx_pool_exact IVPair.PoolWit.pool_two
 
 finish_checks
