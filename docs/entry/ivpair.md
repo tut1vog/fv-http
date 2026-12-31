@@ -4,10 +4,16 @@
 - IV-XV（客户端、nginx 代理、nginx 源站没有 SD 2.0 失步）：在函数模型上，对执行域 `ClientRun.Domain_w` 内任意长的执行，一个自己生成请求、自己读取响应、自己判断归属的 HTTP/1.1 客户端，与 nginx 代理、nginx 源站的行为合在一起，不构成 `TRUnits.Desync_u`（`WholeSafe.whole_safe`）。边界一致、归属正确与核心都不是前提。客户端数出的归属与代理的相同，是两边各自推出之后才证明的（`WholeSafe.whole_right`）；每个通信事实都进入了判断（`WholeSafe.whole_seen`），每个转发都绑定到自己的来源与请求（`WholeBound.whole_apart`），客户端的每一步都有对应的事实（`ClientTold.step_told`）。代理的状态不需要任何计数的条件（IV-O600 已消除，`BodyCount.length_ends`）；源站一侧的上限在 DELTA 的角色里（DELTA-O13）。两次交换的见证非空，把一个字节算给另一个请求就构成失步（`WholeWit.whole_two`、`WholeWit.whole_sharp`）。见 [`iv-xv.md`](iv-xv.md)。
 
 <!-- entry results-proved 1477 -->
-- IV-XVI（nginx 接 nginx 的 SD 2.1 迁移）：同一批历史转换成 `TRLink.JRun` 的执行，登记齐全。nginx + nginx 在指定函数模型及执行域内，依据 `ConnSide.conn_side` 提取的通信事实，满足 SD 2.1 的无失步性质（`WholeLinks.whole_run`、`WholeLinks.whole_record`、`WholeLinks.whole_sd21`）；客户端用于某个请求的每个八位组，取材都来自源站为同一请求生成的内容（`WholeLinks.whole_source`）。取材只看代理每一步从缓冲区实际取走了什么（`ConnDrawn.drawn`），“为第几个请求而作”另用处理程序的启动次数核对（`JobNo.job_answer`）。每条连接的事件不变、只把取材登记错，就被判为失步（`LinkWit.link_wrong`）。来源真实性在模型的步骤这一层成立，C 程序这一层仍是前提。结论只登记在这个专用接口上，没有与正式接口 `TRLinks.pledge1` 统一（IV-O605）。见 [`iv-xvi.md`](iv-xvi.md)。
+- IV-XVI（nginx 接 nginx 的 SD 2.1 迁移）：同一批历史转换成 `TRLink.JRun` 的执行，登记齐全。nginx + nginx 在指定函数模型及执行域内，依据 `ConnSide.conn_side` 提取的通信事实，满足 SD 2.1 的无失步性质（`WholeLinks.whole_run`、`WholeLinks.whole_record`、`WholeLinks.whole_sd21`）；客户端用于某个请求的每个八位组，取材都来自源站为同一请求生成的内容（`WholeLinks.whole_source`）。取材只看代理每一步从缓冲区实际取走了什么（`ConnDrawn.drawn`），“为第几个请求而作”另用处理程序的启动次数核对（`JobNo.job_answer`）。每条连接的事件不变、只把取材登记错，就被判为失步（`LinkWit.link_wrong`）。来源真实性在模型的步骤这一层成立，C 程序这一层仍是前提。结论登记在这个专用接口上，与正式接口 `TRLinks.pledge1` 的对应见 IV-XVIII。见 [`iv-xvi.md`](iv-xvi.md)。
 
 <!-- entry results-proved 1478 -->
-- IV-XVII（源站拒绝请求之后的 SD 2.0 判定）：nginx 源站可以拒绝请求时，代理与源站之间以及代理内部的转发仍没有 SD 2.0 失步，核心与 `Backed` 成立；对任意长的执行、任意一条拒绝规则成立（`RefusedLined.refused_safe`）。DELTA-III-B 的拒绝见证是它的实例，部分读取、错误响应与随后的关闭都在事实里（`RefusedWit.refused_told`）；把错误页的一个字节算给另一个请求就构成失步（`RefusedWit.refused_sharp`）。没有接上独立的客户端（IV-O607）。见 [`iv-xvii.md`](iv-xvii.md)。
+- IV-XVII（源站拒绝请求之后的 SD 2.0 判定）：nginx 源站可以拒绝请求时，代理与源站之间以及代理内部的转发仍没有 SD 2.0 失步，核心与 `Backed` 成立；对任意长的执行、任意一条拒绝规则成立（`RefusedLined.refused_safe`）。DELTA-III-B 的拒绝见证是它的实例，部分读取、错误响应与随后的关闭都在事实里（`RefusedWit.refused_told`）；把错误页的一个字节算给另一个请求就构成失步（`RefusedWit.refused_sharp`）。独立的客户端由 IV-XIX 接上。见 [`iv-xvii.md`](iv-xvii.md)。
+
+<!-- entry results-proved 1479 -->
+- IV-XVIII（两个 SD 2.1 接口的对应与拒绝响应的归属，待评审）：连接已经结束、两个接口都能表达时，`ConnSide.conn_side` 与正式接口 `TRLinks.pledge1` 的裁决相同，两个方向都成立（`PledgeSame.same_verdict`）；中间隔着代理时也相同，来源登记错误时两者都判为失步（`OverLink.same_relay`、`OverHops.hops_two`）。nginx + nginx 中已结束并保持连接的部分都能写成 `pledge1` 的执行（`OverNgx.ngx_expressed`、`OverHops.ngx_hops`）。源站的每个拒绝响应都有来源请求并受检查，不要求拒绝之前有读取事实（`RefusedStood.page_made`、`RefusedStood.all_safe`）。还没有写完的执行没有证明（IV-O605 第二步）。见 [`iv-xviii.md`](iv-xviii.md)。
+
+<!-- entry results-proved 1480 -->
+- IV-XIX（两个 nginx 都可以拒绝请求，待评审）：按 RFC 9112 自己生成请求、读取响应、计数归属的客户端，接 nginx 代理与 nginx 源站，无论哪一个 nginx 在何处拒绝请求，都没有 SD 2.0 失步（`WideWhole.both_safe`）。客户端读走的每个错误页都归给它自己发出的请求（`WideWhole.both_right`），也按那个请求的方法决定有没有正文，包括 nginx 不接受的请求行（`RefusalSeen.page_method`）；代理拒绝之后不再向源站发出请求（`WideTwin.twins`）。两种拒绝都有见证（`RefusedFrontWit.refused_front`、`WideFrontWit.refused_client`）。见 [`iv-xix.md`](iv-xix.md)。
 
 <!-- entry roadmap-done 2076 -->
 | 具体实现验证 IV-XV（IV1200–IV1244） | 验收为 A，`WholeSafe.whole_safe` 冻结为第二个实现组合的安全定理：nginx 接 nginx 的 SD 2.0 映射覆盖与安全证明。第一步是上游连接与代理内部，第二步接上独立的客户端。验收后消除了代理与源站正文计数的条件（IV-O600、DELTA-O13）。登记的 IV-O603、IV-O604 由 IV-XVII、IV-XVI 完成，IV-O601、IV-O602 推迟 | `implementations/pair/`、[`iv-xv.md`](iv-xv.md) |
@@ -16,25 +22,37 @@
 | 具体实现验证 IV-XVI（IV1245–IV1261） | 裁决 B，SD 2.1 接口的对应尚未完成。nginx + nginx 在指定函数模型及执行域内，依据 `ConnSide.conn_side` 提取的通信事实，满足 SD 2.1 的无失步性质。IV-O604 在函数模型的步骤级来源真实性范围内关闭。`WholeLinks.whole_sd21` 与 SD 2.0 的 `WholeSafe.whole_safe` 分开登记。余下的部分登记为 IV-O605（与 `TRLinks.pledge1` 的对应）与 IV-O606（C 程序一层的来源） | `implementations/pair/`、[`iv-xvi.md`](iv-xvi.md) |
 
 <!-- entry roadmap-done 2078 -->
-| 具体实现验证 IV-XVII（IV1262–IV1267） | 裁决 A，限定源站拒绝子任务，IV-O603 关闭：源站拒绝请求之后，上游连接与代理内部的 SD 2.0 判定（IV-O603）。余下的部分登记为 IV-O607（客户端一侧）与 IV-O608（拒绝之前没有读取事实时，错误响应的归属） | `implementations/pair/`、[`iv-xvii.md`](iv-xvii.md) |
+| 具体实现验证 IV-XVII（IV1262–IV1267） | 裁决 A，限定源站拒绝子任务，IV-O603 关闭：源站拒绝请求之后，上游连接与代理内部的 SD 2.0 判定（IV-O603）。余下的 IV-O608（拒绝之前没有读取事实时，错误响应的归属）与 IV-O607（客户端一侧）由 IV-XVIII、IV-XIX 承接 | `implementations/pair/`、[`iv-xvii.md`](iv-xvii.md) |
+
+<!-- entry roadmap-done 2079 -->
+| 具体实现验证 IV-XVIII（IV1268–IV1281） | 待评审。IV-O605 第一步：已经结束的连接上，`ConnSide.conn_side` 与 `TRLinks.pledge1` 裁决一致，nginx + nginx 有对应的执行。IV-O608：拒绝响应的归属都受检查。余下 IV-O605 第二步（流式执行） | `implementations/pair/`、[`iv-xviii.md`](iv-xviii.md) |
+
+<!-- entry roadmap-done 2080 -->
+| 具体实现验证 IV-XIX（IV1282–IV1311） | 待评审。IV-O607：客户端、nginx 代理、nginx 源站，两个 nginx 都可以拒绝请求时没有 SD 2.0 失步。没有迁移到 SD 2.1 | `implementations/pair/`、[`iv-xix.md`](iv-xix.md) |
 
 <!-- entry limitations-scope 3506 -->
-| 客户端、nginx、nginx 没有失步（IV-XV） | 只在函数模型上成立，执行域与 DELTA-II-B 相同。已删除两个连接总字节数前提。旧执行域包含于新执行域，尚未证明该包含关系为严格包含。只有一个客户端、一条客户端连接（IV-O601）。客户端按严格文法发请求，发送任意字节的客户端不在内（DELTA-O14）。代理与源站都没有正文计数的条件；响应正文的长度小于 $2^{63}$ 是源站角色自己的规则（DELTA-O13-D，见 [`delta-ii-a.md`](delta-ii-a.md#delta-o13)）。不含分块、以关闭定界的响应、拒绝之后的错误响应（上游一侧见 IV-XVII，客户端一侧登记为 IV-O607）与 HTTP/0.9 形式的请求。响应的来源是模型在写出时记下的，它与 C 程序实际生成过程的对应是前提（IV-O606，见 [`iv-xvi.md`](iv-xvi.md)）；以冻结的 SD 2.0 为基线。101 与隧道在模型之外，所以两个 nginx “没有离开 HTTP”是模型范围。清单见 [`iv-xv.md`](iv-xv.md) 第七节 |
+| 客户端、nginx、nginx 没有失步（IV-XV） | 只在函数模型上成立，执行域与 DELTA-II-B 相同。已删除两个连接总字节数前提。旧执行域包含于新执行域，尚未证明该包含关系为严格包含。只有一个客户端、一条客户端连接（IV-O601）。客户端按严格文法发请求，发送任意字节的客户端不在内（DELTA-O14）。代理与源站都没有正文计数的条件；响应正文的长度小于 $2^{63}$ 是源站角色自己的规则（DELTA-O13-D，见 [`delta-ii-a.md`](delta-ii-a.md#delta-o13)）。不含分块、以关闭定界的响应、拒绝之后的错误响应（另见 IV-XVII 与 IV-XIX）与 HTTP/0.9 形式的请求。响应的来源是模型在写出时记下的，它与 C 程序实际生成过程的对应是前提（IV-O606，见 [`iv-xvi.md`](iv-xvi.md)）；以冻结的 SD 2.0 为基线。101 与隧道在模型之外，所以两个 nginx “没有离开 HTTP”是模型范围。清单见 [`iv-xv.md`](iv-xv.md) 第七节 |
 
 <!-- entry limitations-scope 3507 -->
-| nginx 接 nginx 的 SD 2.1 结论（IV-XVI） | 执行域与前提同上一行。来源登记取自模型的步骤，登记正确已证明；C 程序写出时使用的请求对象、上游缓冲区与模型的对应没有证明（IV-O606）。结论只在流式执行的专用接口 `ConnSide.conn_side` 上成立，没有与正式接口 `TRLinks.pledge1` 统一：后者要求写出前已知响应全文，两者裁决一致没有证明（IV-O605）。取材列表以代理的一步为单位，空列表不能单独说明内容是自产的。见 [`iv-xvi.md`](iv-xvi.md) 第四、六节 |
+| nginx 接 nginx 的 SD 2.1 结论（IV-XVI） | 执行域与前提同上一行。来源登记取自模型的步骤，登记正确已证明；C 程序写出时使用的请求对象、上游缓冲区与模型的对应没有证明（IV-O606）。结论登记在流式执行的专用接口 `ConnSide.conn_side` 上。正式接口 `TRLinks.pledge1` 要求写出前已知响应全文；两者裁决一致只在已经结束、并且交换之间保持连接的部分得到证明（IV-XVIII），还没有写完、被截断或以关闭定界的响应没有证明，各条连接的执行也没有合成一个 `TRLink.JRun`（IV-O605 第二步）。取材列表以代理的一步为单位，空列表不能单独说明内容是自产的。见 [`iv-xvi.md`](iv-xvi.md) 第四、六节 |
 
 <!-- entry limitations-scope 3508 -->
-| 源站拒绝请求之后没有失步（IV-XVII） | 只到代理写给客户端的响应为止，不含独立的客户端，也不含代理自己拒绝客户端的执行（IV-O607）；`WholeSafe.whole_safe` 与 `WholeLinks.whole_sd21` 仍不含拒绝。拒绝之前没有登记读取事实的执行也在域内，但其中错误响应的归属没有被检查，缺少读取事实不等于没有发生读取（IV-O608）。拒绝规则的依据见 [`delta-iii-b.md`](delta-iii-b.md)，见 [`iv-xvii.md`](iv-xvii.md) 第四节 |
+| 源站拒绝请求之后没有失步（IV-XVII） | IV-XVII 只到代理写给客户端的响应为止；独立的客户端与代理自己的拒绝由 IV-XIX 补上（[`iv-xix.md`](iv-xix.md)）。结论只在 SD 2.0 下，`WholeSafe.whole_safe` 与 `WholeLinks.whole_sd21` 仍不含拒绝。源站的错误页须带有正确的长度。拒绝之前没有登记读取事实的执行也在域内；IV-XVIII 补上了请求起点，错误响应的归属受检查，但这不说明源站是否读过那个请求（IV-O608）。拒绝规则的依据见 [`delta-iii-b.md`](delta-iii-b.md)，见 [`iv-xvii.md`](iv-xvii.md) 第四节 |
 
 <!-- entry architecture-relations 7093 -->
 | 客户端、nginx 代理与 nginx 源站的执行 → 没有 SD 2.0 失步（IV-XV） | 一般定理，域内任意历史，含未完成与中止的；函数模型 | `PairLined.no_desync_lined`、`PairSafe.pair_safe`、`WholeSafe.whole_safe`、`WholeSafe.whole_right`、`WholeSafe.whole_seen`、`WholeBound.whole_apart`、`ClientTold.octet_is`；见证 `WholeWit.whole_two` | 建立在 DELTA-II-C 的事实与 HF 的客户端之上；客户端的事实不使用 nginx 模型的常量，见 [`iv-xv.md`](iv-xv.md) |
 
 <!-- entry architecture-relations 7094 -->
-| 客户端、nginx 代理与 nginx 源站的执行 → `TRLink.JRun`，在 `ConnSide.conn_side` 接口上没有 SD 2.1 失步（IV-XVI） | 一般定理，域内历史的每个时刻；函数模型 | `ConnRun.conn_lawful`、`LinkRun.links_right`、`WholeLinks.whole_sd21`、`WholeLinks.whole_source`、`JobNo.job_answer`；见证 `LinkWit.link_two`、`LinkWit.link_wrong` | 建立在 IV-XV 的 `Lined` 与 SD-2.1-C 的 `TRLink` 之上；C 程序一层的来源与 `pledge1` 的对应未证明，见 [`iv-xvi.md`](iv-xvi.md) |
+| 客户端、nginx 代理与 nginx 源站的执行 → `TRLink.JRun`，在 `ConnSide.conn_side` 接口上没有 SD 2.1 失步（IV-XVI） | 一般定理，域内历史的每个时刻；函数模型 | `ConnRun.conn_lawful`、`LinkRun.links_right`、`WholeLinks.whole_sd21`、`WholeLinks.whole_source`、`JobNo.job_answer`；见证 `LinkWit.link_two`、`LinkWit.link_wrong` | 建立在 IV-XV 的 `Lined` 与 SD-2.1-C 的 `TRLink` 之上；C 程序一层的来源未证明，与 `pledge1` 的对应见 IV-XVIII，见 [`iv-xvi.md`](iv-xvi.md) |
 
 <!-- entry architecture-relations 7095 -->
 | nginx 代理与可以拒绝的 nginx 源站的执行 → 没有 SD 2.0 失步（IV-XVII） | 一般定理，任意历史，含拒绝与随后的关闭；函数模型；不含客户端 | `RefusedLined.refused_lined`、`RefusedLined.refused_safe`；见证 `RefusedWit.refused_told`、`RefusedWit.refused_sharp` | 建立在 DELTA-III-B 的 `Refused.refusing_origin` 与 IV-XV 的 `PairLined.Lined` 之上，见 [`iv-xvii.md`](iv-xvii.md) |
+
+<!-- entry architecture-relations 7096 -->
+| `ConnSide.conn_side` 的裁决 ↔ `TRLinks.pledge1` 的裁决（IV-XVIII） | 一般定理，两个接口都能表达的已结束连接；不含流式执行 | `PledgeSame.same_verdict`、`OverConn.over_expressed`、`OverLink.same_relay`；nginx + nginx 的实例 `OverHops.ngx_hops`；见证 `OverHops.hops_two` | 建立在 IV-XVI 的 `ConnSide` 与 SD-2.1-C 的 `TRLinks`、`TRRelay` 之上；通用部分不使用实现的常量，见 [`iv-xviii.md`](iv-xviii.md) |
+
+<!-- entry architecture-relations 7097 -->
+| 客户端、nginx 代理与 nginx 源站的执行，两个 nginx 都可以拒绝 → 没有 SD 2.0 失步（IV-XIX） | 一般定理，任意历史，含拒绝与随后的关闭；函数模型 | `WideTwin.twins`、`WideLined.wide_lined`、`WideWhole.both_safe`、`WideWhole.both_right`；见证 `WideFrontWit.refused_client`、`RefusedFrontWit.refused_front` | 建立在 DELTA-III-B 的 `BothRefuse.wide_proxy`、IV-XVII 的 `RefusedLined` 与 IV-XV 的客户端之上，见 [`iv-xix.md`](iv-xix.md) |
 
 <!-- entry guide-concepts 6026 -->
 | 各自数出的归属 | [`iv-xv.md`](iv-xv.md) | 客户端只用自己的计数决定响应属于哪个请求，代理用自己的记录。两者相同是定理，不能由一方继承另一方的结果 |
@@ -50,6 +68,12 @@
 
 <!-- entry guide-paths 8437 -->
 - [`iv-xvii.md`](iv-xvii.md)：源站拒绝请求之后的 SD 2.0 判定。先读第二节（见证里保留的事实）与第四节（没有包括什么）。代码先读 `RefusedWit.v` 的 `refused_told`，再读 `RefusedLined.v` 的 `refused_lined`，最后读 `RefusedFacts.v` 的 `tail_reads`。
+
+<!-- entry guide-paths 8438 -->
+- [`iv-xviii.md`](iv-xviii.md)：流式接口与正式接口的对应。先读第一节的条件与第四节（没有证明的）。代码先读 `PledgeSame.v` 的 `Same_seen` 与 `same_verdict`，再读 `OverHops.v`；拒绝响应的归属读 `RefusedStood.v`。
+
+<!-- entry guide-paths 8439 -->
+- [`iv-xix.md`](iv-xix.md)：两个 nginx 都可以拒绝请求。先读第一节的四个问题与第五节（没有证明的）。代码先读 `WideTwin.v` 的 `twins`，再读 `WideWhole.v` 开头的说明，最后读 `WideFrontWit.v`。
 
 <!-- entry theorems-lines 3629 -->
 
@@ -88,7 +112,7 @@
 
 ## nginx 接 nginx 的 SD 2.1 结论 IV-XVI（IV1245–IV1261）
 
-见 [`iv-xvi.md`](iv-xvi.md)。执行域与前提同 IV-XV；`WholeSafe.whole_safe` 仍是 SD 2.0 的裁决。这里的 SD 2.1 结论只在流式执行的专用接口 `ConnSide.conn_side` 上成立，没有与 `TRLinks.pledge1` 统一（IV-O605）。
+见 [`iv-xvi.md`](iv-xvi.md)。执行域与前提同 IV-XV；`WholeSafe.whole_safe` 仍是 SD 2.0 的裁决。这里的 SD 2.1 结论登记在流式执行的专用接口 `ConnSide.conn_side` 上，与 `TRLinks.pledge1` 的对应见 IV-XVIII。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -118,3 +142,42 @@
 | `RefusedWit.header_begun` | 处于头部中的 nginx 已取用当前请求的字节 | 源站的执行 |
 | `RefusedWit.refused_told` | DELTA 的拒绝见证：部分读取、错误响应、放弃与关闭都有事实，以上结论对它成立 | 具体执行 |
 | `RefusedWit.refused_sharp` | 错误页的一个字节算给另一个请求，就构成失步 | 具体执行 |
+
+<!-- entry theorems-lines 3632 -->
+
+## 两个 SD 2.1 接口的对应，与拒绝响应的归属 IV-XVIII（IV1268–IV1281）
+
+见 [`iv-xviii.md`](iv-xviii.md)。只涉及已经结束的连接，还没有写完的执行没有证明（IV-O605 第二步）。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PledgeSame.same_verdict`、`PledgeSame.lined_pledge` | `conn_side` 有失步当且仅当 `pledge1` 有失步；满足 `Lined` 与 `Firm` 时 `pledge1` 没有失步 | `PledgeSame.Same_seen`：两边所见相同，响应都已写完 |
+| `OneConn.talk_spoken`、`OverConn.over_expressed` | 一串已完成的交换是 `TRMade1.RRun` 的执行，与连接的事实所见相同 | `OneConn.Talk`、`OverConn.All_over`；不使用实现的常量 |
+| `OverLink.same_relay` | 隔着代理时两个接口裁决相同，对任何来源登记成立 | 每条连接都满足 `Same_seen` |
+| `OverText.answered_exch`、`OverNgx.ngx_expressed` | nginx 写出的响应分为一串交换；客户端一侧与上游一侧的连接都有 `pledge1` 的执行 | 域内；`OverConn.Closed_out`、`OverText.Keeps` |
+| `OverHops.ngx_hops` | nginx + nginx 的两跳，两个接口裁决相同，且没有失步 | 同上，两条连接都已结束 |
+| `OverWit.over_two`、`OverHops.hops_two` | 两次交换满足全部条件；来源登记错误时 `pledge1` 也判为失步 | 具体执行 |
+| `RefusedStood.stood_put`、`RefusedStood.page_made` | 源站从自身状态得到的请求起点，就是代理写出它的位置；源站的每条响应都有来源请求 | 拒绝域 |
+| `RefusedStood.all_lined`、`RefusedStood.all_core`、`RefusedStood.all_backed`、`RefusedStood.all_safe`、`RefusedStood.stood_adds` | 补上起点之后核心与 `Backed` 仍成立，没有 SD 2.0 失步；只增加响应的来源 | 拒绝域 |
+| `RefusedStood.page_checked` | 把响应的一个字节算给另一个请求就构成失步 | 拒绝域；那个请求已写出至少一个字节 |
+
+<!-- entry theorems-lines 3633 -->
+
+## 两个 nginx 都可以拒绝请求 IV-XIX（IV1282–IV1311）
+
+见 [`iv-xix.md`](iv-xix.md)。“拒绝域”指 `RefusedPassed.FDom`（只有源站可以拒绝）或 `WideWhole.BDom`（两边都可以）；另有两个 nginx 的函数合同。结论登记在 SD 2.0 下。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `JoinLined.join_lined`、`FrontRun.front_joint` | 客户端的事实与两个服务器的事实合在一起仍满足 `Lined`；代理与源站的步骤可以是任意的 | 客户端逐条读到代理写出的响应 |
+| `RefusedPassed.r_all_passed`、`RefusedPassed.r_reads_all` | 代理转发的错误页就是源站给那个请求的响应；客户端逐条读取，计数等于代理的编号 | 拒绝域 |
+| `RefusedWhole.front_lined`、`RefusedWhole.front_safe`、`RefusedWhole.front_right`、`RefusedWhole.front_looked`、`RefusedWhole.front_checked` | 源站可以拒绝时整条链路没有失步，归属一致，每条响应都受检查 | 拒绝域 |
+| `LineSeen.method_seen`、`LineSeen.never_nine` | nginx 的请求行解析在任何停下的地方都知道方法是不是 `HEAD`；带 `HTTP/` 版本的行不会读成 HTTP/0.9 | 请求行的形状 |
+| `RefusalSeen.page_method`、`RefusalSeen.not_nine` | 代理的错误页按客户端写出的方法决定有没有正文；客户端的请求不会读成 HTTP/0.9 | 严格文法的请求 |
+| `PageAfter.refuse_or`、`PageAfter.after_stays`、`PageAfter.wide_shows` | 代理的拒绝只增加一条完整的响应，之后没有新的请求与响应 | 代理的步骤 |
+| `WideTwin.twins` | 每个代理可能拒绝的执行旁边，有一个代理不拒绝的执行，客户端、网络、源站相同 | 代理没有把请求读成 HTTP/0.9 |
+| `WideLined.wide_lined`、`WideLined.wide_safe` | 上游连接与代理内部没有失步 | 同上，`WideLined.WDom` |
+| `WidePassed.wide_reads` | 两边都可以拒绝时，客户端逐条读取，计数等于代理的编号 | 拒绝域 |
+| `WideWhole.both_lined`、`WideWhole.both_core`、`WideWhole.both_backed`、`WideWhole.both_safe` | 两边都可以拒绝时整条链路没有失步，核心与 `Backed` 成立 | 拒绝域 |
+| `WideWhole.both_right`、`WideWhole.both_looked`、`WideWhole.both_checked` | 归属一致；每条响应都有来源请求，把一个字节算给另一个请求就构成失步 | 拒绝域 |
+| `RefusedFrontWit.refused_front`、`WideFrontWit.refused_client` | 源站拒绝与代理拒绝的见证 | 具体执行 |
