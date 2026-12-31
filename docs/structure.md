@@ -1235,7 +1235,7 @@
 | `docs/delta-iii-a.md` | DELTA-III-A：解除默认配置建模的人为限制（第一批）：长期目标、限制的四种来源与 32 项清单、模型扩展、角色各自的生命周期、协议版本审计、下一批 |
 | `docs/delta-iii-b.md` | DELTA-III-B：拒绝与错误响应的语义：拒绝规则的依据登记、请求实例的状态、代理的拒绝、HTTP/0.9 与 1.0、联合拒绝的见证、对错误响应的一致解释、构建与配置的分开记录、义务状态 |
 | `docs/delta-iii-c.md` | DELTA-III-C：分块的请求正文：资产审计、消息字节与内容字节、两个角色的正文生命周期与守恒、上游请求的生成、请求方向的联合对应、见证、IV 交接 |
-| `docs/delta-iii-c2.md` | DELTA-III-C2：分块正文执行域上的响应方向、事务结算、因果链、通信事实与到 SD 2.0 的映射；线路字节、内容、编码与丢弃的区别；与原执行域的包含关系；DELTA-O39 的关闭与给 IV 的接口（结果 A） |
+| `docs/delta-iii-c2.md` | DELTA-III-C2：分块正文执行域上的响应方向、事务结算、因果链、通信事实与到 SD 2.0 的映射；线路字节、内容、编码与丢弃的区别；与原执行域的包含关系；DELTA-O39 的关闭与给 IV 的接口（结果 A）；长度专题的收尾与 DELTA-O41、O42 |
 | `implementations/haproxy/h1/theories/MachExt.v`、`MachRun.v`、`MachSim.v`、`MachStage.v`、`MachObs.v`、`MachWit.v` | IV102–IV109：标签机的结果只由消费的字节决定；读成头部与 trailer 阶段（`mach_ok`、`mach_total`、`body_head`）；运行的定理与见证 |
 | `docs/iv-mi3-assessment.md` | MI3-E01–E04：写方组件语义（MI-3）的可行性评估，不含新证明 |
 | `docs/iv-v8.md` | IV-II-C2-A 报告：独立语义的接口、覆盖范围与可信前提 |
