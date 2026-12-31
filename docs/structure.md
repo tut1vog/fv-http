@@ -1246,6 +1246,7 @@
 | `implementations/models/source/`、`docs/delta-iv-b1.md` | DELTA-IV-B1：源站提前响应时的组合安全。`EarlyConn` 是两侧的历史与各自的保证，`EarlySafe` 是充分条件，`EarlyExact` 是较弱源站之下的准确界线，`EarlyPool` 是一种复用连接的代理规则，`NodeSource` 是 Node.js，`EarlyCases` 是见证，`EarlyStops` 是关闭后终止的限制 |
 | `implementations/models/attribution/`、`docs/delta-iv-b2.md` | DELTA-IV-B2：单连接归属与 SD 2.1 的对应。`LineCuts` 是一条线上两端的切分，`ConnRun` 是两端可以不一致的连接，`ConnSide` 是到 SD 2.1 的映射，`ConnSafe` 是归属定理的提升与单连接定理，`ConnEngine` 接到 `TRLink`，`ConnCases` 是见证 |
 | `implementations/conn/`、`docs/delta-iv-b3.md`、`scripts/check-iv-conn.sh` | DELTA-IV-B3：实现要证明什么才能使用单连接定理。通用部分在 `implementations/models/attribution/`：`LineDuty` 是两个方向的义务，`WeakReads` 与 `WeakCases` 是较弱源站的条件与反例，`ConnBook`、`ConnUnits` 从状态到历史，`ConnReal`、`ConnDuty` 从实现记录到 SD 2.1。`implementations/conn/` 是 nginx 接 nginx 的实例：`NgxHeads`、`NgxView`、`NgxFront`、`NgxOwn` 是两个方向的对应，`NgxBook` 是单连接定理，`NgxReal` 是来源，`NgxBoth` 与 IV-XV 比较 |
+| `implementations/models/source/TomcatSource.v`、`TwoSources.v`、`docs/delta-iv-d.md` | DELTA-IV-D：Tomcat 作为第二个源站，与 Node.js 用同一条组合定理；共同的历史、分岔与丢失请求的见证 |
 | `docs/iv-v8.md` | IV-II-C2-A 报告：独立语义的接口、覆盖范围与可信前提 |
 | `implementations/nginx/pc-source/keepalive-writes.tsv`、`scripts/check-keepalive-writes.py` | IV11：连接保持相关字段的全部直接赋值，与源码双向比较 |
 | `implementations/nginx/model/SpecHeadersIn.v` | IV22、IV23、IV26：nginx 头部处理函数表、单次调用与查表的程序关系、`Lines`、`dispatch_static` |
