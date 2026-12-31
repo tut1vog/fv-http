@@ -660,6 +660,7 @@
 | `docs/sk-i-b.md` | SK-I-B 事务归属证据与服务器发送顺序的待审语义 |
 | `docs/sk.md` | SK 立项四问、数学与安全知识双维评价、优先级与归档 |
 | `implementations/whole/SKDelivery.v`、`docs/sk-ii-a.md` | SK-Q4-T1（SK-II-A）nginx 双端实际取材与交付隔离、拒绝后的读取与复用条件 |
+| `implementations/whole/SKPool.v`、`docs/sk-ii-b.md` | SK-II-B 多客户端共享连接的条件交付隔离、归还与再次借出、断开后的归属保持 |
 | `theories/SKService.v` | SK-I-A 独立事务执行、契约、可观察性及普通调用对照 |
 | `theories/SKAssociation.v` | SK-I-A 与 HF 的 HTTP/1.1 读方编号对应 |
 | `docs/sk-i-a.md` | SK01–SK10 见证审计、证明边界与竞争假说裁决 |
