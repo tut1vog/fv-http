@@ -55,9 +55,9 @@ End PAIR.
 
 (** Such an execution, with a request that no strict sender writes. *)
 Theorem loose_client_safe : exists j, jo_run (NgxProxyChunk.nginx_proxy_body NgxNormal.cdw (zs PairRun.hostb)) (NgxChunk.nginx_body NgxNormal.cdw) LooseRun.lonce [] j /\
-  jo_client j = NgxProxy.zoct LooseRun.creq /\ (forall a c, ~ HFOctets.ReqOctets strict (jo_client j) a c) /\ length (D.s_lives (jo_or j)) = 1 /\
+  jo_client j = D.zoct LooseRun.creq /\ (forall a c, ~ HFOctets.ReqOctets strict (jo_client j) a c) /\ length (D.s_lives (jo_or j)) = 1 /\
   exists g, ~ TRRelay.Desync_on (nginx_side NgxNormal.cdw NgxNormal.cdw PairRun.hostb j g).
 Proof.
   destruct LooseRun.loose_run as (j & R & C & _ & Ej & _ & l & El & _). exists j. split; [exact R|]. split; [exact Ej|]. split; [rewrite Ej; exact (proj1 LooseRun.not_strict)|]. split; [rewrite El; reflexivity|].
-  destruct (any_client_safe _ _ _ _ _ PairRun.cdw_contracts PairRun.cdw_contracts ltac:(discriminate) ltac:(apply NgxPassed.passed_b_ok; vm_compute; reflexivity) ltac:(intros c []) j R C) as ((t & g & _ & _ & _ & _ & N) & _). exists g. exact N.
+  destruct (any_client_safe NgxNormal.cdw NgxNormal.cdw PairRun.hostb LooseRun.lonce [] PairRun.cdw_contracts PairRun.cdw_contracts ltac:(discriminate) ltac:(apply NgxPassed.passed_b_ok; vm_compute; reflexivity) ltac:(intros c []) j R C) as ((t & g & _ & _ & _ & _ & N) & _). exists g. exact N.
 Qed.
