@@ -1371,7 +1371,7 @@
 | `theories/Main.v` | 主定理 |
 | `extraction/` | 抽取到 OCaml |
 | `tests/run.ml` | 回归语料（抽取出的解析器） |
-| `docs/research-goals.md` | 三个核心命题、五个模块、验收方式与历史基线 |
+| `docs/research-goals.md` | 三个核心命题、三条支线、差分语义的首次交付、安全问题与统一编号、验收方式与历史基线 |
 | `docs/semantic-delta.md` | 语义差分：以标准语义为基准的架构、各研究线对 Profile 的依赖核对、HAProxy 与 nginx 的实例、三个命题的现状 |
 | `docs/iv-xi.md` | 差分试点 IV-XI：启动条件、任务 IV931–IV940、IV931 的冻结内容与修订、对应表、差分规则、主定理、负向对照、证明收益与裁决 |
 | `docs/iv-xii-a.md` | 独立于安全定义的执行语义 IV-XII-A：四个问题的回答、审计、执行域、差分清单、复用的规则、五类终点、实例来源、延伸定理、缺口与下一阶段建议 |
