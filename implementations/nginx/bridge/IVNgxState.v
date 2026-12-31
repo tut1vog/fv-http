@@ -422,8 +422,7 @@ Proof.
   destruct (SO.method_ptrs _ Bw Rw) as (a & e & Pa & Pe & Ra & Em). rewrite Ep, El, Em, seg_zsl by lia.
   rewrite <- Ep in Pa, Pe.
   assert (Lz : CallerCompose.BodyLater o r3 z).
-  { intros _. unfold SO.stream in Bw, Lw. split; [do 3 apply Forall_app in Bw as [_ Bw]; exact Bw|].
-    unfold SpecBodyCaller.blen in Lw. unfold SpecProcessLine.blen. rewrite !length_app in Lw. rewrite length_app. lia. }
+  { intros _. unfold SO.stream in Bw. do 3 apply Forall_app in Bw as [_ Bw]. exact Bw. }
   exact (joint_idec on Srv V Call Disp PCall TgtR KR A2 A3 A1 (target_of_calls _ A4) A5 early _ w1 c1 k1 c2 kh m r3 out e3 z a e q t o c
     J S1 Ok Pk S2 Dn eq_refl Pa Pe (body_run_at o _ _ _ _ _ _ _ Ecl Ech B) Lz).
 Qed.

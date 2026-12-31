@@ -71,7 +71,7 @@ Qed.
 
 (** ** Steps of the origin
 
-    [Fine] is more than a step asks for ([RespAgree.sized_step] has no bound
+    [Fine] is more than a step asks for ([NgxOrigin.origin_step] has no bound
     on the count of a body); it says that the numbers here are small. *)
 Inductive zsides (a : st) : st -> Prop := Zd0 : zsides a a | ZdS b c : zsides a b -> side cdo b c -> zsides a c.
 Lemma zsides_app a b c : zsides a b -> zsides b c -> zsides a c. Proof. intros A. induction 1; [exact A|econstructor; eauto]. Qed.
@@ -135,7 +135,7 @@ Lemma zsides_sides a b : zsides a b -> sides cdo a b. Proof. induction 1; [apply
 Lemma covers_less cd a b c : side cd a b -> covers_down b c -> covers_down a c.
 Proof. intros S ((z & E) & L). split; [|pose proof (read_grows _ _ _ S); lia]. destruct (on_got _ _ (side_onward _ _ _ S)) as (x & G). exists (x ++ z). rewrite E, G, app_assoc. reflexivity. Qed.
 Lemma go_origin c p r a b : zsides a b -> covers_down b r -> Goes (J c p r a) (J c p r b).
-Proof. induction 1 as [|b d _ IH S]; intros C; [apply Go0|]. eapply GoS; [exact (IH (covers_less _ _ _ _ S C))|]. exact (JoOrigin PX ORG once c p r b d (RP.ZSide _ _ _ S) C). Qed.
+Proof. induction 1 as [|b d _ IH S]; intros C; [apply Go0|]. eapply GoS; [exact (IH (covers_less _ _ _ _ S C))|]. exact (JoOrigin PX ORG once c p r b d (NgxOrigin.OSide _ _ _ S) C). Qed.
 Lemma go_sides c a b cs t sr r o : sides cdw a b -> covers_down b c -> X.up_covers (X.P a cs t sr) (s_wire o) -> Goes (J c (X.P a cs t sr) r o) (J c (X.P b cs t sr) r o).
 Proof. intros S C U. induction S as [|b d _ IH S]; [apply Go0|]. eapply GoS; [exact (IH (covers_less _ _ _ _ S C))|]. exact (JoProxy PX ORG once c _ r o _ (X.PSide _ _ _ _ _ _ _ S) C U). Qed.
 Lemma go_proxy c p p' r o : X.pstep cdw (ReqLineStep.zs hostb) p p' -> covers_down (X.p_n p') c -> X.up_covers p' (s_wire o) -> Goes (J c p r o) (J c p' r o).
@@ -156,7 +156,7 @@ Lemma go_net c p r x o : starts (r ++ x) (X.up_gives p) -> Goes (J c p r o) (J c
 Proof. intros S. eapply GoS; [apply Go0|]. exact (JoNet PX ORG once c p r o x S). Qed.
 Lemma go_answer c p r a b h t m w : answer h t false a b -> resp_ok w -> h ++ t = resp_text m w -> holds a (fun o => Meth (o_c o) m /\ r_keep w = o_keep o /\ (o_left o = false -> whole (o_c o))) ->
   (Z.of_nat (List.length (r_body w)) < 2 ^ 63)%Z -> covers_down b r -> Goes (J c p r a) (J c p r b).
-Proof. intros A Ok T H L C. eapply GoS; [apply Go0|]. exact (JoOrigin PX ORG once c p r a b (RP.ZAnswer _ _ _ _ _ _ _ A Ok T H L) C). Qed.
+Proof. intros A Ok T H L C. eapply GoS; [apply Go0|]. exact (JoOrigin PX ORG once c p r a b (NgxOrigin.OAnswer _ _ _ _ _ _ _ A Ok T H L) C). Qed.
 
 Definition start : joint PX ORG := J [] X.p0 [] s0.
 (** The proxy has read the client's request whole.  Of its own request it has

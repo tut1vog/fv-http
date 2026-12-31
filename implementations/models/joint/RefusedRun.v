@@ -56,7 +56,7 @@ Proof. intros R S. apply (on_step _ _ R). exact (JoNet PX ORG once c p r o x S).
 Lemma r_wide c p r a b : Run (J c p r a) -> NgxRefuse.wide cdw (RP.sized_step cdw) a b -> covers_down b r -> Run (J c p r b).
 Proof. intros R S C. apply (on_step _ _ R). exact (JoOrigin PX ORG once c p r a b S C). Qed.
 Lemma r_or c p r a b : Run (J c p r a) -> side cdw a b -> (forall o, s_cur b = Some o -> PairRun.Fine (o_c o)) -> covers_down b r -> Run (J c p r b).
-Proof. intros R S _ C. exact (r_wide _ _ _ _ _ R (WBase _ _ _ _ (RP.ZSide _ _ _ S)) C). Qed.
+Proof. intros R S _ C. exact (r_wide _ _ _ _ _ R (WBase _ _ _ _ (NgxOrigin.OSide _ _ _ S)) C). Qed.
 Lemma r_sides c a b cs t sr r o : Run (J c (X.P a cs t sr) r o) -> sides cdw a b -> covers_down b c -> X.up_covers (X.P a cs t sr) (s_wire o) -> Run (J c (X.P b cs t sr) r o).
 Proof. intros R S C U. induction S as [|b d _ IH S]; [exact R|]. eapply r_px; [exact (IH (PairRun.covers_less _ _ _ _ S C))|exact (X.PSide _ _ _ _ _ _ _ S)|exact C|exact U]. Qed.
 Lemma r_quiet c p r a b lf sn rs mo kp bg at0 tb nx out g w t ls E F : quiet PairRun.QuickF a b -> let n := fun x => N (Some (Obj x false lf sn rs mo kp bg at0 tb)) nx out false g w t c0 ls E F in
@@ -144,7 +144,7 @@ Proof.
       refine (r_or _ (LaS Jr) _ _ _ (m [] epage kr) _ _ (NFinResp cdw s2 false true false ostart None (octz some) None (octz some) epage false kr [] E1 [] eq_refl ltac:(discriminate) ltac:(discriminate)) (Fm _ _ _) (Co _ _ _ _ _)).
       refine (r_or _ (LaS Jr) _ _ _ (m epage [] kr) _ _ (NSend cdw ob None epage [] (octz some) [] false kr [] E1 [] Ne) (Fm _ _ _) (Co _ _ _ _ _)).
       refine (r_wide _ (LaS Jr) _ _ _ _ _ R2 (WLast _ _ _ _ _) (Co _ _ _ _ _)).
-      exact (LRefuse cdw _ _ _ _ _ false ostart None (octz some) None [] (octz some) [] false [] [] [] epage [] (refuser 400) Rf (refuser_ok 400 ltac:(lia)) eq_refl ltac:(cbn; lia) eq_refl eq_refl Ne). }
+      exact (LRefuse cdw _ _ _ _ _ false ostart None (octz some) None [] (octz some) [] false [] [] [] epage [] (refuser 400) Rf (refuser_ok 400 ltac:(lia)) eq_refl ltac:(cbn; lia) eq_refl eq_refl Ne ltac:(vm_compute; reflexivity)). }
     assert (A2 : Later Jr (J cl (px (List.length up) (uc [] up) (X.THead 0 false)) up (N (Some ob) None [] false (octz some) epage false k2 [] E1 []))).
     { pose proof (r_net _ (LaS Jr) _ _ some rest _ A ltac:(rewrite some_rest; apply starts_refl)) as Y. rewrite some_rest in Y. exact Y. }
     refine (r_or _ (LaS Jr) _ _ _ (N (Some ob) None [] false (octz some) epage false k2 [] E1 F2) nz _ (NShut cdw (Some ob) None [] (octz some) epage false k2 [] E1 F2) _ (Rd [Closed] eq_refl true)); [|intros ? [= <-]; exact Fi].
@@ -195,15 +195,9 @@ Qed.
 
 (** The theorem of [RefusedReads] speaks of this execution: what the proxy
     read is the refusal, from its first octet to its last. *)
-Lemma epage_paged s : s_resp s = [OutEv 0 true epage Whole] -> RefusedReads.Paged s.
-Proof.
-  intros E e m r I Ok _ Tx. rewrite E in I. destruct I as [<-|[]]. cbn [e_text] in *. destruct (bytes_eqb m s_HEAD) eqn:Hd.
-  - exfalso. unfold resp_text, resp_body in Tx. rewrite Hd in Tx. cbn [orb] in Tx. unfold msg_text in Tx. rewrite app_nil_r in Tx. repeat rewrite ?app_comm_cons, ?app_assoc in Tx. apply (f_equal (@rev byte)) in Tx. rewrite rev_app_distr in Tx. vm_compute in Tx. discriminate Tx.
-  - exists (refuser 400). split; [apply refuser_ok; lia|]. split; [vm_compute; reflexivity|]. unfold resp_text, resp_body. rewrite Hd. vm_compute. reflexivity.
-Qed.
 Theorem refused_run_agrees : exists j, Run j /\ Relayed j /\ RQ.Reach hostb (jo_px j) /\ exists r e, nth_error (RP.answered (jo_px j)) 0 = Some r /\ nth_error (s_resp (jo_or j)) 0 = Some e /\ RP.SameResponse hostb (jo_px j) (jo_or j) 0 r e.
 Proof.
   destruct refused_run as (_ & j & _ & _ & R & Re & Rc). exists j. do 3 (split; [assumption|]). destruct Re as [_ (P1 & _) (u & U1 & U2 & _) _].
   assert (Er : nth_error (RP.answered (jo_px j)) 0 = Some (X.Rd 0 (Some (List.length epage)) true 0)) by (unfold RP.answered; rewrite U1, U2; reflexivity).
-  destruct (RefusedReads.refused_agree cdw cdw hostb once [] PairRun.cdw_contracts PairRun.cdw_contracts ltac:(discriminate) ltac:(intros c []) j R Rc (epage_paged _ P1)) as (_ & H). destruct (H 0 _ Er) as (e & Ee & S). eauto 6.
+  destruct (RefusedReads.refused_agree cdw cdw hostb once [] PairRun.cdw_contracts PairRun.cdw_contracts ltac:(discriminate) ltac:(intros c []) j R Rc) as (_ & H). destruct (H 0 _ Er) as (e & Ee & S). eauto 6.
 Qed.

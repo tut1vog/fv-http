@@ -29,7 +29,7 @@ From IVHF Require NgxHF.
 From DMCommon Require Import MsgText Facts Compose Hist.
 From DMNginx Require NgxSide NgxFacts NgxOrigin.
 From DMNgxProxy Require NgxProxy NgxProxyFacts NgxProxyLife.
-From DMJoint Require RoleRun RespHead PassOn.
+From DMJoint Require RoleRun RespHead PassOn BodyAgree.
 From DMJoint Require Import NgxCorr NgxReadsAs PxReads ReqMade ReqAgree RespAgree ReuseAgree PartRead.
 From IVPair Require Import FrontReads.
 Import ListNotations.
@@ -78,14 +78,14 @@ Proof.
   assert (Nc : req_method q <> s_CONNECT).
   { destruct Do as (_ & Ri). unfold Reach in Ri. rewrite Forall_forall in Ri. destruct (Ri _ (nth_error_In _ _ El)) as (m1 & t1 & fs1 & (l1 & Ln1 & Lm1 & _) & _ & Ok). rewrite (shown_one _ _ _ Ln Ln1), Lm in Lm1. apply (f_equal D.zoct) in Lm1. rewrite !zoct_zs in Lm1. subst m1. rewrite Eq. cbn [req_method made]. unfold ngx_fwd_ok in Ok. rewrite !andb_true_iff in Ok.
     destruct Ok as ((((_ & N) & _) & _) & _). intros Q. apply negb_true_iff in N. rewrite Q in N. vm_compute in N. discriminate N. }
-  destruct Ps as (e1 & t & Pa). pose proof Pa as [(E1 & _) (g1 & Eg1 & Tg1) _ (Ok & _) Rl' Tx (Lt & Wh) St]. assert (e1 = e) as -> by congruence. clear Rl'.
+  destruct Ps as (e1 & t & Pa). pose proof Pa as [(E1 & _) (g1 & Eg1 & Tg1) _ (Ok & _) Rl' _ Tx (Lt & Wh) St]. assert (e1 = e) as -> by congruence. clear Rl'.
   exists q0. split; [exact Eq0|]. rewrite Fi, <- Mm. exists r', (skipn t (O.resp_body (req_method q) r)). split; [exact (PO.rl_ok _ _ Rl)|]. pose proof (O.ro_code _ (PO.rl_ok _ _ Rl)) as Bc. split; [apply no_tunnel; [lia|right; exact Nc]|].
-  split; [rewrite RH.resp_split, (PO.relays_text _ _ (req_method q) Rl), Tx, <- app_assoc, firstn_skipn; reflexivity|]. split; [intros W; rewrite (Wh W); apply skipn_all|].
+  split; [rewrite RH.resp_split, (PO.relays_text _ _ (req_method q) Rl), Tx, (BodyAgree.head_there _ _ _ _ _ r' R1 El), <- app_assoc, firstn_skipn; reflexivity|]. split; [intros W; rewrite (Wh W); apply skipn_all|].
   intros Nw. destruct Up as [Up|(Up & x1 & k0 & f & c & cl & Et & Ph)]; [contradiction|].
   destruct (proj2 (XL.px_src _ _ _ R1) _ _ _ _ _ Et Ph) as (i' & m' & e' & r1 & I' & Fe' & U' & ((w & G1 & G2) & G3) & N). assert (Fe : XL.FE (X.p_n p) i e) by (split; assumption). pose proof (XL.px_turns _ _ _ R1) as T.
   assert (i' = i) as -> by (apply (XL.place_unique _ _ _ _ _ T Fe' Fe); rewrite (XL.open_now _ _ _ T Fe' U'), (XL.open_now _ _ _ T Fe Up); reflexivity).
   pose proof (XL.fst_unique _ _ _ _ (XL.so_nd _ _ _ (proj1 (XL.px_src _ _ _ R1))) I I') as Q. injection Q as <- <-.
-  destruct (PO.flowing _ _ _ _ _ _ _ _ _ R1 Et Ph G1) as (i2 & e2 & l2 & r2 & Q2 & I2 & Fe2 & U2). assert (i2 = i) as -> by (apply (XL.place_unique _ _ _ _ _ T Fe2 Fe); rewrite (XL.open_now _ _ _ T Fe2 U2), (XL.open_now _ _ _ T Fe Up); reflexivity).
+  destruct (PO.flowing _ _ _ _ _ _ _ _ (PO.old_good _ _ _ R1) Et Ph G1) as (i2 & e2 & l2 & r2 & Q2 & I2 & Fe2 & U2). assert (i2 = i) as -> by (apply (XL.place_unique _ _ _ _ _ T Fe2 Fe); rewrite (XL.open_now _ _ _ T Fe2 U2), (XL.open_now _ _ _ T Fe Up); reflexivity).
   pose proof (XL.fst_unique _ _ _ _ (XL.so_nd _ _ _ (proj1 (XL.px_src _ _ _ R1))) I I2) as Q. injection Q as ->.
   destruct (X.p_cs p) as [|v cs] eqn:Ec; [discriminate G1|]. injection G1 as ->. destruct (St w cs x1 f c cl Ec Et Ph ltac:(rewrite Q2, length_app; cbn; lia)) as (_ & _ & Ef). pose proof (body_open _ _ _ R1 _ _ _ _ _ Et Ph) as Ov. rewrite Ef in Ov. cbn in Ov. apply Z.leb_gt in Ov.
   intros Z0. apply (f_equal (@length _)) in Z0. rewrite length_skipn in Z0. cbn in Z0. lia.

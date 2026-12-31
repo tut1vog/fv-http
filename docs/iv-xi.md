@@ -16,7 +16,7 @@
 
 | 条件 | 状态 |
 | --- | --- |
-| HCC-X v0.2 正式冻结 | 已满足：[#897](https://github.com/tut1vog/fv-http/pull/897)，限定域冻结声明见 [`sd-ii-vi.md`](sd-ii-vi.md) 第四十八节 |
+| HCC-X v0.2 正式冻结 | 已满足：[#897](https://github.com/tut1vog/fv-http/pull/897)，限定域冻结声明见 [`sd-ii-vi.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/sd-ii-vi.md) 第四十八节 |
 | HS 当前阶段完成 | 已满足：[#905](https://github.com/tut1vog/fv-http/pull/905)，条件性的 `HSXConv.normal_match`（HS638）。HS-F280 仍开放，用户裁决不作为启动条件 |
 | HF-X 接口冻结 | 已满足，见 [`hf-x-viii-v1.md`](hf-x-viii-v1.md) 第十节 |
 | 架构评审整改 ARCH-F01 至 F03 | 已满足 |

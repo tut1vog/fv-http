@@ -81,7 +81,7 @@ S 与 M 不能混淆：模型里没有某种行为，不说明程序没有。只
 | L19 | 没有状态行的上游回答，nginx 当作 HTTP/0.9 | `NgxProxy.read_head` 给不出结果 | M | 未完成，DELTA-O6 |
 | L20 | 101 与隧道 | `NgxProxy.PHead` 排除 101 | M | 未完成，DELTA-O6 |
 | L21 | 没有正文的响应之后的多余字节 | 原来的 `NgxProxy.PKeep` | M，与源码不符 | **已修正**，第四节 |
-| L22 | 源站响应正文小于 $2^{63}$ | `RespAgree.sized_step` | P | 未完成，DELTA-O13-D。`off_t` 的范围，应写进源站的角色模型（[`delta-ii-a.md`](delta-ii-a.md#delta-o13)） |
+| L22 | 源站响应正文小于 $2^{63}$ | `NgxOrigin.counted` | P | 前提已删除（DELTA-O13-D，已关闭）。`off_t` 的范围现在是源站角色的规则（[`delta-ii-a.md`](delta-ii-a.md#delta-o13)） |
 | L23 | 过滤器写出的字段集合、次序没有固定 | `NgxOrigin.resp`、`NgxProxy.relayed` | 模型更宽 | 不缩小范围，DELTA-O8 |
 
 ### 连接与环境
@@ -278,7 +278,7 @@ DELTA-O19、DELTA-O20、DELTA-O21 关闭。DELTA-O5 中的 204、304 与 DELTA-O
 | --- | --- |
 | DELTA-O31 | 源站的解析器不会拒绝代理写出的合法请求，没有证明。头部整体检查的合同允许拒绝，所以这需要先收紧合同 |
 | DELTA-O32 | 源站拒绝代理的请求时，双方对错误响应有没有正文的判断一致，没有证明；联合执行中的拒绝没有见证 |
-| DELTA-O33 | 分块的请求正文：处理函数之后的控制、转发、中途的拒绝（L01、L02、L09）。已由 [`delta-iii-c.md`](delta-iii-c.md) 完成，余下的响应方向为 DELTA-O39 |
+| DELTA-O33 | 分块的请求正文：处理函数之后的控制、转发、中途的拒绝（L01、L02、L09）。已由 [`delta-iii-c.md`](delta-iii-c.md) 完成，余下的响应方向（DELTA-O39）已由 [`delta-iii-c2.md`](delta-iii-c2.md) 完成 |
 | DELTA-O34 | 代理的客户端一侧：拒绝时的错误响应、HTTP/0.9 形式的请求（L06、L12） |
 | DELTA-O35 | 多条客户端连接与跨连接的连接池（L24、L26） |
 | DELTA-O36 | HTTP/1.0 客户端经过代理没有具体见证（L10） |

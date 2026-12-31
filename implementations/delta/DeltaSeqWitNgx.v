@@ -118,7 +118,7 @@ Lemma answers_ s bg m0 tb nx g w ls E F m : whole s -> Meth s m -> resp_text m w
 Proof.
   intros (w0 & p & x & Ew) Mt Tx. eapply ngoes_app; [eapply ngoes_app|].
   - eapply NgS; [apply Ng0|]. refine (SqAnswer cds _ _ wtext [] m wresp _ (NAnswer wtext [] false s false true bg (Some m0) tb nx [] g w false done_ ls E F ltac:(discriminate)) wresp_ok _ _ eq_refl Mt eq_refl _ _).
-    + vm_compute. discriminate.
+    + unfold counted. vm_compute. reflexivity.
     + rewrite app_nil_r. symmetry. exact Tx.
     + intros _. do 3 eexists. exact Ew.
     + intros e Pe. cbn [o_c] in Pe. rewrite Ew in Pe. injection Pe as <-. exact Logic.I.

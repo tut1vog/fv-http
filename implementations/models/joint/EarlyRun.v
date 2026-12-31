@@ -128,9 +128,9 @@ Proof.
   set (od := N (Some (Obj sb true true true [] false true ustart (Some m0') wupz)) None [] false wupz wtext false discarding [] ev []).
   set (oa := N (Some (Obj sb true true true [] false true ustart (Some m0') wupz)) None [] true wupz wtext false c1 [] ev [Closed]).
   assert (A : jo_step PX ORG once (J cl pe wup (hr true [] wtext ev)) (J cl pe wup oa)).
-  { apply JoOrigin; [apply RP.ZSide; apply NShut|apply cover_flat; reflexivity]. }
+  { apply JoOrigin; [apply OSide; apply NShut|apply cover_flat; reflexivity]. }
   assert (D : jo_step PX ORG once (J cl pe wup (hr true [] wtext ev)) (J cl pe wup od)).
-  { apply JoOrigin; [apply RP.ZSide; apply NCall; reflexivity|apply cover_flat; reflexivity]. }
+  { apply JoOrigin; [apply OSide; apply NCall; reflexivity|apply cover_flat; reflexivity]. }
   pose proof (go_origin cl pe wup od _ Z3 ltac:(apply cover_flat; [reflexivity|exact Lo'])) as W.
   exists (J cl pe wup (hr true [] wtext ev)), (J cl pe wup (N (Some (Obj sb true true true [] false true ustart (Some m0') wupz)) None [] true wupz wtext false c1 [] ev [Closed])),
     (J cl pe wup (N (Some (Obj s1' true false true [] false true ustart (Some m0') wupz)) None [] false wupz wtext false (ended discarding) [Life ustart m0' s1' wupz wupz] ev F')).

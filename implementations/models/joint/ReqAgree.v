@@ -71,10 +71,12 @@ Proof.
   destruct (px_body V Call Disp PCall KR IR BR CR K0 Expects host BRm BRi CRm IRm Xf p n l R El) as (A1 & A2 & A3). pose proof (proj1 (frames V Call Disp PCall KR IR BR CR K0 Expects host p R) _ _ El) as (_ & _ & Ch). apply Z.eqb_neq in Ch.
   unfold X.up_len, X.body_octs, X.body_chunked, life_obj. cbn [D.o_at D.o_c]. rewrite Ch, length_firstn, length_skipn. lia.
 Qed.
-Lemma cl_held cd host p n l : Contracts cd -> X.prun cd host p -> nth_error (D.s_lives (X.p_n p)) n = Some l -> (X.up_len (life_obj l) < 2 ^ 63)%Z.
+Lemma cl_held cd host p n l : Contracts cd -> X.prun cd host p -> nth_error (D.s_lives (X.p_n p)) n = Some l -> (Q.rq_cl (c_rq (D.l_end l)) < 2 ^ 63)%Z.
+Proof. intros Ct R El. destruct Ct as [on V Call Disp PCall KR IR BR CR K0 Expects CS IRm BRm BRi CRm Xf]. exact (px_cl V Call Disp PCall KR IR BR CR K0 Expects host on CS BRm BRi CRm IRm Xf p n l R El). Qed.
+Lemma up_held cd host p n l : Contracts cd -> X.prun cd host p -> nth_error (D.s_lives (X.p_n p)) n = Some l -> X.body_chunked (life_obj l) = false /\ (X.up_len (life_obj l) < 2 ^ 63)%Z.
 Proof.
-  intros Ct R El. destruct Ct as [on V Call Disp PCall KR IR BR CR K0 Expects CS IRm BRm BRi CRm Xf]. pose proof (proj1 (frames V Call Disp PCall KR IR BR CR K0 Expects host p R) _ _ El) as (_ & _ & Ch). apply Z.eqb_neq in Ch.
-  unfold X.up_len, X.body_chunked, life_obj. cbn [D.o_c]. rewrite Ch. exact (px_cl V Call Disp PCall KR IR BR CR K0 Expects host on CS BRm BRi CRm IRm Xf p n l R El).
+  intros Ct R El. pose proof (cl_held _ _ _ _ _ Ct R El) as Cl. destruct Ct as [on V Call Disp PCall KR IR BR CR K0 Expects CS IRm BRm BRi CRm Xf]. pose proof (proj1 (frames V Call Disp PCall KR IR BR CR K0 Expects host p R) _ _ El) as (_ & _ & Ch). apply Z.eqb_neq in Ch.
+  assert (E : X.body_chunked (life_obj l) = false) by exact Ch. split; [exact E|]. unfold X.up_len. rewrite E. exact Cl.
 Qed.
 Lemma xlen_concat k ws : xlen k ws = length (concat (firstn k ws)).
 Proof. unfold xlen, xs. rewrite flat_map_concat_map, map_id. reflexivity. Qed.
@@ -83,7 +85,7 @@ Proof.
   intros Ct Nh R Dm n a E. unfold Reach in Dm. unfold asked in E. destruct (X.p_cs p) as [|u cs] eqn:Ec; [destruct n; discriminate E|]. assert (E0 : nth_error (X.p_cs p) 0 = Some u) by (rewrite Ec; reflexivity).
   destruct (XF.px_request _ _ _ _ _ _ _ R E0 E) as ((l & o & El & Eo & Ea & Tx) & Bg). split.
   - pose proof (text_obj _ _ _ _ Eo Ea Tx) as Tx'. rewrite Forall_forall in Dm. specialize (Dm l (nth_error_In _ _ El)).
-    destruct (made_whole hostv (life_obj l) (X.a_text a) Nh Dm Tx' (cl_held _ _ _ _ _ Ct R El) (body_len _ _ _ _ _ Ct R El)) as (m & t & fs & lo & M1 & M2 & M3 & M4 & _ & _ & cl & M5).
+    destruct (made_whole hostv (life_obj l) (X.a_text a) Nh Dm Tx' (proj2 (up_held _ _ _ _ _ Ct R El)) (body_len _ _ _ _ _ Ct R El)) as (m & t & fs & lo & M1 & M2 & M3 & M4 & _ & _ & cl & M5).
     eexists. split; [|exists cl; exact M5]. exists l, m, t, fs, lo. auto 10.
   - rewrite Bg. unfold asked. rewrite Ec. unfold place, XF.whole_of. cbn [fst]. rewrite xlen_concat, firstn_map. reflexivity.
 Qed.

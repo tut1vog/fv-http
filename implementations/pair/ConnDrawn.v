@@ -29,6 +29,7 @@ From FvHttp Require Import Bytes.
 From DMCommon Require Import Facts Compose.
 From DMNginx Require Import NgxSide NgxOrigin NgxFacts.
 From DMNgxProxy Require Import NgxProxy NgxProxyFacts NgxProxyLife NgxProxyOctets.
+From DMNgxProxy Require NgxProxyWide NgxProxyChunk.
 From DMJoint Require Import RespAgree PassOn.
 From IVPair Require PairCover.
 Import ListNotations.
@@ -77,9 +78,9 @@ Proof.
     + match goal with A : answer _ _ _ _ _ |- _ => destruct A end. cbn [s_resp] in *. eapply last_resp; [reflexivity|]. rewrite texts_app, length_app in L. unfold texts in L at 3. cbn in L. rewrite app_nil_r in L. cbn. exact L.
     + unfold Holds, rd_to. cbn. destruct (over f); lia.
   - (* the body *) rewrite (used_set _ _ _ _ _ H) in I. destruct (Nat.eqb_spec c k) as [->|N]; [|lia]. rewrite (used_is _ _ _ H) in I. cbn [reads u_used] in I.
-    destruct (flowing _ _ _ _ _ u _ _ _ R eq_refl eq_refl H) as (i & e & l & r & Q & Ps & (Ee & Fe) & U). cbn [p_src p_n] in *.
+    destruct (flowing _ _ _ _ u _ _ _ (NgxProxyWide.wide_good _ _ _ (NgxProxyWide.old_is_wide _ _ _ R)) eq_refl eq_refl H) as (i & e & l & r & Q & Ps & (Ee & Fe) & U). cbn [p_src p_n] in *.
     assert (Pc : exists z u1, piece z u1 n n') by (cbn zeta in H1; destruct (over f'); [eauto|]; destruct H1 as [(_ & ->)|(_ & X)]; [lia|eauto]). clear H1. destruct Pc as (z & u1 & Pc).
-    assert (Rb : r_beg r <= u_used u) by (apply (ro_beg _ (px_rows _ _ _ R _ _ H) (length l)); rewrite Q; apply snoc_at).
+    assert (Rb : r_beg r <= u_used u) by (apply (ro_beg _ (px_rows _ _ _ (NgxProxyChunk.old_is_body _ _ _ R) _ _ H) (length l)); rewrite Q; apply snoc_at).
     destruct (cr_on _ _ _ (px_runs _ _ _ R _ _ H) _ eq_refl eq_refl) as (On1 & _). destruct On1 as (_ & _ & l0 & r0 & Q0 & _ & Op & _). rewrite Q in Q0. apply app_inj_tail in Q0 as (<- & <-).
     exists i, (length l). eexists _, (if over f' then Rd (r_beg r) (Some (u_used u + m)) (r_fin r) (r_for r) else r). split; [exact Ps|]. split; [|split; [exact (setn_at _ _ _ _ H)|split]].
     + destruct Pc as [s lf b kp bg at0 tb nx out g w t k0 ls E F n y1 _]. cbn [s_resp] in *.
@@ -96,7 +97,7 @@ Proof.
 Qed.
 Lemma drawn_there p p' c y q : Prun p -> Pstep p p' -> In (c, (y, q)) (drawn p p') -> exists u, nth_error (p_cs p') c = Some u /\ q < length (u_got u).
 Proof.
-  intros R S I. apply in_drawn in I. unfold used_at in I at 2. destruct (nth_error (p_cs p') c) as [u|] eqn:E; [|lia]. exists u. split; [reflexivity|]. pose proof (px_reach _ _ _ (PRS _ _ _ _ R S) _ _ E). lia.
+  intros R S I. apply in_drawn in I. unfold used_at in I at 2. destruct (nth_error (p_cs p') c) as [u|] eqn:E; [|lia]. exists u. split; [reflexivity|]. pose proof (px_reach _ _ _ (NgxProxyChunk.old_is_body _ _ _ (PRS _ _ _ _ R S)) _ _ E). lia.
 Qed.
 (** The head of a response that was made upstream is not made of nothing. *)
 Lemma head_taken p p' i e u m : Prun p -> Pstep p p' -> nth_error (s_resp (p_n p)) i = None -> nth_error (s_resp (p_n p')) i = Some e -> In (i, Some (u, m)) (p_src p') -> exists q, In (u, (tt, q)) (drawn p p').

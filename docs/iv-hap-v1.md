@@ -192,7 +192,6 @@ nginx 的基线已换到算法 2，实现语义版本仍是 1.0。回归测试 [
 | `theories/HapResp.v` | 候选适配 | 用到 | 用到 | — | — | — | — |
 | `theories/HapTrace.v` | 候选适配 | 用到 | 用到 | 用到 | — | — | — |
 | `theories/HapTrusted.v` | 候选适配 | 用到 | 用到 | — | — | — | — |
-| `theories/IVHapPES.v` | 候选适配 | 用到 | 用到 | 用到 | 用到 | 用到 | 用到 |
 | `theories/PCEvidHap.v` | 候选适配 | 用到 | 用到 | 用到 | — | — | — |
 | `theories/PCHap.v` | 候选适配 | 用到 | 用到 | 用到 | — | — | — |
 | `theories/PCHapImpl.v` | 候选适配 | 用到 | 用到 | 用到 | — | — | — |

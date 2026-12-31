@@ -9,8 +9,9 @@
     them, for each execution in which the origin may refuse, with the refusal
     itself and all that comes behind it:
 
-    - [RDom]: such an execution, in the domain of DELTA ([ReqAgree.Reach],
-      [RefusedReads.Paged]).  Nothing more is asked;
+    - [RDom]: such an execution, in the domain of DELTA ([ReqAgree.Reach]).
+      Nothing more is asked; that an [off_t] holds the length of an error
+      page is a rule of the origin (DELTA-O13-E);
     - [r_closed_stays], [r_says_grows] (IV1262): a connection that was closed is
       left as it is, and a lasting fact stays;
     - [half_none]: behind the refusal the state does not say how far the
@@ -56,7 +57,7 @@ Local Abbreviation Prun := (X.prun cd1 (zs hostv)).
 Local Abbreviation wide := (NR.wide cd2 (sized_step cd2)).
 Hypotheses (Ct1 : Contracts cd1) (Ct2 : Contracts cd2) (Nh : hostv <> []) (Ex : Expecting cd2).
 Definition rsays (j : Jt) : cfact -> Prop := says cd1 cd2 (jo_client j) (jo_px j) (jo_net j) (jo_or j).
-Record RDom (j : Jt) : Prop := mkRDom { rd_run : Refusing j; rd_reach : Reach hostv (jo_px j); rd_paged : Paged (jo_or j) }.
+Record RDom (j : Jt) : Prop := mkRDom { rd_run : Refusing j; rd_reach : Reach hostv (jo_px j) }.
 
 (** ** One step *)
 Lemma r_px_step (j j' : Jt) : Step j j' -> jo_px j' = jo_px j \/ X.pstep cd1 (zs hostv) (jo_px j) (jo_px j').
@@ -72,16 +73,15 @@ Lemma wide_respon s s' : wide s s' -> RespOn s s'.
 Proof. intros W. apply resp_app; [exact (wide_more _ _ W)|]. intros Q. rewrite (wide_open _ _ W) in Q. discriminate Q. Qed.
 Lemma rdom_front (j j' : Jt) : Refusing j -> Step j j' -> RDom j' -> RDom j.
 Proof.
-  intros J S [_ Rc Pg]. split; [exact J| |].
-  - destruct (r_px_step _ _ S) as [E|P]; [rewrite <- E; exact Rc|]. destruct (asked_step _ _ _ _ P) as (M1 & M2). exact (reach_less _ _ _ M1 Rc).
-  - destruct (r_or_step _ _ S) as [E|W]; [rewrite <- E; exact Pg|exact (paged_less _ _ (wide_more _ _ W) Pg)].
+  intros J S [_ Rc]. split; [exact J|].
+  destruct (r_px_step _ _ S) as [E|P]; [rewrite <- E; exact Rc|]. destruct (asked_step _ _ _ _ P) as (M1 & M2). exact (reach_less _ _ _ M1 Rc).
 Qed.
 
 (** ** One state *)
 Lemma rd_px j : RDom j -> Prun (jo_px j). Proof. intros Do. exact (proj1 (refusing_roles _ _ _ _ _ j (rd_run _ Do))). Qed.
 Lemma rd_fed j : RDom j -> Fed (D.s_resp (jo_or j)) (jo_px j). Proof. intros Do. exact (refusing_fed _ _ _ _ _ j (rd_run _ Do)). Qed.
-Lemma rd_reads j : RDom j -> Reading (D.s_resp (jo_or j)) (jo_px j). Proof. intros [J Rc Pg]. exact (refused_reading _ _ _ _ _ Ct1 Ct2 Nh Ex j J Rc Pg). Qed.
-Lemma rd_gave j : RDom j -> forall i e, nth_error (D.s_resp (jo_or j)) i = Some e -> Gave hostv (jo_px j) i e. Proof. intros [J Rc Pg]. exact (all_gave _ _ _ _ _ Ct1 Ct2 Nh Ex j J Rc Pg). Qed.
+Lemma rd_reads j : RDom j -> Reading (D.s_resp (jo_or j)) (jo_px j). Proof. intros [J Rc]. exact (refused_reading _ _ _ _ _ Ct1 Ct2 Nh Ex j J Rc). Qed.
+Lemma rd_gave j : RDom j -> forall i e, nth_error (D.s_resp (jo_or j)) i = Some e -> Gave hostv (jo_px j) i e. Proof. intros [J Rc]. exact (all_gave _ _ _ _ _ Ct1 Ct2 Nh Ex j J Rc). Qed.
 (** To the later connections of the proxy nothing came. *)
 Lemma r_later_empty j k u : RDom j -> nth_error (X.p_cs (jo_px j)) (S k) = Some u -> X.u_got u = [].
 Proof. intros Do Eu. pose proof (rd_fed j Do) as Fd. unfold Fed in Fd. destruct (X.p_cs (jo_px j)) as [|v cs]; [discriminate Eu|]. destruct Fd as (_ & Fo). rewrite Forall_forall in Fo. exact (Fo _ (nth_error_In cs k Eu)). Qed.
@@ -93,7 +93,7 @@ Lemma r_body_first j x k f c cl u : RDom j -> X.p_tx (jo_px j) = Some x -> X.t_p
 Proof.
   intros Do Et Ph Eu. destruct k as [|k].
   - split; [reflexivity|]. destruct (r_first j u Do Eu) as ([_ Pl _] & _). rewrite Et in Pl. unfold Place, X.tx_on in Pl. rewrite Ph in Pl. destruct Pl as (_ & n & E & _). eauto.
-  - exfalso. destruct (PassOn.flowing _ _ _ _ _ _ _ _ _ (rd_px j Do) Et Ph Eu) as (i & e & l & r & E & _). rewrite (r_later_unread j k u Do Eu) in E. destruct l; discriminate E.
+  - exfalso. destruct (PassOn.flowing _ _ _ _ _ _ _ _ (NgxProxyWide.wide_good _ _ _ (NgxProxyWide.old_is_wide _ _ _ (rd_px j Do))) Et Ph Eu) as (i & e & l & r & E & _). rewrite (r_later_unread j k u Do Eu) in E. destruct l; discriminate E.
 Qed.
 Lemma r_no_hint j u k x ca h : RDom j -> nth_error (X.p_cs (jo_px j)) k = Some u -> X.p_tx (jo_px j) = Some x -> X.t_ph x = X.THead k ca -> X.read_head (X.there u) = Some h -> X.uh_code h <> 103%Z.
 Proof.
@@ -244,7 +244,7 @@ Qed.
 Theorem tail_reads j : RDom j -> exists j1 : joint (X.nginx_proxy cd1 (zs hostv)) (sized_origin cd2), Domain cd1 cd2 hostv Cl B j1 /\ D.s_got (jo_or j) = D.s_got (jo_or j1) /\ More (asked (jo_px j1)) (asked (jo_px j)) /\
   (forall i x, req_at cd2 (jo_or j) i = Some x -> req_at cd2 (jo_or j1) i = Some x) /\ (More (D.s_resp (jo_or j1)) (D.s_resp (jo_or j))).
 Proof.
-  intros [J Rc _]. destruct (joint_split _ _ _ _ _ _ J) as [(j0 & J0 & ->)|(j1 & s2 & J1 & L & T & C & F)].
+  intros [J Rc]. destruct (joint_split _ _ _ _ _ _ J) as [(j0 & J0 & ->)|(j1 & s2 & J1 & L & T & C & F)].
   - exists j0. split; [split; [exact J0|exact Rc]|]. split; [reflexivity|]. split; [apply more_refl|]. split; [auto|apply more_refl].
   - destruct (onward_px _ _ _ _ _ _ T) as (R1 & M). cbn [jo_px] in R1, M. exists j1. split; [split; [exact J1|exact (R1 Rc)]|]. destruct (NR.last_at _ _ _ L) as (e & o & _ & _ & _ & _ & _ & _ & _ & E4 & _ & _ & _ & _ & E8 & E9 & _).
     pose proof (NR.fr_resp _ _ F) as F1. pose proof (NR.fr_lives _ _ F) as F2. pose proof (NR.fr_got _ _ F) as F3. split; [congruence|]. split; [exact M|]. split; [|rewrite F1, E4; apply more_app].

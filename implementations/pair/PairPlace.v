@@ -152,10 +152,16 @@ Proof.
   exists o, c, K, r, q. split; [reflexivity|]. split; [exact Lo|]. split; [exact Eb|]. split; [exact F|]. split; [exact St|]. split; [exact Ec|]. rewrite shift_base. injection H as <- <-.
   apply (f_equal (@length Z)) in G, Rd. rewrite !length_app in *. rewrite Gt. unfold base in *. rewrite Eb in *. cbn [start_in c_ph got CL.c_w] in *. rewrite !length_app in *. unfold PL.blen in *. lia.
 Qed.
+(** Such a request has a version, so its life ends where its last state
+    stands. *)
+Lemma life_here s i l : Seen s -> nth_error (D.s_lives s) i = Some l -> life_end cdx l = end_of cdx l.
+Proof.
+  intros Sn El. destruct (whole_at s i l Sn El) as (_ & _ & _ & _ & _ & _ & _ & _ & Sc & _). unfold life_end. destruct (c_ph (D.l_end l)) as [| | | | | | |e] eqn:Ph; try reflexivity. destruct e; try reflexivity. unfold scan in Sc. rewrite Ph in Sc. discriminate Sc.
+Qed.
 Theorem starts_where s i a z g fin : Seen s -> req_at cdx s i = Some (a, z, g, fin) -> a = start_of cdx s i /\ i <= len (D.s_lives s) /\ a < z /\ fin = true.
 Proof.
   intros Sn H. unfold req_at in H. destruct (nth_error (D.s_lives s) i) as [l|] eqn:El.
-  - injection H as <- <- <- <-. destruct (whole_at s i l Sn El) as (E & L & _). split; [exact E|]. split; [apply Nat.lt_le_incl, nth_error_Some; congruence|auto].
+  - rewrite (life_here _ _ _ Sn El) in H. injection H as <- <- <- <-. destruct (whole_at s i l Sn El) as (E & L & _). split; [exact E|]. split; [apply Nat.lt_le_incl, nth_error_Some; congruence|auto].
   - destruct (Nat.eqb_spec i (len (D.s_lives s))) as [->|]; [|discriminate H]. destruct (half s) as [(b, e)|] eqn:Hf; [|discriminate H]. injection H as <- <- <- <-. destruct (half_at s b e Sn Hf) as (o & c & K & r & q & _ & _ & _ & _ & _ & _ & E & L & _). split; [exact E|]. split; [apply le_n|]. split; [exact L|reflexivity].
 Qed.
 
@@ -220,7 +226,7 @@ Qed.
 Theorem read_before k k' i a z g fin l : k <= M -> k' <= M -> req_at cdx (h k) i = Some (a, z, g, fin) -> nth_error (D.s_lives (h k')) i = Some l -> z <= end_of cdx l.
 Proof.
   intros B B' R El. unfold req_at in R. destruct (nth_error (D.s_lives (h k)) i) as [l1|] eqn:E1.
-  - injection R as _ <- _ _. assert (l1 = l) as ->; [|apply le_n]. destruct (Nat.le_ge_cases k k') as [L|L]; [pose proof (more_nth _ _ _ _ (lives_more _ _ L B') E1)|pose proof (more_nth _ _ _ _ (lives_more _ _ L B) El)]; congruence.
+  - rewrite (life_here _ _ _ (Hs k B) E1) in R. injection R as _ <- _ _. assert (l1 = l) as ->; [|apply le_n]. destruct (Nat.le_ge_cases k k') as [L|L]; [pose proof (more_nth _ _ _ _ (lives_more _ _ L B') E1)|pose proof (more_nth _ _ _ _ (lives_more _ _ L B) El)]; congruence.
   - destruct (Nat.eqb_spec i (len (D.s_lives (h k)))) as [->|]; [|discriminate R]. destruct (half (h k)) as [(b, e)|] eqn:Hf; [|discriminate R]. injection R as <- <- _ _.
     destruct (half_at _ _ _ (Hs k B) Hf) as (o & c & K & r & q & Eo & Lo & Eb & F & St & Ec & _ & _ & Ee).
     destruct (Nat.le_ge_cases k k') as [L|L]; [|pose proof (more_nth _ _ _ _ (lives_more _ _ L B) El); congruence].
@@ -237,7 +243,7 @@ Proof.
   intros B B' R R' O. assert (i = i') as <-.
   { destruct (Nat.lt_trichotomy i i') as [L|[L|L]]; [pose proof (W _ _ _ _ _ _ _ _ _ _ _ _ B B' R R' L); lia|exact L|pose proof (W _ _ _ _ _ _ _ _ _ _ _ _ B' B R' R L); lia]. }
   destruct (read_start _ _ _ _ _ _ _ _ _ _ _ B B' R R') as (<- & <-). split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|]. intros ->.
-  assert (Q : exists l, nth_error (D.s_lives (h k)) i = Some l /\ z = end_of cdx l). { unfold req_at in R. destruct (nth_error (D.s_lives (h k)) i) as [l|]; [injection R as _ <- _; eauto|]. destruct (_ =? _); [|discriminate R]. destruct (half (h k)) as [(b, e)|]; discriminate R. }
+  assert (Q : exists l, nth_error (D.s_lives (h k)) i = Some l /\ z = end_of cdx l). { unfold req_at in R. destruct (nth_error (D.s_lives (h k)) i) as [l|] eqn:E1; [rewrite (life_here _ _ _ (Hs k B) E1) in R; injection R as _ <- _; eauto|]. destruct (_ =? _); [|discriminate R]. destruct (half (h k)) as [(b, e)|]; discriminate R. }
   destruct Q as (l & El & ->). exact (read_before k' k i _ _ _ _ l B' B R' El).
 Qed.
 End HISTORY.

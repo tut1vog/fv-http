@@ -245,7 +245,7 @@ fv-http 的 `CallerBody.v` 不再定义 `kcfg`、`KStep`、`KStar`、`lcfg`、`L
 
 ## CPJ09：组合定理
 
-`CallerCompose.callers_run_c_req`：请求行调用方运行到 NGX_OK（`LStar`）、头部调用方运行到头部结束（`HStar`）、请求体调用方运行到结束（`BodyRun`），各读客户端字节流剩下部分的前缀；再加上 Host 检查通过、`t_handle` 接受头部行、`process_request_header` 返回 NGX_OK 这些写明的前提，`c_req` 接受的请求就是三个调用方的结果，剩下的字节从请求体之后开始。`callers_run_model` 是它在 nginx 模型上的形式。三段运行都是 fv-nginx 投影定理的结论。前提的证据等级与 CPJ 之后的可信基矩阵见 `docs/impl-closure.md` 的 CPJ09、CPJ10 节。CC 段 `Print Assumptions` 117 条，全部闭合。
+`CallerCompose.callers_run_c_req`：请求行调用方运行到 NGX_OK（`LStar`）、头部调用方运行到头部结束（`HStar`）、请求体调用方运行到结束（`BodyRun`），各读客户端字节流剩下部分的前缀；再加上 Host 检查通过、`t_handle` 接受头部行、`process_request_header` 返回 NGX_OK 这些写明的前提，`c_req` 接受的请求就是三个调用方的结果，剩下的字节从请求体之后开始。`callers_run_model` 是它在 nginx 模型上的形式。三段运行都是 fv-nginx 投影定理的结论。前提的证据等级与 CPJ 之后的可信基矩阵见 `docs/impl-closure.md` 的 CPJ09、CPJ10 节。CC 段 `Print Assumptions` 121 条，全部闭合。
 
 ## CH：调用方之间的交接
 

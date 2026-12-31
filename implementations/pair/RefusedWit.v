@@ -144,7 +144,7 @@ Section WIT.
 Variables (h : nat -> joint (X.nginx_proxy cdw (ReqLineStep.zs hostb)) (refusing_origin cdw)) (k M : nat).
 Hypotheses (H : History h M) (Lk : k <= M) (Rk : Ready (h k)) (RM : Relayed (h M)) (Rc : RQ.Reach hostb (jo_px (h M))).
 Lemma wit_dom : RDom (h M).
-Proof. split; [exact (hist_run _ _ _ _ _ _ H M (le_n M))|exact Rc|exact (epage_paged _ (proj1 (re_page _ RM)))]. Qed.
+Proof. split; [exact (hist_run _ _ _ _ _ _ H M (le_n M))|exact Rc]. Qed.
 Local Abbreviation Dm := wit_dom.
 Lemma wit_none j i a z fin : j <= M -> ~ rsays (h j) (Got asking i a z Complete fin).
 Proof.
@@ -152,7 +152,7 @@ Proof.
 Qed.
 Lemma wit_lives j : j <= M -> D.s_lives (jo_or (h j)) = [].
 Proof.
-  intros K. destruct (D.s_lives (jo_or (h j))) as [|l ls] eqn:E; [reflexivity|exfalso]. refine (wit_none j 0 (first_of cdw l) (end_of cdw l) true K _). unfold RefusedFacts.rsays. cbn [says PairFacts.got]. unfold req_at. rewrite E. reflexivity.
+  intros K. destruct (D.s_lives (jo_or (h j))) as [|l ls] eqn:E; [reflexivity|exfalso]. refine (wit_none j 0 (first_of cdw l) (PairFacts.life_end cdw l) true K _). unfold RefusedFacts.rsays. cbn [says PairFacts.got]. unfold req_at. rewrite E. reflexivity.
 Qed.
 (** Where the origin stood when it refused. *)
 Lemma wit_part : (exists z, 0 < z /\ rsays (h k) (Got asking 0 0 z SoFar true)) /\ Stood (jo_or (h k)).
@@ -197,7 +197,7 @@ Theorem refused_told : exists h k M z, History h M /\ RDom (h M) /\ k <= M /\ 0 
   (D (TRDesync.Made_at (answering, 0) (asking, 0)) /\ D (TRDesync.Asked (asking, 0) (xid (Up 0) 0)) /\ (forall p, p < page_len -> D (TRDesync.Used (answering, p) (xid (Up 0) 0))) /\ exists q, D (TRDesync.Passed (to_client, 0) (answering, 0) (from_client, q))) /\
   TRCommon.Core (Said F) /\ TRTwice.Backed (Said F) D /\ ~ TRUnits.Desync_u D (Took_all F) (Unsent_all F).
 Proof.
-  destruct refused_history as (h & k & M & H & Lk & Rk & RM & Rc). pose proof (wit_dom h M H RM Rc) as Do. destruct (wit_part h k M H Lk Rk RM Rc) as ((z & Z0 & G) & _). destruct (wit_end h M RM) as (E1 & E2 & E3 & E4 & E5 & E6 & E7 & E8 & E9 & E10). destruct (wit_client h k Rk) as (q & y & Gc).
+  destruct refused_history as (h & k & M & H & Lk & Rk & RM & Rc). pose proof (wit_dom h M H Rc) as Do. destruct (wit_part h k M H Lk Rk RM Rc) as ((z & Z0 & G) & _). destruct (wit_end h M RM) as (E1 & E2 & E3 & E4 & E5 & E6 & E7 & E8 & E9 & E10). destruct (wit_client h k Rk) as (q & y & Gc).
   pose proof (r_dom_at cdw cdw hostb once [] h M H Do k Lk) as Dk. assert (U : forall f, rsays (h M) f -> Upto h M M f) by (intros f A; split; [apply le_n|exact A]). assert (Uk : forall f, rsays (h k) f -> Upto h M k f) by (intros f A; split; [exact Lk|exact A]).
   exists h, k, M, z. split; [exact H|]. split; [exact Do|]. split; [exact Lk|]. split; [exact Z0|]. cbv zeta.
   assert (St : Stands (Upto h M) (Up 0) 0 0) by (exists k, z, SoFar, true; exact (Uk _ G)). assert (Sd : Stands (Upto h M) Down 0 q) by (exists k, y, Complete, true; exact (Uk _ Gc)).
