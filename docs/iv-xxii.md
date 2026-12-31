@@ -107,7 +107,7 @@
 | 问题 | 现状 |
 | --- | --- |
 | 已登记的来源确实存在 | 由 `Told` 的 `to_drew` 给出，是前提。`PoolNgx.ngx_ledger` 用的是这个方向 |
-| 实际使用的来源全部得到登记 | **没有证明。** 它是 `Registers` 的 `rg_took`。缺少它时，漏登记的错误取材不会被判出，所以 `ngx_pool_exact` 只对登记的来源成立 |
+| 实际使用的来源全部得到登记 | 本阶段没有证明。它是 `Registers` 的 `rg_took`。缺少它时，漏登记的错误取材不会被判出，所以 `ngx_pool_exact` 只对登记的来源成立。[DELTA-V-B](delta-v.md#sourcing) 在它的执行域内证明了这一项（`PoolTaken.pool_registers`） |
 | 较早步骤缓存在代理内部的内容仍有来源记录 | **多客户端执行上没有证明。** `ConnDrawn.drawn` 只列出写出那一步从缓冲区取走的内容：较早收到、这一步才取走的在内；较早一步已取走、之后才起作用的不在内，例如决定正文读法的头部。单客户端的模型层证明见 IV-XXI（`TakenLink.took_taken`、`TakenLink.real_later`、`SameHead.px_framed`，[`iv-xxi.md`](iv-xxi.md)）；响应没有收完就被使用的部分由 `TRPart1` 表达（[`sd2-1-part.md`](sd2-1-part.md)） |
 
 这与 [`sd2-1-source.md`](sd2-1-source.md) 的 SO-3 一致：登记可以比实际取材多，不能少。后两行由 A4 承接。
@@ -129,8 +129,8 @@
 
 | 内容 | 说明 |
 | --- | --- |
-| `PoolNgx.Told` | nginx 模型的一次执行与 SD 2.1 的一次执行之间的对应，写成了前提。各项的方向见第五节。它不说交给了正确的客户端。[DELTA-V](delta-v.md#handover) 从模型的步骤构造多客户端 SD 执行，把它换成逐条连接的前提（`PoolJoin.join_run`） |
-| 每条连接自身没有失步 | 在 `PoolNgx` 中是前提。单客户端的 nginx + nginx 已有 `WholeSafe.whole_safe`，还没有推广到多个客户端共用的那条连接上 |
+| `PoolNgx.Told` | nginx 模型的一次执行与 SD 2.1 的一次执行之间的对应，写成了前提。各项的方向见第五节。它不说交给了正确的客户端。[DELTA-V](delta-v.md#handover) 从模型的步骤构造多客户端 SD 执行，把它换成逐条连接的前提（`PoolJoin.join_run`），并在它的执行域内证明这些前提（`PoolSeen.pool_sd21`） |
+| 每条连接自身没有失步 | 在 `PoolNgx` 中是前提。单客户端的 nginx + nginx 已有 `WholeSafe.whole_safe`，多个客户端共用的连接见 [DELTA-V](delta-v.md#handover)（`PoolUp.up_part`） |
 | `PoolView.Alone` | 正在使用的连接不被别的请求取用。它与 C 程序的对应登记为可信前提 |
 | HAProxy 的连接池 | 没有做 |
 | 选题 B 的 `orderly` 与字节级 nginx 模型 | 没有连接（DELTA-O46）。所以 `PoolNode` 的代理是按 nginx 归还连接的条件写的规则 `EarlyPool.pool`，不是 nginx 的模型 |

@@ -135,12 +135,28 @@ Proof. intros Hh K. exact (Hist.hist_all _ _ Basic h M basic_start (fun s s' J S
 (** ** What the proxy does in it *)
 Lemma px_step w w' : pstep_w w w' -> w_px w' = w_px w \/ exists k p', X.pstep cd1 (zs hostv) (as_one (w_px w) k) p' /\ Alone (w_px w) k p' /\ w_px w' = after (w_px w) k p'.
 Proof. intros S. destruct S as [k e k' _ _ _|k p' S Al _ _|c u o' _ _ _]; [left; reflexivity|right; exists k, p'; auto|left; reflexivity]. Qed.
-(** The steps of the proxy alone, in their order. *)
-Theorem world_pool h M : phist_w h M -> exists g N f, PoolNgx.History cd1 (zs hostv) g N /\ f M = N /\ (forall i j, i <= j -> j <= M -> f i <= f j) /\ forall n, n <= M -> g (f n) = w_px (h n).
+(** The steps of the proxy alone, in their order; each moment of them is one
+    of the whole. *)
+Theorem world_pool h M : phist_w h M -> exists g N f, PoolNgx.History cd1 (zs hostv) g N /\ f M = N /\ (forall i j, i <= j -> j <= M -> f i <= f j) /\ (forall n, n <= M -> g (f n) = w_px (h n)) /\ (forall n, n <= N -> exists j, j <= M /\ g n = w_px (h j)) /\ forall n, n < M -> f (S n) <= S (f n).
 Proof.
-  intros [I St]. destruct (follow (fun s s' => exists k p', X.pstep cd1 (zs hostv) (as_one s k) p' /\ Alone s k p' /\ s' = after s k p') (fun w s => s = w_px w) h M (w_px (h 0)) eq_refl) as (g & N & f & G0 & G & Fm & Mo & A).
-  { intros n s L ->. destruct (px_step _ _ (St n L)) as [->|Q]; [eexists; split; [apply star_refl|reflexivity]|]. eexists. split; [apply star_one; exact Q|reflexivity]. }
-  exists g, N, f. split; [split; [rewrite G0; exact (sw_px _ I)|exact G]|auto].
+  intros [I St]. induction M as [|M IH].
+  - exists (fun _ => w_px (h 0)), 0, (fun _ => 0). split; [split; [exact (sw_px _ I)|intros n L; lia]|]. split; [reflexivity|]. split; [auto|]. split; [intros n L; now replace n with 0 by lia|]. split; [intros n _; exists 0; auto|intros n L; lia].
+  - destruct IH as (g & N & f & [G0 G] & Fm & Mo & A & On & Sp); [intros n L; apply St; lia|]. destruct (px_step _ _ (St M (Nat.lt_succ_diag_r M))) as [Q|(k & p' & S1 & S2 & Q)].
+    + exists g, N, (fun n => if n <=? M then f n else N). split; [split; assumption|]. split; [destruct (Nat.leb_spec (S M) M); [lia|reflexivity]|]. split; [|split; [|split]].
+      * intros i j L K. destruct (Nat.leb_spec i M), (Nat.leb_spec j M); try lia; [apply Mo; lia|]. rewrite <- Fm. apply Mo; lia.
+      * intros n L. destruct (Nat.leb_spec n M) as [K|K]; [exact (A n K)|]. assert (n = S M) as -> by lia. rewrite Q, <- Fm. apply A. lia.
+      * intros n L. destruct (On n L) as (j & K & E). exists j. split; [lia|exact E].
+      * intros n L. destruct (Nat.leb_spec n M); [|lia]. destruct (Nat.leb_spec (S n) M); [apply Sp; lia|]. assert (n = M) as -> by lia. lia.
+    + assert (En : g N = w_px (h M)) by (rewrite <- Fm; apply A; lia). exists (fun n => if n <=? N then g n else w_px (h (S M))), (S N), (fun n => if n <=? M then f n else S N). split; [split|split; [|split; [|split; [|split]]]].
+      * exact G0.
+      * intros n L. destruct (Nat.leb_spec n N); [|lia]. destruct (Nat.leb_spec (S n) N); [apply G; lia|]. assert (n = N) as -> by lia. rewrite En. eauto.
+      * destruct (Nat.leb_spec (S M) M); [lia|reflexivity].
+      * intros i j L K. destruct (Nat.leb_spec i M), (Nat.leb_spec j M); try lia; [apply Mo; lia|]. pose proof (Mo i M ltac:(lia) (le_n M)). lia.
+      * intros n L. destruct (Nat.leb_spec n M) as [K|K].
+        -- pose proof (Mo n M K (le_n M)). destruct (Nat.leb_spec (f n) N); [exact (A n K)|lia].
+        -- assert (n = S M) as -> by lia. destruct (Nat.leb_spec (S N) N); [lia|reflexivity].
+      * intros n L. destruct (Nat.leb_spec n N) as [K|K]; [destruct (On n K) as (j & J & E); exists j; split; [lia|exact E]|exists (S M); auto].
+      * intros n L. destruct (Nat.leb_spec n M); [|lia]. destruct (Nat.leb_spec (S n) M); [apply Sp; lia|]. assert (n = M) as -> by lia. lia.
 Qed.
 Theorem world_loans h M : phist_w h M -> exists L, lrun cd1 (zs hostv) (w_px (h M)) L /\ forall c j k i, nth_error (loans c L) j = Some (k, i) <->
   nth_error (m_who (w_px (h M)) c) j = Some k /\ exists u a, nth_error (m_cs (w_px (h M))) c = Some u /\ nth_error (X.u_att u) j = Some a /\ X.a_no a = i.
