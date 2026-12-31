@@ -17,8 +17,8 @@
       that one, and nothing is misdrawn, whether or not the lines agree;
     - [real_is], [real_registers]: the same of the intermediary itself,
       beside the record ([TRLinkReal]).
-    [two] and what is said of it is as in IV1323 (PartLink), which is not on
-    this branch.  No implementation is named here.  No axiom. *)
+    [two] and what is said of it is as in IV1323 (PartLink of implementations/pair/),
+    which is of nginx + nginx and is not loaded here.  No implementation is named here.  No axiom. *)
 From Stdlib Require Import List Bool Arith Lia.
 From DMSource Require Import EarlyConn EarlyFacts EarlyExact.
 From FvHttp Require Import TRCommon TROrigin TRDesync TRBreach TRUnits TRSpots TRRelay TRLink TRLinkReal.

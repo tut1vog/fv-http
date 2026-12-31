@@ -6,6 +6,12 @@
     other ([DeltaClientRow.Row]: no CONNECT, one Host), up to any octet of
     the last one: [row_cut].
 
+    [strict_client]: so for a client that writes and reads as RFC 9112 has
+    it, only one thing is asked: that each response that is HAProxy's own is
+    a message of its configuration, cut for the method that it read, or, if
+    the connection itself refused the request, that this was not a HEAD
+    ([DeltaMethRow.Own_row]).  Without it there is IV-F43 ([HcHop.head_hop]).
+
     No axiom. *)
 From Stdlib Require Import List Bool Arith Lia NArith ZArith.
 From FvHttp Require Import Bytes Abnf Grammar Spec H1Ser HFOctets.
@@ -46,6 +52,7 @@ From FvHttp Require Import Response.
 From IVLife Require HccClient RplyPlus.
 From IVHapConn Require Import HcHop.
 From IVDelta Require Import DeltaClientChunk DeltaClientRow.
+From IVDelta Require DeltaMethRow.
 From IVDelta Require DeltaClientWit.
 Import ListNotations.
 Local Open Scope list_scope.
@@ -139,4 +146,52 @@ Proof.
   split; [eapply Forall_impl; [|exact Po]; cbn; lia|]. rewrite Lr. split; [exact Ec|]. intros u E. apply nth_error_In in E. rewrite Forall_forall in Po. exact (Po _ E).
 Qed.
 End UP.
+Section ALL.
+Variables (K : Type) (Kok Kq : K -> Prop) (C : istages K) (kf : K -> N).
+Hypotheses (HT : TlrReads (whole0 K C)).
+Hypotheses (OK : IncOk K Kok C) (QOK : QuietOk K Kok C Kq) (IO : InitOk K C kf) (HR : HeadReads (whole0 K C)) (HM : HeadMarks (whole0 K C)).
+Local Abbreviation Q := (quiet_stages K Kq C).
+Variable cap : nat.
+Hypothesis Hcap : (Z.of_nat cap <= 2147483647)%Z.
+Variables (on : S.guard -> bool) (V : list Z -> bool -> Prop) (Call : S.CallR) (Disp : S.DispR) (PCall : P.prh_in -> P.prh_out -> Prop) (KA : IVNgxCaller.K.ka_in -> Z -> Prop).
+Hypothesis CS : Calls on V Call Disp PCall ST.TargetP KA.
+Variables (IR : SI.req_init -> Prop) (BR : SE.kept -> Prop) (CR : SE.copied -> Prop) (K0 : list Z) (Expects : cst -> Prop).
+Hypotheses (IRm : forall i, IR i -> i = SI.new_request) (BRm : forall x, BR x -> SE.kept_ok x) (BRi : forall x, BR x -> SE.kept_in x) (CRm : forall c, CR c -> SE.copied_ok c).
+Local Abbreviation cd := (ocd V Call Disp PCall KA IR BR CR K0 Expects).
+Variable B : octs.
+Hypothesis LB : length B <= cap.
+Local Abbreviation SeqP := (seq_proxy K Kq C kf cap B).
+Local Abbreviation MixP := (mix_proxy K Kq C kf cap B).
+Local Abbreviation J := (Compose.joint MixP (sq_origin cd)).
+Local Abbreviation px := (@jo_px MixP (sq_origin cd)).
+Local Abbreviation ng := (@jo_or MixP (sq_origin cd)).
+Local Abbreviation lowr := (low K Kq C kf cap V Call Disp PCall KA IR BR CR K0 Expects B).
+Local Abbreviation RunS := (jo_run SeqP (sq_origin cd) Any_client B).
+Local Abbreviation StepS := (jo_step SeqP (sq_origin cd) Any_client).
+Local Abbreviation tab_l := (tab_s K Kq C kf cap V Call Disp PCall KA IR BR CR K0 Expects B).
+Local Abbreviation way_l := (way_s K Kq C kf cap V Call Disp PCall KA IR BR CR K0 Expects B).
+Local Abbreviation xp j := (h_p (hx_b K (fx_x K (px j)))).
+Local Abbreviation xg j := (h_log (hx_b K (fx_x K (px j)))).
+Local Abbreviation hx j := (fx_x K (px j)).
+Local Abbreviation rds j := (g_rd (xg j)).
+Local Abbreviation bk j := (p_back (xp j)).
+Local Abbreviation asks j := (len (hx_t K (hx j))).
+Local Abbreviation resps j := (own_rsps (ng j)).
+Local Abbreviation lens j := (own_lens K0 (ng j)).
+Local Abbreviation lives j := (D.s_lives (ng j)).
+Local Abbreviation wrs j := (g_wr (xg j)).
+(** Nothing is asked of when the client writes. *)
+Theorem strict_client j us qs v rp gs lf : jo_run MixP (sq_origin cd) Any_client B j -> Row (@jo_client MixP (sq_origin cd) j ++ v) us qs -> length (@jo_client MixP (sq_origin cd) j) <= length (concat us) ->
+  DeltaMethRow.Own_row K Kq C kf cap V Call Disp PCall KA IR BR CR K0 Expects B (@jo_client MixP (sq_origin cd) j ++ v) qs j ->
+  length gs <= length (fx_out K (px j)) -> (exists n, Reads_to rp (map req_method qs) (firstn n (fx_out K (px j))) gs) ->
+  ~ Hop_desync K Kq C kf cap V Call Disp PCall KA IR BR CR K0 Expects B (len us) gs lf j /\ Right_sources K Kq C kf cap V Call Disp PCall KA IR BR CR K0 Expects B (len us) gs lf j.
+Proof.
+  intros R W Lc Ow Lg Rd.
+  assert (Tl : DeltaCliSaid.Tells K Kq C kf cap V Call Disp PCall KA IR BR CR K0 Expects B (map req_method qs) j).
+  { eapply (DeltaMethRow.row_tells K Kok Kq C kf OK QOK IO HR HM HT cap Hcap V Call Disp PCall KA IR BR CR K0 Expects Any_client B LB _ us qs W j R). exists v. reflexivity. }
+  assert (Oo : DeltaCliSaid.Own_ok K Kq C kf cap V Call Disp PCall KA IR BR CR K0 Expects B (map req_method qs) j) by exact (DeltaMethRow.row_own K Kok Kq C kf OK QOK IO HR HM HT cap Hcap V Call Disp PCall KA IR BR CR K0 Expects Any_client B LB _ us qs W j Ow).
+  exact (strict_safe K Kok Kq C kf OK QOK IO HR HM cap Hcap on V Call Disp PCall KA CS IR BR CR K0 Expects IRm BRm BRi CRm Any_client B LB (len us) gs lf j R (row_cut K Kok Kq C kf HT OK QOK IO HR HM cap Hcap V Call Disp PCall KA IR BR CR K0 Expects Any_client B LB j us qs v R W Lc) Lg rp _ Tl Oo Rd).
+Qed.
+End ALL.
 Print Assumptions row_cut.
+Print Assumptions strict_client.

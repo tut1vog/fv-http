@@ -15,7 +15,7 @@
     [Cut_same]: HAProxy ends the requests where the client did.  Nothing is
     asked of how the client reads the responses.
     - [cli_joined]: the two connections are joined as [HcLink.Joined] asks;
-    - [hop_only], [hop_apart], [hop_from]: so [HcLink] holds of them.
+      So [HcLink] holds of them ([HcHop]).
     No axiom. *)
 From Stdlib Require Import List Bool Arith Lia NArith ZArith.
 From FvHttp Require Import Bytes Abnf Grammar Spec H1Ser HFOctets.
