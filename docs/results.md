@@ -678,6 +678,7 @@ HS661 到 HS663 的三环接成了一条定理。在 HS660 的执行域 `HSH3Fit
 **A／B／C 三阶段与提前声明**：C 阶段的声明有传输层依据（`HSH3Core.stage_c_end_notice`），判定就是 `part_verdict`；A、B 阶段没有有依据的声明，那里的声明都是提前声明——`HSH3Safe.part_early` 是「B 阶段宣告完整后继续读」的连接，`HSH3Safe.part_early_run` 说它合法且字节不变，而 `HSH3Safe.part_early_not_prompted` 与 `HSH3Safe.part_early_not_done_then` 说它既不满足 `Prompted` 也不满足 `Done_then`，**所以冻结的 `conn3_core` 与 `src3_core` 都不适用，提前声明的判定本轮给不出，如实登记为 OPEN**。
 
 **这属于哪一层执行域**：四层里的**第四层**——当前实际接入的四条具体执行，每条在 `HSH3Fit.H3Fit` 意义下合规并配了本轮选定的声明扩展。**没有任何关于整个 `H3Fit` 的结论，更没有关于 HTTP 标准的结论。**
+- **[事务来源 SK-I-A](sk-i-a.md)**　在两次顺序调用的 HTTP/1.1 报文模型中，当前响应的目标请求可确定，生成尝试、内容原始生产请求与状态变化执行者分别不可观察。许可与完成两个布尔值配合本地记录足以判断服务契约。普通调用对照有相同限制。
 ### HS671：事务来源与流号归属（三个问题分别回答）
 
 见 [`hs-vi-c-h3why-v1.md`](hs-vi-c-h3why-v1.md)。`theories/HSH3Why.v`（新建）按用户的要求**分别**回答三问，并且第三问不引用前两问，三问的答案并不一致。

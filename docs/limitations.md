@@ -567,6 +567,7 @@
 - **HTTP/2 层没有生成来源的登记**（HS685）：`HFXH2Wire.wev` 的事件带端、位置、流号与条目，没有 `MMake` 那样的事件，所以 HTTP/3 的「同一投影、两种来源登记」见证在这一层造不出来——这是 `HSH2Src` 的 P3c 自 HS644 起 OPEN 的原因。要的接口有四件（来源登记事件、加登记后的保守性、`HXMade3.Grounded` 的同形条件、客户端使用事实的事件），属 HF 的执行语义。
 - **HTTP/2 的线路投影也不是实际网络观测**（HS685）：`HSH2Seen.wire_of` 留下的 `WWrite`、`WArrive` 是模型里的写出与到达。
 - **HTTP/2 的见证只在一条连接上**（HS689）：`HSH2Made` 的否定结论用的是 `TRMade2Ex.two_c`（HS642 两流交换的投影）；HTTP/2 没有 `HXMade3Put.grounded_lanes` 那样的一般构造，所以「任意连接上都能造出判定相反的一对」未证。这不影响已登记的 NO，只影响覆盖面。
+- **[SK-I-A](sk-i-a.md)**　提前确认和撤权对照属于服务契约。任意计划均可对齐 HF 读方固定编号，未关联计划与报文内容，未证明完整连接可达或实现对应。
 <!-- END entry limitations-scope -->
 
 ## 6. 文档
