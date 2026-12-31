@@ -50,7 +50,7 @@ python3 - <<'PY'
 import glob, re, sys
 own = {"ClientRun.v": ["wstep"], "ConnSide.v": ["Conn_facts", "Conn_deeds"], "OneConn.v": ["Talk"], "WholeWit.v": ["Go"],
        "FrontRun.v": ["front_step"], "WholeBefore.v": ["wstep_before"], "RefusedFrontWit.v": ["Go"], "WideFrontWit.v": ["Go"],
-       "SameHead.v": ["eats"], "TakenFrom.v": ["from", "ann_field", "ann_fields", "ann_frame", "ann_head", "eat_from", "wrote"],
+       "SameHead.v": ["eats"], "TakenFrom.v": ["from", "ann_field", "ann_fields", "ann_frame", "ann_head", "eat_from", "wrote"], "RefuseTaken.v": ["wide_wrote"], "RefusePage.v": ["part"],
        "PoolView.v": ["xstep", "xrun", "mrun"], "PoolRule.v": ["step", "run", "qstep", "qrun"], "PoolSource.v": ["wstep", "wrun"], "PoolWit.v": ["psteps"]}
 bad = []
 for f in sorted(glob.glob("implementations/pair/*.v")):
@@ -123,8 +123,10 @@ uses TakenProof "$hap" 'TakenLink\.real_took' "From IVPair Require TakenWit." \
   IVPair.TakenLink.ngx_registers IVPair.TakenLink.ngx_registers_part IVPair.SameInstance.same_instance IVPair.TakenWit.taken_two
 uses Refusing "$(echo "$roles|$bridge" | tr '|' '\n' | grep -vxE 'PairSD|BodySD' | paste -sd'|')" 'TRPart1\.part_side' "From IVPair Require RefuseRun." \
   IVPair.RefuseRun.refusing_solid IVPair.RefuseRun.sw_prun IVPair.RefuseRun.got_so IVPair.RefuseRun.sw_quiet
-uses RefusingProof "$hap" 'BothRefuse\.wide_proxy' "From IVPair Require RefuseWit." \
-  IVPair.RefuseNgx.both_link IVPair.RefuseNgx.both_verdicts IVPair.RefuseWit.proxy_refuses IVPair.RefuseWit.origin_refuses
+uses RefusingProof "$hap" 'BothRefuse\.wide_proxy' "From IVPair Require RefuseWit RefuseTakenWit RefusePage RefuseInstance." \
+  IVPair.RefuseNgx.both_link IVPair.RefuseNgx.both_verdicts IVPair.RefuseWit.proxy_refuses IVPair.RefuseWit.origin_refuses \
+  IVPair.RefuseTaken.both_registers IVPair.RefuseTaken.own_page IVPair.RefuseTakenWit.own_page_real IVPair.RefuseTakenWit.passed_page_real \
+  IVPair.RefusePage.ann_text IVPair.RefusePage.self_page IVPair.RefuseInstance.one_instance IVPair.RefuseInstance.row_at_origin
 uses Stood "NgxProxy|NgxProxyFacts|HFClientConn|HFClientRead|HFXRun|HFConn|ClientRun" '[A-Za-z.]+\.s_lives' "From IVPair Require RefusedStood." IVPair.RefusedStood.stood
 uses Pages "$hap|HFClientConn|HFClientRead|HFXRun|HFConn|ClientRun" 'Refused\.refusing_origin' "From IVPair Require RefusedStood." \
   IVPair.RefusedStood.all_safe IVPair.RefusedStood.page_made IVPair.RefusedStood.page_checked IVPair.RefusedStood.stood_adds
