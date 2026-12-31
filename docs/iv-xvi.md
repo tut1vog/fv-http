@@ -4,7 +4,7 @@
 
 > nginx + nginx 在指定函数模型及执行域内，依据 `ConnSide.conn_side` 提取的通信事实，满足 SD 2.1 的无失步性质。
 
-目前不能宣称已经完成 SD 2.1 正式接口的全面迁移。HTTP/1.1 的正式接口是 `TRLinks.pledge1`，它与 `ConnSide.conn_side` 的裁决，在已经结束的连接上由 [IV-XVIII](iv-xviii.md) 证明一致；流式执行仍没有证明（IV-O605，见[第四节](#pledge1)）。本报告与入口文档中其他地方说到的 SD 2.1 结论，都按上面这句话理解。
+目前不能宣称已经完成 SD 2.1 正式接口的全面迁移。HTTP/1.1 的正式接口是 `TRLinks.pledge1`，它与 `ConnSide.conn_side` 的裁决，在交换满足 [`Closed_out` 完成条件](iv-xviii.md#closed-out)的连接上由 [IV-XVIII](iv-xviii.md) 证明一致；流式执行仍没有证明（IV-O605，见[第四节](#pledge1)）。本报告与入口文档中其他地方说到的 SD 2.1 结论，都按上面这句话理解。
 
 客户端、nginx 代理、nginx 源站的历史在函数模型上转换成 SD 2.1 的联合执行 `TRLink.JRun`，在每个时刻判断（`WholeLinks.whole_sd21`），来源登记齐全、指向正确的请求（`WholeLinks.whole_source`）。
 
@@ -117,7 +117,7 @@ IV-O606 是从函数模型走到 C 程序的义务，保持开放，优先级为
 | 编号 | 内容 | 状态 |
 | --- | --- | --- |
 | IV-O604 | nginx 接 nginx 迁移到 SD 2.1，验证来源真实性 | 按模型层成果验收：在函数模型的步骤级来源真实性范围内关闭，两项限制见报告开头；保留程序对应假设；接口对应由 IV-O605 承接，C 程序一层由 IV-O606 承接 |
-| IV-O605 | `ConnSide.conn_side` 与 `TRLinks.pledge1` 的裁决相同 | 第一步（已经结束的连接）由 [IV-XVIII](iv-xviii.md) 完成；第二步（流式执行）保持开放 |
+| IV-O605 | `ConnSide.conn_side` 与 `TRLinks.pledge1` 的裁决相同 | 第一步（交换满足 [`Closed_out` 完成条件](iv-xviii.md#closed-out)的连接）由 [IV-XVIII](iv-xviii.md) 完成；第二步（流式执行）保持开放 |
 | IV-O606 | 请求对象与上游缓冲区从模型到 C 程序的对应 | 开放，P2；完成之前仍是前提 |
 
 ## 九、任务与文件

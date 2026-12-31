@@ -1,8 +1,8 @@
 # IV-XVIII：两个 SD 2.1 接口的对应（IV-O605 第一步），与拒绝响应的归属（IV-O608）
 
-**裁决：待评审。** 建议：IV-O605 的第一步完成，第二步保持开放；IV-O608 关闭；IV-O607 保持开放。
+**裁决：A，限定两个接口的共同可表达域。** IV-O605 的第一步完成，第二步保持开放；IV-O608 关闭；IV-O607 由 [IV-XIX](iv-xix.md) 关闭；IV-O606 保持开放。
 
-SD 2.1 对 HTTP/1.1 的正式接口是 `TRLinks.pledge1`，IV-XVI 的结论在流式执行的专用接口 `ConnSide.conn_side` 上。本阶段证明：**连接已经结束、两个接口都能表达时，两者的裁决相同**，并且 nginx + nginx 中满足条件的连接确实能写成 `pledge1` 的执行。
+SD 2.1 对 HTTP/1.1 的正式接口是 `TRLinks.pledge1`，IV-XVI 的结论在流式执行的专用接口 `ConnSide.conn_side` 上。本阶段证明：**同一条连接两个接口都能表达时，两者的裁决相同**，并且 nginx + nginx 中，交换满足 [`Closed_out` 完成条件](#closed-out)的连接确实能写成 `pledge1` 的执行。
 
 这不是全面迁移。还没有写完、被截断或以关闭定界的响应不在内，见[第四节](#rest)。
 
@@ -10,11 +10,11 @@ SD 2.1 对 HTTP/1.1 的正式接口是 `TRLinks.pledge1`，IV-XVI 的结论在�
 
 | 定理 | 内容 | 条件 |
 | --- | --- | --- |
-| `PledgeSame.same_verdict` | 同一条连接，`conn_side` 有失步，当且仅当 `pledge1` 有失步。两个方向都成立，有失步时也成立 | `PledgeSame.Same_seen`：两边看到的是同一批通信事件 |
+| `PledgeSame.same_verdict` | 同一条连接，`conn_side` 有失步，当且仅当 `pledge1` 有失步。两个方向都成立，有失步时也成立 | `PledgeSame.Same_seen`：两边看到的是同一批通信事件，响应都已写完，没有离开 HTTP，并且[没有不属于任何消息的到达字节](#loose)（`ss_loose`） |
 | `OverConn.over_expressed` | 一条满足 `Lined` 与 `Firm` 的连接，如果全部内容是一串已完成的交换，就存在 `TRMade1.RRun` 的执行与它所见相同，且 `pledge1` 没有失步 | `OverConn.All_over`、`OneConn.Talk` |
 | `OverNgx.ngx_expressed` | 上一行对 nginx + nginx 成立，包括客户端一侧和上游一侧的连接 | 域内；`Closed_out` 与 `Keeps`，见下 |
-| `OverLink.same_relay` | 中间隔着代理时，各条连接合起来的裁决也相同。对任何来源登记都成立，登记是错的也一样 | 每条连接都满足 `Same_seen` |
-| `OverHops.ngx_hops` | 上一行对 nginx + nginx 成立：历史上的 `TRLink.Link_desync` 与各条 `pledge1` 合起来的裁决相同；用 IV-XVI 的登记时没有失步 | 两条连接都已结束 |
+| `OverLink.same_relay` | 中间隔着代理时，各条连接合起来的裁决也相同。对任何来源登记都成立，登记是错的也一样 | 每条连接都满足 `Same_seen`，包括 `ss_loose` |
+| `OverHops.ngx_hops` | 上一行对 nginx + nginx 成立：历史上的 `TRLink.Link_desync` 与各条 `pledge1` 合起来的裁决相同；用 IV-XVI 的登记时没有失步 | 两条连接的交换都满足 `Closed_out` 完成条件；`Keeps` |
 | `OverWit.over_two`、`OverHops.hops_two` | 两次交换的具体执行满足全部条件。用正确的登记没有失步；用错误的登记（`LinkWit.wrong_links`）有失步，`pledge1` 也这样判 | 具体执行 |
 
 `hops_two` 说明这个一致不是两个空结论相等。
@@ -23,11 +23,29 @@ SD 2.1 对 HTTP/1.1 的正式接口是 `TRLinks.pledge1`，IV-XVI 的结论在�
 
 | 条件 | 含义 | 为什么需要 |
 | --- | --- | --- |
-| `Same_seen` | 哪些请求与响应写在什么位置、读到哪里、为哪个请求而作、用于哪个请求，两边逐项相同；响应都已写完，没有离开 HTTP | 比较的是对同一次执行的裁决。它不说这些内容是对的，也不提声明、行为或失步 |
-| `Closed_out` | 每个请求都被完整读走并有最终响应，每条响应都被完整读走 | 这就是“已经结束”。不涉及归属是否正确 |
+| `Same_seen` | 哪些请求与响应写在什么位置、读到哪里、为哪个请求而作、用于哪个请求，两边逐项相同；响应都已写完，没有离开 HTTP；没有不属于任何消息的到达字节（`ss_loose`，[见下](#loose)） | 比较的是对同一次执行的裁决。它不说这些内容是对的，也不提声明、行为或失步 |
+| `Closed_out` | 每个写完的请求，要么已被完整读走，要么读取方已确定它在哪里结束；每个请求都有最终响应；每条响应都被完整读走（[见下](#closed-out)） | 交换的完成条件。不涉及归属是否正确，也不要求连接关闭 |
 | `Keeps` | 后面还有交换时，前一个请求允许持久连接，前一个响应存在保持连接的读法 | RFC 9112 的一条连接上，只有这样才能有下一次交换。nginx 写出 keep-alive 的响应满足它（`OverText.final_goes`） |
 
 `Closed_out` 与 `Keeps` 是前提，不是对任意历史证明的性质。`pledge1` 一侧的执行使用允许持久连接、确定结尾按 `Must` 处理的端点配置；这是构造出的执行的参数，不是对 nginx 配置的限制。
+
+<a id="closed-out"></a>
+**`Closed_out` 完成条件的准确内容。** 它由三项组成，对象是连接上的交换：
+
+- **请求（`co_asked`）**：每个完整写出的请求，在某个时刻满足下面两支之一。
+  1. `Got … Complete`：服务器一方已经把它从头到尾读走。
+  2. `Decided`：服务器一方已经确定这个请求在哪里结束，而且位置与写出时相同，但它的字节可以还没有全部读走。例如头部已经读到、长度已经确定，正文仍有一部分没有读。
+- **响应（`co_got`）**：每条写出的响应都被客户端一方完整读走，这一项没有 `Decided` 的分支。
+- **作答（`co_answered`）**：每个完整写出的请求都有最终响应，并登记了这条响应为哪个请求而作。
+
+所以它不能读成“每个请求都已被完整读走”，也不能读成“TCP 连接已经关闭”。保持打开、随时可以再写下一个请求的连接同样能满足它。本报告说到这个条件时，统一写作“交换满足 `Closed_out` 完成条件”。`Decided` 这一支在 `pledge1` 中对应 `Bound_in`：读取方受自己的定界约束，必定把这个请求读到那个位置为止。
+
+<a id="loose"></a>
+**`Same_seen` 的适用限制：`ss_loose`。** `Same_seen` 除了要求事件逐项对应，还要求连接的两个方向上，每个已经到达的字节都是对方生成的，并且落在某条写出的消息之内。
+
+- **为什么是限制**：`pledge1` 的执行里没有“不属于任何消息的字节”这种事件，表达不了它；`conn_side` 能表达（`ConnSide.Loose_c`），这样的字节被用掉时自己就算失步。因此含有这种字节的执行不在 `same_verdict` 的范围内，不能由 `pledge1` 没有失步推出 `conn_side` 没有失步。
+- **为什么与安全有关**：多余的字节被读取方当作消息的一部分，正是请求走私与响应走私关心的情形。把两个接口的对应用于另一个实现时，必须先单独证明它的执行中没有这种字节，不能把这一条当作记号上的细节略过。
+- **nginx 实例中怎样得到**：它不是 `OverNgx.ngx_expressed` 的前提，而是由执行推出的。`Lined` 的 `li_made` 说到达的字节都是生成过的，`Firm` 的 `fm_cover` 说生成的字节都落在写出的某条消息之内；`OverConn.over_seen` 由这两条得到 `ss_loose`。这两条对域内的每段历史成立，分别是 `WholeSafe.whole_lined`，以及 `WholeConn.firm_down`、`WholeConn.firm_up`。它们依赖 IV-XV 的执行域，包括按严格文法发送请求的客户端；发送任意字节的客户端不在内。
 
 ## 二、怎样证明
 
@@ -69,9 +87,10 @@ IV-XVII 登记的缺口是：源站第一次检查请求就拒绝时，可能没
 
 | 编号 | 内容 | 影响 |
 | --- | --- | --- |
+| `ss_loose` 不成立的执行 | 有到达的字节不属于任何写出的消息，见[第一节](#loose) | 两个接口的对应不适用；`pledge1` 表达不了这种执行，只能用 `conn_side` 判定 |
 | IV-O605 第二步 | 还没有写完、被截断、或以关闭定界的响应；以及离开 HTTP 的连接 | 对这些执行，SD 2.1 的结论仍只在 `conn_side` 上，不能写作“通过 `pledge1` 得到” |
 | IV-O605 第二步 | `OverHops` 的对应在 `TRRelay.Relay_desync` 上，没有把各条 `RRun` 执行合成一个 `TRLink.JRun`，即没有证明存在一个符合时间先后的共同排列 | 不能说“整段历史是 `pledge1` 上的 `JRun` 执行” |
-| IV-O607 | 拒绝之后接上独立的客户端，以及代理自己的拒绝 | 不在本阶段，由 [IV-XIX](iv-xix.md) 完成，待评审 |
+| IV-O607 | 拒绝之后接上独立的客户端，以及代理自己的拒绝 | 不在本阶段，由 [IV-XIX](iv-xix.md) 完成，已关闭 |
 | IV-O606 | C 程序一层的来源对应 | 与 IV-XVI 相同，结论只在函数模型上 |
 
 是否需要 SD 为流式执行增加接口，本阶段还不能判断。`RRun` 要求响应在写出第一个字节之前全文已知，这正是边接收边转发时不成立的条件。下一步先确定第二步的两项能否在现有接口上完成，不能时再提出具体的接口要求。
@@ -83,7 +102,7 @@ IV-XVII 登记的缺口是：源站第一次检查请求就拒绝时，可能没
 | IV1268–IV1269 | `PledgeSame.v` | 观察对应；单条连接裁决相同 |
 | IV1270 | `OverLink.v` | 隔着代理时裁决相同 |
 | IV1271、IV1277 | `OverHops.v` | nginx + nginx 的两跳；正确与错误登记的见证 |
-| IV1272 | `OneConn.v`、`OverConn.v` | 一串交换是 `RRun` 的执行；已结束的连接能写成它 |
+| IV1272 | `OneConn.v`、`OverConn.v` | 一串交换是 `RRun` 的执行；交换满足 `Closed_out` 完成条件的连接能写成它 |
 | IV1273 | `OverText.v` | nginx 写出的响应按请求分组 |
 | IV1274–IV1275 | `OverNgx.v` | nginx + nginx 的两种连接 |
 | IV1276 | `OverWit.v` | 条件能同时满足 |

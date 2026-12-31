@@ -12,8 +12,8 @@
       has seen the same, [pledge1] and [conn_side] give the same verdict of it,
       and there is no desync by [pledge1].
 
-    A connection that is not over is not here: a response may be under way, or
-    was cut.  No axiom. *)
+    A connection that is not over in this sense is not here: a response may be
+    under way, or was cut.  Of a request it is enough that its end is decided.  No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia.
 From FvHttp Require TRRelay TRLinks TRMade1 TRHop QARead HFXInst.
 From FvHttp Require Import Bytes Abnf Grammar Spec HSExec H1Ser FwdSer ReqFwd Pair ReqFwdSp Response RRole HFContext HFOctets HFServerRead HFClientRead HFAssoc HFPersist HFSeq HFServerConn HFClientConn HFConn HFXRun.

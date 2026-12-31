@@ -189,7 +189,7 @@
 
 | 内容 | 编号 |
 | --- | --- |
-| 源站拒绝请求之后的执行不在本阶段的域内。上游一侧的 SD 2.0 判定由 [`iv-xvii.md`](iv-xvii.md) 给出，客户端一侧与代理自己的拒绝由 [`iv-xix.md`](iv-xix.md) 给出 | IV-O603（关闭）、IV-O607（待评审） |
+| 源站拒绝请求之后的执行不在本阶段的域内。上游一侧的 SD 2.0 判定由 [`iv-xvii.md`](iv-xvii.md) 给出，客户端一侧与代理自己的拒绝由 [`iv-xix.md`](iv-xix.md) 给出 | IV-O603（关闭）、IV-O607（关闭） |
 | 模型记录的响应来源与真实程序的生成来源的对应。在模型的步骤这一层已由 [`iv-xvi.md`](iv-xvi.md) 证明，C 程序这一层没有 | IV-O606 |
 | 一条客户端连接，一个客户端。多条连接与连接池没有模型 | IV-O601、DELTA-O35 |
 | 客户端按严格文法发请求，并且请求在 `ReqMade.InDomain` 中。发送任意字节的客户端不在内 | DELTA-O14 |
@@ -240,7 +240,7 @@ DELTA-III-B 给出了一次具体执行 `RefusedRun.refused_history`：一行头
 | 为什么不能直接套用 | 源站的角色是 `Refused.refusing_origin`，不是本阶段使用的 `sized_origin`。`PairFacts` 的事实与 `PairInst.pair_lined` 都是对后者陈述的 |
 | 完成条件 | 给出这次执行的 `cfact`，证明它满足 `PairLined.Lined`，或者说明哪一条不满足、为什么；再给出上面问题的结论 |
 | 要保留的事实 | 请求只读到一部分、错误响应、随后的关闭 |
-| 状态 | 关闭（IV-XVII，见 [`iv-xvii.md`](iv-xvii.md)）：满足 `Lined`，没有失步，并推广到源站拒绝的任意执行。客户端一侧登记为 IV-O607 |
+| 状态 | 关闭（IV-XVII，见 [`iv-xvii.md`](iv-xvii.md)）：满足 `Lined`，没有失步，并推广到源站拒绝的任意执行。客户端一侧登记为 IV-O607，由 [`iv-xix.md`](iv-xix.md) 关闭 |
 
 结论限于代理与源站之间以及代理内部的转发，不能说接上客户端之后整条链路在拒绝之后没有失步。
 

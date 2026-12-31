@@ -17,7 +17,11 @@
     - [ss_over]: each response is all written, and says itself where it ends
       or the connection was closed after it.  No response is given up;
     - [ss_stay]: no response takes the connection out of HTTP;
-    - [ss_loose]: no octet was read that is in no message; [RRun] has none.
+    - [ss_loose]: no octet arrived that was not generated, or that is in no
+      message put there.  [RRun] has no such octet and cannot tell of one, so
+      this limits what is compared.  It has to be shown of a program; for nginx
+      it is from [Lined] ([li_made]) and [Firm] ([fm_cover]), see
+      [OverConn.over_seen].
 
     - [same_verdict] (IV1268): then there is a desync by [conn_side] exactly
       if there is one by [pledge1].  Both ways, and also where there is one;
