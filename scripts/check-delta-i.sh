@@ -6,7 +6,8 @@
 # and DMJoint; DMSource (docs/delta-iv-b1.md), which loads nothing of the project, only Stdlib;
 # and DMAttr (docs/delta-iv-b2.md), which puts DMSource in the terms of SD 2.1 and loads no implementation:
 # - nothing outside the directory loads them but the proof about a pair
-#   (implementations/pair/, scripts/check-iv-pair.sh), and only joint/ names IV's or
+#   (implementations/pair/, scripts/check-iv-pair.sh) and the proof about one
+#   connection of it (implementations/conn/, scripts/check-iv-conn.sh), and only joint/ names IV's or
 #   more than one implementation's libraries;
 # - what Rocq loads for a role ([Print Libraries], so through every file) has no
 #   library of the other implementation, none of IV and no file of theories/
@@ -39,7 +40,7 @@ if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjectur
   echo "error: unfinished proof or axiom in $dir" >&2
   exit 1
 fi
-if grep -rnwE 'DMCommon|DMNginx|DMNgxProxy|DMHaproxy|DMJoint|DMSource|DMAttr' --include='*.v' --include=dune theories implementations common | grep -vE "^($dir|implementations/pair|implementations/delta)/"; then
+if grep -rnwE 'DMCommon|DMNginx|DMNgxProxy|DMHaproxy|DMJoint|DMSource|DMAttr' --include='*.v' --include=dune theories implementations common | grep -vE "^($dir|implementations/pair|implementations/conn|implementations/delta)/"; then
   echo "error: a file outside $dir loads a role model" >&2
   exit 1
 fi
@@ -92,7 +93,7 @@ lib_of() { sed -n 's/^ *(name \(.*\))/\1/p' "$dir/$1/dune"; }
   done
 } > "$tmp/CheckDeltaI.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckDeltaI.v")
-[ "$n" -ge 1480 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
+[ "$n" -ge 1550 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
 check_closed "independent role model" "$tmp/CheckDeltaI.v" "${args[@]}"
 
 ask() {  # ask NAME DIR CONSTANT...: the libraries that the constants' files load, and what the constants use

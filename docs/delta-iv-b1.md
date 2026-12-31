@@ -175,10 +175,10 @@
 
 | 编号 | 内容 |
 | --- | --- |
-| DELTA-O43 | 双方对请求边界的一致在这里是假设：一段请求在途中保持编号与阶段。Node.js 一侧可用的是 `NgxNode` 中解析方面的已有结果，还没有接上。准确的要求见 [B2 报告](delta-iv-b2.md)第五节 |
-| DELTA-O44 | 响应的定界：双方对响应单位的切分一致也是假设。以关闭定界的响应、截断的响应与 `HEAD`、304 的响应还没有研究 |
+| DELTA-O43 | 双方对请求边界的一致在这里是假设：一段请求在途中保持编号与阶段。Node.js 一侧可用的是 `NgxNode` 中解析方面的已有结果，还没有接上。准确的要求见 [B2 报告](delta-iv-b2.md)第五节。在 nginx + nginx 的当前单连接域内已由 [B3](delta-iv-b3.md) 证明并关闭；接入其他实现时仍须证明（DELTA-O46） |
+| DELTA-O44 | 响应的定界：双方对响应单位的切分一致也是假设。以关闭定界的响应、截断的响应与 `HEAD`、304 的响应在这里没有研究。对 nginx + nginx 的一条连接，切分一致已由 [B3](delta-iv-b3.md) 证明，在该覆盖范围内关闭；以关闭定界的响应与其他实现仍未覆盖（DELTA-O46） |
 | DELTA-O45 | 使用流水线的代理。Node.js 出错时的响应不排在已等待的响应之后，`in_turn` 之外归属需要另外研究 |
-| DELTA-O46 | 与 `implementations/models/` 中字节级的 nginx 角色、以及 SD 2.1 字节级入口的连接。抽象单位上到 SD 2.1 的对应已由 [DELTA-IV-B2](delta-iv-b2.md) 完成；多客户端由选题 A 负责 |
+| DELTA-O46 | 与 `implementations/models/` 中字节级的 nginx 角色、以及 SD 2.1 字节级入口的连接。抽象单位上到 SD 2.1 的对应已由 [DELTA-IV-B2](delta-iv-b2.md) 完成，nginx + nginx 的一条连接已由 [DELTA-IV-B3](delta-iv-b3.md) 逐八位组接上；多客户端由选题 A 负责 |
 | DELTA-O47 | Node.js 的升级、`CONNECT`、每连接请求数上限；第五节机制的源码对应 |
 
 ## 八、给其他研究线的接口

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # IV-XV (docs/iv-xv.md): the proof that a client, nginx as a proxy and nginx
 # as an origin have no desync, implementations/pair/ (library IVPair):
-# - nothing else loads it;
+# - nothing else loads it but the proof about one connection
+#   (implementations/conn/, scripts/check-iv-conn.sh);
 # - it loads the frozen facts of DELTA and SD 2.0 and defines no judgement of
 #   its own: its inductive relations are the steps of the whole, the same steps
 #   as they were before DELTA-O13-D (compared in WholeBefore), the runs of the
@@ -41,7 +42,7 @@ if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjectur
   echo "error: unfinished proof or axiom in $dir" >&2
   exit 1
 fi
-if grep -rnwE 'IVPair' --include='*.v' --include=dune theories implementations common | grep -v "^$dir/"; then
+if grep -rnwE 'IVPair' --include='*.v' --include=dune theories implementations common | grep -vE "^($dir|implementations/conn)/"; then
   echo "error: a file outside $dir loads IVPair" >&2
   exit 1
 fi

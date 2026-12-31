@@ -26,7 +26,8 @@
 
 <!-- entry results-proved 1479 -->
 - DELTA-IV-B1（源站提前响应时的组合安全）：源站保证与代理保证各自只说自己一侧的历史，归属由两者推出，不依赖具体实现。源站只答已开始读的请求、最终响应之后不再给出内容，则与每个守序的代理组合，归属都正确（`EarlySafe.right_once`）；源站在正文读完之前可能再给一次，则代理不在有正文的请求之后复用连接时正确（`EarlySafe.right_late`），而且对这一类源站，这条复用规则是准确的界线（`EarlyExact.exact_weak`）：请求已写完、缓冲区为空、源站随后关闭，都不能代替它。Node.js 26.15.1 的默认配置属于后一类，前提是第一个请求及时到达；`clientError` 监听器只关闭时属于前一类（`NodeSource.node_weak`、`NodeSource.node_quiet_once`）。Node.js 的机制来自源码阅读，双方对消息边界的一致是假设。见 [`delta-iv-b1.md`](delta-iv-b1.md)
-- DELTA-IV-B2（单连接归属到 SD 2.1）：在守序的代理与源站的任一可达执行上，SD 2.1 判这条连接没有失步，当且仅当两个方向的消息边界都相合、且每个被取用的响应单位来源正确（`ConnSide.conn_safe_is`）。DELTA-IV-B1 的 `right` 只是其中一部分，单独不能推出没有失步（`ConnCases.right_not_sd`）。源站只答已开始读的请求、最终响应之后不再给出内容时，SD 2.1 判失步当且仅当消息边界失步（`ConnSafe.once_exact`）；源站较弱时，只有消息边界一致不够（`ConnCases.lines_not_enough`）；已证的充分条件是两端读法逐段相同加上复用规则（`ConnSafe.late_safe`），能否减弱尚未证明。对应建立在 `TRLink` 的单连接接口上，单位是抽象的，没有得出任何真实组合的结论。见 [`delta-iv-b2.md`](delta-iv-b2.md)。
+- DELTA-IV-B2（单连接归属到 SD 2.1）：在守序的代理与源站的任一可达执行上，SD 2.1 判这条连接没有失步，当且仅当两个方向的消息边界都相合、且每个被取用的响应单位来源正确（`ConnSide.conn_safe_is`）。DELTA-IV-B1 的 `right` 只是其中一部分，单独不能推出没有失步（`ConnCases.right_not_sd`）。源站只答已开始读的请求、最终响应之后不再给出内容时，SD 2.1 判失步当且仅当消息边界失步（`ConnSafe.once_exact`）；源站较弱时，只有消息边界一致不够（`ConnCases.lines_not_enough`）；已证的充分条件是两端读法逐段相同加上复用规则（`ConnSafe.late_safe`），更弱的充分条件见 DELTA-IV-B3。对应建立在 `TRLink` 的单连接接口上，单位是抽象的，没有得出任何真实组合的结论。见 [`delta-iv-b2.md`](delta-iv-b2.md)。
+- DELTA-IV-B3（实现需要提供哪些证明）：实现的模型证明五项只说自己状态与记录的义务，就得到一条连接没有 SD 2.1 失步，并且响应来源由实现自己的记录决定（`ConnDuty.impl_conn`）。nginx 1.31.10 接 nginx 1.31.10 的函数模型满足全部五项：单个客户端、第一条上游连接、任意可达状态，包括分块的客户端正文与两侧的拒绝；请求与响应的边界一致、代理守序、源站保证都由模型推出，不再是假设（`NgxReal.nginx_duties`、`NgxBook.nginx_conn_safe`）。对会重复回答的源站，边界一致加上头部终点一致仍不够（`WeakCases.heads_not_enough`），源站及时承认请求已经结束时才够（`WeakReads.heads_safe`）。没有连接池的结论。见 [`delta-iv-b3.md`](delta-iv-b3.md)。
 
 <!-- entry roadmap-done 2071 -->
 | 实现差分语义库 DELTA-I（DELTA01–DELTA10） | 完成，结果 B：三个角色独立加载，各有正常通信的见证；HAProxy 与 nginx 源站的组合同 IV 的模型有可达状态的双向受限对应；通信事实接口；R、D、E、G、U 差分清单与 IV-XII-A 中 D6–D8 的重审。nginx 代理余下的部分登记为 DELTA-O6 至 DELTA-O9 | `implementations/models/`、[`delta-i.md`](delta-i.md) |
@@ -51,7 +52,8 @@
 
 <!-- entry roadmap-done 2079 -->
 | 实现差分语义库 DELTA-IV-B1（选题 B 第一阶段） | 用户裁决 A：跨实现的组合安全定理，两种源站保证与各自足够的代理规则，较弱一类的准确界线；Node.js 作为第一个源站接入；三个性质任何两个推不出第三个。余下的部分登记为 DELTA-O43 至 DELTA-O47。到 SD 2.1 的对应见 DELTA-IV-B2 | `implementations/models/source/`、[`delta-iv-b1.md`](delta-iv-b1.md) |
-| 实现差分语义库 DELTA-IV-B2（选题 B 第二阶段） | 用户裁决 A：单连接归属到 SD 2.1 的映射与失步分解，两条充分性定理的提升，已有见证的判定保持，供多客户端使用的单连接定理。DELTA-O43、DELTA-O44 有了准确的统一接口，仍然开放；新登记 DELTA-O50 | `implementations/models/attribution/`、[`delta-iv-b2.md`](delta-iv-b2.md) |
+| 实现差分语义库 DELTA-IV-B2（选题 B 第二阶段） | 用户裁决 A：单连接归属到 SD 2.1 的映射与失步分解，两条充分性定理的提升，已有见证的判定保持，供多客户端使用的单连接定理。DELTA-O43、DELTA-O44 有了准确的统一接口；新登记 DELTA-O50 | `implementations/models/attribution/`、[`delta-iv-b2.md`](delta-iv-b2.md) |
+| 实现差分语义库 DELTA-IV-B3（选题 B 第三阶段） | 用户裁决 A：O43、O44 分解为逐项义务；从实现状态到单连接历史的一般定理；nginx + nginx 满足全部义务，它的单连接结论不再假设边界一致；较弱源站的较弱条件与反例。DELTA-O43、DELTA-O44 在 nginx + nginx 的当前单连接域内关闭，其他实现接入时仍须证明；DELTA-O50 保持开放；DELTA-O51 列为 P2，暂缓；DELTA-O52 列为 P0 | `implementations/conn/`、`implementations/models/attribution/`、[`delta-iv-b3.md`](delta-iv-b3.md) |
 
 <!-- entry roadmap-done 2075 -->
 | 实现差分语义库 DELTA-II-C（DELTA31–DELTA40） | 完成，结果 A：在已建模的角色与执行域内，通信事实接口、带时刻的联合历史、消息身份与因果、字节与定界的时刻、中止与关闭、状态中的消息与字节都有事实、到 SD 2.0 的映射与非空见证。下游的客户端与安全证明由 IV-XV 在限定域内完成（DELTA-O23） | `implementations/models/`、[`delta-ii-c.md`](delta-ii-c.md) |
@@ -78,8 +80,9 @@
 | 分块正文执行域上的联合结论（DELTA-III-C2） | 限于 nginx 接 nginx、HTTP/1、第一条上游连接。送往上游的请求须带版本（DELTA-O38），头部须能由严格的发送方写出（DELTA-O14）；来自分块的请求正文，累计内容长度有上限（DELTA-O41），没有读完时，读取位置与拒绝的对应没有完成（DELTA-O42）；响应正文的长度小于 $2^{63}$ 是源站角色的规则，连接的总字节数没有上限。响应属于哪个请求依据角色模型，没有对 C 程序的证明；事实与行为互相一致不说明来源忠实。映射按消息说，不含正文的哪些字节是内容；源站没有取用任何字节就拒绝时，映射中没有这条回答，通信事实中有。没有证明正文会读完或响应会给出。见 [`delta-iii-c2.md`](delta-iii-c2.md) 第七、八节 |
 
 <!-- entry limitations-scope 3509 -->
-| 提前响应的组合安全（DELTA-IV-B1） | 限于 HTTP/1.1 的一条上游连接、不使用流水线的代理。双方对请求边界与响应定界的一致是假设（DELTA-O43、DELTA-O44）；以关闭定界或截断的响应没有研究。Node.js 的机制是对源码的阅读，没有证明；默认配置的结论以第一个请求及时到达为前提。到 SD 2.1 的对应见下一行；还没有接到字节级的 nginx 角色（DELTA-O46）。`EarlyExact.exact_weak` 的必要性只对它写明的一类源站与代理成立 |
-| 单连接归属到 SD 2.1（DELTA-IV-B2） | 单位是抽象的段与项，对应建立在 `TRLink` 的连接接口上，不是字节级的 HTTP/1.1 结论（DELTA-O46）。两个方向的边界一致由定理列为需要证明的条件，没有为任何实现证明（DELTA-O43、DELTA-O44）。中间响应与最终响应的区别不在映射之内（DELTA-O50）。源站较弱时使用的 `Same_words` 是充分条件，没有证明它是最弱的条件，也没有证明只增加头部终点一致就足够。`ConnSafe.late_exact` 是对一类源站说的，不是对某个具体源站 |
+| 提前响应的组合安全（DELTA-IV-B1） | 限于 HTTP/1.1 的一条上游连接、不使用流水线的代理。双方对请求边界与响应定界的一致是假设（DELTA-O43、DELTA-O44）；以关闭定界或截断的响应没有研究。Node.js 的机制是对源码的阅读，没有证明；默认配置的结论以第一个请求及时到达为前提。到 SD 2.1 的对应见下一行；字节级的 nginx 角色只接上了 nginx + nginx 的一条连接（DELTA-IV-B3，DELTA-O46）。`EarlyExact.exact_weak` 的必要性只对它写明的一类源站与代理成立 |
+| 单连接归属到 SD 2.1（DELTA-IV-B2） | 单位是抽象的段与项，对应建立在 `TRLink` 的连接接口上，不是字节级的 HTTP/1.1 结论（DELTA-O46）。两个方向的边界一致由定理列为需要证明的条件，目前只为 nginx + nginx 的一条连接证明过（DELTA-IV-B3，DELTA-O43、DELTA-O44）。中间响应与最终响应的区别不在映射之内（DELTA-O50）。源站较弱时使用的 `Same_words` 是充分条件，不是最弱的条件；只增加头部终点一致不够。`ConnSafe.late_exact` 是对一类源站说的，不是对某个具体源站 |
+| 一条 nginx + nginx 连接的 SD 2.1 结论（DELTA-IV-B3） | 函数模型上的结论，限于单个客户端与第一条上游连接，执行域与前提同 DELTA-III-C2。没有连接池或多客户端的结论：各连接的共同历史与 `TRLinkReal.Registers` 的其余四项仍须证明（DELTA-O52）。以关闭定界的响应与转发中间响应不在内（DELTA-O46、DELTA-O50）。拒绝之后，源站看了被拒请求的多少内容没有记录，只记第一个八位组。五项义务须与执行对应（`ConnBook.runs`）一起证明才能得到结论；两者合起来充分，没有证明必要；较弱源站的最弱条件未知（DELTA-O51）。Node.js 与 Tomcat 没有接入 |
 
 <!-- entry limitations-scope 3505 -->
 | nginx 接 nginx 的通信事实（DELTA-II-C） | 执行域与 DELTA-II-B 相同。上游连接的事实是双方的，下游连接只有代理一方：客户端写了哪几条消息、怎样读取响应在本阶段都没有模型，IV-XV 只在限定域内补上（DELTA-O23）。源站拒绝或中断请求的那一步里，解析器看过多远没有记录；源站拒绝之后的错误响应、HTTP/0.9 形式的请求没有接入事实（DELTA-O32、DELTA-O34）；第二条以后的上游连接没有源站一侧的事实（DELTA-O9、DELTA-O22）。关闭的原因不区分。101 与隧道在模型之外，所以“没有离开 HTTP”是模型范围，不是已证明的性质。映射到 SD 2.0 的事实是否满足它的核心，由 IV-XV 在限定域内证明。清单见 [`delta-ii-c.md`](delta-ii-c.md) 第八节与第十节的行为覆盖表 |
@@ -111,6 +114,7 @@
 <!-- entry architecture-relations 7096 -->
 | 守序的代理 ↔ 给出行为保证的源站（DELTA-IV-B1） | 一般定理，任意可达的联合历史；条件是双方各自的保证，不提具体实现 | `EarlySafe.right_once`、`EarlySafe.right_late`、`EarlyExact.exact_weak`、`NodeSource.node_right`、`NodeSource.node_quiet_right` |
 | 一条连接的两份历史 ↔ SD 2.1 的连接接口（DELTA-IV-B2） | 一般定理，两端可以各自切分的任意可达执行；代理守序 | `ConnSide.conn_desync`、`ConnEngine.conn_lawful`、`ConnSafe.once_exact`、`ConnEngine.upstream_core` |
+| 实现的状态 ↔ 一条连接的历史 ↔ SD 2.1（DELTA-IV-B3） | 一般定理，前提是五项义务，不提具体实现；nginx + nginx 的第一条上游连接是实例，逐八位组 | `ConnBook.book_run`、`ConnDuty.impl_conn`、`NgxReal.nginx_duties`、`NgxReal.nginx_real` |
 
 <!-- entry guide-concepts 6021 -->
 | 独立角色模型 | [`delta-i.md`](delta-i.md) | 固定版本与配置的一个程序在一个角色上的状态、初态、步骤与端口；不提对端，读到什么由组合规定。通信事实只说这个角色做了什么 |
@@ -139,6 +143,7 @@
 <!-- entry guide-concepts 6029 -->
 | 源站保证与代理保证 | [`delta-iv-b1.md`](delta-iv-b1.md) | 各自只说一侧的历史，都不提归属；归属是两者合起来的定理。新的实现只要证明自己一侧的保证，就能使用同一条定理 |
 | 来源缺失与来源错误 | [`delta-iv-b2.md`](delta-iv-b2.md) | 前者是响应不为代理的任何请求产生，后者是为代理的另一个请求产生。两者与消息边界失步合起来，就是这个映射下 SD 2.1 在一条连接上的全部失步 |
+| 实现义务 | [`delta-iv-b3.md`](delta-iv-b3.md) | 实现的模型为使用单连接定理要证明的五项内容：状态的外观逐步合规、两条线切分相合、取用记录、来源记录、没有无来源的内容。都不提归属正确 |
 
 <!-- entry guide-paths 8430 -->
 - [`delta-i.md`](delta-i.md)：独立的实现差分语义库。先读第一节的范围与第三节的差分清单，再读第六节与 IV 的对应。代码先读 `implementations/models/common/Compose.v` 的端口与 `jo_step`，再读 `implementations/models/nginx/NgxOrigin.v`、`implementations/models/haproxy/HapProxy.v` 开头的说明与步骤，最后读 `implementations/models/joint/JointCorr.v`。
@@ -167,6 +172,7 @@
 <!-- entry guide-paths 8438 -->
 - [`delta-iv-b1.md`](delta-iv-b1.md)：源站提前响应时的组合安全。先读第一、三节，再读第四节的见证表。代码先读 `implementations/models/source/EarlyConn.v`，再读 `EarlySafe.v` 与 `EarlyExact.v` 的定理陈述，然后读 `NodeSource.v` 开头的机制说明。
 - [`delta-iv-b2.md`](delta-iv-b2.md)：单连接归属与 SD 2.1 的关系。先读第一、三节，再读第五节的接口与第九节的剩余假设。代码先读 `implementations/models/attribution/ConnSide.v`，再读 `ConnSafe.v` 的定理陈述。
+- [`delta-iv-b3.md`](delta-iv-b3.md)：实现要证明什么才能使用单连接定理，以及 nginx + nginx 的实例。先读第一节与第十节。代码先读 `implementations/models/attribution/ConnDuty.v` 与 `implementations/conn/NgxBook.v` 的定理陈述。
 
 <!-- entry theorems-lines 3625 -->
 
@@ -365,3 +371,20 @@
 | `ConnSafe.part_taken`、`ConnSafe.cut_not_whole` | 已取用的每个单位都有正确来源；被放弃的响应不当作完整 | 没有失步 |
 | `ConnEngine.conn_lawful`、`ConnEngine.upstream_core`、`ConnEngine.upstream_source` | 可以作为 SD 2.1 中间方的上游连接；整体结论的分解与来源 | 客户端一侧满足 `TRLink.Lawful` |
 | `ConnCases.right_not_sd`、`ConnCases.lines_not_enough` | `right` 不足以推出没有失步；较弱源站之下，消息边界相合也不足以推出 | 反例 |
+
+## 实现差分语义库 DELTA-IV-B3（选题 B 第三阶段）
+
+见 [`delta-iv-b3.md`](delta-iv-b3.md)。前五行不提任何实现；后五行是 nginx 接 nginx 的第一条上游连接，执行域是 `BodyPair.BodyDomain`，前提是函数合同、主机名不为空与 `Expecting`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `LineDuty.request_duties`、`LineDuty.response_duties` | 一个方向没有消息失步，等价于三项义务 | 读到的不多于写出的 |
+| `LineDuty.request_starts`、`LineDuty.response_order` | 请求起点与响应顺序由终点的义务推出 | 前两项义务 |
+| `WeakReads.reads_safe`、`WeakReads.heads_safe`、`WeakCases.heads_not_enough` | 较弱源站的两个充分条件；边界、头部终点与复用规则合起来不够 | 代理守序，源站 `begun`、`late` |
+| `ConnBook.book_run`、`ConnBook.book_safe` | 逐步合规的执行，每个状态都有一份 `crun` 历史；切分相合时没有失步 | `Good` 与 `Move` |
+| `ConnDuty.impl_conn`、`ConnDuty.impl_safe` | 由实现记录构成的连接与历史的连接相同，没有失步；用于中间方 | `Duties`；后一条另需共同历史与其余登记义务 |
+| `NgxBook.nginx_book`、`NgxBook.nginx_same` | 每个可达状态都有历史；每一侧读到的是对方所写的前一段，标记相同 | 上述执行域与前提 |
+| `NgxBook.nginx_conn_safe` | 这条连接没有 SD 2.1 失步，每个取用的八位组来源正确 | 同上 |
+| `NgxBook.nginx_no_inter` | 这条连接上没有中间响应 | 同上 |
+| `NgxReal.nginx_duties`、`NgxReal.nginx_real`、`NgxReal.nginx_source` | 满足全部义务；结论用 nginx 自己的来源记录陈述 | 同上 |
+| `NgxBoth.nginx_both`、`NgxBoth.nginx_told` | IV-XV 的每个状态上新旧结论同时成立，旧的消息事实都在新的里 | IV-XV 上游连接定理的执行域 |
