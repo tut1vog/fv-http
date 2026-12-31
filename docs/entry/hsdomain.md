@@ -122,7 +122,7 @@
 
 <!-- entry limitations-scope 4054 -->
 - **S₂ 的 YES（HSD-III-B 第二部分）**：只对 HF 的单条 HTTP/1.1 连接、只发严格文法请求的客户端、无中介拓扑、决定时判定的 S₂ 与本项目的 H₁ 解释成立；H₁ 是解释裁决，不表示 IETF 已解决 §9.3.2 的争议。`Date`、`Content-Type`、`User-Agent`、错误说明（HSD-F05）、408 后的关闭与重发、超限判断（外部契约 `LimitExceeded`）仍由人工审查，没有形式化，结论不依赖也不覆盖它们。`H1wire` 约束的是服务器生成的响应文本，不直接刻画已发送或最终成功发送的字节（HSD-F17）；H₁-wire 能否推出 H₁-sem 未证明，第三部分证明了 HF 运行上 H₁-wire 推出 H₁-sem（`HSDWireSem.wire_sem`），H₁ 就是 H₁-wire；两项不是各自必要的条件。作答时判定的 S₂ 配严格客户端未判定，作答时的 NO 仍受 F05 限制（HSD-F18）。S₀、S₁ 配严格客户端在 H₁ 下是 NO（第三部分）。见 [`hs-domain-iii-b2-v1.md`](hs-domain-iii-b2-v1.md)。
-  **H₁ 化简与严格客户端（HSD-III-B 第三部分）**：`wire_sem` 只说生成文本，不改变 HSD-F17：生成文本的约束与只约束实际发送字节的读法是否等价仍未证明；反方向不成立只是待形式化的判断，没有定理（HSD-F20）。严格客户端各格的四项 NO 是 HF 模型上的结论，`pipe_` 没有 #1028 那样完整的 RFC 报文与关闭审查，也没有服务器关闭事件，完整关闭延伸未证（HSD-F19）；它们依赖流水线，不流水线的严格客户端配 S₀、S₁ 没有单独判定。冻结后保留三项覆盖问题：F17、非流水线客户端、到 SD 2.1 的正式迁移。见 [`hs-domain-iii-b3-v1.md`](hs-domain-iii-b3-v1.md)。
+  **H₁ 化简与严格客户端（HSD-III-B 第三部分）**：`wire_sem` 只说生成文本，不改变 HSD-F17：生成文本的约束严格强于只约束实际发送字节的读法（`FSHead.sent_weaker`）；在后一种读法下，冻结的 SD 对一次两端字节一致的执行判出失步（`FSHead.sent_counter`，HSD-F20），所以这里的 YES 不能搬过去。严格客户端各格的四项 NO 是 HF 模型上的结论，`pipe_` 没有 #1028 那样完整的 RFC 报文与关闭审查，也没有服务器关闭事件，完整关闭延伸未证（HSD-F19）；它们依赖流水线，不流水线的严格客户端配 S₀、S₁ 没有单独判定。冻结后保留三项覆盖问题：F17、非流水线客户端、到 SD 2.1 的正式迁移。见 [`hs-domain-iii-b3-v1.md`](hs-domain-iii-b3-v1.md)。
 
 <!-- entry roadmap-done 2665 -->
 | HSD-III-B（第二、三部分）：S₂ 在 H₁ 下的判定与整张表（评审通过，阶段性冻结） | B11–B20、F13–F20：H₁ 的定义与化简（H₁ ⇔ H₁-wire）、成帧接口的放宽、`Straight_`、`Ends_`、`HopB`、`Out_`、边界承诺；决定时判定的 S₂ 各格 YES，S₀、S₁ 各格 NO（含严格客户端）；作答时判定配宽松客户端 NO | [`hs-domain-iii-b2-v1.md`](hs-domain-iii-b2-v1.md)、[`hs-domain-iii-b3-v1.md`](hs-domain-iii-b3-v1.md) |
