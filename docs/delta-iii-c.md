@@ -121,7 +121,7 @@ trailer 不转发，源站读到的请求没有 trailer；块扩展也不转发�
 | --- | --- | --- | --- | --- |
 | `ChunkPass.Sent` 的第一部分 | 送往上游的请求带版本，不是 HTTP/0.9 形式 | 需要 | 需要 | DELTA-O38 |
 | 同上，`ReqMade.InDomain` | 送往上游的请求，头部能由严格的发送方写出 | 需要 | 需要 | DELTA-O14 |
-| 同上 | 正文若来自分块，内容长度小于 $2^{63}$。原来是写给源站的字节总数在计数范围内，已放宽 | 需要 | 需要 | DELTA-O13 |
+| 同上 | 正文若来自分块，内容长度小于 $2^{63}$。原来是写给源站的字节总数在计数范围内，已放宽 | 需要 | 需要 | DELTA-O41 |
 | `ReqAgree.Contracts cd1` | 代理的函数合同，与 DELTA-II-A 相同 | 需要 | 需要 | — |
 | `ReqAgree.Contracts cd2` | 源站的函数合同，与 DELTA-II-A 相同 | 需要 | 需要 | — |
 | `hostv <> []` | 代理写给源站的 `Host` 值（`$proxy_host`）不为空 | 需要 | 需要 | — |
@@ -170,7 +170,7 @@ DELTA-III-C 验收时，这两条定理都以 `NgxHF.Short` 为前提。DELTA-O1
 | 编号 | 内容 | 类 |
 | --- | --- | --- |
 | DELTA-O39 | 已由 [`delta-iii-c2.md`](delta-iii-c2.md) 关闭。**新执行域上的响应方向与其余联合结论。** `RespAgree.response_agree`、`ReuseAgree`、`PassOn` 以及 DELTA-II-C 的通信事实与到 SD 2.0 的映射，都还在原来的联合执行上陈述。含分块正文的执行上已证明的是请求方向（第五节）与各角色自己的守恒；响应方向只有见证 `ChunkRun.chunk_exchange` | 证明 |
-| DELTA-O13、O14、O38 | 第五节的条件 | 不变 |
+| DELTA-O14、O38、O41 | 第五节的条件。O41 是分块正文的累计内容长度，原记在 DELTA-O13 之下（[`delta-iii-c2.md`](delta-iii-c2.md#c3)） | 不变 |
 | DELTA-O37 | 正文的拒绝（`CutLarge`、`CutFrames`）与头部的拒绝一样只有阅读依据，模型说的是允许，不是必然 | 合同障碍 |
 
 另外：`client_max_body_size`、`proxy_request_buffering` 取其他值时不在模型中；没有证明正文最终会读完，也没有证明错误响应一定给出；HAProxy 一侧的分块由 IV 处理，不在这里。
