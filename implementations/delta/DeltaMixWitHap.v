@@ -12,7 +12,10 @@
       and it was sent on the same server connection;
     - [f4]: its response was passed on too, and the client wrote a third
       request, which HAProxy's parser refuses: a blank before a colon.
-      HAProxy answered it itself.
+      HAProxy answered it itself;
+    - [g1], [g2], another way from [f3]: a part of the second response has
+      come and was passed on; the client's side ends there ([FStop]), and
+      then the rest comes from the server and is read by nobody ([FAfter]).
 
     Every state is in [In_dom].  Runs of function models: no octet was sent
     to a real program.  No axiom. *)
@@ -78,7 +81,12 @@ Theorem mix_ways : exists x1 f2 f3 f4, Goes start_ x1 /\ Mix_shows (FX unit x1 T
   FGoes (FX unit x1 TNone) f2 /\ Mix_shows f2 (p_one ++ e_now) a_front u_one d_front [u_one] 0 0 /\ (exists n, fx_tail unit f2 = TNow n /\ n_t n = d_front /\ p_out (h_p (hx_b unit (fx_x unit f2))) = [] /\ n_k n = 2 /\ n_up n = false /\ n_rd n = 0 /\ n_no n = 0 /\ n_at n = 0 /\ oh_len (n_h n) = 62 /\ n_for n = 0) /\
   FGoes f2 f3 /\ Mix_shows f3 ((p_one ++ e_now) ++ p_two) a_one (u_one ++ u_two) d_one [u_one; u_two] 1 1 /\ fx_tail unit f3 = TNone /\
   FGoes f3 f4 /\ Mix_shows f4 (((p_one ++ e_now) ++ p_two) ++ bad) (a_one ++ a_one) (u_one ++ u_two) ((d_one ++ d_one) ++ r400) [u_one; u_two] 2 2 /\ fx_tail unit f4 = TOwn 2 r400 /\ p_out (h_p (hx_b unit (fx_x unit f4))) = d_one ++ d_one /\
-  length (b_log (p_back (h_p (hx_b unit (fx_x unit f4))))) = 2.
+  length (b_log (p_back (h_p (hx_b unit (fx_x unit f4))))) = 2 /\
+  exists g1 g2 n, FGoes f3 g1 /\ Mix_shows g1 ((p_one ++ e_now) ++ p_two) (a_one ++ a_front) (u_one ++ u_two) (d_one ++ d_front) [u_one; u_two] 1 1 /\
+    fx_tail unit g1 = TNow n /\ (n_t n = d_front /\ n_up n = false /\ n_rd n = 1 /\ n_no n = 1 /\ n_for n = 1) /\ p_out (h_p (hx_b unit (fx_x unit g1))) = d_one /\ p_fend (h_p (hx_b unit (fx_x unit g1))) = false /\
+    FGoes g1 g2 /\ Mix_shows g2 ((p_one ++ e_now) ++ p_two) (a_one ++ a_one) (u_one ++ u_two) (d_one ++ d_front) [u_one; u_two] 1 1 /\
+    fx_tail unit g2 = TNow (stopped n) /\ p_out (h_p (hx_b unit (fx_x unit g2))) = d_one /\ p_fend (h_p (hx_b unit (fx_x unit g2))) = true /\
+    g_for (h_log (hx_b unit (fx_x unit g2))) = [0; 1] /\ map wv_src (g_wr (h_log (hx_b unit (fx_x unit g2)))) = [Some 0] /\ b_put (p_back (h_p (hx_b unit (fx_x unit g2)))) = u_one ++ u_two.
 Proof.
   pose proof (Go0 start_) as R. norm_ R.
   feed_ R ltac:(apply XEnter; reflexivity).
@@ -131,7 +139,7 @@ Proof.
   put S ltac:(eapply SMode; reflexivity). put S ltac:(eapply SConn; reflexivity). put S ltac:(eapply SEnd; reflexivity).
   sends S u_two.
   pose proof (fgoes_app _ _ _ F2 (goes_f _ _ S)) as F3. clear S F2.
-  match type of F3 with FGoes _ ?s => pose proof (Fg0 s) as F4; exists s end.
+  match type of F3 with FGoes _ ?s => pose proof (Fg0 s) as F4; pose proof (Fg0 s) as T1; exists s end.
   (* its answer *)
   fgo F4 ltac:(apply FBase; eapply XBase; [eapply (HRecv _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ a_one)|reflexivity]).
   fgo F4 ltac:(apply (FOpen _ _ _ _ _ 0 (b "GET") the_head); [ready_|vm_compute; reflexivity|exact head_sendable]).
@@ -151,6 +159,15 @@ Proof.
   feed_ S ltac:(eapply (XHeadErr unit QM (no_undo unit) 1024 _ 0 0 0 20); [reflexivity|discriminate|split; [change (IVHapCand.cand_head bad (HrErr 0 20)); unfold IVHapCand.cand_head; rewrite DeltaAnyWit.bad_refused; exact Logic.I|exact Logic.I]]).
   pose proof (fgoes_app _ _ _ F4 (goes_f _ _ S)) as F5. clear S F4.
   fgo F5 ltac:(eapply (FRefuse _ _ _ _ _ _ r400); [split; [reflexivity|split; [reflexivity|split; [reflexivity|left; do 2 eexists; reflexivity]]]|discriminate|eapply XBase; [eapply HEnd|reflexivity]|reflexivity]).
+  (* the other way from [f3]: the client's side ends in the second answer *)
+  fgo T1 ltac:(apply FBase; eapply XBase; [eapply (HRecv _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ a_front)|reflexivity]).
+  fgo T1 ltac:(apply (FOpen _ _ _ _ _ 0 (b "GET") the_head); [ready_|vm_compute; reflexivity|exact head_sendable]).
+  fmore T1 2.
+  match type of T1 with FGoes _ ?s => pose proof (Fg0 s) as T2 end.
+  fgo T2 ltac:(eapply FStop; [reflexivity|eapply XBase; [eapply HEnd|reflexivity]|reflexivity]).
+  fgo T2 ltac:(eapply FAfter; [reflexivity|eapply XBase; [eapply (HRecv _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ a_rest)|reflexivity]]).
   match type of F5 with FGoes _ ?s => exists s end.
-  repeat match goal with |- _ /\ _ => split end; first [assumption|split; vm_compute; reflexivity|vm_compute; reflexivity|eexists; split; [reflexivity|vm_compute; repeat split]].
+  do 13 (split; [first [assumption|split; vm_compute; reflexivity|vm_compute; reflexivity|eexists; split; [reflexivity|vm_compute; repeat split]]|]).
+  match type of T1 with FGoes _ (FX ?u ?x (TNow ?n)) => exists (FX u x (TNow n)) end. match type of T2 with FGoes _ ?s => exists s end. eexists.
+  split; [exact T1|]. split; [split; vm_compute; reflexivity|]. split; [reflexivity|]. split; [vm_compute; repeat split|]. do 2 (split; [vm_compute; reflexivity|]). split; [exact T2|]. split; [split; vm_compute; reflexivity|]. repeat split; vm_compute; reflexivity.
 Qed.

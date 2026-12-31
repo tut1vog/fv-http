@@ -95,6 +95,7 @@
 | 取材的登记 | [`iv-xvi.md`](iv-xvi.md) | 写出一个八位组时，从上游缓冲区实际取走了哪些八位组。登记可以是错的，登记正确是定理，不是执行的条件 |
 | 取用、内容与丢弃 | [`delta-iii-c2.md`](delta-iii-c2.md) | 取用说字节属于一条被读走的消息，内容说它属于正文，丢弃说它不属于任何消息。块大小与行尾被取用而不是内容，也不是丢弃 |
 | 源站保证与代理保证 | [`delta-iv-b1.md`](delta-iv-b1.md) | 各自只说一侧的历史，都不提归属；归属是两者合起来的定理。新的实现只要证明自己一侧的保证，就能使用同一条定理 |
+| 来源缺失与来源错误 | [`delta-iv-b2.md`](delta-iv-b2.md) | 前者是响应不为代理的任何请求产生，后者是为代理的另一个请求产生。两者与消息边界失步合起来，就是这个映射下 SD 2.1 在一条连接上的全部失步 |
 <!-- END entry guide-concepts -->
 
 ## 3. 阅读路径
@@ -340,8 +341,14 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - [`delta-iii-c2.md`](delta-iii-c2.md)：分块正文执行域上的一般证明。先读第一节的执行域与第五节的三种字节，再读第七节的限定。代码先读 `implementations/models/joint/BodyPair.v` 与 `BodyAgree.v` 开头的说明，再读 `BodyFacts.v` 的 `says`、`BodyBytes.v`，最后读 `MixedRun.v`。
 - [`iv-xvii.md`](iv-xvii.md)：源站拒绝请求之后的 SD 2.0 判定。先读第二节（见证里保留的事实）与第四节（没有包括什么）。代码先读 `RefusedWit.v` 的 `refused_told`，再读 `RefusedLined.v` 的 `refused_lined`，最后读 `RefusedFacts.v` 的 `tail_reads`。
 - [`delta-iv-b1.md`](delta-iv-b1.md)：源站提前响应时的组合安全。先读第一、三节，再读第四节的见证表。代码先读 `implementations/models/source/EarlyConn.v`，再读 `EarlySafe.v` 与 `EarlyExact.v` 的定理陈述，然后读 `NodeSource.v` 开头的机制说明。
+- [`delta-iv-b2.md`](delta-iv-b2.md)：单连接归属与 SD 2.1 的关系。先读第一、三节，再读第五节的接口与第九节的剩余假设。代码先读 `implementations/models/attribution/ConnSide.v`，再读 `ConnSafe.v` 的定理陈述。
+- [`iv-xviii.md`](iv-xviii.md)：流式接口与正式接口的对应。先读第一节的条件与第四节（没有证明的）。代码先读 `PledgeSame.v` 的 `Same_seen` 与 `same_verdict`，再读 `OverHops.v`；拒绝响应的归属读 `RefusedStood.v`。
+- [`iv-xix.md`](iv-xix.md)：两个 nginx 都可以拒绝请求。先读第一节的四个问题与第五节（没有证明的）。代码先读 `WideTwin.v` 的 `twins`，再读 `WideWhole.v` 开头的说明，最后读 `WideFrontWit.v`。
 
 23. [`hs-iv-j-v1.md`](hs-iv-j-v1.md)：HS-IV-J 报告。第 1 节是八项任务的完成情况（含两项未开始、一项部分完成的说明），**第 2 节是严格归属命题的固定、「两半强度不一样」与两处不能多读**，第 3 节是区间与客户端记录的对接、三个层次的状态表及其「要说准」，第 4 节是五个阶段的判定表，第 6 节是对 SD 1.0 与 SD-II 候选性质的影响，第 8 节是 OPEN。
+- [`iv-xx.md`](iv-xx.md)：nginx + nginx 在任意时刻的正式 SD 2.1 结论。先读第一节的四个问题与第五节（没有证明的）。代码先读 `PartLink.v` 的 `Rightly` 与 `one_quiet`，再读 `PartWhole.v` 的 `Kept` 与 `ngx_link`，最后读 `PartWit.v`。
+- [`iv-xxi.md`](iv-xxi.md)：nginx + nginx 的实际取材都在登记之内。先读第二节（来源的定义）与第六节（没有证明的）。代码先读 `TakenFrom.v` 的 `wrote`，再读 `TakenLink.v` 的 `real_took` 与 `registers_seen`，最后读 `SameHead.v` 的 `Framed_by`。
+- [`iv-xxiv.md`](iv-xxiv.md)：两个 nginx 的拒绝执行迁移到 SD 2.1。先读第二节（规则 `refusing`）与第五节（没有说什么）。代码先读 `RefuseRun.v` 开头的说明，再读 `RefuseConn.v` 的 `conn_refused`、`RefuseNgx.v` 的 `both_link`，最后读 `RefuseWit.v`。
 
 24. [`hs-iv-k-v1.md`](hs-iv-k-v1.md)：HS-IV-K 报告。第 2 节是区间里的 `Wrote` 见证，第 3 节是解析与消费偏移，**第 4 节是「存在一条运行原样记下」及其三条「要说准」**，第 6 节是解析确定性与 `SentAs` 的差距，**第 7 节是 HS-O48 的分项判定表（含 HS-O48b 的语义一致／字面相等两项）与剩余条件**，第 9 节是 OPEN。第 3 节另有消费终点的四种强度表。
 
@@ -537,7 +544,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 
 **Desync 的定义见 [`sd-tr-v-d.md`](sd-tr-v-d.md)，建议先读它的前两节**；源码读 `theories/TRSync.v` 的 `Sync`、`Integrity`、`Desync`，再读 `theories/TRSyncEx.v` 的 `same_octets_apart`。各项义务从何时起生效、核心是否充分，见 [`sd-tr-v-e.md`](sd-tr-v-e.md)；源码读 `theories/TRWhen.v` 的 `Sync2` 与 `theories/TRFacts.v`。对这个核心的检验见 [`sd2-i.md`](sd2-i.md)；源码先读 `theories/TRSeven.v`，再读 `theories/TRCut.v` 的 `core_cut`。响应实例与事务生命周期见 [`sd2-ii.md`](sd2-ii.md)；源码先读 `theories/TRDown.v` 的 `next` 与 `Core2`，再读 `theories/TRDownEx.v` 的 `same_octets_two_ways`。核心与实际执行的对应见 [`sd2-iii.md`](sd2-iii.md)；源码先读 `theories/TRServe.v` 的 `Exec`，再读 `theories/TRReader.v` 的 `Agree` 与 `theories/TRServeEx.v` 的 `surplus_unseen`。补上客户端归档的主候选见 [`sd2-iv.md`](sd2-iv.md)；源码先读 `theories/TRStory.v` 的 `Owned` 与 `Down`，再读 `theories/TRLine.v` 的 `acts_of`。事件形式与完整代理执行见 [`sd2-v.md`](sd2-v.md)；源码先读 `theories/TRSafe.v` 的 `SafeE`，再读 `theories/TRPairs.v` 的 `tell` 与 `whole_safe`。需要引用 HTTP/1.1 的结论时见 [`sd2-vi-2.md`](sd2-vi-2.md) 与 `theories/TRPublic.v`；旧接口见 [`sd2-h1.md`](sd2-h1.md) 与 `theories/TRFace.v`。不依赖 HTTP 版本的核心见 [`sd2-vi.md`](sd2-vi.md)；源码先读 `theories/TRCommon.v`，再读 `theories/TRNumber.v`。响应归属与请求边界的参考规约见 [`sd-tr-iv.md`](sd-tr-iv.md)。[`sd-tr-i.md`](sd-tr-i.md)：先读第一节与第八节。源码先读 `theories/TRMach.v` 的 `does`，再读 `theories/TRRun.v` 的 `Misdelivered` 与 `walk_exactly`，然后是 `theories/TREx.v` 开头的表和 `theories/TRHcc.v` 的 `no_reading`。局部检查怎样组合、响应何时算结束，见 [`sd-tr-v.md`](sd-tr-v.md)；源码读 `theories/TRJoin.v` 与 `theories/TREnd.v` 的 `EndAt`、`BadEnd`。四个条件怎样由同一条历史满足，见 [`sd-tr-v-b.md`](sd-tr-v-b.md)；源码读 `theories/TRJoint.v` 的 `Actual`、`Good`，再读 `theories/TRJointEx.v` 的 `apart_not_joint`。代理自产表示时局部规则在哪里出错，见 [`sd-tr-v-c.md`](sd-tr-v-c.md)；源码读 `theories/TRMake.v` 的 `Step`、`good_is`，再读 `theories/TRMakeEx.v`。HTTP/2 实例见 [`sd2-vii.md`](sd2-vii.md)；源码先读 `theories/TRVia2Ex.v` 的 `turned_right` 与 `turned_wrong`，再读 `theories/TRVia2.v` 的 `via_right`。HTTP/3 实例见 [`sd2-viii.md`](sd2-viii.md)；源码先读 `theories/TRConn3.v` 的 `Conn3`，再读 `theories/TRVia3.v` 的 `front3_ok` 与 `theories/TRVia3Ex.v`。
 - 想表达 HTTP/3 的一端遵守 RFC 对 QPACK 的要求：用 `HFXBudget.H3Budgeted`，不要只用 `HFXConform.H3Conforms`。读 [`hf-x-f333.md`](hf-x-f333.md)，见证从 `theories/HFXBudgetEx.v` 的 `good_t` 读起。
-- 想知道 SD 2.0 的事实提取是否忠实：读 [`sd2-1-a.md`](sd2-1-a.md)。先读第二节的依赖表与第五节的裁决表，再读 `theories/TRMade3.v` 的 `WRun`、`Astray` 与 `plus_exact`。 HTTP/2 的对应与流身份问题见 [`sd2-1-b1.md`](sd2-1-b1.md)。HTTP/1.1 与代理的来源链见 [`sd2-1-b2.md`](sd2-1-b2.md)。三种版本的统一接口、九种组合、最终评价与实现方的义务见 [`sd2-1-c.md`](sd2-1-c.md)，版本管理见 [`sd2-1-release.md`](sd2-1-release.md)，先读前者第三节对“未知”与“确定没有来源”的区分。
+- 想知道 SD 2.0 的事实提取是否忠实：读 [`sd2-1-a.md`](sd2-1-a.md)。先读第二节的依赖表与第五节的裁决表，再读 `theories/TRMade3.v` 的 `WRun`、`Astray` 与 `plus_exact`。 HTTP/2 的对应与流身份问题见 [`sd2-1-b1.md`](sd2-1-b1.md)。HTTP/1.1 与代理的来源链见 [`sd2-1-b2.md`](sd2-1-b2.md)。三种版本的统一接口、九种组合、最终评价与实现方的义务见 [`sd2-1-c.md`](sd2-1-c.md)，版本管理见 [`sd2-1-release.md`](sd2-1-release.md)，先读前者第三节对“未知”与“确定没有来源”的区分。多个客户端共享上游连接的情形见 [`sd2-1-many.md`](sd2-1-many.md)，先读第二节的请求身份，再读 `theories/TRMany.v` 的 `many`、`view` 与 `many_views`。
 - 想描述响应错序或归属错误：读 [`hf-x-g4.md`](hf-x-g4.md)。先读第二节的三个事实，再读 `theories/HXOrder.v` 的 `OStep` 与 `Made`；对照执行从 `theories/HXOrderEx.v` 的 `crossed_half` 读起。
 - 想描述头部已写出、正文还在到达的响应：读 [`hf-x-g9.md`](hf-x-g9.md)。先读第二节的四个事件，再读 `theories/HXGrow.v` 的 `IStep`、`grow_back` 与 `grow_on`；实例从 `theories/HXGrowEx.v` 的 `open_to_all` 读起。
 - 想知道「有没有一条真实执行的记录是候选判 Safe 的，而且记录不是手工装配的」：读 `theories/HSXFirst.v`——`first_run` 是运行，`first_dirq_same` 与 `first_dirr_same` 是两端记录相同的证明，`first_xf_safe` 是裁决。
