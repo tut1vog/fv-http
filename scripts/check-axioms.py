@@ -55,11 +55,13 @@ LIBS = [("theories", "FvHttp"), ("implementations/nginx/model", "NginxFV"),
         ("implementations/delta", "IVDelta"),
         ("implementations/models/common", "DMCommon"), ("implementations/models/nginx", "DMNginx"),
         ("implementations/models/nginx-proxy", "DMNgxProxy"), ("implementations/models/haproxy", "DMHaproxy"),
-        ("implementations/models/joint", "DMJoint"), ("implementations/models/source", "DMSource"), ("implementations/pair", "IVPair")]
+        ("implementations/models/joint", "DMJoint"), ("implementations/models/source", "DMSource"),
+        ("implementations/models/attribution", "DMAttr"), ("implementations/pair", "IVPair")]
 ROOTS = ("theories", "implementations/nginx/model", "implementations/nginx/bridge",
          "implementations/haproxy/model", "implementations/haproxy/bridge", "implementations/conformance",
          "implementations/lifecycle", "implementations/delta", "implementations/models/common", "implementations/models/nginx",
-         "implementations/models/nginx-proxy", "implementations/models/haproxy", "implementations/models/joint", "implementations/models/source", "implementations/pair")
+         "implementations/models/nginx-proxy", "implementations/models/haproxy", "implementations/models/joint", "implementations/models/source",
+         "implementations/models/attribution", "implementations/pair")
 BATCH_MB = 580
 CHUNK = 200                     # constants per intermediate definition
 TERMS = {"prf", "def", "inst", "ind", "rec"}
