@@ -1422,3 +1422,13 @@
 | `validation/xcheck/` | 独立来源用例的驱动（`XcheckDump.v` 抽取模型函数，`xcheck.ml` 逐帧串起各层，驱动不属于规约）与用例脚本；结果在 `validation/results/xcheck-*.txt` |
 | `validation/` | 上述验证的工具与原始结果（不属于规约，不进证明） |
 | `docs/nginx-port.md` | nginx 代码层证明从 fv-nginx 移植到 `implementations/nginx/`：范围与传递闭包、目录对应、证明强度的保持与改动披露、对照审计、构建隔离 |
+
+### IV-O606 证明实验
+
+| 文件 | 内容 |
+| --- | --- |
+| `implementations/pair/Forward.v` | 现有 Domain 下转发响应新增字节的取材非空证明，含字段来源分支重叠见证 |
+| `experiments/iv-o606/Loan.v` | 地址借用模型的发送来源保存、回收条件与任意轨迹擦除证明，尚未连接 C 执行语义 |
+| `experiments/iv-o606/c-proof/` | 原版 C 链推进与回收函数的有限前缀内存保持证明、源码提取及假设审计 |
+| `experiments/iv-o606/short.c` | 发布版 nginx 过滤器短写测试及人为破坏不变量的负对照 |
+| `experiments/iv-o606/README.md` | 证明范围、C 源码锚点、复核方法及 IV-O606 剩余义务 |
