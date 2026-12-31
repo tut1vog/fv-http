@@ -1,0 +1,5 @@
+; One connection of DMSource in the terms of SD 2.1 (docs/delta-iv-b2.md).
+; No implementation is loaded here, and no file of IV.
+(rocq.theory
+ (name DMAttr)
+ (theories Stdlib FvHttp DMSource))
