@@ -58,7 +58,7 @@ backend b
 | nginx 代理 | `proxy_http_version 1.1`；请求正文读完再连接上游；`upstream{}` 自带连接缓存；`early_hints` 未设置；`proxy_next_upstream error timeout` | 一个上游服务器；不含缓存、子请求、`X-Accel-Redirect`、升级 |
 | HAProxy | 保持连接；`http-reuse safe` | 一条客户端连接、一条上游连接；请求在 `head_dom` 内；响应读完整才转发；不重试、不改派 |
 
-右边一列是研究边界，不是软件的性质。
+右边一列是研究边界，不是软件的性质，也不是目标范围。部署目标见[统一基线](research-goals.md#baselines)。
 
 模型说的是 $\mathrm{Exec}_{model}(I)$。它与 $\mathrm{Exec}_{implementation}(I)$ 的关系是[第六节](#delta-duty)的义务，本阶段没有证明，任何一条定理的陈述里也没有把两者写成同一个东西。
 
