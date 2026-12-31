@@ -92,7 +92,7 @@ Record Ready (j : J_ty) : Prop := {
 Record Relayed (j : J_ty) : Prop := {
   re_got : s_got (jo_or j) = octz some /\ jo_net j = up /\ s_lives (jo_or j) = [] /\ s_shut (jo_or j) = true;
   re_page : s_resp (jo_or j) = [OutEv 0 true epage Whole] /\ s_wire (jo_or j) = epage /\ exists o, s_cur (jo_or j) = Some o /\ o_hand o = false;
-  re_read : exists u, X.p_cs (jo_px j) = [u] /\ X.u_rd u = [X.Rd 0 (Some (List.length epage)) true 0] /\ X.u_open u = false /\ exists a, X.u_att u = [a];
+  re_read : exists u, X.p_cs (jo_px j) = [u] /\ X.u_rd u = [X.Rd 0 (Some (List.length epage)) true 0] /\ X.u_open u = false /\ exists a, X.u_att u = [a] /\ X.a_text a = up;
   re_down : s_resp (X.p_n (jo_px j)) = [OutEv 0 true ptext Whole] /\ s_wire (X.p_n (jo_px j)) = ptext /\ X.p_src (jo_px j) = [(0, Some (0, 0))] }.
 Lemma long_ok n : NgxPassed.Passed_field ([x78], repeat x76 n).
 Proof.
@@ -180,7 +180,7 @@ Proof.
   eexists. split; [exact Rr|]. split.
   { split; [split; reflexivity|reflexivity|]. eexists _, s2. split; [reflexivity|]. split; [exact Rf|]. eauto. }
   split; [exact R7|]. split.
-  { split; [auto|split; [reflexivity|split; [reflexivity|eexists; split; reflexivity]]|exists (X.closed u3); split; [|split; [|split; [|eexists]]]; reflexivity|split; [reflexivity|split; reflexivity]]. }
+  { split; [auto|split; [reflexivity|split; [reflexivity|eexists; split; reflexivity]]|exists (X.closed u3); split; [|split; [|split; [|eexists; split]]]; reflexivity|split; [reflexivity|split; reflexivity]]. }
   constructor; [|constructor]. cbn [l l_end]. exists XV.get, [x2f], [([x48; x6f; x73; x74], [x62; x61; x63; x6b; x65; x6e; x64]); ([x78], repeat x76 fill)].
   split; [exists gline; split; [exact Ln|split; reflexivity]|]. split; [rewrite Ls; vm_compute; reflexivity|exact (sent_ok _ (long_ok fill))].
 Qed.

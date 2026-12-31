@@ -6,7 +6,7 @@
 
 IV-XVI 的同一结论登记在专用接口 `ConnSide.conn_side` 上；IV-XVIII 只在交换满足 [`Closed_out` 完成条件](iv-xviii.md#closed-out)的连接上接到 `pledge1`。本阶段去掉这个条件，并把两条连接合成一个执行。IV-XVIII 的双向裁决等价要求没有不属于任何消息的到达字节（[`ss_loose`](iv-xviii.md#loose)），这个限制不变。
 
-结论的条件是：两条连接再次使用时，前一个请求与响应允许持久连接（`PartText.Keeps_part`）。
+结论的条件是：两条连接再次使用时，前一个请求与响应允许持久连接（`PartText.Keeps_part`）；代理写给源站的请求须是严格的（`OverNgx.Writes`，含在 `asked_on` 中）。HF-X 的客户端只写严格的请求；这个条件以前隐含在执行域里（DELTA-O63）。
 
 **依赖的新接口。** 客户端在响应读完之前就使用其中的内容，这件事在 `pledge1` 里没有对应的写法（IV1312、IV1313 证明了这一点）。SD 研究线为此增加了接口 `TRPart1`。它不改变失步的定义，没有部分读取时与 `pledge1` 相同，并已批准为 SD 2.1 在 HTTP/1.1 上的正式扩展接口。流式响应优先使用它。`ngx_link` 的陈述只提到正式接口 `pledge1`，但它的证明经过 `TRPart1` 上的中间引理；`ngx_link_part` 的陈述就在 `TRPart1` 上。
 

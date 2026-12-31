@@ -84,7 +84,7 @@ Local Abbreviation numb k := (len (taken_of (tr k))).
 (** The requests of a connection, in the view of who sends them. *)
 Definition asked_by (u : conn) (qu : list (request * bytes)) : Prop := match u with
   | Down => qu = map (fun x => (asked_at x, text_at x)) (starts_of (tr M))
-  | Up 0 => Forall2 (fun a x => snd x = X.a_text a /\ MadeOf hostv (px M) a (fst x)) (asked (px M)) qu
+  | Up 0 => Forall2 (fun a x => snd x = X.a_text a /\ MadeOf hostv (px M) a (fst x)) (asked (px M)) qu /\ Writes qu
   | Up _ => qu = [] end.
 Lemma back_g k (u : conn) f : match f with Written (Line _ ToClient) _ | Shuts (Line _ ToClient) => True | _ => False end -> A k f -> F k f.
 Proof.
@@ -291,7 +291,7 @@ Qed.
 Lemma up_all qu : asked_by (Up 0) qu -> (forall i a z, (exists k, A k (Put asking i a z Complete true)) <-> exists q w, nth_error qu i = Some (q, w) /\ a = len (qtext (firstn i qu)) /\ z = a + len w) /\
   (forall j q w, nth_error qu j = Some (q, w) -> exists cl, ReqOctets strict w q cl) /\ (forall e, In e (D.s_resp (srv M (Up 0))) -> Fine (map (@fst request bytes) qu) e).
 Proof.
-  intros As0. cbn [asked_by RefuseTurn.srv] in *. pose proof or_gave as Gi. set (p := jo_px (h1 (at_ M))) in *. pose proof (runs M (le_n M)) as Rp. fold p in Rp. pose proof (rd_reach _ _ _ _ _ _ (dom1 cd1 cd2 hostv h M h1 M1 at_ T D1 M (le_n M))) as Ri. fold p in Ri.
+  intros (As0 & Wr). cbn [RefuseTurn.srv] in *. pose proof or_gave as Gi. set (p := jo_px (h1 (at_ M))) in *. pose proof (runs M (le_n M)) as Rp. fold p in Rp. pose proof (rd_reach _ _ _ _ _ _ (dom1 cd1 cd2 hostv h M h1 M1 at_ T D1 M (le_n M))) as Ri. fold p in Ri.
   assert (Tw : Twin p (px M)) by (destruct (bs_px _ _ _ _ _ (bes M (le_n M))) as [(<- & _)|Af]; [apply twin_refl|exact (af_twin _ _ _ _ Af)]).
   assert (As : Forall2 (fun a x => snd x = X.a_text a /\ MadeOf hostv p a (fst x)) (asked p) qu).
   { rewrite (twin_asked _ _ Tw) in As0. clear - As0 Tw. induction As0 as [|a x l1 l2 (Q1 & [Q2 Q3]) _ IH]; constructor; [|exact IH]. split; [exact Q1|]. split; [|exact Q3]. rewrite <- (tw_lives _ _ Tw). exact Q2. }
@@ -310,7 +310,7 @@ Proof.
   - intros i a z. split.
     + intros (k & P). apply Pm, Pu in P as (b & N & -> & ->). destruct (Fl _ _ N) as ([q w] & Nq & Tx & _). cbn in Tx. subst w. exists q, (X.a_text b). split; [exact Nq|]. split; [exact (Pl _ _ N)|reflexivity].
     + intros (q & w & N & -> & ->). destruct (forall2_nth _ _ _ As _ _ N) as (b & Nb & Tx & _). cbn in Tx. subst w. exists M. apply lift. split; [apply le_n|]. apply (b_put _ _ _ _ _ (bes M (le_n M))); [discriminate|]. apply Pu. exists b. split; [exact Nb|]. split; [symmetry; exact (Pl _ _ Nb)|reflexivity].
-  - intros j q w N. destruct (forall2_nth _ _ _ As _ _ N) as (b & Nb & Tx & Mo). cbn in Tx, Mo. subst w. exact (mo_text _ _ _ _ Mo).
+  - exact Wr.
   - intros e I. apply In_nth_error in I as (i & N). destruct (Gi _ _ N) as (En & Fe & Wn & b & q & r & Nb & Mo & Ok & _ & Tx). destruct (Fl _ _ Nb) as (x & Nx & _ & Mx).
     assert (q = fst x) as ->.
     { destruct Mo as [(l & m0 & t & fs & lo & A1 & A2 & A3 & A4 & A5 & A6) _], Mx as [(l' & m' & t' & fs' & lo' & B1 & B2 & B3 & B4 & B5 & B6) _]. rewrite A1 in B1. injection B1 as <-. rewrite (shown_one _ _ _ A2 B2) in B3, B4. rewrite A3 in B3. rewrite A4 in B4. apply (f_equal D.zoct) in B3, B4. rewrite !zoct_zs in B3, B4. subst m' t'. cbv zeta in *. rewrite A6, B6.

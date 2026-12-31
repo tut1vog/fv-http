@@ -16,10 +16,11 @@
     under way, or was cut.  Of a request it is enough that its end is decided.  No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia.
 From FvHttp Require TRRelay TRLinks TRMade1 TRHop QARead HFXInst.
-From FvHttp Require NgxPassed.
+From FvHttp Require NgxPassed NgxHeaders NgxReqLine NgxReq.
 From FvHttp Require Import Bytes Abnf Grammar Spec HSExec H1Ser FwdSer ReqFwd Pair ReqFwdSp Response RRole HFContext HFOctets HFServerRead HFClientRead HFAssoc HFPersist HFSeq HFServerConn HFClientConn HFConn HFXRun.
 From FvNgxBridge Require Import IVNgxCaller IVNgxCallerRun.
 From FvNgxBridge Require ReqLineStep.
+From IVLife Require SentText.
 From DMCommon Require Import MsgText Facts Compose Hist CommFacts.
 From DMNginx Require NgxSide NgxFacts NgxOrigin.
 From DMNgxProxy Require NgxProxy NgxProxyFacts NgxProxyLife.
@@ -87,10 +88,22 @@ Variables (c : ccfg) (cd1 cd2 : D.code) (hostv : bytes).
 Hypotheses (Ct1 : Contracts cd1) (Ct2 : Contracts cd2) (Nh : hostv <> []) (Ex : Expecting cd2).
 Local Abbreviation whole := (whole cd1 cd2 hostv).
 Local Abbreviation Dom := (Domain_w cd1 cd2 hostv).
+(** HF-X has a client write its requests by the strict grammar.  nginx passes on
+    requests that are not of it ([FvHttp.NgxPassed.Passable]), so for the
+    connection to the origin this is a condition on what was written there. *)
+Definition Writes (qu : list (request * bytes)) : Prop := forall j q w, nth_error qu j = Some (q, w) -> exists cl, ReqOctets strict w q cl.
+(** What nginx passes on is read in one way, so for a text that is written
+    out the condition is decided by computing. *)
+Lemma writes_one u a ca m t r fs b cl : IVLife.SentText.Text u a ca -> NgxReqLine.ngx_reqline u = NgxReqLine.LDone (m, t, (1, 1)) r -> NgxHeaders.ngx_headers r = NgxHeaders.HDone fs b ->
+  ReqOctets strict u (mkRequest m t (1, 1) (map NgxReq.tp fs) b []) cl -> exists cl1, ReqOctets strict u a cl1.
+Proof.
+  intros [U|m0 t0 fs0 b0 P L E -> _] E1 E2 V; [eauto|]. exists cl. rewrite <- (app_nil_r u) in E1. rewrite E, FvHttp.NgxPassed.sent_split, (FvHttp.NgxPassed.line_text _ _ fs0 _ P) in E1. injection E1 as <- <- <-.
+  assert (E3 : NgxHeaders.HDone fs b = NgxHeaders.HDone fs0 (b0 ++ [])) by (rewrite <- E2; exact (FvHttp.NgxPassed.headers_text fs0 (b0 ++ []) (FvHttp.NgxPassed.pa_fields _ _ _ P))). injection E3 as -> ->. rewrite app_nil_r in V. exact V.
+Qed.
 (** What was asked on a connection, and what its server gave there. *)
 Definition asked_on (u : conn) (w : whole) (qu : list (request * bytes)) : Prop := match u with
   | Down => qu = map (fun x => (asked_at x, text_at x)) (starts_of (w_t w))
-  | Up 0 => Forall2 (fun a x => snd x = X.a_text a /\ MadeOf hostv (jo_px (w_j w)) a (fst x)) (asked (jo_px (w_j w))) qu
+  | Up 0 => Forall2 (fun a x => snd x = X.a_text a /\ MadeOf hostv (jo_px (w_j w)) a (fst x)) (asked (jo_px (w_j w))) qu /\ Writes qu
   | Up _ => qu = [] end.
 Definition gave_on (u : conn) (w : whole) : list D.out_ev := match u with Down => D.s_resp (X.p_n (jo_px (w_j w))) | Up 0 => D.s_resp (jo_or (w_j w)) | Up _ => [] end.
 
@@ -140,7 +153,7 @@ Qed.
 Lemma up_over u qu : asked_on (Up u) (h M) qu -> Closed_out G (Up u) -> Keeps px qu (gave_on (Up u) (h M)) -> exists xs, Talk px xs /\ All_over G (Up u) xs /\ map x_qu xs = qu.
 Proof.
   intros As Co Ke. destruct u as [|u].
-  - cbn [asked_on gave_on] in *. set (p := jo_px (w_j (h M))) in *. pose proof (dom_proxy _ _ _ _ Do) as R1. fold p in R1. destruct (both_inv _ _ _ _ _ Ct1 Ct2 Nh Ex _ (proj1 Do) (proj2 Do)) as ([Gi _ _] & _). fold p in Gi.
+  - cbn [asked_on gave_on] in *. destruct As as (As & Wr). set (p := jo_px (w_j (h M))) in *. pose proof (dom_proxy _ _ _ _ Do) as R1. fold p in R1. destruct (both_inv _ _ _ _ _ Ct1 Ct2 Nh Ex _ (proj1 Do) (proj2 Do)) as ([Gi _ _] & _). fold p in Gi.
     assert (Tq : forall l1 l2, Forall2 (fun a x => snd x = X.a_text a /\ MadeOf hostv p a (fst x)) l1 l2 -> XF.whole_of l1 = qtext l2) by (intros l1 l2 Fo; unfold XF.whole_of, qtext; f_equal; induction Fo as [|a x l1 l2 (Q & _) _ IH]; [reflexivity|]; cbn; now rewrite Q, IH).
     assert (Pu : forall i a z, G M (Put (Line (Up 0) ToServer) i a z Complete true) <-> exists b, nth_error (asked p) i = Some b /\ a = X.a_beg b /\ z = a + len (X.a_text b)).
     { intros i a z. split.
@@ -160,7 +173,7 @@ Proof.
       * split; [apply le_n|left]. unfold PairFacts.jsays. cbn [PairFacts.says gave_for]. now rewrite N.
       * intros a z g fin P. apply resp_up in P as (_ & _ & P). apply resp_in in P as (e' & N' & ->). now rewrite N in N'; injection N' as <-.
     + intros k i a z fin. apply last_put.
-    + intros j q w N. destruct (forall2_nth _ _ _ As _ _ N) as (b & Nb & Tw & Mo). cbn in Tw, Mo. subst w. exact (mo_text _ _ _ _ Mo).
+    + exact Wr.
     + (* every response is a last one *)
       assert (Al : forall i, i <= len (D.s_resp (jo_or (w_j (h M)))) -> nfin (firstn i (D.s_resp (jo_or (w_j (h M))))) = i).
       { induction i as [|i IH]; intros Li; [reflexivity|]. destruct (nth_error (D.s_resp (jo_or (w_j (h M)))) i) as [e|] eqn:N; [|apply nth_error_None in N; lia]. rewrite (NgxFacts.firstn_snoc _ _ _ N), nfin_app, IH by lia. destruct (Gi _ _ N) as (_ & Fe & _). unfold nfin. cbn. rewrite Fe. cbn. lia. }

@@ -89,6 +89,7 @@
 | --- | --- | --- |
 | DELTA-O61 | IV-XV 的安全定理（`PairSafe`、`WholeSafe`）同时谈客户端到代理的连接，仍要求客户端按严格文法发请求。本阶段只去掉代理到源站一侧的要求 | 可能。客户端连接上的边界由客户端与代理共同决定，要先说明不严格的客户端认为自己的请求在哪里结束 |
 | DELTA-O62 | 源站不是 nginx 时，`Passable` 中不严格的字节怎样读 | 会。对每个源站都要另外判断。`Passable` 给出了需要考虑的全部输入 |
+| DELTA-O63 | IV-XVIII、IV-XX、IV-XXIV 把每条连接写成 HF-X 的一个执行。HF-X 的客户端只按严格文法写请求，所以对代理到源站的连接，这些定理现在明写一个条件：代理写出的请求是严格的（`OverNgx.Writes`）。它以前隐含在执行域里，这些定理的范围没有缩小，也没有随本阶段扩大 | 不会改变上面的结论：`any_client_safe` 不用这个条件。缺的是把含不严格请求的整条链路接到 `TRLink.JRun` |
 | DELTA-O41 | 分块正文累计长度的上限 | 不会，实际中达不到 |
 | DELTA-O9、O35 | 多条上游连接、连接池、多个客户端 | 见选题 A |
 
@@ -106,4 +107,4 @@
 | DELTA110、111 | 见证 | `implementations/models/joint/LooseRun.v` |
 | DELTA112、113 | 边界一致与没有失步 | `implementations/conn/NgxAnyClient.v` |
 
-DELTA114–125、DELTA-F62–F65、DELTA-O63–O65 未使用。复核：`bash scripts/check-delta-i.sh`、`bash scripts/check-iv-conn.sh`。
+DELTA114–125、DELTA-F62–F65、DELTA-O64、O65 未使用。复核：`bash scripts/check-delta-i.sh`、`bash scripts/check-iv-conn.sh`。

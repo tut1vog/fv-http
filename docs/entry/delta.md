@@ -50,7 +50,7 @@
 
 <!-- entry roadmap-done 2078 -->
 | 实现差分语义库 DELTA-III-C2（DELTA71–DELTA80） | 完成，结果 A：响应方向、事务结算、因果链、通信事实与到 SD 2.0 的映射接到分块正文的执行域；DELTA-O39 关闭；原执行域的定理成为推论。余下的条件是原有的 DELTA-O37、O9、O35（O14、O38 由 DELTA-III-D 去掉）与来自分块的正文的累计内容长度（DELTA-O41）。验收后的长度专题（DELTA-F27 至 F31）已结束：读完的请求，边界与内容的证明不受连接总字节数限制；没有读完的分块正文登记为 DELTA-O42 | `implementations/models/`、[`delta-iii-c2.md`](delta-iii-c2.md) |
-| 实现差分语义库 DELTA-III-D（DELTA101–DELTA113） | 完成：nginx 接 nginx 的结论不再要求客户端严格。DELTA-O14 在代理到源站一侧关闭，DELTA-O38 在分块正文的执行域上关闭。余下 DELTA-O61（客户端到代理的连接）、DELTA-O62（其他源站） | `theories/NgxPassed.v`、`implementations/models/joint/`、`implementations/conn/`、[`delta-iii-d.md`](delta-iii-d.md) |
+| 实现差分语义库 DELTA-III-D（DELTA101–DELTA113） | 完成：nginx 接 nginx 的结论不再要求客户端严格。DELTA-O14 在代理到源站一侧关闭，DELTA-O38 在分块正文的执行域上关闭。余下 DELTA-O61（客户端到代理的连接）、DELTA-O62（其他源站）、DELTA-O63（含不严格请求的整条链路接到 `TRLink.JRun`） | `theories/NgxPassed.v`、`implementations/models/joint/`、`implementations/conn/`、[`delta-iii-d.md`](delta-iii-d.md) |
 
 <!-- entry roadmap-done 2079 -->
 | 实现差分语义库 DELTA-IV-B1（选题 B 第一阶段） | 用户裁决 A：跨实现的组合安全定理，两种源站保证与各自足够的代理规则，较弱一类的准确界线；Node.js 作为第一个源站接入；三个性质任何两个推不出第三个。余下的部分登记为 DELTA-O43 至 DELTA-O47。到 SD 2.1 的对应见 DELTA-IV-B2 | `implementations/models/source/`、[`delta-iv-b1.md`](delta-iv-b1.md) |

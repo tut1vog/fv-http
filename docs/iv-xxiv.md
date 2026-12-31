@@ -34,6 +34,7 @@
 | | SD 2.0（IV-XIX） | SD 2.1（本报告） | SD 2.1 的实际取材（IV-XXI） |
 | --- | --- | --- | --- |
 | 执行域 | `WideWhole.BDom` | `BDom`，另需 `Kept_b` | `Domain_w`，另需 `Kept` |
+| 代理写给源站的请求是严格的（`OverNgx.Writes`，DELTA-O63） | 不需要 | 需要，含在 `Kept_b` 中 | 需要，含在 `Kept` 中 |
 | 两个 nginx 的拒绝 | 包含 | 包含 | 不包含 |
 | 不满足连接保持条件的历史 | 包含 | 没有结论 | 没有接到 `pledge1` 或 `TRPart1` |
 | 结论 | 没有 `Desync_u` | 有 `JRun`，没有 `Link_desync` | 满足 `Registers`，没有 `Real_desync` |
