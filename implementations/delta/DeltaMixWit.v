@@ -147,7 +147,7 @@ Theorem the_moments : exists a b c d, Run a /\ JGoes a b /\ JGoes b c /\ JGoes c
   (@jo_client MixP ORG d = In3 /\ FW.Mix_shows (px d) In3 (HW.a_one ++ HW.a_one) (HW.u_one ++ HW.u_two) ((HW.d_one ++ HW.d_one) ++ DeltaAnyWit.r400) [HW.u_one; HW.u_two] 2 2 /\ fx_tail unit (px d) = TOwn 2 DeltaAnyWit.r400 /\ p_out (h_p (xb d)) = HW.d_one ++ HW.d_one /\ length (b_log (srv d)) = 2 /\
     NgxSide.s_shut (ng d) = false /\ length (s_lives (ng d)) = 2 /\ s_wire (ng d) = HW.a_one ++ HW.a_one).
 Proof.
-  destruct FW.mix_ways as (x1 & f2 & f3 & f4 & X1 & V1 & X2 & V2 & T2 & X3 & V3 & T3 & X4 & V4 & T4 & O4 & Lg).
+  destruct FW.mix_ways as (x1 & f2 & f3 & f4 & X1 & V1 & X2 & V2 & T2 & X3 & V3 & T3 & X4 & V4 & T4 & O4 & Lg & _).
   destruct NW.part_read as (m0 & q & lh & tr & F & N1 & L1 & Ch & Sm & Mt). cbv zeta in N1. destruct (NW.one_served m0 q lh tr F L1 Ch Sm Mt) as (l & F1 & N2 & L2 & _). destruct (NW.two_served l F1 L2) as (l2 & F2 & N3 & L3 & _).
   set (nB := NW.one_over l F1) in *. set (nC := NW.two_over l l2 F2) in *.
   assert (CB : covers_down nB HW.u_one) by (apply cov; [vm_compute; reflexivity|exact L2]).

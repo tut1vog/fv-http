@@ -3,7 +3,8 @@
 # (docs/delta-ii-b.md), DELTA-II-C (docs/delta-ii-c.md), DELTA-III-A
 # (docs/delta-iii-a.md), DELTA-III-B (docs/delta-iii-b.md) and DELTA-III-C
 # (docs/delta-iii-c.md): the independent role models in implementations/models/, libraries DMCommon, DMNginx, DMNgxProxy, DMHaproxy
-# and DMJoint; and DMSource (docs/delta-iv-b1.md), which loads nothing of the project, only Stdlib:
+# and DMJoint; DMSource (docs/delta-iv-b1.md), which loads nothing of the project, only Stdlib;
+# and DMAttr (docs/delta-iv-b2.md), which puts DMSource in the terms of SD 2.1 and loads no implementation:
 # - nothing outside the directory loads them but the proof about a pair
 #   (implementations/pair/, scripts/check-iv-pair.sh), and only joint/ names IV's or
 #   more than one implementation's libraries;
@@ -20,7 +21,8 @@
 #   constant of a file with a security definition;
 # - of the files here only joint/BodySD.v, joint/PairSD.v and the witness of the
 #   latter name SD 2.0, and no other file but the witness joint/MixedRun.v loads
-#   these three;
+#   these three; attribution/ is about SD 2.1, and names no file of theories/
+#   about an implementation;
 # - no role and no theorem asks for a bound on the count of a request body
 #   ([Small], DELTA-O13), and [Reach] asks for none on the octets of a
 #   connection ([Short], DELTA-O13-B), nor does any theorem on the octets that
@@ -31,26 +33,26 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/closed-lib.sh
 dir=implementations/models
-subs=(common nginx nginx-proxy haproxy joint source)
+subs=(common nginx nginx-proxy haproxy joint source attribution)
 
 if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjecture)\b' $dir/*/*.v; then
   echo "error: unfinished proof or axiom in $dir" >&2
   exit 1
 fi
-if grep -rnwE 'DMCommon|DMNginx|DMNgxProxy|DMHaproxy|DMJoint|DMSource' --include='*.v' --include=dune theories implementations common | grep -vE "^($dir|implementations/pair|implementations/delta)/"; then
+if grep -rnwE 'DMCommon|DMNginx|DMNgxProxy|DMHaproxy|DMJoint|DMSource|DMAttr' --include='*.v' --include=dune theories implementations common | grep -vE "^($dir|implementations/pair|implementations/delta)/"; then
   echo "error: a file outside $dir loads a role model" >&2
   exit 1
 fi
-if grep -lE '\bTR(Common|Desync|Units|Twice|HistMade)\b' $dir/*/*.v | grep -vE '/joint/(BodySD|PairSD|PairSDWit)\.v$' ||
+if grep -lE '\bTR(Common|Desync|Units|Twice|HistMade)\b' $dir/*/*.v | grep -vE '/joint/(BodySD|PairSD|PairSDWit)\.v$|/attribution/' ||
    grep -lE '^From .*Require.*\b(BodySD|PairSD|PairSDWit)\b' $dir/*/*.v | grep -vE '/joint/(PairSD|PairSDWit|MixedRun)\.v$'; then
-  echo "error: another file than BodySD.v, PairSD.v and their witnesses uses SD 2.0" >&2
+  echo "error: another file than BodySD.v, PairSD.v, their witnesses and attribution/ uses SD 2.0 or 2.1" >&2
   exit 1
 fi
 python3 - <<'PY'
 import glob, re, sys
 base = {"Stdlib", "FvHttp"}
 ngx = base | {"compcert", "NginxFV", "FvNgxBridge", "DMCommon", "DMNginx"}
-may = {"common": base | {"DMCommon"}, "nginx": ngx, "nginx-proxy": ngx | {"DMNgxProxy"}, "haproxy": base | {"HapFV", "FvHapBridge", "DMCommon", "DMHaproxy"}, "source": {"Stdlib", "DMSource"}}
+may = {"common": base | {"DMCommon"}, "nginx": ngx, "nginx-proxy": ngx | {"DMNgxProxy"}, "haproxy": base | {"HapFV", "FvHapBridge", "DMCommon", "DMHaproxy"}, "source": {"Stdlib", "DMSource"}, "attribution": {"Stdlib", "FvHttp", "DMSource", "DMAttr"}}
 bad = []
 for d, ok in may.items():
     for f in sorted(glob.glob(f"implementations/models/{d}/*.v")):
@@ -64,6 +66,8 @@ for f in sorted(glob.glob("implementations/models/*/*.v")):
     if re.search(r"\bSmall\b", s): bad.append(f"{f}: the bound Small on the count of a body is back (DELTA-O13)")
     if re.search(r"\b(Short|Fitted|Fitting|Countable|BodyCount\.Fits?)\b", s): bad.append(f"{f}: a bound on the octets that follow a request is back (DELTA-F31)")
     if re.search(r"\bPaged\b|\b(Definition|Inductive) sized_(step|origin)\b", s): bad.append(f"{f}: a bound on the length of a response beside the origin's own rule is back (DELTA-O13-D, O13-E)")
+for f in sorted(glob.glob("implementations/models/attribution/*.v")):
+    bad += [f"{f}: names {m}" for m in sorted(set(re.findall(r"\b(?:Ngx|Hap)[A-Z]\w*", open(f, encoding="utf-8").read())))]
 s = open("implementations/lifecycle/BodyCount.v", encoding="utf-8").read()
 while (t := re.sub(r"\(\*(?:(?!\(\*|\*\)).)*\*\)", "", s, flags=re.S)) != s: s = t
 if re.search(r"\b(Fits?|Short)\b", s): bad.append("BodyCount.v: a bound on the octets that follow a request is back (DELTA-F31)")
@@ -78,7 +82,7 @@ b=_build/default
 args=(-R $b/theories FvHttp -R $b/implementations/nginx/model NginxFV -R $b/common/compcert compcert.lib
   -R $b/implementations/nginx/bridge FvNgxBridge -R $b/implementations/haproxy/model HapFV -R $b/implementations/haproxy/bridge FvHapBridge
   -R $b/implementations/conformance IVHF -R $b/implementations/lifecycle IVLife
-  -R $b/$dir/common DMCommon -R $b/$dir/nginx DMNginx -R $b/$dir/nginx-proxy DMNgxProxy -R $b/$dir/haproxy DMHaproxy -R $b/$dir/joint DMJoint -R $b/$dir/source DMSource)
+  -R $b/$dir/common DMCommon -R $b/$dir/nginx DMNginx -R $b/$dir/nginx-proxy DMNgxProxy -R $b/$dir/haproxy DMHaproxy -R $b/$dir/joint DMJoint -R $b/$dir/source DMSource -R $b/$dir/attribution DMAttr)
 lib_of() { sed -n 's/^ *(name \(.*\))/\1/p' "$dir/$1/dune"; }
 {
   for s in "${subs[@]}"; do echo "From $(lib_of "$s") Require $(for f in $dir/$s/*.v; do basename "${f%.v}"; done | tr '\n' ' ')."; done
