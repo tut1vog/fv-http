@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # IV-XI (docs/iv-xi.md), the semantic delta pilot: implementations/delta/
 # (IVDelta):
-# - nothing else loads it but implementations/pair/, for the exchanges of a connection (IV-XVIII);
+# - nothing else loads it but implementations/pair/, for the exchanges of a connection (IV-XVIII),
+#   and implementations/hapconn/, which reads its tables by SD 2.1 (DELTA-IV-C);
 # - the files about the protocol alone load nothing of an implementation: what
 #   they prove can be used for another one;
 # - no file defines a step relation: the executions are those of HF-X;
@@ -51,8 +52,8 @@ if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjectur
   echo "error: unfinished proof or axiom in $dir" >&2
   exit 1
 fi
-if grep -rnwE 'IVDelta' --include='*.v' --include=dune theories implementations common | grep -vE "^($dir|implementations/pair)/"; then
-  echo "error: a file outside $dir and implementations/pair loads IVDelta" >&2
+if grep -rnwE 'IVDelta' --include='*.v' --include=dune theories implementations common | grep -vE "^($dir|implementations/pair|implementations/hapconn)/"; then
+  echo "error: a file outside $dir, implementations/pair and implementations/hapconn loads IVDelta" >&2
   exit 1
 fi
 python3 - <<'PY'
@@ -89,7 +90,9 @@ inductive = {"DeltaPath": ["Path", "Group"], "DeltaSerial": ["Valid"], "DeltaFol
              "DeltaRecv": ["end_ev", "ends", "jpart"], "DeltaRecvWit": ["RGoes"], "DeltaRecvWide": ["history_r"], "DeltaCliWalk": ["Walk"],
              # IV-XIV-D2-C2: Wtext is the two ways in which nginx writes a response, by length or in chunks; rst and rstep are the reader of
              # chunks, rrun its runs; Did_w is what is told of a client that also reads whole responses; FGoes is the run of DeltaMixWitHap
-             "DeltaRespText": ["Wtext"], "DeltaRespPart": ["rst", "rstep", "rrun"], "DeltaClose": ["Did_w"]}
+             "DeltaRespText": ["Wtext"], "DeltaRespPart": ["rst", "rstep", "rrun"], "DeltaClose": ["Did_w"],
+             # IV-O459: what the text of a message on the server connection is made of
+             "DeltaCarry": ["Tale"]}
 seen = set()
 for f in sorted(glob.glob("implementations/delta/*.v")):
     s, base = open(f, encoding="utf-8").read(), f.split("/")[-1][:-2]
