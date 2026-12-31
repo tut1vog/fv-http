@@ -504,7 +504,7 @@ flowchart LR
 | FS-S8 | 跨角色、跨解释的组合执行 | 部分完成 | P0 |
 | FS-S9 | 协议转换的多解释语义 | 部分完成 | P1 |
 | FS-S10 | SD 2.1 表达能力维护 | 按需推进 | 持续 |
-| <a id="fs-s10-a"></a>FS-S10-A | 响应边界承诺审查：冻结的 SD 以生成文本的终点为响应边界，与主解释 H₁-发送不相容（`FSHead.sent_counter`、`FSHead21.sent21`） | 与 FS-I-B 并行审查。暂不修改 SD 2.1，也不启动 SD 2.2（[D5](fs-i-a.md#rulings)） | P0 |
+| <a id="fs-s10-a"></a>FS-S10-A | 响应边界承诺审查：冻结的 SD 以生成文本的终点为响应边界，与主解释 H₁-发送不相容（`FSHead.sent_counter`、`FSHead21.sent21`） | [方案与保守性分析](fs-s10-a.md)已提交，等待用户裁决。暂不修改 SD 2.1，也不启动 SD 2.2（[D5](fs-i-a.md#rulings)） | P0 |
 
 HS 支线不再单独立项，原有的定理、证明与编号全部保留，遗留问题的移交见 [HS690](hs-vi-d-sum-v1.md)。
 
