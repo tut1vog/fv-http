@@ -50,7 +50,7 @@
 
 **没有关于连接总字节数的条件。** DELTA-O13-B、O13-C 为定长请求去掉了它，这里对两个方向同样去掉，包括分块的请求。按长度读的正文，长度的范围由 nginx 的读取给出（`ChunkPass.held_length`）；由分块正文得到的长度是各块之和，模型对它没有上限，所以留下逐请求的条件。真实的 nginx 用 `off_t` 累计它，默认配置还会拒绝超过 1 MiB 的正文，但拒绝在模型中是允许，不是必然（DELTA-O37）。
 
-只有说到客户端**那一串消息**的两条定理（`ChunkPass.body_kept` 与 `ChunkReads.places`）另有条件 `ChunkPass.Countable`：对每个以分块读取的请求，从它的第一个字节起，**后面的全部字节**在计数范围内（`BodyCount.Fits`）。它不是该请求自身的长度上限；定长的请求不需要它。
+说到客户端**那一串消息**的两条定理（`ChunkPass.body_kept` 与 `ChunkReads.places`）原来另有条件：对每个以分块读取的请求，从它的第一个字节起，后面的全部字节在计数范围内。DELTA-F31 已把它删去，见 [`delta-ii-a.md`](delta-ii-a.md#delta-o13)。
 
 <a id="delta72"></a><a id="delta73"></a>
 ## 二、响应的写方与读方（DELTA72、DELTA73）
@@ -207,7 +207,7 @@
 
 | 编号 | 内容 |
 | --- | --- |
-| DELTA-O13 | 来自分块的正文，内容长度的上限；`ChunkPass.body_kept` 中客户端的分块请求的 `BodyCount.Fits`。连接的总字节数没有上限 |
+| DELTA-O13 | 来自分块的正文，内容长度的上限。连接的总字节数没有上限 |
 | DELTA-O14 | 送往上游的请求，头部能由严格的发送方写出 |
 | DELTA-O38 | 由 HTTP/0.9 形式的请求产生的上游请求；包括不用 `ChunkPass.Sent`、只由可达推出 `BodyPair.Counted` |
 | DELTA-O37 | 拒绝的条件只有阅读依据，模型说的是允许，不是必然 |
@@ -221,7 +221,7 @@
 | --- | --- | --- |
 | DELTA-F27 | `delta-iii-c.md` 第五节仍写 `ChunkPass.body_agree` 不需要代理的函数合同，与接入 O13-B、O13-C 之后的陈述不符 | 已改正，两条定理的陈述已重新核对 |
 | DELTA-F30 | O13-D、O13-E 把响应长度写进源站的规则之后，由可达与 `ChunkPass.Sent` 推出 `BodyPair.Counted`，从执行域中删去它 | 用户验收通过（2026-12-30）：`BodyPair.body_counted`，见第一节；DELTA-O13-D、O13-E 批准关闭，DELTA-O38、O40 保持开放 |
-| DELTA-F31 | 用不依赖总字节数的接受对应（PR 1052）消除 `BodyCount.Fits` 与 `ChunkPass.Countable` | 独立推进 |
+| DELTA-F31 | 用不依赖总字节数的接受对应（PR 1052）消除 `BodyCount.Fits` 与 `ChunkPass.Countable` | 完成：两个条件都已删去，没有换成别的条件，见 [`delta-ii-a.md`](delta-ii-a.md#delta-o13) |
 
 ### 给 IV 的统一接口
 

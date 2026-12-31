@@ -197,7 +197,7 @@ O13-D 与 O13-E 允许保留合理的机器整数限制，但它应由实现角�
 | --- | --- |
 | `NgxReadsAs.origin_hand`：处理函数手里是哪个请求 | `BodyCount.hand_klog` |
 | `PartRead.half_place`：正在读的请求在哪里 | `BodyCount.ip_place`、`BodyCount.begun_read` |
-| `ReadEnd.hand_end`：源站算出的正文结尾就是请求原文的结尾 | `BodyCount.whole_len`、`BodyCount.at_len` |
+| `ReadEnd.hand_end`：源站算出的正文结尾就是请求原文的结尾 | `BodyCount.whole_len` |
 | `PartAll.goes_iff`：什么时候部分读取没有结论 | `PartRead.goes_of`、`NgxReadsAs.phases_origin`：源站没有拒绝请求就有结论 |
 | `RespAgree.both_inv`：响应方向的不变量 | 不再携带这个条件 |
 
@@ -209,20 +209,18 @@ O13-D 与 O13-E 允许保留合理的机器整数限制，但它应由实现角�
 
 `ReqAgree.Reach` 原来要求一条上游连接上全部请求的总字节数不超过 `MAXOFF - 9`，`ClientRun.Domain_w` 对客户端发出的全部字节有同样的要求。两个条件都已删去，也没有换成别的条件。`Reach` 现在只说客户端的请求能被转发（`ReqMade.InDomain`），`Domain_w` 就是 `ReuseAgree.Domain`。
 
-原来的条件来自 IVLife 对任意请求的读取定理。那些定理也包括分块正文，而第 $n$ 个请求的位置依赖它前面的全部请求，所以上限落在整条连接上。
+原来的条件来自 IVLife 对任意请求的读取定理。那些定理也包括分块正文，而第 $n$ 个请求的位置依赖它前面的全部请求，所以上限落在整条连接上。下面第 1 步与第 3 步是当时的做法，用到的 `BodyCount.Fits` 后来由 DELTA-F31 整个删去，见下一节。
 
 | 步骤 | 结论 | 定理 |
 | --- | --- | --- |
-| 1 | 上限改为逐个请求提出，并且只对按分块读的请求提出：`BodyCount.Fits` 说这个请求没有按分块读，或者从它开始的字节数在范围内 | `BodyCount.whole_fit`、`BodyCount.accepted_fit`、`BodyCount.partial_fit` |
-| 2 | 请求的起点、终点、个数与内容只需要第 1 步的条件 | `BodyCount.begins_at`、`BodyCount.lives_le`、`BodyCount.life_ends`、`BodyCount.life_holds` |
-| 3 | 源站与代理的每个执行都满足它：移交给处理函数的请求都按长度读。这由角色的执行规则推出，不是执行域的前提 | `NgxReadsAs.frames_origin`、`NgxReadsAs.fitting_origin`、`FrontReads.fitting_proxy` |
+| 1 | 上限改为逐个请求提出，并且只对按分块读的请求提出：这个请求没有按分块读，或者从它开始的全部剩余字节在范围内。这是当时的中间条件，现在的定理不带它 | `BodyCount.whole_len`、`BodyCount.accepted_len`、`BodyCount.partial_fit` |
+| 2 | 请求的起点、终点、个数与内容由第 1 步得到 | `BodyCount.begins_at`、`BodyCount.lives_le`、`BodyCount.life_ends`、`BodyCount.life_holds` |
+| 3 | 当时还证明源站与代理的每个执行都满足第 1 步的条件，因为移交给处理函数的请求都按长度读。这一步已不需要 | — |
 | 4 | 代理把正文长度写成十进制，需要长度小于 $10^{64}$。请求保存的长度来自 `ngx_atoof` 或者初值 $-1$，所以小于 $2^{63}$ | `PxReads.cl_step`、`PxReads.px_cl` |
 
 - **已删除两个连接总字节数前提。旧执行域包含于新执行域，尚未证明该包含关系为严格包含。** `WholeSafe.whole_safe` 的文字没有改，改变的是它引用的执行域。
 - 删除前的定义原样保留在 `implementations/pair/WholeBefore.v`（DELTA-F25）：`WholeBefore.Reach_before_O13B` 与 `WholeBefore.Domain_w_before_O13BC` 带有两个上限，`WholeBefore.domain_before_included` 证明旧域推出新域，`WholeBefore.whole_safe_before_O13BC` 由现在的 `whole_safe` 得到旧域上的安全结论。`ClientRun.domain_was` 只涉及客户端的上限，因为它引用的 `Domain` 已经是新的。
-- 通用定理仍然覆盖分块正文：`BodyCount.fit_short` 说明，总字节数在范围内是满足第 1 步的另一种方式。这个条件对分块正文其实也不需要，见下一节。
 - 没有构造旧域之外、新域之内的执行。
-- `BodyCount.Fits` 对按分块读的请求约束的是从这个请求开始的整个剩余字节串，不是这个请求自身的长度。
 
 ### 分块读取的末尾检查（`SpecBodyCaller.KStep` 的审查）
 
@@ -241,7 +239,25 @@ O13-D 与 O13-E 允许保留合理的机器整数限制，但它应由实现角�
 | `CallerCompose.BodyLater` | 删去长度的部分，只要求后面的字节合法。使用它的 `unified_c_req`、`IDec` 等随之适用于任意长度 |
 | `WireLen.wire_any`、`WireLen.request_any` | 新的一般定理：nginx 接受的请求就是 HF 读出的请求，不论正文按长度还是按分块读，都没有上限 |
 
-还没有做的：`NgxHF.Short`、`BodyCount.Fits` 以及 PC 的环境条件 N15 仍在原来的陈述里。前两者可以用 `request_any` 逐步去掉，N15 还涉及拒绝一侧（`PCNgxFinal.krefe_caller`）。正文还没有读完的分块请求，位置定理仍不覆盖（`BodyCount.Goes`）。
+#### 传递到上层（DELTA-F31）
+
+`request_any` 代替 `request_len` 之后，上层的条件整个删去，没有换成别的条件：
+
+| 删去的条件 | 原来约束什么 | 现在的定理 |
+| --- | --- | --- |
+| `BodyCount.Fits`、`BodyCount.Fit` | 按分块读的请求，从它开始的全部剩余字节 | `BodyCount.whole_len`、`BodyCount.accepted_len`、`BodyCount.ends_at`、`BodyCount.begins_at`、`BodyCount.lives_le`、`BodyCount.life_ends`、`BodyCount.life_holds`、`BodyCount.ip_place`、`BodyCount.hand_klog` |
+| `NgxReadsAs.Fitting` 与两个角色满足它的证明 | 同上，对角色的状态说 | 不再需要 |
+| `ChunkReads.Fitted` | 同上，对接受分块正文的读方说 | `ChunkReads.is_message`、`ChunkReads.places` |
+| `ChunkPass.Countable` | 同上，对客户端的消息串说 | `ChunkPass.body_kept` |
+
+仍然保留的：
+
+| 条件 | 为什么 |
+| --- | --- |
+| `BodyCount.Goes` | 没有读完的请求：nginx 没有拒绝它，也不是正停在分块正文中间。这不是数的上限，是位置定理还不覆盖的状态 |
+| `ChunkPass.Sent` 中来自分块的正文，内容长度小于 $2^{63}$ | 每一块小于 $2^{59}$ 不能推出各块之和小于 $2^{63}$。代理要把这个和写成十进制的 `Content-Length` |
+| PC 的环境条件 N15 | 涉及拒绝一侧（`PCNgxFinal.krefe_caller`） |
+| `NgxHF.Short` | IV-X 等先前阶段的定理保留原来的陈述；本库与 `implementations/pair/` 的定理不再以它为前提，只在与旧执行域比较时出现（`ClientRun.domain_was`、`WholeBefore`） |
 
 ### O13-D 与 O13-E 怎样消除的
 
