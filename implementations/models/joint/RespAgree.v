@@ -93,11 +93,11 @@ Lemma no_expect hostv p a q d s f : MadeOf hostv p a q -> Held s d -> NgxHF.Corr
 Proof.
   intros [(l & m & t & fs & lo & _ & _ & _ & _ & _ & Eq) _] (w & r & o & z & Ag & Ed) Co I Ef. cbv zeta in Eq. unfold Agrees in Ag. destruct (c_ph s) as [| | | | | | |[]]; try discriminate Ag; try contradiction; [destruct Ag as (? & _ & Ag); discriminate Ag|]. destruct Ag as (lo1 & _ & Er). injection Er as Er _ _.
   pose proof (NgxHF.co_fields _ _ Co) as F. rewrite Ed in F. unfold NgxHF.ngx_reads, NgxHF.ows_free, NgxHF.ngx_request in F. cbn [req_fields] in F. rewrite Er in F. cbn [ob_fields] in F.
-  assert (J : In (NgxHF.trimmed (ImplDecide.bpair f)) (NgxHF.kept (req_fields q))) by (rewrite <- F; apply in_map, in_map, I). apply filter_In in J as (J & _). rewrite Eq in J. cbn [made req_fields] in J. unfold made_fs in J. destruct J as [J|J].
-  - apply (f_equal (fun x => lower (fst x))) in J. cbn [NgxHF.trimmed ImplDecide.bpair fst] in J. rewrite Ef in J. discriminate J.
+  assert (J : In (NgxHF.trimmed (ImplDecide.bpair f)) (NgxHF.kept (req_fields q))) by (rewrite <- F; apply in_map, in_map, I). apply filter_In in J as (J & _). rewrite Eq in J. cbn [made req_fields] in J. apply in_map_iff in J as (f0 & J0 & J). apply (f_equal (fun x => lower (fst x))) in J0. cbn [NgxReq.tp NgxHF.trimmed ImplDecide.bpair fst] in J0. rewrite Ef in J0. unfold made_fs in J. destruct J as [J|J].
+  - rewrite <- J in J0. discriminate J0.
   - apply in_app_or in J as [J|J].
-    + destruct (of_len _ _); [|destruct J]. destruct J as [J|[]]. apply (f_equal (fun x => lower (fst x))) in J. cbn [NgxHF.trimmed ImplDecide.bpair fst] in J. rewrite Ef in J. discriminate J.
-    + apply filter_In in J as (_ & J). cbn [NgxHF.trimmed ImplDecide.bpair fst] in J. rewrite Ef in J. discriminate J.
+    + destruct (of_len _ _); [|destruct J]. destruct J as [J|[]]. rewrite <- J in J0. discriminate J0.
+    + apply filter_In in J as (_ & J). rewrite J0 in J. discriminate J.
 Qed.
 
 (** ** The reader *)

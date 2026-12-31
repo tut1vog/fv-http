@@ -36,8 +36,8 @@ From FvNgxBridge Require Import IVNgxSemCall IVNgxSemRun IVNgxSemObs IVNgxCaller
 From IVHF Require NgxHF.
 From IVLife Require Import LifeHS NgxLife NgxReuse NgxEntry NgxInit NgxHand NgxBody NgxExit NgxTwo NgxLate HapToNgx HapFwdObs.
 From IVLife Require Import NgxRespGen NgxRespText CloseRules NgxClose NgxJoint NgxInterim RespEvents NgxPartial NgxLateRun NgxLateNext NgxEarly NgxFate NgxEarlyNext NgxOctets NgxPlace HccWhose HccEarlyRun.
+From IVLife Require Import SentText.
 From IVLife Require NgxSpans.
-From IVLife Require WireLen.
 Import ListNotations.
 Local Open Scope list_scope.
 Local Open Scope nat_scope.
@@ -45,7 +45,7 @@ Local Open Scope nat_scope.
 (** ** A request that is complete *)
 Local Open Scope Z_scope.
 Theorem first_len on V Call Disp PCall KR u q cl later s W pos out :
-  Calls on V Call Disp PCall ST.TargetP KR -> ReqOctets strict u q cl -> let ws := u :: later in
+  Calls on V Call Disp PCall ST.TargetP KR -> Text u q cl -> let ws := u :: later in
   CallerRun Q.conf_default V Call Disp PCall KR (enc (xs ws)) s -> c_ph s = PEnd (EAcc W pos out) ->
   Z.to_nat pos = length u /\ exists r, Agrees (enc (xs ws)) s (RsAcc r out (enc (xs later))) /\ NgxHF.Corresponds q (NgxHF.ngx_reads r out).
 Proof.
@@ -55,8 +55,7 @@ Proof.
   destruct (caller_refines Q.conf_default V Call Disp PCall ST.TargetP KR _ s Rn ltac:(unfold Done; rewrite E; exact Logic.I) B (cs_target _ _ _ _ _ _ _ CS)) as (r & Wr & A).
   { intros H. exists (ST.target_history (enc (xs ws))). exact (ST.target_total _ B H). }
   unfold Agrees in A. rewrite E in A. destruct A as (l & Sl & ->). match goal with X : WRun _ _ _ _ _ _ _ _ _ (RsAcc ?r1 _ _) |- _ => set (r0 := r1) in * end.
-  pose proof (proj2 U (xs later)) as Rd. cbv beta in Rd. rewrite <- Ex in Rd.
-  destruct (WireLen.request_any on Q.any_srv V Call Disp PCall ST.TargetP KR CS _ _ r0 _ _ _ _ _ NgxHF.strict_reader Rd Wr) as (Co & Er).
+  rewrite Ex in Wr. destruct (text_any on Q.any_srv V Call Disp PCall ST.TargetP KR CS _ _ _ (xs later) r0 _ _ U Wr) as (Co & Er). rewrite <- Ex in Er.
   destruct (NgxLife.accept_parts _ _ _ _ _ _ _ _ _ _ _ Rn E) as (hd & bd & lat & z & EW & Ew & _ & Pp & Lp & _).
   assert (Pw : 0 <= pos <= PL.blen W) by (rewrite EW, app_assoc, blen_app, Lp; pose proof (blen_pos lat); lia).
   assert (Lpos : Z.to_nat pos = length u).
@@ -74,7 +73,7 @@ Hypothesis CS : Calls on V Call Disp PCall ST.TargetP KR.
 Local Abbreviation Star := (CStar Q.conf_default V Call Disp PCall KR).
 Local Abbreviation Run := (CallerRun Q.conf_default V Call Disp PCall KR).
 Local Open Scope Z_scope.
-Lemma whole_len u q cl y s W pos out : ReqOctets strict u q cl -> Run (enc (u ++ y)) s -> c_ph s = PEnd (EAcc W pos out) -> Z.of_nat (length u) = pos /\ pos <= PL.blen W.
+Lemma whole_len u q cl y s W pos out : Text u q cl -> Run (enc (u ++ y)) s -> c_ph s = PEnd (EAcc W pos out) -> Z.of_nat (length u) = pos /\ pos <= PL.blen W.
 Proof.
   intros U Rn E. assert (Ex : u ++ y = xs [u; y]) by (cbn; rewrite app_nil_r; reflexivity). rewrite Ex in Rn.
   destruct (first_len on V Call Disp PCall KR u q cl [y] s W pos out CS U Rn E) as (L & _).
@@ -82,7 +81,7 @@ Proof.
   split; [lia|]. rewrite EW, app_assoc, blen_app, Lp. pose proof (blen_pos lat). lia.
 Qed.
 Local Close Scope Z_scope.
-Lemma accepted_len K R0 q s u a c y z : ReqOctets strict u a c -> Q.Fresh q -> Star (start_in K R0 q) s -> accepted s -> K ++ enc (u ++ y) = got (c_ph s) ++ z -> exists d, Held s d /\ NgxHF.Corresponds a d.
+Lemma accepted_len K R0 q s u a c y z : Text u a c -> Q.Fresh q -> Star (start_in K R0 q) s -> accepted s -> K ++ enc (u ++ y) = got (c_ph s) ++ z -> exists d, Held s d /\ NgxHF.Corresponds a d.
 Proof.
   intros U Fq St (W & pos & out & Ac) Ew. destruct (entry_refines _ _ _ _ _ _ _ _ _ _ Fq St) as (t & St' & Rl). pose proof (srel_got _ _ _ Rl) as Gt. rewrite Gt, <- app_assoc in Ew. apply app_inv_head in Ew.
   assert (Ex : u ++ y = xs [u; y]) by (cbn; rewrite app_nil_r; reflexivity). rewrite Ex in Ew.
@@ -94,7 +93,7 @@ Proof.
 Qed.
 (** ** A body that is arriving *)
 (** IV1241 *)
-Theorem length_ends u q cl y s c : ReqOctets strict u q cl -> Run (enc (u ++ y)) s -> c_ph s = PLen c -> (BSC.l_d c + BSC.l_p c + BSC.l_rest c = Z.of_nat (length u))%Z.
+Theorem length_ends u q cl y s c : Text u q cl -> Run (enc (u ++ y)) s -> c_ph s = PLen c -> (BSC.l_d c + BSC.l_p c + BSC.l_rest c = Z.of_nat (length u))%Z.
 Proof.
   intros U Rn Ep. pose proof Rn as (w1 & q0 & F & Sr & z & Ez). pose proof (at_star Q.conf_default V Call Disp PCall KR _ _ Sr (at_start _ _ _ _ _ _ w1 q0 F)) as I0.
   destruct s as [p q1 ls tr]. cbn [c_ph] in Ep. subst p. unfold IVNgxCallerRun.At in I0. cbn [c_ph c_rq c_ls c_tr got] in *. destruct I0 as (h & kh & (q4 & r4 & Hd & _) & Nc & Cl & Sb & _).
@@ -107,7 +106,7 @@ Proof.
 Qed.
 
 (** The same behind other octets [K]. *)
-Lemma ends_at K R0 q s u a c y z W pos out : ReqOctets strict u a c -> Q.Fresh q -> Star (start_in K R0 q) s -> c_ph s = PEnd (EAcc W pos out) -> K ++ enc (u ++ y) = got (c_ph s) ++ z ->
+Lemma ends_at K R0 q s u a c y z W pos out : Text u a c -> Q.Fresh q -> Star (start_in K R0 q) s -> c_ph s = PEnd (EAcc W pos out) -> K ++ enc (u ++ y) = got (c_ph s) ++ z ->
   (pos = PL.blen K + Z.of_nat (length u) /\ pos <= PL.blen W)%Z.
 Proof.
   intros U Fq St Ac Ew. destruct (entry_refines _ _ _ _ _ _ _ _ _ _ Fq St) as (t & St' & Rl). pose proof (srel_got _ _ _ Rl) as Gt. rewrite Gt, <- app_assoc in Ew. apply app_inv_head in Ew.
@@ -117,12 +116,12 @@ Proof.
 Qed.
 (** [NgxPartial.partial_in] so. *)
 Local Open Scope Z_scope.
-Theorem partial_fit u q cl y s a : ReqOctets strict u q cl -> Run (enc (u ++ y)) s -> match c_ph s with PChunk _ => False | _ => True end -> scan s = Some a ->
+Theorem partial_fit u q cl y s a : Text u q cl -> Run (enc (u ++ y)) s -> match c_ph s with PChunk _ => False | _ => True end -> scan s = Some a ->
   0 <= a <= Z.of_nat (length u) /\ a <= PL.blen (got (c_ph s)) /\ (in_head s -> a < Z.of_nat (length u)).
 Proof.
   intros U Rn Ct Sc. pose proof Rn as (w1 & q0 & F & Sr & z & Ez).
   pose proof (at_star Q.conf_default V Call Disp PCall KR _ _ Sr (at_start _ _ _ _ _ _ w1 q0 F)) as I0.
-  destruct (text_z u q cl U) as (x & r & Ex & Fi). unfold ReqLineStep.zs in Ez. rewrite map_app in Ez. fold (enc u) in Ez. fold (enc y) in Ez.
+  destruct (text_shape u q cl U) as (x & r & Ex & Fi). unfold ReqLineStep.zs in Ez. rewrite map_app in Ez. fold (enc u) in Ez. fold (enc y) in Ez.
   assert (Fg : Firm (got (c_ph s))) by (apply (firm_front _ z); rewrite <- Ez; apply Fi).
   assert (Ez' : got (c_ph s) ++ z = x ++ eol ++ (r ++ enc y)) by (rewrite <- Ez, Ex, <- !app_assoc; reflexivity).
   assert (Lx : Z.of_nat (length u) >= Z.of_nat (length x) + 3).
@@ -166,7 +165,7 @@ Hypothesis Xf : forall s s', c_rq s' = c_rq s -> c_ls s' = c_ls s -> Expects s -
 Local Abbreviation Klog := (klog Q.conf_default V Call Disp PCall KR IR BR CR K0 Expects).
 Local Abbreviation Elog := (elog Q.conf_default V Call Disp PCall KR IR BR CR K0 Expects).
 Variables (os : list bytes) (qs : list request).
-Hypothesis Os : Forall2 (fun o a => exists c, ReqOctets strict o a c) os qs.
+Hypothesis Os : Forall2 (fun o a => exists c, Text o a c) os qs.
 Local Abbreviation xlen_skip := NgxSpans.xlen_skip.
 Local Abbreviation len_enc := NgxSpans.len_enc.
 
@@ -176,7 +175,7 @@ Local Abbreviation len_enc := NgxSpans.len_enc.
     that rest on them, with nothing asked of the count of the octets, whichever
     way the bodies are read. *)
 Lemma exchange_len i E n l s tb K R0 q u a cl y z : Klog i E -> nth_error (j_lives (i_j i)) n = Some l -> begun (i_j i) (S n) s tb -> l_beg l = start_in K R0 q -> Q.Fresh q ->
-  ReqOctets strict u a cl ->
+  Text u a cl ->
   (forall D, l_te l = l_tb l ++ D -> enc (u ++ y) = (R0 ++ D) ++ z) ->
   exists D K' R1 q', l_te l = l_tb l ++ D /\ tb = l_te l /\ s = start_in K' R1 q' /\ Q.Fresh q' /\ R0 ++ D = enc u ++ R1 /\ enc y = R1 ++ z.
 Proof.

@@ -24,6 +24,7 @@ From IVLife Require Import NgxRespGen NgxRespText CloseRules NgxClose NgxJoint N
 From DMJoint Require Import NgxCorr NgxReadsAs PxReads ReqAgree PartRead PairFacts.
 From IVLife Require BodyCount.
 From IVPair Require Import PairPlace FrontReads.
+From IVLife Require Import SentText.
 Import ListNotations.
 Local Open Scope list_scope.
 Local Open Scope nat_scope.
@@ -40,7 +41,7 @@ Hypothesis Xf : forall s s', c_rq s' = c_rq s -> c_ls s' = c_ls s -> Expects s -
 Local Abbreviation Seen := (Seen V Call Disp PCall KR IR BR CR K0 Expects).
 Local Abbreviation Klog := (klog Q.conf_default V Call Disp PCall KR IR BR CR K0 Expects).
 Variables (os : list bytes) (qs : list request).
-Hypotheses (Os : Forall2 (fun o a => exists c, ReqOctets strict o a c) os qs).
+Hypotheses (Os : Forall2 (fun o a => exists c, Text o a c) os qs).
 Lemma klog_ends i E z o u : Klog i E -> enc (concat os) = j_got (i_j i) ++ z -> BodyCount.Goes (i_j i) -> j_cur (i_j i) = Some o -> o_left o = true -> D.by_length (o_req o) ->
   nth_error os (len (j_lives (i_j i))) = Some u -> (Z.of_nat (NgxPartial.taken o) + D.to_come (o_req o))%Z = Z.of_nat (len u) /\ (0 <= D.to_come (o_req o))%Z.
 Proof.
@@ -70,7 +71,7 @@ Qed.
 End OF.
 
 (** IV1250 *)
-Theorem end_in cd host p os qs z i a e : Contracts cd -> NgxProxy.prun cd host p -> Forall2 (fun o a => exists c, ReqOctets strict o a c) os qs -> D.octz (concat os) = D.s_got (NgxProxy.p_n p) ++ z ->
+Theorem end_in cd host p os qs z i a e : Contracts cd -> NgxProxy.prun cd host p -> Forall2 (fun o a => exists c, Text o a c) os qs -> D.octz (concat os) = D.s_got (NgxProxy.p_n p) ++ z ->
   req_end cd (NgxProxy.p_n p) i = Some (a, e) -> exists u, nth_error os i = Some u /\ a = len (concat (firstn i os)) /\ e = a + len u.
 Proof.
   intros Ct R Os Ew G. pose proof (span_in cd host p os qs z Ct R Os Ew) as In. unfold req_end in G. unfold req_at in In. destruct (nth_error (D.s_lives (NgxProxy.p_n p)) i) as [l|] eqn:El.

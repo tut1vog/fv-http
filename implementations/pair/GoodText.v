@@ -31,7 +31,9 @@ From DMNginx Require NgxSide NgxFacts NgxOrigin.
 From DMNgxProxy Require NgxProxy NgxProxyFacts NgxProxyLife.
 From DMJoint Require RoleRun RespHead PassOn BodyAgree.
 From DMJoint Require Import NgxCorr NgxReadsAs PxReads ReqMade ReqAgree RespAgree ReuseAgree PartRead.
+From IVLife Require SentText.
 From IVPair Require Import FrontReads.
+From FvHttp Require NgxPassed.
 Import ListNotations.
 Local Open Scope list_scope.
 Local Open Scope nat_scope.
@@ -74,10 +76,9 @@ Proof.
   intros I E Up. pose proof (px_of _ _ _ _ _ _ (proj1 Do)) as R1. destruct (PO.passed_on _ _ _ _ _ Ct1 Ct2 Nh Ex j i k m Do I) as (-> & l & a & q & g & r & x & e0 & r' & [(E0 & Fi) El (Ea & No & Mq) _ (Eg & _ & _ & Tg) _ (Rl & Ps) _ _]). assert (e0 = e) as -> by congruence.
   destruct Mq as [(l0 & m0 & t0 & fs0 & lo & El0 & Ln & Lm & Lu & Ls & Eq) _]. rewrite No in El0. assert (l0 = l) as -> by congruence. cbv zeta in Eq.
   assert (Me : D.Meth (D.l_end l) (req_method q)) by (exists lo; split; [exact Ln|]; rewrite Lm, zoct_zs, Eq; reflexivity).
-  destruct (life_method cd1 (zs hostv) p os qs z Ct1 R1 Os Ew _ _ _ El Me) as (q0 & Eq0 & Mm).
+  destruct (life_method cd1 (zs hostv) p os qs z Ct1 R1 (SentText.all_texts _ _ Os) Ew _ _ _ El Me) as (q0 & Eq0 & Mm).
   assert (Nc : req_method q <> s_CONNECT).
-  { destruct Do as (_ & Ri). unfold Reach in Ri. rewrite Forall_forall in Ri. destruct (Ri _ (nth_error_In _ _ El)) as (m1 & t1 & fs1 & (l1 & Ln1 & Lm1 & _) & _ & Ok). rewrite (shown_one _ _ _ Ln Ln1), Lm in Lm1. apply (f_equal D.zoct) in Lm1. rewrite !zoct_zs in Lm1. subst m1. rewrite Eq. cbn [req_method made]. unfold ngx_fwd_ok in Ok. rewrite !andb_true_iff in Ok.
-    destruct Ok as ((((_ & N) & _) & _) & _). intros Q. apply negb_true_iff in N. rewrite Q in N. vm_compute in N. discriminate N. }
+  { destruct Do as (_ & Ri). unfold Reach in Ri. rewrite Forall_forall in Ri. destruct (Ri _ (nth_error_In _ _ El)) as (m1 & t1 & fs1 & (l1 & Ln1 & Lm1 & _) & _ & _ & Ok). rewrite (shown_one _ _ _ Ln Ln1), Lm in Lm1. apply (f_equal D.zoct) in Lm1. rewrite !zoct_zs in Lm1. subst m1. rewrite Eq. cbn [req_method made]. pose proof (NgxPassed.pa_connect _ _ _ Ok) as N. intros Q. rewrite Q in N. vm_compute in N. discriminate N. }
   destruct Ps as (e1 & t & Pa). pose proof Pa as [(E1 & _) (g1 & Eg1 & Tg1) _ (Ok & _) Rl' _ Tx (Lt & Wh) St]. assert (e1 = e) as -> by congruence. clear Rl'.
   exists q0. split; [exact Eq0|]. rewrite Fi, <- Mm. exists r', (skipn t (O.resp_body (req_method q) r)). split; [exact (PO.rl_ok _ _ Rl)|]. pose proof (O.ro_code _ (PO.rl_ok _ _ Rl)) as Bc. split; [apply no_tunnel; [lia|right; exact Nc]|].
   split; [rewrite RH.resp_split, (PO.relays_text _ _ (req_method q) Rl), Tx, (BodyAgree.head_there _ _ _ _ _ r' R1 El), <- app_assoc, firstn_skipn; reflexivity|]. split; [intros W; rewrite (Wh W); apply skipn_all|].
@@ -100,16 +101,16 @@ Lemma own_fine n' : X.own (X.p_n p) n' -> AllFine qs (X.p_n p) -> AllFine qs n'.
 Proof.
   intros (h & b & m & r & A & Ok & Cd & Tx & (o & Eo & Me & _)) Al i e E. assert (Ho : D.o_hand o = true /\ D.s_resp n' = D.s_resp (X.p_n p) ++ [D.OutEv (D.now (X.p_n p)) true (h ++ b) D.Whole]) by (destruct A; subst a; cbn [D.s_cur D.s_resp] in *; injection Eo as <-; auto). destruct Ho as (Ho & Er).
   rewrite Er in E. destruct (Nat.lt_ge_cases i (len (D.s_resp (X.p_n p)))) as [L|L]; [rewrite nth_error_app1 in E by exact L; exact (Al _ _ E)|]. rewrite nth_error_app2 in E by exact L. destruct (i - _) as [|k]; [|destruct k; discriminate E]. injection E as <-.
-  destruct (hand_method cd1 (zs hostv) p os qs z Ct1 R Os Ew o m Eo Ho Me) as (q & Eq & ->). exists q. cbn [D.e_no D.e_final D.e_text D.e_upto]. split; [exact Eq|]. exists r, []. rewrite app_nil_r. split; [exact Ok|]. split; [apply no_tunnel; [lia|left; lia]|]. split; [congruence|]. split; congruence.
+  destruct (hand_method cd1 (zs hostv) p os qs z Ct1 R (SentText.all_texts _ _ Os) Ew o m Eo Ho Me) as (q & Eq & ->). exists q. cbn [D.e_no D.e_final D.e_text D.e_upto]. split; [exact Eq|]. exists r, []. rewrite app_nil_r. split; [exact Ok|]. split; [apply no_tunnel; [lia|left; lia]|]. split; [congruence|]. split; congruence.
 Qed.
 Lemma side_fine n' : D.side cd1 (X.p_n p) n' -> AllFine qs (X.p_n p) -> AllFine qs n'.
 Proof.
   intros S Al i e E. assert (H : D.s_resp n' = D.s_resp (X.p_n p) \/ exists o m, D.s_cur (X.p_n p) = Some o /\ D.o_hand o = true /\ D.Meth (D.o_c o) m /\ D.s_resp n' = D.s_resp (X.p_n p) ++ [D.OutEv (D.now (X.p_n p)) false D.s100 D.Whole]).
   { assert (Q : D.s_resp n' = D.s_resp (X.p_n p) \/ exists o, D.s_cur (X.p_n p) = Some o /\ D.o_hand o = true /\ D.s_resp n' = D.s_resp (X.p_n p) ++ [D.OutEv (D.now (X.p_n p)) false D.s100 D.Whole]) by (destruct S; cbn [D.s_resp D.s_cur]; auto; right; eauto).
-    destruct Q as [Q|(o & Eo & Ho & Q)]; [auto|right]. destruct (hand_any cd1 (zs hostv) p os qs z Ct1 R Os Ew o Eo Ho) as (q & Eq & Me). exists o, (req_method q). auto. }
+    destruct Q as [Q|(o & Eo & Ho & Q)]; [auto|right]. destruct (hand_any cd1 (zs hostv) p os qs z Ct1 R (SentText.all_texts _ _ Os) Ew o Eo Ho) as (q & Eq & Me). exists o, (req_method q). auto. }
   destruct H as [H|(o & m & Eo & Ho & Me & H)]; rewrite H in E; [exact (Al _ _ E)|].
   destruct (Nat.lt_ge_cases i (len (D.s_resp (X.p_n p)))) as [L|L]; [rewrite nth_error_app1 in E by exact L; exact (Al _ _ E)|]. rewrite nth_error_app2 in E by exact L. destruct (i - _) as [|k]; [|destruct k; discriminate E]. injection E as <-.
-  destruct (hand_method cd1 (zs hostv) p os qs z Ct1 R Os Ew o m Eo Ho Me) as (q & Eq & _). exists q. cbn. auto.
+  destruct (hand_method cd1 (zs hostv) p os qs z Ct1 R (SentText.all_texts _ _ Os) Ew o m Eo Ho Me) as (q & Eq & _). exists q. cbn. auto.
 Qed.
 End STEP.
 Lemma piece_spots y u n n' : X.piece y u n n' -> exists E k x, D.s_resp n = E ++ [D.OutEv k true x D.Open] /\ D.s_resp n' = E ++ [D.OutEv k true (x ++ y) u].

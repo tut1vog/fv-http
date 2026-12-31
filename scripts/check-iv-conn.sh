@@ -52,8 +52,8 @@ bridge=$(mods implementations/nginx/bridge/*.v implementations/nginx/model/*.v)
 # the files of theories/ named Hap* are left out, as in check-iv-pair.sh
 hap=$(mods implementations/haproxy/bridge/*.v implementations/haproxy/model/*.v $m/haproxy/*.v | tr '|' '\n' | grep -vxF "$(echo "$bridge" | tr '|' '\n')" | paste -sd'|')
 {
-  echo "From IVConn Require NgxBook NgxReal."
-  for c in NgxBook.nginx_no_inter NgxReal.nginx_real NgxReal.nginx_source; do echo "Print All Dependencies IVConn.$c."; done
+  echo "From IVConn Require NgxBook NgxReal NgxAnyClient."
+  for c in NgxBook.nginx_no_inter NgxReal.nginx_real NgxReal.nginx_source NgxAnyClient.same_ends NgxAnyClient.any_client_safe; do echo "Print All Dependencies IVConn.$c."; done
 } > "$tmp/Uses.v"
 rocq compile "${args[@]}" "$tmp/Uses.v" > "$tmp/Uses.out"
 grep -q 'BF\.jsays :$' "$tmp/Uses.out" || { echo "error: no dependencies read" >&2; exit 1; }

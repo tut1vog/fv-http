@@ -17,8 +17,8 @@
     disagree about whether a line is too long, and the connection is closed.
     No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia String.
-From FvHttp Require HFMethod.
-From FvHttp Require Import Bytes Abnf Grammar Spec Response H1Ser RSer FwdSer Pair.
+From FvHttp Require NgxPassed.
+From FvHttp Require Import Bytes Abnf Grammar Spec Deviation Response H1Ser RSer FwdSer Pair.
 From NginxFV Require SpecRequestInit SpecHandoff SpecBodyEnd SpecJoin SpecJoinWit SpecChunked.
 From FvNgxBridge Require ReqLineStep.
 From FvNgxBridge Require Import IVNgxSemCall IVNgxSemRun IVNgxSemObs IVNgxCaller IVNgxCallerRun.
@@ -94,13 +94,16 @@ Record Relayed (j : J_ty) : Prop := {
   re_page : s_resp (jo_or j) = [OutEv 0 true epage Whole] /\ s_wire (jo_or j) = epage;
   re_read : exists u, X.p_cs (jo_px j) = [u] /\ X.u_rd u = [X.Rd 0 (Some (List.length epage)) true 0] /\ X.u_open u = false;
   re_down : s_resp (X.p_n (jo_px j)) = [OutEv 0 true ptext Whole] /\ s_wire (X.p_n (jo_px j)) = ptext /\ X.p_src (jo_px j) = [(0, Some (0, 0))] }.
-Lemma long_ok n : field_ok ([x78], repeat x76 n) = true.
+Lemma long_ok n : NgxPassed.Passed_field ([x78], repeat x76 n).
 Proof.
-  destruct (HFMethod.visible_value (repeat x76 n)) as (A & T); [apply Forall_forall; intros b I; apply repeat_spec in I as ->; vm_compute; reflexivity|]. unfold field_ok. cbn [fst snd]. rewrite A, T, (proj2 (bytes_eqb_eq _ _) eq_refl). vm_compute. reflexivity.
+  assert (T : forall k, ltrim_sp (repeat x76 k) = repeat x76 k) by (intros [|k]; reflexivity). split; [discriminate|reflexivity| |].
+  - apply Forall_forall. intros b I. apply repeat_spec in I as ->. repeat split; discriminate.
+  - cbn [snd]. unfold sp_trim. rewrite T, rev_repeat, T, rev_repeat. reflexivity.
 Qed.
-Lemma sent_ok v : field_ok ([x78], v) = true -> ngx_fwd_ok hostb XV.get [x2f] [([x48; x6f; x73; x74], [x62; x61; x63; x6b; x65; x6e; x64]); ([x78], v)] = true.
+Lemma sent_ok v : NgxPassed.Passed_field ([x78], v) -> ReqMade.HostOk hostb /\ NgxPassed.Passable XV.get [x2f] [([x48; x6f; x73; x74], [x62; x61; x63; x6b; x65; x6e; x64]); ([x78], v)].
 Proof.
-  intros H. unfold ngx_fwd_ok. assert (E : drop_names ngx_req_hidden [([x48; x6f; x73; x74], [x62; x61; x63; x6b; x65; x6e; x64]); ([x78], v)] = [([x78], v)]) by reflexivity. rewrite E. cbn [forallb]. rewrite H. vm_compute. reflexivity.
+  intros H. split; [apply NgxPassed.passed_b_ok; vm_compute; reflexivity|]. pose proof (NgxPassed.passable_b_ok XV.get [x2f] [([x48; x6f; x73; x74], [x62; x61; x63; x6b; x65; x6e; x64])] eq_refl) as [P1 P2 P3 P4].
+  split; [exact P1|exact P2|exact P3|]. inversion P4; subst. auto.
 Qed.
 Local Opaque some up.
 Theorem refused_walk : exists j1 j2, Run j1 /\ Ready j1 /\ Later j1 j2 /\ Relayed j2 /\ RQ.Reach hostb (jo_px j2).

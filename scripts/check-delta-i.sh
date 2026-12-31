@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # DELTA-I (docs/delta-i.md), DELTA-II-A (docs/delta-ii-a.md), DELTA-II-B
 # (docs/delta-ii-b.md), DELTA-II-C (docs/delta-ii-c.md), DELTA-III-A
-# (docs/delta-iii-a.md), DELTA-III-B (docs/delta-iii-b.md) and DELTA-III-C
-# (docs/delta-iii-c.md): the independent role models in implementations/models/, libraries DMCommon, DMNginx, DMNgxProxy, DMHaproxy
+# (docs/delta-iii-a.md), DELTA-III-B (docs/delta-iii-b.md), DELTA-III-C
+# (docs/delta-iii-c.md) and DELTA-III-D (docs/delta-iii-d.md): the independent role models in implementations/models/, libraries DMCommon, DMNginx, DMNgxProxy, DMHaproxy
 # and DMJoint; DMSource (docs/delta-iv-b1.md), which loads nothing of the project, only Stdlib;
 # and DMAttr (docs/delta-iv-b2.md), which puts DMSource in the terms of SD 2.1 and loads no implementation:
 # - nothing outside the directory loads them but the proof about a pair
@@ -18,7 +18,7 @@
 #   implementation ([Print All Dependencies]), whatever is loaded;
 # - joint/ is asked the same and must be found to use both, so that the check is
 #   not empty;
-# - the theorems between nginx and nginx (DELTA-II-A, II-B, II-C, III-A, III-B, III-C, III-C2) use no
+# - the theorems between nginx and nginx (DELTA-II-A, II-B, II-C, III-A, III-B, III-C, III-C2, III-D) use no
 #   constant of a file with a security definition;
 # - of the files here only joint/BodySD.v, joint/PairSD.v and the witness of the
 #   latter name SD 2.0, and no other file but the witness joint/MixedRun.v loads
@@ -109,7 +109,7 @@ ask NgxProxy nginx-proxy NgxProxyChunk.nginx_proxy_body NgxProxyChunk.old_is_bod
 ask Haproxy haproxy HapProxy.haproxy HapFacts.hap_grows HapFacts.hap_paired
 ask HaproxyRun haproxy HapNormal.hap_normal
 ask Joint joint JointCorr.iv_there JointCorr.iv_back RoleRun.haproxy_nginx RoleRun.nginx_nginx
-ask Pair joint NgxWire.wire_end NgxWire.grammar_end ChunkReads.places ChunkPass.body_made ChunkPass.body_agree ChunkPass.body_kept ChunkPass.old_pair_is_body ChunkRun.chunk_exchange ChunkRun.chunk_exchange_fits ChunkRun.half_proxy \
+ask Pair joint WidePass.run_passed WidePass.sent_iff WidePass.wide_domain LooseRun.not_strict LooseRun.loose_run NgxWire.wire_end NgxWire.grammar_end ChunkReads.places ChunkPass.body_made ChunkPass.body_agree ChunkPass.body_kept ChunkPass.old_pair_is_body ChunkRun.chunk_exchange ChunkRun.chunk_exchange_fits ChunkRun.half_proxy \
   BodyPair.sent_no_chunk BodyPair.pair_inv BodyAgree.old_domain_body BodyAgree.both_is_body OldPair.old_hist BodyAgree.body_gave BodyAgree.body_response_agree BodyAgree.body_request_agree BodyAgree.body_settled BodyAgree.body_settled_stays BodyAgree.body_passed_on BodyAgree.body_passed_apart BodyAgree.body_own_made \
   BodyFacts.says_grows BodyFacts.fact_moment BodyFacts.lined_up BodyFacts.octet_moments BodyFacts.decided_right BodyFacts.decided_moment BodyCause.gave_cause BodyCause.passed_cause BodyCause.cause_moments BodyCause.request_fate BodyStop.shut_for_ever BodyStop.broken_never_whole BodyAll.nothing_silent BodyAll.quit_never_whole BodyAll.stop_facts BodyOctets.none_lost \
   BodyBytes.message_taken BodyBytes.body_all BodyBytes.open_all MixedRun.mixed_run MixedRun.mixed_fit MixedRun.mixed_octets RefusedReads.refused_shape RefusedReads.refused_agree RefusedReads.origin_not_nine RefusedRun.refused_run RefusedRun.refused_run_agrees RefusedRun.refused_history BothRefuse.wide_split BothRefuse.both_agree BothRefuse.both_placed RefusedLook.joint_look RefusedLook.nine_after ReqAgree.request_agree ReqAgree.request_facts RespAgree.response_agree RespAgree.response_head RespAgree.response_facts PairRun.exchange_fits Octets.none_dropped Octets.came_read \

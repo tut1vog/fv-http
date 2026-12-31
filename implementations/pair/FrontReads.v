@@ -32,6 +32,7 @@ From IVLife Require Import NgxRespGen NgxRespText CloseRules NgxClose NgxJoint N
 From DMJoint Require Import NgxCorr NgxReadsAs PxReads ReqAgree PartRead PairFacts.
 From IVLife Require BodyCount.
 From IVPair Require Import PairPlace.
+From IVLife Require Import SentText.
 Import ListNotations.
 Local Open Scope list_scope.
 Local Open Scope nat_scope.
@@ -59,7 +60,7 @@ Hypothesis Xf : forall s s', c_rq s' = c_rq s -> c_ls s' = c_ls s -> Expects s -
 Local Abbreviation Seen := (Seen V Call Disp PCall KR IR BR CR K0 Expects).
 Local Abbreviation cdx := (ocd V Call Disp PCall KR IR BR CR K0 Expects).
 Variables (os : list bytes) (qs : list request).
-Hypothesis Os : Forall2 (fun o a => exists c, ReqOctets strict o a c) os qs.
+Hypothesis Os : Forall2 (fun o a => exists c, Text o a c) os qs.
 Variables (s : D.st) (z : list Z).
 Hypotheses (Sn : Seen s) (Ew : enc (concat os) = D.s_got s ++ z).
 
@@ -114,7 +115,7 @@ End OF.
 (** ** Of the proxy *)
 Section PROXY.
 Variables (cd : D.code) (host : list Z) (p : NgxProxy.pst) (os : list bytes) (qs : list request) (z : list Z).
-Hypotheses (Ct : Contracts cd) (R : NgxProxy.prun cd host p) (Os : Forall2 (fun o a => exists c, ReqOctets strict o a c) os qs).
+Hypotheses (Ct : Contracts cd) (R : NgxProxy.prun cd host p) (Os : Forall2 (fun o a => exists c, Text o a c) os qs).
 Hypotheses (Ew : D.octz (concat os) = D.s_got (NgxProxy.p_n p) ++ z).
 Local Abbreviation n := (NgxProxy.p_n p).
 Lemma place_ends i u : nth_error os i = Some u -> place os i = (len (concat (firstn i os)), len (concat (firstn i os)) + len u).
