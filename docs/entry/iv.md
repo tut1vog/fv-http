@@ -175,8 +175,8 @@
 - IV1053–IV1062（IV-XIV-D2-A，分块请求）：HAProxy 边读边转发一个分块请求、nginx 读取它。nginx 读完时，HAProxy 已写完并结束在同一位置，这由两个程序各自的步骤推出（`DeltaChunkRun.read_whole`）；执行域内的每条历史，HAProxy 到 nginx 一跳以及转发与回传的归属没有 SD 2.0 失步（`DeltaChunkSafe.chunk_no_desync`），已建模的行为提取没有遗漏（`DeltaChunkAll.c_octet`）；末尾没有决定的中间状态可达，既可以读完，也可以被放弃（`DeltaChunkWit.both_ways`）。限制：分块请求是连接上的最后一个请求，它的响应与后面的请求见下一条；客户端的请求方向不作结论。函数模型上的结论
 - IV1063–IV1072（IV-XIV-D2-B，分块请求之后的连接）：一条保持的连接上有任意有限个请求，每个按长度定界或分块，响应可以在正文到齐之前写出。nginx 读完的第 n 个请求就是 HAProxy 写出的第 n 个，起点与终点相同，下一个从这里开始（`DeltaSeqAll.seq_took`、`DeltaSeqAll.seq_next`）；每个响应都属于 nginx 为之写出它的那个请求（`DeltaSeqAns.answers`）；HAProxy 到 nginx 一跳以及转发与回传的归属没有 SD 2.0 失步（`DeltaSeqWide.either_no_desync`）；有连续两个请求与中途放弃的可达见证（`DeltaSeqWit.three_moments`、`DeltaSeqWit.and_given_up`）。其中两项限制由下一阶段处理：执行域是并集，分块正文中间的位置没有结论。客户端的请求方向不作结论。函数模型上的结论
 - IV1073–IV1084（IV-XIV-D2-B2，统一的执行）：nginx 停在分块正文中间时，位置在 HAProxy 写出的同一个请求之内，已取出的内容是它的前段（`DeltaSeqAll.seq_inside`）；客户端按严格语法写出的任意有限个请求，HAProxy 读出的末尾、内容与 trailer 相同（`DeltaClientRow.row_ends`、`DeltaClientRow.row_says`），带一个关于 trailer 解析器的可信前提；连续请求、随到随转发的响应与 HAProxy 的拒绝可以出现在同一条历史中，没有 SD 2.0 失步（`DeltaMixSafe.mix_no_desync`），有可达见证（`DeltaMixWit.three_moments`）。限制：在统一的执行域中，写给客户端的字节都算已交付（IV-O460）；响应方向的分块不在内。函数模型上的结论
-- IV1085–IV1095（IV-XIV-D2-C1，客户端实际接收，待评审）：代理生成、实际写出、客户端收到与确认是四个不同的位置，连接两端可以在任何时刻结束，与连续请求、随到随转发的响应、HAProxy 的拒绝在同一个执行模型中；没有 SD 2.0 失步，对客户端没有要求（`DeltaRecv.recv_no_desync`）。客户端用自己的解析器读到一部分的响应，恰好是 HAProxy 写出的某一条的一部分，并属于客户端数到的请求；登记这些读取之后仍没有失步（`DeltaCliRead.cli_no_desync`），前提是 HAProxy 自己的响应文本对客户端的方法是一条合法响应（IV-O462），且它发出的方法与客户端相同（IV-O463）。有响应中途停止的可达见证（`DeltaCliReadWit.reads_in_part`）。响应方向的分块见下一条。函数模型上的结论
-- IV1096–IV1105（IV-XIV-D2-C2，完整读取、分块响应与代理自产响应，待评审）：nginx 以分块写出响应，HAProxy 边读边以自己的分块转发，任何时刻读到的内容都是 nginx 写出内容的前段（`DeltaMixJoint.now_in`），响应的归属保持。它与连续请求、分块请求、流式响应、拒绝、客户端部分接收在同一个执行模型中，没有 SD 2.0 失步（`DeltaRecv.recv_no_desync`）。客户端读完整条响应也有登记，读完的恰好是 HAProxy 的一条响应（`DeltaCliWhole.whole_there`、`DeltaCliWhole.whole_no_desync`），前提与 D2-C1 相同。有部分转发、转发完整与中途停止的可达见证（`DeltaRespWit.chunks_whole`、`DeltaRespWit.chunks_cut`）。按阅读源码，nginx 的出厂配置不会写出分块响应；分块响应的 trailer 不在内。HAProxy 自产响应对客户端的方法合法这一前提，由源码事实推出（`DeltaOwnText.own_from`），例外是由连接直接拒绝的 `HEAD`：HAProxy 仍写出正文，模型中有一条客户端方向的消息边界失步（`DeltaOwnWit.head_refused`，IV-F43），剩余字节不能被读成响应。函数模型上的结论
+- IV1085–IV1095（IV-XIV-D2-C1，客户端实际接收）：代理生成、实际写出、客户端收到与确认是四个不同的位置，连接两端可以在任何时刻结束，与连续请求、随到随转发的响应、HAProxy 的拒绝在同一个执行模型中；在不限制客户端发送字节的条件下，已覆盖的后端通信及代理转发归属没有 SD 2.0 失步（`DeltaRecv.recv_no_desync`），这一条不包含客户端对响应的使用。客户端用自己的解析器读到一部分的响应，恰好是 HAProxy 写出的某一条的一部分，并属于客户端数到的请求；登记这些读取之后仍没有失步（`DeltaCliRead.cli_no_desync`），前提是 HAProxy 自己的响应文本对客户端的方法是一条合法响应（IV-O462），且它发出的方法与客户端相同（IV-O463）。有响应中途停止的可达见证（`DeltaCliReadWit.reads_in_part`）。响应方向的分块见下一条。函数模型上的结论
+- IV1096–IV1105（IV-XIV-D2-C2，完整读取、分块响应与代理自产响应，评审为 B+）：nginx 以分块写出响应，HAProxy 边读边以自己的分块转发，任何时刻读到的内容都是 nginx 写出内容的前段（`DeltaMixJoint.now_in`），响应的归属保持。它与连续请求、分块请求、流式响应、拒绝、客户端部分接收在同一个执行模型中，没有 SD 2.0 失步（`DeltaRecv.recv_no_desync`）。客户端读完整条响应也有登记，读完的恰好是 HAProxy 的一条响应（`DeltaCliWhole.whole_there`、`DeltaCliWhole.whole_no_desync`），前提与 D2-C1 相同。有部分转发、转发完整与中途停止的可达见证（`DeltaRespWit.chunks_whole`、`DeltaRespWit.chunks_cut`）。在目前审查的出厂配置及响应生成路径中，尚未确认存在分块响应的可达执行。分块响应证明属于扩展模型覆盖（IV-O466）；分块响应的 trailer 不在内。HAProxy 自产响应对客户端的方法合法这一前提，由源码事实推出（`DeltaOwnText.own_from`），条件之一是由连接直接拒绝的请求不是 `HEAD`。不满足时保留 IV-F43（`DeltaOwnWit.head_refused`）：函数模型中可达的响应消息边界不一致见证，实际软件行为尚未确认，跨事务影响尚未建立。它登记为 HAProxy 相对标准语义的 D 类差分 HP11（[`delta-i.md`](delta-i.md)）。函数模型上的结论
 
 <!-- entry roadmap-done 1990 -->
 | 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递与两请求联合见证（PES 部分已退役，见 [`history.md`](history.md)）。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
@@ -356,7 +356,7 @@
 | 具体实现验证 IV-XII-E（IV981–IV990） | 完成，结果 B：流式执行历史的联合执行，含未完成的响应，随历史延长；给定历史上的唯一生成步骤与决定时刻（IV-O437 在当前执行域内关闭）。HAProxy 转发时的定界决定只在历史中（IV-O439，由 IV-XII-F 解决） | [`iv-xii-e.md`](iv-xii-e.md) |
 | 具体实现验证 IV-XII-F（IV991–IV1000） | 完成，结果 A，IV-XII 整体闭合：SD 2.0 所需事实的独立提取、选择独立性与时间保持；定长响应的强承诺由实现历史推出（IV-O439 在当前域内解决）。具体实现没有失步（`TRUnits.Desync_u`）尚未证明（IV-O440），由 IV-XIII-A 按 `TRHistMade.five_enough_u` 承接 | [`iv-xii-f.md`](iv-xii-f.md) |
 | 具体实现验证 IV-XIII（IV1001–IV1015） | 完成，结果 A，正式闭合：限定执行域内 HAProxy + nginx 的函数模型没有 SD 2.0 失步（M1），总定理冻结。IV-F24、IV-F25 与 IV-O440 的安全方向关闭；`nine_facts` 的双向等价暂缓。非阻塞改进：IV-F26（三类部分读取缺具体见证）、IV-F27（已写明）。模型与源码的对应（M2）只有部分基础，部署结论（M3）没有完成 | [`iv-xiii-a.md`](iv-xiii-a.md)、[`iv-xiii-final.md`](iv-xiii-final.md) |
-| 具体实现验证 IV-XIV（IV1016 起） | 进行中，目标：扩大 HAProxy + nginx 的执行域，最终覆盖默认配置下所有可达的 HTTP 协议版本、协议转换及通信行为。HTTP/1.1 是首个实施阶段。当前只证明了 HTTP/1.1 的一个子域。第一阶段 IV-XIV-A（IV1016–IV1025，覆盖审计）已完成，五项建议已获批准；`Laid` 的 18 个条款在扩大执行域之后是否适用，逐条见 IV1026。第二阶段 IV-XIV-B（IV1027–IV1042，客户端发送任意字节，HAProxy 接受或拒绝）已闭合，评审为 A。第三阶段 IV-XIV-D 进行中，分为未知总长的请求（D1，IV1043–IV1052，已闭合，评审为 A）、分块消息（D2，其中 D2-A，IV1053–IV1062，单个分块请求的转发与读取，已闭合，评审为 A，限定于它的实现对应目标；D2-B，IV1063–IV1072，它的响应与后面的任意有限个请求，已闭合，评审为 A，限定当前执行域；D2-B2，IV1073–IV1084，分块正文内部的读取进度、客户端分块输入的对应，以及连续请求、流式响应与拒绝的统一，已闭合，评审为 A，IV-O450 已关闭；D2-C1，IV1085–IV1095，客户端实际接收与连接生命周期，已完成，待评审；D2-C2，IV1096–IV1105，完整读取的登记、响应方向的分块与代理自产响应，已完成，待评审）、HTTP/1.0（D3）。IV-XIII 的定理作为基线保持冻结。nginx + nginx 的差分建模由 DELTA 推进，安全证明排在其后，准备材料留存 | [`iv-xiv-a.md`](iv-xiv-a.md)、[`iv-xiv-b.md`](iv-xiv-b.md)、[`iv-xiv-d1.md`](iv-xiv-d1.md)、[`iv-xiv-d2.md`](iv-xiv-d2.md)、[`iv-xiv-d2b.md`](iv-xiv-d2b.md)、[`iv-xiv-d2b2.md`](iv-xiv-d2b2.md)、[`iv-xiv-d2c1.md`](iv-xiv-d2c1.md)、[`iv-xiv-d2c2.md`](iv-xiv-d2c2.md)、[`iv-xiii-final.md`](iv-xiii-final.md)、[`iv-pair-reuse.md`](iv-pair-reuse.md) |
+| 具体实现验证 IV-XIV（IV1016 起） | 进行中，目标：扩大 HAProxy + nginx 的执行域，最终覆盖默认配置下所有可达的 HTTP 协议版本、协议转换及通信行为。HTTP/1.1 是首个实施阶段。当前只证明了 HTTP/1.1 的一个子域。第一阶段 IV-XIV-A（IV1016–IV1025，覆盖审计）已完成，五项建议已获批准；`Laid` 的 18 个条款在扩大执行域之后是否适用，逐条见 IV1026。第二阶段 IV-XIV-B（IV1027–IV1042，客户端发送任意字节，HAProxy 接受或拒绝）已闭合，评审为 A。第三阶段 IV-XIV-D 进行中，分为未知总长的请求（D1，IV1043–IV1052，已闭合，评审为 A）、分块消息（D2，其中 D2-A，IV1053–IV1062，单个分块请求的转发与读取，已闭合，评审为 A，限定于它的实现对应目标；D2-B，IV1063–IV1072，它的响应与后面的任意有限个请求，已闭合，评审为 A，限定当前执行域；D2-B2，IV1073–IV1084，分块正文内部的读取进度、客户端分块输入的对应，以及连续请求、流式响应与拒绝的统一，已闭合，评审为 A，IV-O450 已关闭；D2-C1，IV1085–IV1095，客户端实际接收与连接生命周期，已闭合，评审为 A；D2-C2，IV1096–IV1105，完整读取的登记、响应方向的分块与代理自产响应，已完成，评审为 B+，IV-O462、IV-O464 已关闭；其后 P0 为 IV-O463 与 SD 2.1 的 `Registers`，P1 为 IV-O459）、HTTP/1.0（D3）。IV-XIII 的定理作为基线保持冻结。nginx + nginx 的差分建模由 DELTA 推进，安全证明排在其后，准备材料留存 | [`iv-xiv-a.md`](iv-xiv-a.md)、[`iv-xiv-b.md`](iv-xiv-b.md)、[`iv-xiv-d1.md`](iv-xiv-d1.md)、[`iv-xiv-d2.md`](iv-xiv-d2.md)、[`iv-xiv-d2b.md`](iv-xiv-d2b.md)、[`iv-xiv-d2b2.md`](iv-xiv-d2b2.md)、[`iv-xiv-d2c1.md`](iv-xiv-d2c1.md)、[`iv-xiv-d2c2.md`](iv-xiv-d2c2.md)、[`iv-xiii-final.md`](iv-xiii-final.md)、[`iv-pair-reuse.md`](iv-pair-reuse.md) |
 
 <!-- entry roadmap-done 2048 -->
 | 具体实现验证 IV-VI-D2（IV221–IV230） | 完成：五个字段与解析状态的初值由 `ngx_http_create_request` 的 C 证明给出，前提是最小的分配合同。缓冲区交接已由 IV-VI-D3 给出 | [`iv-vi-d2.md`](iv-vi-d2.md) |
@@ -547,9 +547,9 @@
 | 总长未知的请求 IV-XIV-D1（IV1043–IV1052） | 与实现无关的条件定理，加上 HAProxy 读取一侧的可达见证。具体实现是否满足这些条件须另外证明，分块请求见下一行 | [`iv-xiv-d1.md`](iv-xiv-d1.md) |
 | 分块请求 IV-XIV-D2-A（IV1053–IV1062） | 函数模型上的结论，只到一个分块请求被 nginx 读完或被放弃为止。它在模型中是连接上的最后一个请求：后面的请求、它的响应与提前响应见下一行。HAProxy 的写出步骤由阅读源码得到（IV-O456）；nginx 的 400、413 与 HAProxy 自己的错误响应在域外 | [`iv-xiv-d2.md`](iv-xiv-d2.md) |
 | 分块请求之后的连接 IV-XIV-D2-B（IV1063–IV1072） | 函数模型上的结论，一条客户端连接，一条上游连接。执行域是并集：分块请求之后的连续请求，与随到随转发的响应或 HAProxy 对客户端请求的拒绝不能出现在同一条历史中，由下一行处理；nginx 对请求头部的拒绝在域外（IV-O458）；一条连接上的总字节数有上限。客户端的请求方向不作结论 | [`iv-xiv-d2b.md`](iv-xiv-d2b.md) |
-| 统一的执行 IV-XIV-D2-B2（IV1073–IV1084） | 函数模型上的结论。写给客户端的字节都算已交付，客户端部分接收只在 D2-A 的历史中有，所以总的执行域仍是并集（IV-O460）。随到随转发的响应只有带 `Content-Length` 的一种。客户端到 nginx 没有跨两跳的内容定理（IV-O459）；HAProxy 的 trailer 解析器是可信前提（IV-O461）；nginx 对请求头部的拒绝在域外（IV-O458）。失步结论不包括客户端的请求方向 | [`iv-xiv-d2b2.md`](iv-xiv-d2b2.md) |
-| 客户端实际接收 IV-XIV-D2-C1（IV1085–IV1095，待评审） | 函数模型上的结论；写出、到达与确认是对传输层的抽象。客户端读取的定理有两个未证明的前提：HAProxy 自己生成的响应对客户端的方法是一条严格合法的最终响应（IV-O462），HAProxy 发出的方法与客户端相同（IV-O463）。只登记客户端的部分读取，读完整条响应的登记见下一行。响应只有带 `Content-Length` 的一种 | [`iv-xiv-d2c1.md`](iv-xiv-d2c1.md) |
-| 完整读取、分块响应与自产响应 IV-XIV-D2-C2（IV1096–IV1105，待评审） | 函数模型上的结论，步骤由阅读源码得到，没有 C 级证明（IV-O456）。分块响应的 trailer 没有建模（IV-O465）。按阅读源码，nginx 的出厂配置不会写出分块响应，没有机器检查的依据（IV-O466）。客户端读取的定理沿用两个前提；其中关于自产响应的一个，对由连接直接拒绝的 `HEAD` 不成立，那里有失步见证（IV-F43、IV-O467）。以关闭连接为末尾的响应仍没有放进连续请求 | [`iv-xiv-d2c2.md`](iv-xiv-d2c2.md) |
+| 统一的执行 IV-XIV-D2-B2（IV1073–IV1084） | 函数模型上的结论。写给客户端的字节都算已交付，客户端部分接收只在 D2-A 的历史中有，所以总的执行域仍是并集（IV-O460，已由 D2-C1 处理）。随到随转发的响应只有带 `Content-Length` 的一种。客户端到 nginx 没有跨两跳的内容定理（IV-O459）；HAProxy 的 trailer 解析器是可信前提（IV-O461）；nginx 对请求头部的拒绝在域外（IV-O458）。失步结论不包括客户端的请求方向 | [`iv-xiv-d2b2.md`](iv-xiv-d2b2.md) |
+| 客户端实际接收 IV-XIV-D2-C1（IV1085–IV1095） | 函数模型上的结论；写出、到达与确认是对传输层的抽象，确认的位置不是客户端使用字节的事实。不限制客户端发送字节的定理只覆盖后端通信及代理转发归属，不包含客户端对响应的使用。加入客户端读取的定理有两个未证明的前提：HAProxy 自己生成的响应对客户端的方法是一条严格合法的最终响应（IV-O462），HAProxy 发出的方法与客户端相同（IV-O463）。只登记客户端的部分读取，读完整条响应的登记见下一行。响应只有带 `Content-Length` 的一种 | [`iv-xiv-d2c1.md`](iv-xiv-d2c1.md) |
+| 完整读取、分块响应与自产响应 IV-XIV-D2-C2（IV1096–IV1105，评审为 B+） | 函数模型上的结论，步骤由阅读源码得到，没有 C 级证明（IV-O456）。分块响应的 trailer 没有建模（IV-O465）。在目前审查的出厂配置及响应生成路径中，尚未确认存在分块响应的可达执行。分块响应证明属于扩展模型覆盖（IV-O466）。客户端读取的定理沿用两个前提；其中关于自产响应的一个，对由连接直接拒绝的 `HEAD` 不成立，那里保留 IV-F43：函数模型中可达的响应消息边界不一致见证，实际软件行为尚未确认，跨事务影响尚未建立（IV-O467 暂缓）。以关闭连接为末尾的响应仍没有放进连续请求 | [`iv-xiv-d2c2.md`](iv-xiv-d2c2.md) |
 
 <!-- entry architecture-relations 6950 -->
 | nginx `IStep` ‖ HAProxy `IStepH` → 联合 Profile（IV-I） | 已证（单向；实现侧模型层；nginx 的五个局部合同由五个接口给出） | `IVNgxHapStage.nh_stage_i`、`PCNgxHapStage.nh_stage_profile_dis` | PES 读法已退役，见 [`history.md`](history.md) |
@@ -708,8 +708,8 @@
 | HAProxy 转发一个分块请求、nginx 读取它 → 读完的位置与写完的位置相同，HAProxy 到 nginx 一跳没有 SD 2.0 失步（IV-XIV-D2-A） | 一般定理，`DeltaChunkSafe.Cwide` 内任意历史；函数模型；分块请求是连接上的最后一个请求；客户端的请求方向不作结论 | `DeltaChunkRun.read_whole`、`DeltaChunkSafe.chunk_no_desync`、`DeltaChunkWit.both_ways` |
 | 一条保持的连接上任意有限个请求，按长度或分块 → nginx 读完的第 n 个就是 HAProxy 写出的第 n 个，HAProxy 到 nginx 一跳没有 SD 2.0 失步（IV-XIV-D2-B） | 一般定理，`DeltaSeqWide.Either` 内任意历史；函数模型；客户端的请求方向不作结论 | `DeltaSeqAll.seq_took`、`DeltaSeqAns.answers`、`DeltaSeqWide.either_no_desync`、`DeltaSeqWit.three_moments` |
 | 同一条历史中有连续请求、随到随转发的响应与 HAProxy 的拒绝 → HAProxy 到 nginx 一跳以及转发与回传的归属没有 SD 2.0 失步（IV-XIV-D2-B2） | 一般定理，`DeltaMixWide.Every` 内任意历史；函数模型；写给客户端的字节都算已交付；客户端的请求方向不作结论 | `DeltaMixSafe.mix_no_desync`、`DeltaMixAll.mix_passed`、`DeltaMixWide.every_no_desync`、`DeltaMixWit.three_moments` |
-| 客户端只收到响应的一部分，连接两端可在任何时刻结束，与连续请求在同一条历史中 → 没有 SD 2.0 失步；客户端自己读到的部分属于它数到的请求（IV-XIV-D2-C1，待评审） | 一般定理，`DeltaRecvWide.Each` 内任意历史；函数模型；客户端读取一条另有前提 `Tells` 与 `Own_ok`；客户端的请求方向不作结论 | `DeltaRecv.recv_no_desync`、`DeltaCliRead.cli_no_desync`、`DeltaRecvWide.each_no_desync`、`DeltaCliReadWit.reads_in_part` |
-| nginx 以分块回答，HAProxy 边读边以自己的分块转发，与连续请求在同一条历史中；客户端读到一部分或读完整条响应 → 每条响应仍属于原来的请求，没有 SD 2.0 失步（IV-XIV-D2-C2，待评审） | 一般定理，`DeltaRecv.Rwide` 内任意历史；函数模型；客户端读取一条另有前提 `Tells` 与 `Own_ok`；客户端的请求方向不作结论 | `DeltaMixJoint.now_in`、`DeltaCliWhole.whole_no_desync`、`DeltaRespWit.chunks_whole`、`DeltaCliWholeWit.reads_both` |
+| 客户端只收到响应的一部分，连接两端可在任何时刻结束，与连续请求在同一条历史中 → 不限制客户端发送的字节，已覆盖的后端通信及代理转发归属没有 SD 2.0 失步；另在两个前提下，客户端自己读到的部分属于它数到的请求，加入这些使用之后仍没有失步（IV-XIV-D2-C1） | 一般定理，`DeltaRecvWide.Each` 内任意历史；函数模型；客户端读取一条另有前提 `Tells` 与 `Own_ok`；客户端的请求方向不作结论 | `DeltaRecv.recv_no_desync`、`DeltaCliRead.cli_no_desync`、`DeltaRecvWide.each_no_desync`、`DeltaCliReadWit.reads_in_part` |
+| nginx 以分块回答，HAProxy 边读边以自己的分块转发，与连续请求在同一条历史中；客户端读到一部分或读完整条响应 → 每条响应仍属于原来的请求，没有 SD 2.0 失步（IV-XIV-D2-C2，评审为 B+） | 一般定理，`DeltaRecv.Rwide` 内任意历史；函数模型；客户端读取一条另有前提 `Tells` 与 `Own_ok`；客户端的请求方向不作结论 | `DeltaMixJoint.now_in`、`DeltaCliWhole.whole_no_desync`、`DeltaRespWit.chunks_whole`、`DeltaCliWholeWit.reads_both` |
 
 <!-- entry guide-paths 8200 -->
 
@@ -2112,13 +2112,13 @@
 | `DeltaMixWide.every_no_desync`、`DeltaMixWide.every_embeds`、`DeltaMixWide.every_same` | 与 D2-A 的域的并集没有失步，按当前的提取，原有历史的行为相同 | 并集 |
 | `DeltaMixWit.three_moments` | 分块请求的响应传到一半，之后第二个请求得到响应，再之后 HAProxy 拒绝后续字节 | 具体执行 |
 
-## 客户端实际接收 IV-XIV-D2-C1（IV1085–IV1095，待评审）
+## 客户端实际接收 IV-XIV-D2-C1（IV1085–IV1095）
 
 见 [`iv-xiv-d2c1.md`](iv-xiv-d2c1.md)。条件“域内”指 `DeltaRecv.Rwide`：上一节的执行，加上写出、到达、确认与两端的结束。都在函数模型上。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `DeltaRecv.r_laid`、`DeltaRecv.recv_no_desync` | 事实满足 `Laid_g`；没有 SD 2.0 失步 | 域内；对客户端没有要求；客户端的请求方向不作结论 |
+| `DeltaRecv.r_laid`、`DeltaRecv.recv_no_desync` | 事实满足 `Laid_g`；已覆盖的后端通信及代理转发归属没有 SD 2.0 失步 | 域内；不限制客户端发送的字节；客户端的请求方向与客户端对响应的使用不作结论 |
 | `DeltaRecv.recv_embeds`、`DeltaRecv.recv_deeds` | 上一节的执行是“全部立即送达”的一种，行为相同 | `DeltaMixSafe.Mwide` |
 | `DeltaCliText.text_strict`、`DeltaCliRow.kept` | HAProxy 为 nginx 的响应写出的每条文本，按严格语法恰好是一条响应 | 联合执行；方法是 nginx 读到的方法 |
 | `DeltaCliRow.read_sent` | nginx 读到的方法就是 HAProxy 写出的方法 | 联合执行 |
@@ -2128,7 +2128,7 @@
 | `DeltaRecvWide.each_no_desync`、`DeltaRecvWide.each_embeds`、`DeltaRecvWide.each_same` | 与 D2-A 的域的并集没有失步，原有历史的行为相同 | 并集 |
 | `DeltaRecvWit.stops_half_way`、`DeltaCliReadWit.reads_in_part` | 第一条响应完整送达，第二条生成 40、写出 27、到达 7 字节后停止；两个前提都成立 | 具体执行 |
 
-## 完整读取、分块响应与自产响应 IV-XIV-D2-C2（IV1096–IV1105，待评审）
+## 完整读取、分块响应与自产响应 IV-XIV-D2-C2（IV1096–IV1105，评审为 B+）
 
 见 [`iv-xiv-d2c2.md`](iv-xiv-d2c2.md)。条件“域内”同上一节，步骤中增加了分块响应。都在函数模型上。
 

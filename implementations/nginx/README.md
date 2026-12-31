@@ -25,7 +25,7 @@ fv-http 用到的 nginx 代码层证明。它们原在 fv-nginx，2026-12-19 从
 | 单元 | impl-closure 编号 | 主合同 | 定理数 | 文件（model/shared/本单元） | C 文件 |
 | --- | --- | --- | --- | --- | --- |
 | `ngx_http_alloc_large_header_buffer-proof` | M15 | `Verif_alloc_large.body_alloc_large` | 14 | 2/0/21 | 1 |
-| `ngx_http_create_request-proof` | M24、M25、M26、M27、M28 | `CreateRun.init_model`、`Handoff.hand_model`、`BodyModel.kept_model`、`BodyModel.copied_model`、`NextBuf.buf_model`（Clight 小步语义，不用 VST；IV-VI-D2 至 IV-VI-D5，在 fv-http 中写成） | 38 | 5/0/18 | 0（`extract.sh` 切出） |
+| `ngx_http_create_request-proof` | M24、M25、M26、M27、M28 | `CreateRun.init_model`、`Handoff.hand_model`、`BodyModel.kept_model`、`BodyModel.copied_model`、`NextBuf.buf_model`（Clight 小步语义，不用 VST；IV-VI-D2 至 IV-VI-D5，在 fv-http 中写成；另有 IV-O606 的字段关联，见 [`iv-xvi.md`](../../docs/iv-xvi.md#o606)） | 41 | 5/0/18 | 0（`extract.sh` 切出） |
 | `ngx_http_handler-proof` | M20 | `KaRun.ka_run_model`（Clight 小步语义，不用 VST；IV-II-A，在 fv-http 中写成） | 9 | 1/0/4 | 0（`extract.sh` 切出） |
 | `ngx_http_parse_chunked-proof` | M05 | `Verif_chunked.body_ngx_http_parse_chunked` | 6 | 2/1/1 | 1 |
 | `ngx_http_parse_header_line-proof-1.31.9` | M03、M09 | `Verif_header.body_ngx_http_parse_header_line` | 12 | 3/3/0 | 2 |

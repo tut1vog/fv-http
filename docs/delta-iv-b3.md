@@ -6,17 +6,62 @@
 
 SD 2.1 的定义没有改动，两个 nginx 模型也没有改动。没有运行过真实软件。
 
+用户评审（2026-12-31，提交 `f796085`）：A。整改 DELTA-F37 见第一节“通用接口”，DELTA-F38 见第一节“前提一览”。DELTA-O43、DELTA-O44 在当前范围内关闭，见第十节。
+
 ## 一、结论
 
 | 问题 | 回答 | 定理 |
 | --- | --- | --- |
-| 实现要证明什么 | 五项义务，都只说实现自己的状态与记录，不提归属正确，也不提没有失步 | `ConnDuty.Duties` |
+| 实现要证明什么 | 两件事：五项义务，以及每个可达状态都有对应的执行。都只说实现自己的状态与记录，不提归属正确，也不提没有失步 | `ConnDuty.Duties`、`ConnBook.runs` |
 | 证明之后得到什么 | 每个可达状态都对应一份 `ConnRun.crun` 历史；用实现自己的来源记录构成的 SD 2.1 连接与这份历史的连接在两个方向上相同，并且没有失步 | `ConnDuty.impl_conn` |
-| nginx + nginx 满足吗 | 满足，五项全部由两个模型推出 | `NgxReal.nginx_duties`、`NgxReal.nginx_real` |
+| nginx + nginx 满足吗 | 满足，两件事都由两个模型推出 | `NgxReal.nginx_duties`、`NgxBook.dom_runs`，合起来是 `NgxReal.nginx_real` |
 | B1、B2 的假设还剩几条 | 对这个组合，两端边界一致（O43、O44）、代理守序、源站的 `begun` 与 `once`、`Same_words` 都不再是前提 | `NgxBook.nginx_book`、`NgxBook.nginx_same`、`NgxBook.nginx_conn_safe` |
-| 能否换成别的实现 | 通用部分不提任何实现，换一个实现时重新证明五项义务即可。目前只对 nginx + nginx 证明过 | `implementations/models/attribution/` |
+| 能否换成别的实现 | 通用部分不提任何实现，换一个实现时重新证明五项义务与执行对应即可。目前只对 nginx + nginx 证明过 | `implementations/models/attribution/` |
 
 一句话概括：在下述适用域内，nginx 代理到 nginx 源站的第一条上游连接没有 SD 2.1 失步，请求与响应的边界一致是证明出来的，不是假设。
+
+### 通用接口：五项义务与执行对应（DELTA-F37）
+
+`ConnDuty.impl_conn` 有两个前提，缺一不可：
+
+| 要证明的 | 内容 | nginx + nginx 的证明 |
+| --- | --- | --- |
+| 五项义务 `ConnDuty.Duties` | 见下表 | `NgxReal.nginx_duties` |
+| 执行对应 `ConnBook.runs` | 每个可达状态，都从一个什么都还没有显示的初始状态出发，经过始终留在可达范围内的步骤得到 | `NgxBook.dom_runs` |
+
+$$\mathrm{Duties}(I)\ \wedge\ (\forall j,\ \mathrm{Reachable}_I(j)\Rightarrow \mathrm{Runs}_I(j))\ \Longrightarrow\ \forall j,\ \mathrm{Reachable}_I(j)\Rightarrow \neg\,\mathrm{DesyncOn}_I(j)$$
+
+执行对应不在 `Duties` 的任何一项里。若“可达”是用状态的条件写成的，而不是由步骤生成的，它就可能不成立。这时 `impl_conn` 对没有对应执行的状态什么也不说。接入新的实现时必须单独证明这一项。
+
+| 五项义务 | 含义 |
+| --- | --- |
+| `du_keeps` | 每一步或者不改变状态所显示的内容，或者按 `ConnBook.Move` 增加内容，并保持 `ConnBook.Good` |
+| `du_cuts` | 两端对消息边界一致 |
+| `du_takes` | 实现登记的取用，与状态所显示的取用一致 |
+| `du_for` | 实现登记的来源，与状态所显示的来源一致 |
+| `du_none` | 实现没有登记过没有来源的内容 |
+
+### 前提一览（DELTA-F38）
+
+没有公理不等于没有前提。nginx + nginx 单连接结论仍然依赖的模型前提：
+
+| 保留的前提 | 内容 |
+| --- | --- |
+| `Contracts`（两侧各一份） | 解析代码的局部合同，来自源码审查 |
+| `Expecting` | 源站只在请求带 `Expect` 字段时才走等待 100 的分支 |
+| 上游主机名不为空 | 对配置的要求 |
+| `BodyPair.BodyDomain` | 执行的范围：单个客户端、第一条上游连接，送往上游的请求满足 `ChunkPass.Sent` |
+| 函数模型与 C 源码的对应 | 不在定理之内，仍是已登记的可信前提 |
+
+不再是前提、已由两个模型推出的安全条件：
+
+| 已消除的安全前提 | 原登记 |
+| --- | --- |
+| 两端对请求边界一致 | DELTA-O43 |
+| 两端对最终响应的边界一致，包括中止 | DELTA-O44 |
+| 代理守序；源站满足 `begun`、`once` | B1、B2 |
+| 两端读法逐段相同 | `Same_words` |
+| 来源标记真实 | DELTA-O46 的一部分 |
 
 ### 适用域
 
@@ -147,7 +192,7 @@ O50 对会转发中间响应的实现仍然开放。
 
 | 用途 | 定理 |
 | --- | --- |
-| 任意实现，由五项义务得到一条连接没有失步 | `ConnDuty.impl_conn` |
+| 任意实现，由五项义务与执行对应得到一条连接没有失步 | `ConnDuty.impl_conn` |
 | nginx + nginx 的一条连接 | `NgxBook.nginx_conn_safe`，带实现记录的版本是 `NgxReal.nginx_real` |
 | 接到中间方的来源义务与整体结论 | `ConnDuty.impl_registers`、`ConnDuty.impl_safe` |
 
@@ -167,19 +212,30 @@ O50 对会转发中间响应的实现仍然开放。
 | 来源标记真实 | DELTA-O46 的一部分 | 由实现记录给出，不由历史挑选 |
 | 单位是抽象的 | B2 的限定 | 每个单位是一个八位组 |
 
+### 登记（用户裁决，2026-12-31）
+
+| 编号 | 状态 |
+| --- | --- |
+| DELTA-O43 请求边界一致 | 在 nginx + nginx 的当前单连接域内关闭 |
+| DELTA-O44 响应边界一致 | 在当前覆盖范围内关闭 |
+| DELTA-O50 中间响应 | 开放 |
+| DELTA-O51 较弱源站的最弱条件 | P2，暂缓 |
+| DELTA-O52 多条连接的共同历史与 `Registers` 的其余四项 | 开放，P0 |
+| 五项义务各自是否必要 | 暂不研究 |
+
 ### 剩余
 
 | 缺口 | 会不会改变结论 | 登记 |
 | --- | --- | --- |
-| nginx 以外的实现没有证明五项义务，包括 Node.js 与 Tomcat | 会。O43、O44 对它们仍是假设 | DELTA-O43、DELTA-O44、DELTA-O46 |
-| 以关闭定界的响应 | 可能。不在两个模型的这个域内 | DELTA-O44 |
+| nginx 以外的实现没有证明五项义务与执行对应，包括 Node.js 与 Tomcat | 会。边界一致对它们仍是假设 | DELTA-O46 |
+| 以关闭定界的响应 | 可能。不在两个模型的这个域内，不属于 O44 已关闭的范围 | DELTA-O46 |
 | 会转发中间响应的实现 | 不改变 SD 2.1 的判断，但可能是另一类错误 | DELTA-O50 |
 | 较弱源站的最弱条件，`bare_read` 是否必要 | 不影响已证的结论 | DELTA-O51 |
 | 多条连接的共同历史，以及 `Registers` 的其余四项 | 会。没有它们就没有中间方的整体结论 | DELTA-O52 |
 | 使用流水线的代理 | 会 | DELTA-O45 |
 | 函数模型与 C 源码的对应 | 可能 | 已有的可信前提，没有新增 |
 
-五项义务是充分条件。没有证明它们各自是必要的。
+五项义务与执行对应合起来是充分条件。没有证明它们各自是必要的。
 
 ## 十一、四个问题
 
