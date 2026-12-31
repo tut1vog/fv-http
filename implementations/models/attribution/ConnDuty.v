@@ -19,7 +19,16 @@
       duty.  What is left is of the side towards the client, and of what was
       sent and taken for what.  These are kept as they are in SD 2.1, and
       nothing here says that they hold.
-    These duties are enough; that each is needed is not said.  No axiom. *)
+    [Duties] alone does not give [impl_conn].  An implementation has two
+    things to prove:
+    - the record [Duties];
+    - that each state it speaks of has a run ([ConnBook.runs]): it is reached
+      from a state that shows nothing, by steps that stay among the states
+      spoken of.  No field of [Duties] says this, and for a [reach] that is a
+      condition on states, and not made by steps, it can fail.  For nginx +
+      nginx it is [NgxBook.dom_runs].
+    With both, no reachable state has a desync on the connection.
+    These are enough; that each is needed is not said.  No axiom. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import TRCommon TRDesync TRUnits TRSpots TRRelay TRLink TRLinkReal.
 From DMSource Require Import EarlyConn EarlyFacts.
