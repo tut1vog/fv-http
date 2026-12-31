@@ -792,8 +792,9 @@
 | `docs/hs-domain-f05-v1.md`、`theories/HSDIdle2.v`、`theories/HSDClose.v` | HSD-F05、F09：满足 Date、Content-Type、User-Agent 与 4xx 说明义务的空闲 408 见证，以及它完成 RFC 9112 §9.6 关闭的延伸 |
 | `docs/hs-domain-iii-a-v1.md`、`theories/HSDInterp.v` | HSD-III-A：空闲 408 的多解释语义（服务器与客户端两个解释参数、轨迹域、准入表与全域表） |
 | `docs/hs-domain-iii-b-v1.md`、`theories/HSDZero.v`、`theories/HSDLate.v`、`theories/HSDUnasked.v`、`theories/HSDBound.v`、`theories/HSDHead.v`、`theories/HSDHead2.v`、`theories/HSDSent.v` | HSD-III-B 第一部分：零到达与 `Idled` 等价、决定后到达的字节、S₂ 下无请求而作整类排除、`BoundaryB`、方法未知时的拒绝使 S₂ 两层为 NO（`HSDHead2` 补齐 F05 字段与 F09 关闭，`HSDSent` 是两个请求都已完整发送的版本） |
-| `docs/hs-domain-iii-b2-v1.md`、`theories/HSDPledge.v`、`theories/HSDH1.v`、`theories/HSDEnds.v`、`theories/HSDWire.v`、`theories/HSDEndsH.v`、`theories/HSDH1Frame.v`、`theories/HSDStraight.v`、`theories/HSDHop.v`、`theories/HSDOut.v`、`theories/HSDVerdict.v`、`theories/HSDLateH1.v` | HSD-III-B 第二部分（评审通过）：H₁ 的两项义务、成帧接口的放宽与 `Ends_`、`Straight_`、`HopB`、`Out_`、边界承诺，完整 RFC 合规域上 S₂ 各格 YES；作答时判定配 H₁ 与宽松客户端 NO（F18） |
+| `docs/hs-domain-iii-b2-v1.md`、`theories/HSDPledge.v`、`theories/HSDH1.v`、`theories/HSDEnds.v`、`theories/HSDWire.v`、`theories/HSDEndsH.v`、`theories/HSDH1Frame.v`、`theories/HSDStraight.v`、`theories/HSDHop.v`、`theories/HSDOut.v`、`theories/HSDVerdict.v`、`theories/HSDLateH1.v` | HSD-III-B 第二部分（评审通过）：H₁ 的两项义务、成帧接口的放宽与 `Ends_`、`Straight_`、`HopB`、`Out_`、边界承诺，历史限定域（H₁-生成）上 S₂ 各格 YES；作答时判定配 H₁ 与宽松客户端 NO（F18） |
 | `docs/hs-domain-iii-b3-v1.md`、`theories/HSDStrict.v`、`theories/HSDWireSem.v` | HSD-III-B 第三部分：H₁ 下 S₀、S₁ 配严格客户端 NO，整张表；HF 运行上 H₁-wire 推出 H₁-sem |
+| `docs/fs-i-a.md`、`theories/FSHead.v`、`theories/FSHead21.v`、`theories/FSWindow.v` | FS-I-A：HTTP 规范多种解释的审查、候选清单与十项裁决；HEAD 响应的生成与发送；HTTP/2 负窗口的三种读法 |
 | `docs/hs-domain-iv-a-v1.md`、`theories/HSDSd21.v` | HSD-IV-A（评审通过）：HTTP/1.1 的 S₂ + H₁ 迁到 SD 2.1，SD 2.1 失步 ⇔ Astray，加上两项来源前提后为有条件的 YES |
 | `docs/qa-i.md` | QA-I 报告：现有语义能力审计，QA01–QA10 与 QA-F01–F08，Q1–Q6 的正式裁决与剩余义务 |
 | `docs/qa-ii-a.md` | QA-II-A 报告：请求读取规则的局部替换，QA11–QA20，保守性、边界偏差、结构不变量与裁决 |
