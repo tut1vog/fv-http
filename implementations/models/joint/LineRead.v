@@ -13,7 +13,7 @@
       answer is framed for [m] ([hd]) and has a head (not [nine]).
     No axiom. *)
 From Stdlib Require Import String ZArith List Bool Arith Lia.
-From FvHttp Require Import Bytes Abnf Grammar Spec Response H1Ser RSer Pair.
+From FvHttp Require Import Bytes Abnf Grammar Spec Response H1Ser RSer Pair NgxPassed.
 From FvHttp Require NgxReqLine NgxReq ReqFwdDev.
 From NginxFV Require SpecProcessLine SpecRequestLine SpecRequestLineProps SpecProcessLineOk SpecLineCaller.
 From FvNgxBridge Require ReqLineStep BridgeReqLine ReqLineUri ImplDecide IVNgxTarget.
@@ -32,8 +32,6 @@ Module LP := NginxFV.SpecRequestLineProps.
 Local Abbreviation zs := ReqLineStep.zs.
 
 (** ** The proxy's line *)
-Lemma query_first u : ~ matches request_target (x3f :: u).
-Proof. intros H. pose proof (first_ok_sound (fun b => negb (byte_eqb b x3f)) request_target x3f u ltac:(vm_compute; reflexivity) H) as F. discriminate F. Qed.
 Lemma sl_seg x u e : u <= e -> SpecProcessLine.seg (zs x) (Z.of_nat u) (Z.of_nat e) = zs (ReqLineStep.sl x u e).
 Proof. intros L. unfold SpecProcessLine.seg, ReqLineStep.sl. rewrite (Nat2Z.id u). replace (Z.to_nat (Z.of_nat e - Z.of_nat u)) with (e - u) by lia. unfold ReqLineStep.zs. rewrite skipn_map, firstn_map. reflexivity. Qed.
 Lemma nopq_of (P : byte -> bool) u : P x2f = false -> P x3f = false -> NL.all P u -> ReqLineStep.nopq u.
@@ -52,33 +50,53 @@ Proof.
   replace (a :: s ++ [x3a; x2f; x2f] ++ h ++ po ++ r) with ((a :: s) ++ ReqLineStep.css ++ (h ++ po) ++ r) by (cbn; rewrite <- !app_assoc; reflexivity). rewrite E.
   destruct T as [->|(b & u & -> & B & U)]; [exists x2f, []; repeat split; auto; constructor|exists b, u; auto].
 Qed.
-(** The line as [qser_sp] writes it, with what follows. *)
-Definition wline (m t r : bytes) : bytes := m ++ SP :: t ++ SP :: s_HTTP11 ++ CRLF_b ++ r.
-Definition Letters (m : bytes) : Prop := m <> [] /\ NL.all NL.method_char m.
-Theorem made_line hostv s l m t fs r : FromLine s -> Forall ST.isb (got (c_ph s)) -> LineShown (c_rq s) l -> lo_method l = zs m -> lo_uri l = zs t -> ngx_fwd_ok hostv m t fs = true ->
-  Letters m /\ NL.ngx_reqline (wline m t r) = NL.LDone (m, t, (1, 1)) r.
+Lemma before_bytes w : NL.all NL.uri_byte w -> exists a, NgxProxy.before_hash (zs w) = zs a /\ NL.all NL.uri_byte a.
 Proof.
-  intros (c & k & ver & L & El & Ep & z & Eg) Is (f & a & e & _ & ->) Em Et Ok. cbn [lobs_of lo_method lo_uri] in Em, Et. rewrite El, Ep in Em, Et.
-  assert (Ib : Forall ST.isb (CL.cbuf c)) by (rewrite Eg in Is; apply Forall_app in Is; apply isb_skipn; apply Is).
-  destruct (line_continuity c k ver [] L) as (_ & _ & _ & _ & Lb & _). pose proof (proj1 (proj2 L)) as Rc. rewrite Lb in Rc, Em, Et.
+  induction 1 as [|b w B _ (a & E & A)]; [exists []; split; [reflexivity|constructor]|]. change (zs (b :: w)) with (ReqLineStep.bz b :: zs w). cbn [NgxProxy.before_hash]. destruct (Z.eqb (ReqLineStep.bz b) 35); [exists []; split; [reflexivity|constructor]|].
+  rewrite E. exists (b :: a). split; [reflexivity|constructor; assumption].
+Qed.
+(** DELTA104: the method and the target that the proxy writes for a request
+    line that it took, whatever the client sent. *)
+Lemma line_shown_passed s l m : FromLine s -> Forall ST.isb (got (c_ph s)) -> LineShown (c_rq s) l -> lo_method l = zs m -> bytes_eqb m s_CONNECT = false ->
+  m <> [] /\ NL.all NL.method_char m /\ exists u, NgxProxy.up_uri (lo_uri l) = zs (x2f :: u) /\ NL.all NL.uri_byte u.
+Proof.
+  intros (c & k & ver & L & El & Ep & z & Eg) Is (f & a & e & _ & ->) Em Nc. cbn [lobs_of lo_method lo_uri] in Em |- *. rewrite El, Ep in Em |- *.
+  assert (Ib : Forall ST.isb (CL.cbuf c)) by (rewrite Eg in Is; apply Forall_app in Is; apply Forall_forall; intros b I; apply (proj1 (Forall_forall _ _) (proj1 Is)); unfold CL.cbuf in I; rewrite <- (firstn_skipn (Z.to_nat (CL.c_d c)) (CL.c_w c)); apply in_or_app; right; exact I).
+  destruct (line_continuity c k ver [] L) as (_ & _ & _ & _ & Lb & _). pose proof (proj1 (proj2 L)) as Rc. rewrite Lb in Rc, Em |- *.
   set (x := ImplDecide.bs (CL.cbuf c)) in *. assert (Ex : CL.cbuf c = zs x) by (symmetry; apply IVNgxTarget.zs_bs; exact Ib). rewrite Ex in *. clear Ex Lb.
   pose proof (BridgeReqLine.reqline_bridge x) as Br. cbv zeta in Br. destruct (NL.ngx_reqline x) as [[[m1 t1] [maj mi]] x1| |] eqn:En; [|exfalso; repeat match type of Br with _ \/ _ => destruct Br as [Br|Br] end; pose proof (eq_trans (eq_sym Br) Rc) as X; discriminate X..].
   destruct Br as (_ & _ & _ & _ & (a1 & S1 & S2 & S3) & _).
-  apply NL.ngx_reqline_refines in En. pose proof En as (lead & c1 & eol & _ & _ & Ln & _). apply NL.ngx_reqline_refines in En.
-  assert (Mm : Letters m1) by (inversion Ln; subst; [split; assumption|split; [discriminate|repeat constructor]]). destruct Mm as (N1 & A1).
+  pose proof En as En'. apply NL.ngx_reqline_refines in En'. destruct En' as (lead & c1 & eol0 & _ & _ & Ln & _).
+  assert (Mm : m1 <> [] /\ NL.all NL.method_char m1) by (inversion Ln; subst; [split; assumption|split; [discriminate|repeat constructor]]). destruct Mm as (N1 & A1).
   assert (m1 = m) as ->.
   { apply ReqLineStep.zs_inj. rewrite <- Em. unfold method_bytes. rewrite S1, S2. replace (Z.of_nat (a1 + length m1) - 1 + 1)%Z with (Z.of_nat (a1 + length m1)) by lia. rewrite sl_seg by lia. rewrite S3. reflexivity. }
-  split; [split; assumption|]. unfold ngx_fwd_ok in Ok. rewrite !andb_true_iff in Ok. destruct Ok as [[[[[[_ Tt] _] Nc] _] _] _]. apply negb_true_iff in Nc. apply matchb_spec in Tt.
-  assert (Co : NL.is_connect (rev m) = false) by (rewrite ReqFwdDev.ngx_connect_rev; exact Nc).
+  split; [exact N1|]. split; [exact A1|]. assert (Co : NL.is_connect (rev m) = false) by (rewrite ReqFwdDev.ngx_connect_rev; exact Nc).
   destruct (ReqLineUri.reqline_uri x _ _ _ _ En Co) as (u & v & U1 & U2 & U3 & _ & U5 & _).
-  assert (Tu : t = ReqLineUri.uri_of t1).
-  { apply ReqLineStep.zs_inj. rewrite <- Et. unfold ST.uri_bytes. rewrite U1, U2. etransitivity; [exact (sl_seg x u v U3)|]. rewrite U5. reflexivity. }
-  assert (Nt : exists ue, NL.NTarget t1 ue) by (inversion Ln; subst; [rewrite Co in *; eauto|eauto]). destruct Nt as (ue & Nt). destruct (ntarget_uri _ _ Nt) as (b & w & Eu & Hb & Uw). rewrite <- Tu in Eu. subst t.
-  destruct Hb as [-> | ->]; [|rewrite Eu in Tt; exfalso; destruct (query_first _ Tt)]. rewrite Eu.
-  apply NL.ngx_reqline_refines. exists [], (m ++ [SP] ++ (x2f :: w) ++ [SP] ++ NL.http_1_dot ++ [x31] ++ []), [CR; LF].
-  split; [unfold wline; cbn [app]; repeat (rewrite <- app_assoc; cbn [app]); reflexivity|]. split; [constructor|]. split; [|left; reflexivity].
-  change (1, 1) with (1, decimal_value [x31]). apply (NL.NL_ver m [SP] (x2f :: w) true [SP] [x31] []); try assumption; try discriminate; try (repeat constructor). rewrite Co. constructor. exact Uw.
+  assert (Tu : ST.uri_bytes (zs x) (RL.r_st (RL.parse (zs x) 0 RL.fresh)) = zs (ReqLineUri.uri_of t1)).
+  { unfold ST.uri_bytes. rewrite U1, U2. etransitivity; [exact (sl_seg x u v U3)|]. rewrite U5. reflexivity. }
+  assert (Nt : exists ue, NL.NTarget t1 ue) by (inversion Ln; subst; [rewrite Co in *; eauto|eauto]). destruct Nt as (ue & Nt). destruct (ntarget_uri _ _ Nt) as (b & w & Eu & Hb & Uw).
+  match goal with |- exists u0, NgxProxy.up_uri ?y = _ /\ _ => replace y with (zs (ReqLineUri.uri_of t1)) by (symmetry; exact Tu) end. rewrite Eu.
+  destruct Hb as [-> | ->]; [exists w; split; [reflexivity|exact Uw]|]. destruct (before_bytes w Uw) as (a0 & Ea & Ua). exists (match a0 with [] => [] | _ => x3f :: a0 end).
+  unfold NgxProxy.up_uri. change (zs (x3f :: w)) with (63%Z :: zs w). cbv beta iota. change (Z.eqb 63 63) with true. cbv iota. rewrite Ea. destruct a0; [split; [reflexivity|constructor]|]. split; [reflexivity|]. constructor; [reflexivity|exact Ua].
 Qed.
+(** A line without a version is a GET. *)
+Lemma nine_method s l c k ver : Line c k ver -> Q.rq_line (c_rq s) = CL.cbuf c -> Q.rq_p (c_rq s) = RL.r_st (line_call c) -> (ver < 1000)%Z -> Forall ST.isb (CL.cbuf c) -> LineShown (c_rq s) l -> lo_method l = zs NL.get_bytes.
+Proof.
+  intros L El Ep Vb Ib (f & a & e & _ & ->). cbn [lobs_of lo_method]. rewrite El, Ep.
+  destruct (line_continuity c k ver [] L) as (_ & _ & _ & _ & Lb & _). pose proof L as (_ & Rc & _ & Vr). rewrite Lb in Rc, Vr |- *.
+  set (x := ImplDecide.bs (CL.cbuf c)) in *. assert (Ex : CL.cbuf c = zs x) by (symmetry; apply IVNgxTarget.zs_bs; exact Ib). rewrite Ex in *. clear Ex Lb.
+  pose proof (BridgeReqLine.reqline_bridge x) as Br. cbv zeta in Br. destruct (NL.ngx_reqline x) as [[[m1 t1] [maj mi]] x1| |] eqn:En; [|exfalso; repeat match type of Br with _ \/ _ => destruct Br as [Br|Br] end; pose proof (eq_trans (eq_sym Br) Rc) as X; discriminate X..].
+  destruct Br as (_ & _ & V1 & _ & (a1 & S1 & S2 & S3) & _). change NginxFV.SpecRequestLine.parse with RL.parse in *. change NginxFV.SpecRequestLine.fresh with RL.fresh in *. rewrite Vr in V1. injection V1 as ->.
+  apply NL.ngx_reqline_refines in En. destruct En as (lead & c1 & eol0 & _ & _ & Ln & _).
+  assert (m1 = NL.get_bytes) as <- by (inversion Ln; subst; [lia|reflexivity]).
+  unfold method_bytes. rewrite S1, S2. replace (Z.of_nat (a1 + length m1) - 1 + 1)%Z with (Z.of_nat (a1 + length m1)) by lia. rewrite sl_seg by lia. rewrite S3. reflexivity.
+Qed.
+
+(** The line as [qser_sp] writes it, with what follows. *)
+Definition wline (m t r : bytes) : bytes := sent_line m t r.
+Definition Letters (m : bytes) : Prop := m <> [] /\ NL.all NL.method_char m.
+Theorem made_line m t fs r : Passable m t fs -> Letters m /\ NL.ngx_reqline (wline m t r) = NL.LDone (m, t, (1, 1)) r.
+Proof. intros P. split; [exact (pa_method _ _ _ P)|exact (line_text m t fs r P)]. Qed.
 
 (** ** The origin on such a line *)
 Lemma letters_first m : Letters m -> forall x, NgxPartial.Firm (zs (m ++ x)).

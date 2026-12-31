@@ -157,7 +157,7 @@ DELTA-O10（没有 nginx 接 nginx 的完整见证）由本阶段关闭。[`delt
 | 编号 | 内容 |
 | --- | --- |
 | DELTA-O13 | 数的上限原来是前提。拆成 O13-A 至 O13-E 五项，五项都已关闭，见[第八节](#delta-o13)。以分块读取的正文另有两个条件，见 [`delta-iii-c2.md`](delta-iii-c2.md) 第八节 |
-| DELTA-O14 | `InDomain` 排除了 nginx 会接受并转发、但严格的发送方写不出的请求。对这些请求没有结论，不能当作一致，也不能当作不一致 |
+| DELTA-O14 | 已由 [DELTA-III-D](delta-iii-d.md) 在代理到源站一侧关闭。原登记：`InDomain` 排除了 nginx 会接受并转发、但严格的发送方写不出的请求。对这些请求没有结论，不能当作一致，也不能当作不一致 |
 | DELTA-O15 | 只比较一条上游连接。同一条连接的复用与空闲连接上的多余字节已由 [`delta-ii-b.md`](delta-ii-b.md) 解决；重试后换到另一条连接的尝试仍没有结论（DELTA-O22） |
 | DELTA-O16 | 204、304 已由 [`delta-iii-a.md`](delta-iii-a.md#delta49) 加入域内。分块、以关闭定界与 1xx 的响应仍不在，因为源站模型不产生它们 |
 | DELTA-O17 | 已由 [`delta-ii-b.md`](delta-ii-b.md) 关闭（`PassOn.passed_on`）。原内容：`response_agree` 说到上游响应为止。代理写给客户端的响应与上游响应内容相同，只在见证中成立，没有一般定理 |

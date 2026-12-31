@@ -15,6 +15,7 @@
     connection where it was used again.  No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia.
 From FvHttp Require TRRelay TRLinks TRMade1 TRPart1 TRHop QARead HFXInst.
+From FvHttp Require NgxPassed.
 From FvHttp Require Import Bytes Abnf Grammar Spec HSExec H1Ser FwdSer ReqFwd Pair ReqFwdSp Response RRole HFContext HFOctets HFServerRead HFClientRead HFAssoc HFPersist HFSeq HFServerConn HFClientConn HFConn HFXRun.
 From FvNgxBridge Require Import IVNgxCaller IVNgxCallerRun.
 From FvNgxBridge Require ReqLineStep.
@@ -261,7 +262,7 @@ Qed.
 Lemma up_so qu : asked_on cd1 cd2 hostv (Up 0) (h M) qu -> exists m pa, Seen_so G (Up 0) M qu (gave_on _ _ _ (Up 0) (h M)) (taken_n (srv M (Up 0))) (len (D.s_wire (srv M (Up 0)))) m (D.s_shut (srv M (Up 0))) pa.
 Proof.
   intros As. destruct proxy_reads as (m & pa & R1 & R2 & R3 & R4). exists m, pa.
-  cbn [asked_on] in As. set (p := jo_px (w_j (h M))) in *. pose proof (dom_proxy _ _ _ _ Do) as Rp. fold p in Rp. destruct (both_inv _ _ _ _ _ Ct1 Ct2 Nh Ex _ (proj1 Do) (proj2 Do)) as ([Gi _ _] & _). fold p in Gi.
+  cbn [asked_on] in As. destruct As as (As & Wr). set (p := jo_px (w_j (h M))) in *. pose proof (dom_proxy _ _ _ _ Do) as Rp. fold p in Rp. destruct (both_inv _ _ _ _ _ Ct1 Ct2 Nh Ex _ (proj1 Do) (proj2 Do)) as ([Gi _ _] & _). fold p in Gi.
   assert (Tq : forall l1 l2, Forall2 (fun a x => snd x = X.a_text a /\ MadeOf hostv p a (fst x)) l1 l2 -> XF.whole_of l1 = qtext l2) by (intros l1 l2 Fo; unfold XF.whole_of, qtext; f_equal; induction Fo as [|a x l1 l2 (Q & _) _ IH]; [reflexivity|]; cbn; now rewrite Q, IH).
   assert (Pu : forall i a z, G M (Put (Line (Up 0) ToServer) i a z Complete true) <-> exists b, nth_error (asked p) i = Some b /\ a = X.a_beg b /\ z = a + len (X.a_text b)).
   { intros i a z. split.
@@ -275,15 +276,13 @@ Proof.
   - intros i a z. split.
     + intros (k & P). apply (last_line c cd1 cd2 hostv Ct1 Ct2 Nh Ex h M H Do k) in P; [|discriminate]. apply Pu in P as (b & N & -> & ->). destruct (Fl _ _ N) as ([q w] & Nq & Tw & _). cbn in Tw. subst w. exists q, (X.a_text b). split; [exact Nq|]. split; [exact (Pl _ _ N)|reflexivity].
     + intros (q & w & N & -> & ->). destruct (forall2_nth _ _ _ As _ _ N) as (b & Nb & Tw & _). cbn in Tw. subst w. exists M. apply Pu. exists b. split; [exact Nb|]. split; [symmetry; exact (Pl _ _ Nb)|reflexivity].
-  - intros j q w N. destruct (forall2_nth _ _ _ As _ _ N) as (b & Nb & Tw & Mo). cbn in Tw, Mo. subst w. exact (mo_text _ _ _ _ Mo).
   - intros e I. cbn [srv] in I. apply In_nth_error in I as (i & N). destruct (Gi _ _ N) as (En & Fe & Wn & b & q & r & Nb & Mo & Ok & _ & Tx). destruct (Fl _ _ Nb) as (x & Nx & _ & Mx).
     assert (q = fst x) as ->.
     { destruct Mo as [(l & m0 & t & fs & lo & A1 & A2 & A3 & A4 & A5 & A6) _], Mx as [(l' & m' & t' & fs' & lo' & B1 & B2 & B3 & B4 & B5 & B6) _]. rewrite A1 in B1. injection B1 as <-. rewrite (shown_one _ _ _ A2 B2) in B3, B4. rewrite A3 in B3. rewrite A4 in B4. apply (f_equal D.zoct) in B3, B4. rewrite !zoct_zs in B3, B4. subst m' t'. cbv zeta in *. rewrite A6, B6.
       assert (fs = fs') as <-; [|reflexivity]. rewrite A5 in B5. clear - B5. revert fs' B5. induction fs as [|[n v] fs IH]; intros [|[n' v'] fs'] E; try discriminate E; [reflexivity|]. cbn in E. injection E as E1 E2 E. apply (f_equal D.zoct) in E1, E2. rewrite !zoct_zs in E1, E2. subst. f_equal. exact (IH _ E). }
     exists (fst x). split; [rewrite En, nth_error_map, Nx; reflexivity|]. rewrite Fe. exists r, []. rewrite app_nil_r.
     assert (Nc : req_method (fst x) <> s_CONNECT).
-    { destruct Mx as [(l & m0 & t & fs & lo & A1 & A2 & A3 & _ & _ & A6) _]. cbv zeta in A6. pose proof (proj2 Do) as Ri. unfold Reach in Ri. rewrite Forall_forall in Ri. fold p in Ri. destruct (Ri _ (nth_error_In _ _ A1)) as (m1 & t1 & fs1 & (l1 & Ln1 & Lm1 & _) & _ & Okk). rewrite (shown_one _ _ _ A2 Ln1), A3 in Lm1. apply (f_equal D.zoct) in Lm1. rewrite !zoct_zs in Lm1. subst m1. rewrite A6. cbn [req_method made]. unfold ngx_fwd_ok in Okk. rewrite !andb_true_iff in Okk.
-      destruct Okk as ((((_ & Nn) & _) & _) & _). intros Q. apply negb_true_iff in Nn. rewrite Q in Nn. vm_compute in Nn. discriminate Nn. }
+    { destruct Mx as [(l & m0 & t & fs & lo & A1 & A2 & A3 & _ & _ & A6) _]. cbv zeta in A6. pose proof (proj2 Do) as Ri. unfold Reach in Ri. rewrite Forall_forall in Ri. fold p in Ri. destruct (Ri _ (nth_error_In _ _ A1)) as (m1 & t1 & fs1 & (l1 & Ln1 & Lm1 & _) & _ & _ & Okk). rewrite (shown_one _ _ _ A2 Ln1), A3 in Lm1. apply (f_equal D.zoct) in Lm1. rewrite !zoct_zs in Lm1. subst m1. rewrite A6. cbn [req_method made]. pose proof (FvHttp.NgxPassed.pa_connect _ _ _ Okk) as Nn. intros Q. rewrite Q in Nn. vm_compute in Nn. discriminate Nn. }
     split; [exact Ok|]. split; [apply no_tunnel; [exact (proj1 (O.ro_code _ Ok))|right; exact Nc]|]. split; [symmetry; exact Tx|]. split; [reflexivity|]. intros Nw. contradiction.
 Qed.
 Theorem near_so u qu : Near u -> asked_on cd1 cd2 hostv u (h M) qu -> exists m pa, Seen_so G u M qu (gave_on _ _ _ u (h M)) (taken_n (srv M u)) (len (D.s_wire (srv M u))) m (D.s_shut (srv M u)) pa.

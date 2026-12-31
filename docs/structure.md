@@ -654,6 +654,10 @@
 | `theories/SHAuth.v` | SD-II-H：哪个组件的授权使最终处理合法；独立、累积、委托授权（`AuthInd`、`AuthCum`、`AuthDel`），`backed_nontrivial` 的重新评价，`p_renews` 与逐对委托，旧决定失效即违规的条件，联合运行上 `AuthSafe` 推出累积授权；见 [`docs/sd-ii-h-v1.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/sd-ii-h-v1.md) |
 | `theories/SIChk.v` | SD-II-I：检查义务 `CheckDuty` 与授权结果的分离，`AuthChk2`，来源良构 `SrcWF`，R6 候选 `R6c` 及联合运行 `u0` 上的正常对照；见 [`docs/sd-ii-i-v1.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/sd-ii-i-v1.md) |
 | `theories/SJJoint.v` | SD-II-J：HTTP/1.1 联合候选 `SH1`（`R1o`、`R3s`、`R6c`、`R7j` 与对象绑定 `Bind`），四项成立而对象不一致的见证，联合运行上的绑定与 `u0` 上的成立性；见 [`docs/sd-ii-j-v1.md`](https://github.com/tut1vog/fv-http/blob/f4c29c61d087354218a584bbc4d657cba691f0ff/docs/sd-ii-j-v1.md) |
+| `theories/SKBoundary.v` | SK-I-A 服务契约差异与相同内容来源的推论 |
+| `theories/SKTransaction.v` | SK-I-B 双 GET 任务调度、目标选择契约与排序对照 |
+| `theories/SKTransactionSD.v` | SK-I-B 完整 HF 历史与 SD 2.1 逐字节对应 |
+| `docs/sk-i-b.md` | SK-I-B 事务归属证据与服务器发送顺序的待审语义 |
 | `theories/SKService.v` | SK-I-A 独立事务执行、契约、可观察性及普通调用对照 |
 | `theories/SKAssociation.v` | SK-I-A 与 HF 的 HTTP/1.1 读方编号对应 |
 | `docs/sk-i-a.md` | SK01–SK10 见证审计、证明边界与竞争假说裁决 |
@@ -1248,6 +1252,7 @@
 | `docs/delta-iii-b.md` | DELTA-III-B：拒绝与错误响应的语义：拒绝规则的依据登记、请求实例的状态、代理的拒绝、HTTP/0.9 与 1.0、联合拒绝的见证、对错误响应的一致解释、构建与配置的分开记录、义务状态 |
 | `docs/delta-iii-c.md` | DELTA-III-C：分块的请求正文：资产审计、消息字节与内容字节、两个角色的正文生命周期与守恒、上游请求的生成、请求方向的联合对应、见证、IV 交接 |
 | `docs/delta-iii-c2.md` | DELTA-III-C2：分块正文执行域上的响应方向、事务结算、因果链、通信事实与到 SD 2.0 的映射；线路字节、内容、编码与丢弃的区别；与原执行域的包含关系；DELTA-O39 的关闭与给 IV 的接口（结果 A）；长度专题的收尾与 DELTA-O41、O42 |
+| `docs/delta-iii-d.md`、`theories/NgxPassed.v` | DELTA-III-D：nginx + nginx 不再要求客户端严格。`NgxPassed` 是 nginx 会转发的范围与读回；`implementations/lifecycle/SentText.v`、`NineLife.v` 是一条消息的字节与没有版本的请求；`implementations/models/joint/WidePass.v` 是执行域的新刻画，`LooseRun.v` 是见证；`implementations/conn/NgxAnyClient.v` 是结论 |
 | `implementations/haproxy/h1/theories/MachExt.v`、`MachRun.v`、`MachSim.v`、`MachStage.v`、`MachObs.v`、`MachWit.v` | IV102–IV109：标签机的结果只由消费的字节决定；读成头部与 trailer 阶段（`mach_ok`、`mach_total`、`body_head`）；运行的定理与见证 |
 | `docs/iv-mi3-assessment.md` | MI3-E01–E04：写方组件语义（MI-3）的可行性评估，不含新证明 |
 | `implementations/models/source/`、`docs/delta-iv-b1.md` | DELTA-IV-B1：源站提前响应时的组合安全。`EarlyConn` 是两侧的历史与各自的保证，`EarlySafe` 是充分条件，`EarlyExact` 是较弱源站之下的准确界线，`EarlyPool` 是一种复用连接的代理规则，`NodeSource` 是 Node.js，`EarlyCases` 是见证，`EarlyStops` 是关闭后终止的限制 |

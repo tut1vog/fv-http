@@ -2860,7 +2860,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
 | `ChunkPass.body_agree` | 源站读完的请求与代理写出的同序号请求，边界、方法、目标、版本、字段与正文相同；客户端可以用分块正文，双方都可以拒绝 | `ChunkPass.Sent`；代理与源站的函数合同；上游名不为空 |
-| `ChunkPass.body_kept` | 源站读到的正文就是客户端那条消息的内容，没有 trailer | 同上；客户端的字节是严格文法下的一串消息 |
+| `ChunkPass.body_kept` | 源站读到的正文就是客户端那条消息的内容，没有 trailer | 同上；客户端的字节是一串消息，每条严格或在 `NgxPassed.Passable` 之内 |
 | `ChunkPass.body_made`、`NgxProxyChunk.sent_content`、`NgxProxyChunk.sent_read` | 上游请求由已读完的客户端请求生成，正文是它的全部内容，长度字段正确 | 第一条为 `ChunkPass.Sent`、上游名不为空；后两条为代理的可达状态 |
 | `NgxProxyChunk.unread_unsent` | 正文被拒绝或停在中途的请求，以后也不会有上游请求 | 代理的可达状态 |
 | `NgxBodies.content_conserved`、`NgxBodies.absent_no_class`、`NgxBodies.not_come_no_class`、`NgxBodies.pending_behind`、`NgxBodies.one_way` | 已到达的内容恰好是已处理、等待、已丢弃之一；没有到达的位置与分块的编码不属于任何一类；同一请求只有一种取用方式 | 任一角色的可达状态 |
@@ -2967,6 +2967,19 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `NgxBook.nginx_no_inter` | 这条连接上没有中间响应 | 同上 |
 | `NgxReal.nginx_duties`、`NgxReal.nginx_real`、`NgxReal.nginx_source` | 满足全部义务；结论用 nginx 自己的来源记录陈述 | 同上 |
 | `NgxBoth.nginx_both`、`NgxBoth.nginx_told` | IV-XV 的每个状态上新旧结论同时成立，旧的消息事实都在新的里 | IV-XV 上游连接定理的执行域 |
+
+## 实现差分语义库 DELTA-III-D（客户端可以发送任意字节）
+
+见 [`delta-iii-d.md`](delta-iii-d.md)。nginx 接 nginx 的第一条上游连接；前提是函数合同、可以写进字段行的非空主机名与 `Expecting`，对客户端没有要求。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `NgxPassed.headers_passed`、`NgxPassed.text_read` | nginx 的头部解析只给出范围内的字段；范围内的文本若被接受，读回的就是写出的各部分 | 无；后一条是函数读法 |
+| `WidePass.run_passed` | 任意执行中读完的每个请求都在转发范围内，包括没有版本的请求 | 函数合同，`HostOk` |
+| `WidePass.wide_domain` | `BodyPair.BodyDomain` 等于可达的联合状态加分块长度条件 `ChunkSized` | 同上 |
+| `NgxAnyClient.same_ends` | 源站读完的第 n 个请求就是代理写出的第 n 个请求，首尾位置相同 | 上述前提与 `ChunkSized` |
+| `NgxAnyClient.any_client_safe` | 没有 SD 2.1 失步；用于请求 n 的响应内容来自源站对第 n 个请求的响应 | 同上 |
+| `LooseRun.not_strict`、`LooseRun.loose_run`、`NgxAnyClient.loose_client_safe` | 存在这样的执行：请求不是任何严格请求，被原样转发，完整读入，没有失步 | 具体执行 |
 
 ## 实现差分语义库 DELTA-IV-B4（统一 nginx 实现证明）
 
@@ -5300,6 +5313,10 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ## HTTP/1.1 事务来源 SK-I-A
 
 `SKService.delivery_slot` 与 `SKService.use_observable` 给出关联和使用的正面结果。`SKService.l2`、`SKService.origin_hidden`、`SKService.l3` 分别检验处理尝试、结果来源和契约。`SKService.transfer` 比较普通调用，`SKService.bits_restore` 证明许可与完成两项联合充分。`SKAssociation.hf_slots` 在 HF 读方前提下对齐编号。见[研究范围](sk-i-a.md)。
+
+## HTTP/1.1 事务归属 SK-I-B
+
+`SKBoundary.same_messages_different_contract` 限定前一轮 Q 的解释。`SKTransaction.integrity_hidden` 与 `SKTransaction.ordered_domain` 区分两种执行域。`SKTransactionSD.complete_history` 和 `SKTransactionSD.transaction_sd` 给出 HF 可达性与 SD 双向对应。`SKTransaction.value_vs_target` 对照两种契约，`SKTransaction.ordered_settles` 与 `SKTransactionSD.sd_domain_boundary` 给出收紧执行域后的决定性。见[适用前提](sk-i-b.md)。
 ### `theories/HSH3Why.v`
 
 `HSH3Why.answers_same_stream`、`HSH3Why.answers_request_first`、`HSH3Why.asked_by_needs_one_unit`、`HSH3Why.answers_from_any_request`、`HSH3Why.asked_by_without_done`、`HSH3Why.stray_from_any_unread`、`HSH3Why.fit_answers`、`HSH3Why.part_answers`、`HSH3Why.mix_answers_zero`、`HSH3Why.mix_answers_four`、`HSH3Why.cut_no_answer_zero`、`HSH3Why.cut_answers_four`。

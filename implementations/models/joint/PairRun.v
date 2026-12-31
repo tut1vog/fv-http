@@ -14,6 +14,7 @@
       their conditions can be met, and what they say of it.
     No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia String.
+From FvHttp Require NgxPassed.
 From FvHttp Require Import Bytes Abnf Grammar Spec Response H1Ser RSer FwdSer Pair.
 From NginxFV Require SpecRequestInit SpecHandoff SpecBodyEnd SpecJoin SpecJoinWit SpecChunked.
 From FvNgxBridge Require ReqLineStep.
@@ -274,7 +275,7 @@ Proof.
     + split; [exists wconn; repeat split; reflexivity|]. split; apply XF.PxUp; [exact (XF.UsFor _ _ _ 0 (X.Rd 0 (Some (List.length wback)) true 0) Eu eq_refl)|exact (XF.UsEnds _ _ _ 0 (X.Rd 0 (Some (List.length wback)) true 0) _ Eu eq_refl eq_refl)].
     + split; [reflexivity|]. split; [apply (XF.PxFrom _ _ 0 0 0); left; reflexivity|]. split; apply XF.PxDown; [exact (SayAnswers _ n5 0 _ Ee)|exact (SayRespEnd _ n5 0 _ Ee eq_refl)].
     + do 3 (split; [reflexivity|]). split; [apply XF.PxDown|]; apply SayKept; apply in_or_app; right; left; reflexivity.
-  - constructor; [|constructor]. cbn [l l_end]. exists wpost, [x2f], [([x48; x6f; x73; x74], [x61]); (n_length, [x32])]. split; [exists wline; split; [exact Ln|split; reflexivity]|]. split; [rewrite Ls; reflexivity|vm_compute; reflexivity].
+  - constructor; [|constructor]. cbn [l l_end]. exists wpost, [x2f], [([x48; x6f; x73; x74], [x61]); (n_length, [x32])]. split; [exists wline; split; [exact Ln|split; reflexivity]|]. split; [rewrite Ls; reflexivity|split; [apply FvHttp.NgxPassed.passed_b_ok|apply FvHttp.NgxPassed.passable_b_ok]; vm_compute; reflexivity].
 Qed.
 
 (** ** The theorems speak of this execution *)

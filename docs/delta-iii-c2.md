@@ -33,7 +33,7 @@
 | 条件 | 含义 | 归属 |
 | --- | --- | --- |
 | 可达 | 代理是 `NgxProxyChunk.nginx_proxy_body`，源站是 `NgxChunk.nginx_body`，二者只由字节传输连接 | — |
-| `ChunkPass.Sent` | **送往上游的**请求带版本，头部能由严格的发送方写出；正文若来自分块，内容长度小于 $2^{63}$ | DELTA-O38、O14、O13 |
+| `ChunkPass.Sent` | 正文若来自分块，内容长度小于 $2^{63}$。原来还要求带版本、头部能由严格的发送方写出，已由 [DELTA-III-D](delta-iii-d.md) 去掉 | DELTA-O41 |
 
 第二条不约束客户端的其他请求：它们可以被拒绝、没有读完，或者不合文法。一个状态满足条件，则它之前的状态都满足（`BodyPair.body_domain_front`）。另外沿用 DELTA-II-A 的函数合同。
 
@@ -211,8 +211,8 @@
 | --- | --- |
 | DELTA-O41 | 来自分块的正文，内容长度的上限（原记在 DELTA-O13 之下）。连接的总字节数没有上限 |
 | DELTA-O42 | 分块正文没有读完时的读取位置、消费与拒绝 |
-| DELTA-O14 | 送往上游的请求，头部能由严格的发送方写出 |
-| DELTA-O38 | 由 HTTP/0.9 形式的请求产生的上游请求；包括不用 `ChunkPass.Sent`、只由可达推出 `BodyPair.Counted` |
+| DELTA-O14 | 已由 [DELTA-III-D](delta-iii-d.md) 关闭。送往上游的请求，头部能由严格的发送方写出 |
+| DELTA-O38 | 第一项已由 [DELTA-III-D](delta-iii-d.md) 关闭。由 HTTP/0.9 形式的请求产生的上游请求；包括不用 `ChunkPass.Sent`、只由可达推出 `BodyPair.Counted` |
 | DELTA-O37 | 拒绝的条件只有阅读依据，模型说的是允许，不是必然 |
 | DELTA-O9、O35 | 其他上游连接、多条客户端连接与连接池 |
 
