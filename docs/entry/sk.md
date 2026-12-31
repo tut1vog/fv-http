@@ -37,7 +37,7 @@
 <!-- entry results-main 1899 -->
 - **[nginx 双端提前响应与交付](sk-ii-a.md)**　在单客户端、定长正文、首条上游连接的 HTTP/1.1 函数模型中，已使用且实际取自上游的内容不会在不同请求间错交，也不会混合两份上游响应。该保证无需另加客户端连接保持条件。
 <!-- entry roadmap-done 2703 -->
-| SK-II-A HTTP 组合安全（已闭合） | nginx 双端已用响应内容的交付隔离与复用前提，K2。SK-I-C 暂停 | [验收标准与优先级](sk.md)、[条件与边界](sk-ii-a.md) |
+| SK-II-A HTTP 组合安全（P0） | nginx 双端已用响应内容的交付隔离与复用前提，K2。SK-I-C 暂停 | [验收标准与优先级](sk.md)、[条件与边界](sk-ii-a.md) |
 <!-- entry limitations-scope 4203 -->
 - **[SK-II-A](sk-ii-a.md)**　只考察实际取自上游的已用字节。完整 SD 2.1 整链证明仍需客户端连接保持条件。未覆盖共享连接池、跨连接重试或真实程序的缓冲区对应。
 <!-- entry architecture-relations 7717 -->
@@ -53,13 +53,18 @@
 
 `SKDelivery.configured_delivery` 证明已用字节的上游取材对应原请求，`SKDelivery.delivery_isolation` 排除拼接与分送。`SKDelivery.before_reuse` 给出追加尝试前的条件，`SKDelivery.refusal_last` 刻画拒绝响应的位置。`SKDelivery.after_refusal` 给出拒绝后不再读取的保证。见[限定域与假设](sk-ii-a.md)。
 <!-- entry results-main 1900 -->
-- **[共享连接交付 SK-II-B](sk-ii-b.md)**　两跳分别对齐响应边界与请求归属时，先后借用同一上游连接的不同客户端不会分到同一份响应，前一客户端断开后仍成立。
+- **[共享连接交付 SK-II-B](sk-ii-b.md)**　两跳分别对齐响应边界与请求归属时，先后借用同一上游连接的不同客户端不会分到同一份响应，前一客户端断开后仍成立。两项逐连接条件尚未从配置推出，计入 [SK-Q3](research-goals.md#verdicts)，总裁决仍为 OPEN。
 <!-- entry roadmap-done 2704 -->
-| SK-II-B 共享连接（P0） | 交付隔离条件定理与双客户端读取见证，K2。逐连接对应待证 | [交接与断开](sk-ii-b.md) |
+| SK-II-B 共享连接（P0） | 交付隔离的条件定理、归还与再次借出、断开后的归属保持，K2。逐连接条件由 DELTA-O52 承接 | [交接与断开](sk-ii-b.md) |
 <!-- entry limitations-scope 4204 -->
-- **[SK-II-B](sk-ii-b.md)**　尚未从配置推出两跳的局部条件。取材限于本次写出注解，复用见证没有实例化全部交付前提。
+- **[SK-II-B](sk-ii-b.md)**　尚未从配置推出两跳的局部条件。取材限于本次写出注解，复用见证没有实例化全部交付前提。模型不含拒绝请求与分块的上游请求，机制前提 `PoolView.Alone` 来自源码阅读。
 <!-- entry architecture-relations 7718 -->
 | SK-II-B 共享连接交付 | 客户端读取、代理写出注解和 DELTA-V 借用记录 | `implementations/whole/SKPool.v` | 逐连接响应解释与实际程序对应 |
+<!-- entry guide-paths 9133 -->
+
+### 共享连接交付 SK-II-B
+
+先看[相对已有结果的增量](sk-ii-b.md#increment)，再从 SKPool 的 DownAgree、UpAgree 读到 isolation，沿 open_return 和 reloan 检查连接交接。
 <!-- entry theorems-lines 4398 -->
 
 ## HTTP/1.1 共享连接交付 SK-II-B

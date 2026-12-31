@@ -57,7 +57,8 @@ Lemma onward n : n <= M ->
 Proof.
   intros B. destruct (world_pool _ _ _ _ _ _ H) as (g & N & f & G & E & Mo & A).
   pose proof (PoolJoin.later _ _ _ _ G (f n) (f M) (Mo n M B (le_n M)) ltac:(lia)) as J.
-  destruct J as [X Y Z V]. rewrite (A n B), (A M (le_n M)) in X, Y, Z, V.
+  assert (A' : forall i, i <= M -> g (f i) = w_px (h i)) by (intros i I; now apply A).
+  destruct J as [X Y Z V]. rewrite (A' n B), (A' M (le_n M)) in X, Y, Z, V.
   now split.
 Qed.
 
@@ -221,7 +222,7 @@ Theorem two_reads ro lv : exists h M n L,
 Proof.
   destruct (PoolTwo.two_clients ro lv) as (h & M & n & L & H & T0 & B & E & Shut & Cs & Op & R & Loans).
   exists h,M,n,L. repeat (split; [assumption|]).
-  destruct T0 as [_ _ (_ & _ & A) (_ & _ & B') _ _].
+  destruct (PoolTwo.tu_first _ _ T0) as (_ & _ & A). destruct (PoolTwo.tu_second _ _ T0) as (_ & _ & B').
   split.
   - exists 0,0,n1,Complete,true. split.
     + left. split; [reflexivity|exists 0; rewrite A; reflexivity].
