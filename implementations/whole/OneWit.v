@@ -17,9 +17,8 @@ From DMNgxProxy Require NgxProxy NgxProxyFacts NgxProxyLife NgxProxyWide NgxProx
 From DMJoint Require Import NgxCorr NgxReadsAs PxReads ReqMade ReqAgree RespAgree ReuseAgree PairFacts PairSD PartRead Refused RefusedReads BothRefuse.
 From IVPair Require Import PairLined ClientRun GoodText ClientOwn RefusedFacts RefusedLined RefusedStood JoinLined FrontRun RefusedPassed RefusedWhole PageAfter WideTwin WideLined WidePassed WideWhole ConnSide PledgeSame OneConn OverConn OverText OverNgx PartRun PartSeen PartFull PartText PartConn PartHeld RefuseRun RefuseConn RefuseTurn RefuseFirm RefuseSeen ConnDrawn PartLink RefuseNgx.
 From FvHttp Require TRCommon TRUnits TROrigin TRRelay TRLink TRLinks TRMade1 TRPart1 TRHop TRDesync QARead QABound HFXInst HFXOctets.
-From IVPair Require RefusedFrontWit WideFrontWit WholeWit RefusedWit PartWhole PairInst PairCover PartNgx ClientTold WholeConn ClientTexts.
+From IVPair Require WholeWit RefusedWit.
 From DMNgxProxy Require NgxProxyWide.
-From IVDelta Require Import DeltaSerial.
 From FvHttp Require TRLinkReal.
 From IVPair Require Import RefuseWit.
 From IVPair Require TakenFrom RefuseTaken.
