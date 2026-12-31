@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# DELTA-IV-B4 (docs/delta-iv-b4.md): the two proofs about nginx + nginx on one
+# execution, implementations/whole/ (library IVWhole): the history of the whole
+# chain of IVPair, with the record of the upstream connection of IVConn:
+# - nothing else loads it, and it defines no judgement and no inductive
+#   relation of its own;
+# - its theorems use no constant of a model or bridge of HAProxy;
+# - the registered execution asks nothing of the connection to the origin but
+#   the domain: Kept_b, whose second half speaks of it, is not used;
+# - every result is closed under the global context (no Admitted, no axioms).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+. scripts/closed-lib.sh
+dir=implementations/whole
+
+if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjecture|Inductive|CoInductive|Variant)\b' $dir/*.v; then
+  echo "error: unfinished proof, axiom or inductive relation in $dir" >&2
+  exit 1
+fi
+if grep -rnwE 'IVWhole' --include='*.v' --include=dune theories implementations common | grep -v "^$dir/"; then
+  echo "error: a file outside $dir loads IVWhole" >&2
+  exit 1
+fi
+
+dune build $(for f in $dir/*.v; do echo "./${f%.v}.vo"; done)
+tmp=$(mktemp -d)
+b=_build/default
+m=implementations/models
+args=(-R $b/theories FvHttp -R $b/implementations/nginx/model NginxFV -R $b/common/compcert compcert.lib
+  -R $b/implementations/nginx/bridge FvNgxBridge -R $b/implementations/haproxy/model HapFV -R $b/implementations/haproxy/bridge FvHapBridge
+  -R $b/implementations/conformance IVHF -R $b/implementations/lifecycle IVLife -R $b/implementations/delta IVDelta
+  -R $b/$m/common DMCommon -R $b/$m/nginx DMNginx -R $b/$m/nginx-proxy DMNgxProxy -R $b/$m/haproxy DMHaproxy -R $b/$m/joint DMJoint
+  -R $b/$m/source DMSource -R $b/$m/attribution DMAttr -R $b/implementations/pair IVPair -R $b/implementations/conn IVConn -R $b/$dir IVWhole)
+{
+  echo "From IVWhole Require $(for f in $dir/*.v; do basename "${f%.v}"; done | tr '\n' ' ')."
+  for f in $dir/*.v; do
+    { grep -oE '^ *(Theorem|Lemma|Corollary) [A-Za-z_0-9'"'"']+' "$f" || true; } | awk -v m="$(basename "${f%.v}")" '{print "Print Assumptions IVWhole." m "." $2 "."}'
+  done
+} > "$tmp/CheckIVWhole.v"
+n=$(grep -c '^Print Assumptions' "$tmp/CheckIVWhole.v")
+[ "$n" -ge 20 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
+check_closed "one execution of nginx and nginx" "$tmp/CheckIVWhole.v" "${args[@]}"
+
+mods() { ls "$@" | sed 's!.*/!!; s!\.v$!!' | paste -sd'|'; }
+bridge=$(mods implementations/nginx/bridge/*.v implementations/nginx/model/*.v)
+# the files of theories/ named Hap* are left out, as in check-iv-pair.sh
+hap=$(mods implementations/haproxy/bridge/*.v implementations/haproxy/model/*.v $m/haproxy/*.v | tr '|' '\n' | grep -vxF "$(echo "$bridge" | tr '|' '\n')" | paste -sd'|')
+{
+  echo "From IVWhole Require OneRegister."
+  for c in one_registers one_real_source; do echo "Print All Dependencies IVWhole.OneRegister.$c."; done
+} > "$tmp/Uses.v"
+rocq compile "${args[@]}" "$tmp/Uses.v" > "$tmp/Uses.out"
+grep -q 'BF\.jsays :$' "$tmp/Uses.out" || { echo "error: no dependencies read" >&2; exit 1; }
+if grep -E "^([A-Za-z_0-9']+\.)*($hap)\.[A-Za-z_0-9'.]+ :|^([A-Za-z_0-9']+\.)*Kept_b :" "$tmp/Uses.out"; then
+  echo "error: the theorems of $dir use these" >&2; exit 1
+fi
+echo "ok: the registered execution uses nothing of HAProxy and does not ask that the connection to the origin was kept"
+
+finish_checks
