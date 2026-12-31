@@ -38,9 +38,29 @@
 
 [SKTransactionSD](../theories/SKTransactionSD.v) 独立建立对应。每个写出位置的来源由所在响应的实际任务给出。source 仅在写出的两段上被 lift 使用。registered 证明 RRun 和完整连接投影，used_exact 与 material 分别证明消费登记、生成登记逐字节准确。rest_clean 从已有 sample1 的 Core 和 settled_core 排除其他失步成分。再通过 new_split、stray_astray 和 misplaced 导出双向定理。opposite_verdicts 给出同连接、同使用而裁决相反的一对执行。SD 定义未变。
 
+## SK-F04–F06　固定观察，更换执行域与契约
+
+沿用 HS690 的 HSSeen.Settles，以相同完整 HF 事件和逐字节使用记录为 same_view。ordered_inhabited 给出调度 0，order_boundary 排除调度 1。ordered_settles 与 sd_domain_boundary 分别证明，限定实际任务按序发送后，观察足以决定 QT 和 SD 2.1 无失步。两者在此域恒真。恢复保证来自域限制，观察本身未增加信息。
+
+value_strict 证明 QT 蕴含按值契约，反向不成立。正向仅使用固定目录上的 value_agreement，不能推广到任意服务。value_vs_target 在全部调度上对照两个契约的可确定性。
+
+| 不可观察性命题 | 裁决 | 适用范围 |
+|---|---|---|
+| L2d 实际取值任务归属 | YES | 直接写方，任务即生成者 |
+| L3-Transaction 目标选择 | YES | 直接写方全部调度 |
+| L3-Value 内容正确性 | NO | 当前固定目录，按值契约恒真 |
+| L3-RFC 合规域上的事务安全 | OPEN | 缺少合规性证明 |
+| L3-Security 独立安全影响 | OPEN | 未观察到客户端损害 |
+| L4 安全与服务决策 | OPEN | 暂缓 |
+| L5 HTTP 特有设计风险 | OPEN | 无协议特有归因 |
+
+SK11 仅部分完成。上一轮同报文而 Q 不同的执行具有相同内容生产请求，尚未形式化逻辑资源更新与持久化之间的关系。该问题暂缓。
+
 ## 交给 FS 的裁决问题
 
 [RFC 9112 §9.2](https://www.rfc-editor.org/rfc/rfc9112.html#section-9.2) 的客户端顺序关联与 [§9.3.2](https://www.rfc-editor.org/rfc/rfc9112.html#section-9.3.2) 的服务器流水线发送义务需分别审查。后者允许安全方法并行处理，同时要求按请求接收顺序发送对应响应。
+
+保留两种解释。R1 要求交付满足当前请求的完整响应语义且有合法复用依据，字节相等不足以证明。R2 要求处理实例对应或有合法转移依据。send_order 是没有转移的 R2 限制，暂不将其当成 RFC 的无条件义务。
 
 1. 两个不同目标恰好具有完全相同的表示时，“对应响应”是否约束实际选取资源的任务，还是由可互换的消息语义决定？若要求实际任务顺序，直接写方的负例违反该要求。XRun 可达本身不能证明该负例合规。
 2. SD 的“为谁生成”应取工作任务、最终响应组装者，还是另有证明义务？本轮选工作任务，最终写方只排队并发送已有结果。若重新组装或合法复用，需重新证明映射。

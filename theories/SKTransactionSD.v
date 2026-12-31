@@ -155,3 +155,13 @@ Proof.
   - intros p i. rewrite used_exact, (proj1 (proj2 (same_observations n))). reflexivity.
   - exact (proj1 (proj2 (proj2 opposite_verdicts))).
 Qed.
+
+Theorem sd_domain_boundary :
+  HSSeen.Settles send_order same_view safe /\
+  ~ HSSeen.Settles all_schedules same_view safe.
+Proof.
+  split.
+  - intros i j I J E. rewrite !transaction_sd. exact (ordered_settles i j I J E).
+  - intro H. apply (proj2 value_vs_target).
+    intros i j Ri Rj E. rewrite <- !transaction_sd. exact (H i j Ri Rj E).
+Qed.

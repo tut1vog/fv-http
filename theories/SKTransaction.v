@@ -2,7 +2,7 @@
     A worker holds the parsed request, not an asserted response owner. *)
 From Stdlib Require Import List Arith.
 From FvHttp Require Import Bytes Spec Response HFSeq HFClientConn HFXRun
-  HFXPairEx HFDuplexEx.
+  HFXPairEx HFDuplexEx HSSeen.
 Import ListNotations.
 
 Record task := Task { ticket : nat; parsed : request }.
@@ -199,3 +199,34 @@ Proof.
 Qed.
 Theorem order_boundary : send_order 0 /\ ~ send_order 1.
 Proof. split; [exact (Nat.lt_0_succ 0)|exact (Nat.nlt_0_r 1)]. Qed.
+
+(** SK-F04/05. Keep the view fixed while changing just the domain. *)
+Definition same_view i j := visible i = visible j.
+Definition all_schedules (_ : nat) := True.
+
+Theorem ordered_inhabited : exists n, send_order n.
+Proof. exists 0. exact (proj1 order_boundary). Qed.
+
+Theorem ordered_settles : HSSeen.Settles send_order same_view integrity.
+Proof.
+  intros i j I J _. split; intros _; apply ordered_domain; assumption.
+Qed.
+
+(** The forward implication uses the constant directory. *)
+Theorem value_strict :
+  (forall n, integrity n -> value_only n) /\
+  ~ (forall n, value_only n -> integrity n).
+Proof.
+  split; [intros; apply value_agreement|].
+  intro H. exact (proj2 (proj2 (proj2 (proj2 transaction_witness)))
+    (H 1 (value_agreement 1))).
+Qed.
+
+Theorem value_vs_target :
+  HSSeen.Settles all_schedules same_view value_only /\
+  ~ HSSeen.Settles all_schedules same_view integrity.
+Proof.
+  split.
+  - intros i j _ _ _. split; intros; apply value_agreement.
+  - intros H. apply integrity_hidden. intros i j. exact (H i j I I).
+Qed.

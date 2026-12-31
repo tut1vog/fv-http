@@ -21,7 +21,7 @@
 <!-- entry roadmap-done 2702 -->
 | SK-I-B 事务归属 | 已对齐两次 GET 的完整 HF 历史与 SD 2.1 裁决。实际任务顺序的 RFC 解释待 FS 复核 | [证明范围](sk-i-b.md) |
 <!-- entry limitations-scope 4202 -->
-- **[SK-I-B](sk-i-b.md)**　只在取值任务代表生成者、目标选择有独立意义时得到负例。按值判断，两次执行都正确。HF 可达没有证明交叉交付符合服务器发送义务。
+- **[SK-I-B](sk-i-b.md)**　直接写方的 L2d 和 L3-Transaction 不可决定，固定目录的 L3-Value 可决定。L3-RFC、L3-Security、L4、L5 开放。HF 可达没有证明交叉交付符合服务器发送义务。
 <!-- entry architecture-relations 7716 -->
 | SK-I-B 双请求交付与 SD 2.1 | 由实际取值任务和回调产生逐字节登记 | `theories/SKTransaction.v`、`theories/SKTransactionSD.v` | 单一主机、静态目标、无缓存 |
 <!-- entry guide-paths 9131 -->
@@ -33,4 +33,4 @@
 
 ## HTTP/1.1 事务归属 SK-I-B
 
-`SKBoundary.same_messages_different_contract` 限定前一轮 Q 的解释。`SKTransaction.integrity_hidden` 与 `SKTransaction.ordered_domain` 区分两种执行域。`SKTransactionSD.complete_history` 和 `SKTransactionSD.transaction_sd` 给出 HF 可达性与 SD 双向对应。见[适用前提](sk-i-b.md)。
+`SKBoundary.same_messages_different_contract` 限定前一轮 Q 的解释。`SKTransaction.integrity_hidden` 与 `SKTransaction.ordered_domain` 区分两种执行域。`SKTransactionSD.complete_history` 和 `SKTransactionSD.transaction_sd` 给出 HF 可达性与 SD 双向对应。`SKTransaction.value_vs_target` 对照两种契约，`SKTransaction.ordered_settles` 与 `SKTransactionSD.sd_domain_boundary` 给出收紧执行域后的决定性。见[适用前提](sk-i-b.md)。
