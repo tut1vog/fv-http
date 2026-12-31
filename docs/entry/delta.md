@@ -55,7 +55,7 @@
 | 实现差分语义库 DELTA-IV-B1（选题 B 第一阶段） | 用户裁决 A：跨实现的组合安全定理，两种源站保证与各自足够的代理规则，较弱一类的准确界线；Node.js 作为第一个源站接入；三个性质任何两个推不出第三个。余下的部分登记为 DELTA-O43 至 DELTA-O47。到 SD 2.1 的对应见 DELTA-IV-B2 | `implementations/models/source/`、[`delta-iv-b1.md`](delta-iv-b1.md) |
 | 实现差分语义库 DELTA-IV-B2（选题 B 第二阶段） | 用户裁决 A：单连接归属到 SD 2.1 的映射与失步分解，两条充分性定理的提升，已有见证的判定保持，供多客户端使用的单连接定理。DELTA-O43、DELTA-O44 有了准确的统一接口；新登记 DELTA-O50 | `implementations/models/attribution/`、[`delta-iv-b2.md`](delta-iv-b2.md) |
 | 实现差分语义库 DELTA-IV-B3（选题 B 第三阶段） | 用户裁决 A：O43、O44 分解为逐项义务；从实现状态到单连接历史的一般定理；nginx + nginx 满足全部义务，它的单连接结论不再假设边界一致；较弱源站的较弱条件与反例。DELTA-O43、DELTA-O44 在 nginx + nginx 的当前单连接域内关闭，其他实现接入时仍须证明；DELTA-O50 保持开放；DELTA-O51 列为 P2，暂缓；DELTA-O52 列为 P0 | `implementations/conn/`、`implementations/models/attribution/`、[`delta-iv-b3.md`](delta-iv-b3.md) |
-| 实现差分语义库 DELTA-IV-B4（统一 nginx 实现证明） | 完成，待评审：IV-XXIV 的执行都在 DELTA-IV-B3 的适用域内；整链执行使用 B3 的上游连接历史与 nginx 自己的来源记录；单个客户端、第一条上游连接上 `Registers` 五项成立。DELTA-O52 余下多条连接的共同历史 | `implementations/whole/`、[`delta-iv-b4.md`](delta-iv-b4.md) |
+| 实现差分语义库 DELTA-IV-B4（统一 nginx 实现证明） | 用户裁决 A：IV-XXIV 的执行都在 DELTA-IV-B3 的适用域内；整链执行使用 B3 的上游连接历史与 nginx 自己的来源记录；单个客户端、第一条上游连接上 `Registers` 五项成立。DELTA-O52 在当前单连接域内完成，多连接部分继续开放。`one_real_source` 单独登记，供安全知识研究引用 | `implementations/whole/`、[`delta-iv-b4.md`](delta-iv-b4.md) |
 
 <!-- entry roadmap-done 2075 -->
 | 实现差分语义库 DELTA-II-C（DELTA31–DELTA40） | 完成，结果 A：在已建模的角色与执行域内，通信事实接口、带时刻的联合历史、消息身份与因果、字节与定界的时刻、中止与关闭、状态中的消息与字节都有事实、到 SD 2.0 的映射与非空见证。下游的客户端与安全证明由 IV-XV 在限定域内完成（DELTA-O23） | `implementations/models/`、[`delta-ii-c.md`](delta-ii-c.md) |
