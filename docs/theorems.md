@@ -2980,6 +2980,21 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `SameInstance.account_row`、`SameInstance.same_instance` | 客户端一条响应的任意两个字节，来源在同一条上游响应里，对应同一个头部 | 任意历史 |
 | `TakenWit.taken_two` | 第二个响应的状态码确实取自源站为第二个请求生成的字节 | 具体执行 |
 
+## 多个客户端共用上游连接 IV-XXII（IV1344–IV1363）
+
+见 [`iv-xxii.md`](iv-xxii.md)。多客户端的执行域是 `TRMany`。归属正确的含义见报告开头。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PoolRight.ledger_safe`、`PoolRight.ledger_exact` | 代理账目正确则没有失步；第二项是当且仅当 | 每条连接自身没有失步；第二项另需内容都有登记、都曾被当作某个响应读取 |
+| `PoolRule.lent_right`、`PoolRule.each_counts`、`PoolRule.queue_right` | 三条借用规则保证账目，少一条就有反例；按队列分发也保证账目 | 机制本身；不使用实现的常量 |
+| `PoolSource.whole_right`、`PoolSource.whole_exact` | 每个客户端只得到为它的请求产生的内容；条件充分且必要 | 代理守序并遵守借用规则；每条连接自身归属正确 |
+| `PoolSource.once_whole`、`PoolSource.late_whole` | 由源站自己的保证推出上一行 | 源站在最终响应之后沉默；或代理不在有正文的请求之后复用连接 |
+| `PoolView.pool_seen`、`PoolView.pool_source`、`PoolDraw.pool_drawn` | 每个客户端看到的是独占代理时的执行；每个字节取自为自己的请求读到的响应 | nginx 代理模型的多客户端执行 `PoolView.mrun` |
+| `PoolNgx.ngx_ledger`、`PoolNgx.ngx_pool_safe`、`PoolNgx.ngx_pool_exact` | nginx 代理模型保持账目；整体没有失步，当且仅当每条连接自身没有失步 | 对应条件 `PoolNgx.Told` |
+| `PoolNode.node_pool_quiet`、`PoolNode.node_pool_bare`、`PoolNode.node_pool_wrong` | Node.js 源站模型的两个正面结论与一个反面执行 | 源站机制来自源码阅读 |
+| `PoolWit.pool_two` | 两个客户端先后使用同一条连接，内容相同，各自归给自己的请求 | 具体执行 |
+
 ## 两个 nginx 的拒绝执行迁移到 SD 2.1 IV-XXIV（IV1368–IV1380）
 
 见 [`iv-xxiv.md`](iv-xxiv.md)。使用正式扩展接口 `TRPart1`；“拒绝域”指 `WideWhole.BDom`。
@@ -4823,8 +4838,8 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 - `TRLinkReal.registered_safe`、`TRLinkReal.registered_source`：真实取材都已登记、其他事实准确对应时，登记没有失步推出真实没有失步，见 [`sd2-1-source.md`](sd2-1-source.md)。
 - `TRLinkReal.registered_back`、`TRLinkReal.nine_registers`：反方向还缺哪一项取材；多登记只误报，漏登记与未知会漏报。
 - `TRPart1.part_lawful`、`TRPart1.none_verdict`、`TRPart1Ex.used_told`、`TRPart1Ex.broken_told`：HTTP/1.1 响应未收完就被使用时的正式扩展接口，见 [`sd2-1-part.md`](sd2-1-part.md)。
-- `TRMany.many_lawful`、`TRMany.many_views`、`TRMany.many_links`：任意多个客户端共享上游连接时，五项核心不变；没有失步当且仅当每个客户端的视角没有失步；代理的充分条件（待评审），见 [`sd2-1-many.md`](sd2-1-many.md)。
-- `TRMany.alone_same`、`TRMany.alone_all`、`TRManyEx.nine_cross`：单客户端时与 SD 2.1 裁决相同；请求身份不含客户端时会漏判。
+- `TRMany.many_lawful`、`TRMany.many_views`、`TRMany.many_links`：任意多个客户端共享上游连接时，五项核心不变；没有失步当且仅当每个客户端的视角没有失步；代理的充分条件，见 [`sd2-1-many.md`](sd2-1-many.md)。
+- `TRMany.alone_same`、`TRMany.alone_all`、`TRManyEx.nine_cross`：单客户端时与 SD 2.1 裁决相同；仅检查请求编号相等，不足以保证跨客户端事务归属正确。
 - `TRLinkOldEx.nine_met`：九种组合上满足上述条件的执行，正确交付时两个版本都没有失步，交叉交付时都判为失步。
 - `TRLinkHist.past_stands`、`TRLinkHist.foreign`、`TRLinkHist.controls_stand`、`TRLinkHist.view_stands`、`TRLinkFree.past_linked`：历史失步与对照。
 - `TRLinkNeed.each_needed_on`、`TRLinkNeed.none_spared_on`：五项核心缺一不可。
@@ -5263,8 +5278,8 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSH3Lanes.message_plus` | 投影上的 `TRDesync.D_message` 在任何 SD 2.1 运行上都给 `TRMade3.Desync_plus` | 无 |
 | `HSH3Lanes.part_early_plus` | HS672 的提前声明见证在 SD 2.1 下也判失步 | 无 |
 | `HSH3Lanes.blank_w` | 任何连接都有一条不登记任何来源的 SD 2.1 运行（经 `TRMade3.mrun_w`） | 无 |
-| `HSH3Seen.view_settles`、`HSH3Seen.settles_read` | 被一种视角决定，等价于存在只看该视角的判据 | 无 |
-| `HSH3Seen.settles_finer` | 粗视角决定的性质，细视角也决定 | 无 |
+| `HSSeen.view_settles`、`HSSeen.settles_read` | 被一种视角决定，等价于存在只看该视角的判据 | 无 |
+| `HSSeen.settles_finer` | 粗视角决定的性质，细视角也决定 | 无 |
 | `HSH3Seen.plus_split` | SD 2.1 判定 ＝ 投影上的三项（`HSH3Seen.Wire_part`）∨ 归属 | 无 |
 | `HSH3Seen.turn_on_record`、`HSH3Seen.part_on_record` | `TRConn3.In_turn` 与那三项由连接记录决定 | 无 |
 | `HSH3Seen.take_on_use`、`HSH3Seen.take_not_on_record` | 客户端取了哪个响应：要使用事实，记录不够 | 无 |
@@ -5272,9 +5287,17 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSH3Seen.mix_part_free` | HS678 那对执行上 `Wire_part` 不成立，差别全在归属 | 无 |
 | `HSH3Seen.seen_table` | 三层分类的汇总，并给出严格可分的见证 | 无 |
 | `HSH3Seen.mix_lift` | `mix_c` 上有一条不含 `WTake`、满足 `HXMade3.Grounded` 的 SD 2.1 运行 | 无 |
-| `HSH3Seen.settles_domain` | 被一种视角决定的性质，在任何更小的执行域上仍被它决定 | 无 |
+| `HSSeen.settles_domain` | 被一种视角决定的性质，在任何更小的执行域上仍被它决定 | 无 |
 | `HSH3Seen.take_not_on_record_g`、`HSH3Seen.astray_not_on_use_g`、`HSH3Seen.plus_not_on_use_g`、`HSH3Seen.own_not_on_use_g` | 四条否定结论在 `HXMade3.Grounded` 子域上成立 | 无 |
 | `HSH3Seen.grounded_table` | 三层分类在 `HXMade3.Grounded` 子域上的整张表 | 无 |
+| `HSSeen.Settles`、`HSSeen.view_settles`、`HSSeen.settles_read` | 一种视角决定一个性质，等价于存在只看该视角的判据（与协议无关） | 无 |
+| `HSSeen.settles_finer`、`HSSeen.settles_domain` | 粗视角决定的细视角也决定；被决定的性质随执行域缩小而保持 | 无 |
+| `HSH2Seen.said_wire`、`HSH2Seen.said_units_wire` | HTTP/2 上一端说过什么是线路投影的函数 | 无 |
+| `HSH2Seen.generated_on_wire` | 某端在某流上生成的第 k 条消息由线路投影决定 | 无 |
+| `HSH2Seen.one_unread`、`HSH2Seen.one_same_wire` | 与 HS641 放上同样字节、只少末次读的执行 | 无 |
+| `HSH2Seen.one_unread_undelivered` | 那条执行里客户端不持有整条响应 | 无 |
+| `HSH2Seen.delivery_not_on_wire` | 客户端是否持有整条响应，线路投影定不下来 | 无 |
+| `HSH2Seen.h2_origin_facts`、`HSH2Seen.h2_table` | 这一层给的来源事实，与 HTTP/2 这一行的汇总 | 无 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

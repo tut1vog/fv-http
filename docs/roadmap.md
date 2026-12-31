@@ -216,6 +216,7 @@
 | HTTP 标准安全性 HS-IV-P（HS326–HS345） | 三个执行域的冻结、包含关系与非空性；拒绝条件分类（两支拒绝路线、`Allowed` 那支必定已读出请求行）与 **HS310c 前提放宽为「没有 408 拒绝」**；跨端关闭保持在宽域上的反例与它对精确归属的依赖（不漂移两档 OPEN）；「只豁免末尾记录」的放宽等价性（方向未证伪）；服务器等级弥补不了漂移的客户端；与 SD-II `InstAttribRV` 共享见证（适用域不同）；`DomKeepSeen` ＋ 两条记录条件为 YES，`DomKeep`／`DomShould` 仍 OPEN；`scripts/check-hs.sh` | [`hs-iv-p-attrib-v1.md`](hs-iv-p-attrib-v1.md) |
 
 | HTTP 标准安全性 HS-IV-Q（第一批，HS346–HS355） | 响应头在方法与 profile 之外唯一、字段语义一致、前缀保持；跨端 close 保持的非循环证明；`CloseKept` 只针对最终响应的切分；服务器一侧对齐义务无条件成立，剩余缺口收缩为客户端读取位置 `GotAtGroup`；`scripts/check-hs.sh` | [`hs-iv-q-rhead-v1.md`](hs-iv-q-rhead-v1.md) |
+| 具体实现验证 IV-XXII（IV1344–IV1363） | 评审通过：一般理论取 A，nginx 实例的 SD 2.1 安全证明取 B，仍以 `PoolNgx.Told` 为前提，由 A4 承接。多客户端连接池的事务归属：代理账目充分且必要；两种保持账目的机制；源站保证与代理保证的组合；nginx 代理模型与 Node.js 源站模型的实例 | `implementations/pair/`、[`iv-xxii.md`](iv-xxii.md) |
 
 | HTTP 标准安全性 HS-IV-Q（第二批，HS353 客户端一半、HS359–HS360） | 客户端读取轨迹（`Replies` 的客户端对应物）与 `Should` 客户端的空白丢弃段；两个守卫的判定——「输入非空」免费、「读侧仍开」只在 400 上需要，HS-F151 第三类收缩为 §8 那一支；`scripts/check-hs.sh` | [`hs-iv-q-align-v1.md`](hs-iv-q-align-v1.md) |
 
@@ -405,7 +406,7 @@
 | HF-X 补充：响应写出、边界承诺与最终性（G3、G5、G6，HFX99–HFX108、HFX118–HFX119），已评审 | 响应写出与最终性规则可替换，标准值双向退回；发送方与读取方的边界承诺；客户端读到响应头部的事件；最小见证 | [`hf-x-g356.md`](hf-x-g356.md) |
 | SD-2.1-C：三种版本统一接口、历史回归与最终评价（SD21-25–SD21-34） | 评审通过，用户批准 SD 2.1 成为正式版本，SD 2.0 保持冻结，见 [`sd2-1-release.md`](sd2-1-release.md)；IV 的实例还没有转换（IV-O604） | [`sd2-1-c.md`](sd2-1-c.md) |
 | HF-X 补充：QPACK 阻塞流上限与 SETTINGS 绑定（HS-F333，HFX109–HFX112），已评审 | 加强的 HTTP/3 合规条件；推出原条件；两端上限相同；区分两者的执行 | [`hf-x-f333.md`](hf-x-f333.md) |
-| SD 2.1 的多客户端执行域（选题 A 的 A1、A2） | 证明完成，待评审；五项核心不变，没有启动 SD 2.2。代理的机制条件（A3）由 IV 线证明，这里没有结论 | [`sd2-1-many.md`](sd2-1-many.md) |
+| SD 2.1 的多客户端执行域（选题 A 的 A1、A2） | 评审通过；五项核心不变，没有启动 SD 2.2。代理的机制条件（A3）见 IV-XXII（[`iv-xxii.md`](iv-xxii.md)） | [`sd2-1-many.md`](sd2-1-many.md) |
 | HF-X 补充：响应为谁生成、按什么次序写出、归给谁（G4，HFX113–HFX117），已评审 | 生成与写出分开；回答次序可替换，标准值双向退回；三个独立事实；四种对照执行。后续：SD-TR 改用来源事实，X-A 完成 PH-42 见证 | [`hf-x-g4.md`](hf-x-g4.md) |
 | HF-X 补充：响应增量生成语义（G9，IV-O437，HFX120–HFX128、HFX132–HFX134），已评审 | 先定头部与定界，再逐次增加正文；原执行可嵌入；同一前缀承接不同正文；结束、中止、提前关闭分开；边界承诺与最终性 | [`hf-x-g9.md`](hf-x-g9.md) |
 | HF-X 补充：读取方承诺的对应（HF-F336、HF-F340，HFX130–HFX131），已评审 | 与 SD-TR 的两种承诺在请求方向分别等价；写出方的差别；次序可替换的执行中的承诺 | [`hf-x-f336.md`](hf-x-f336.md) |
@@ -458,7 +459,8 @@
 - HS675（HS-VI-C）：消除 YES 判定的两项剩余前提——`HFXH3End.Prompted` 换成协议义务 `HSH3Turn.Settled` 并重证判定（`HSH3Turn.settled_no_desync`）；`TRConn3.In_turn` 的内容证清为「读取而非到达」，域内违反收窄为「未解码即作答」（`HSH3Turn.unasked_undelivered`），该项仍 OPEN。
 - HS681（HS-VI-C）：在形式化合规域内建出「请求已全部到达、服务器未读就作答」的执行（`HSH3Blind.blind_is_a_pair`、`blind_request_arrived`、`blind_order`），据此登记两条关于 `HSH3Fit.H3Fit` 的 NO——推不出 `TRConn3.In_turn`、推不出无冻结 SD 2.0 失步——完整 RFC 合规域与 SD 2.1 维持 OPEN。
 - HS678–HS679（HS-VI-C）：用 `HXMade3Put.grounded_lanes` 在 HS663 连接上造出两条来源不同、投影相同、都 `HXMade3.Grounded` 的执行（`HSH3Lanes.mix_two_sources`），并按三种来源模型（任意登记／`Grounded`／`Grounded` ∧ `HXMade3.Own_stream`）逐一登记在 `mix_c` 与 `HSH3Blind.blind_c` 上的可达性与判定；盲答执行上第三种不可达（`HSH3Lanes.blind_no_own`、`blind_w_no_own`）；并按评审整改补出 SD 2.1 的执行层判定：`HSH3Lanes.message_plus` 与 `part_early_plus`（消息边界失步与登记无关）、`HSH3Lanes.mix_two_verdicts`（同一使用事实下两种判定）、`HSH3Lanes.blank_w`（经 `TRMade3.mrun_w` 提升）。
-- HS682–HS684（HS-VI-D）：把 HS678–HS679 的单个反例变成关于性质的分层（`HSH3Seen.Settles` 及三条一般引理），证明 SD 2.1 判定的四项拆分（`HSH3Seen.plus_split`）、三层严格可分（`HSH3Seen.seen_table`：`take_on_use` 与 `take_not_on_record`、`astray_not_on_use`、`plus_not_on_use`、`own_not_on_use`），并定位 HS678 那对执行的差别全在归属一项（`HSH3Seen.mix_part_free`）。三条否定结论都先在 `HXMade3.Grounded` 子域上证（`HSH3Seen.grounded_table`），一般域的版本由 `HSH3Seen.settles_domain` 推出。HTTP/2 的实例化未做，缺的是该层上的生成来源登记。
+- HS682–HS684（HS-VI-D）：把 HS678–HS679 的单个反例变成关于性质的分层（`HSSeen.Settles` 及三条一般引理），证明 SD 2.1 判定的四项拆分（`HSH3Seen.plus_split`）、三层严格可分（`HSH3Seen.seen_table`：`take_on_use` 与 `take_not_on_record`、`astray_not_on_use`、`plus_not_on_use`、`own_not_on_use`），并定位 HS678 那对执行的差别全在归属一项（`HSH3Seen.mix_part_free`）。三条否定结论都先在 `HXMade3.Grounded` 子域上证（`HSH3Seen.grounded_table`），一般域的版本由 `HSSeen.settles_domain` 推出。HTTP/2 的实例化未做，缺的是该层上的生成来源登记。
+- HS685（HS-VI-D）：判定框架拆为 `theories/HSSeen.v`，并在 HTTP/2 的 HF-X 联合层上实例化（`theories/HSH2Seen.v`）：`HSH2Seen.generated_on_wire` 与 `HSH2Seen.delivery_not_on_wire`，见证 `HSH2Seen.one_unread`；现有来源事实收在 `HSH2Seen.h2_origin_facts`。HTTP/2 的 SD 2.1 判定（HS689）仍缺来源登记与使用事实两件接口，已写成对 HF 的需求。
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度
