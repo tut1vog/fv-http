@@ -24,7 +24,7 @@ Local Abbreviation dz := origin_late.
 Theorem sent21 rt b : RRun (std dz) cz dz rt b -> TRMade1.conn rt = head8s -> Desync_on (pledge1 (std dz) cz dz rt).
 Proof.
   intros R E. pose proof (new_split (std dz) cz dz (solid_std dz) Http1 rt (ex_intro _ b R) I) as Sp. cbn [g_side g_conn engine_of engine1] in Sp. apply (proj2 Sp). left. rewrite E.
-  cbn [Rest_on]. assert (Up : forall d, plain d -> deeds1 head8s d -> pledged_deeds (std dz) cz dz head8s d) by (intros d P H; left; constructor; [exact P|exact H]).
+  cbn [Rest_on]. assert (Up : forall d, plain d -> deeds1 head8s d -> pledged_deeds (std dz) cz dz head8s d) by (intros d P H; left; apply Q_deed; [destruct d; first [reflexivity|destruct P]|exact H]).
   left. apply (DM_short _ false 0 (stop g8) Over z8).
   - apply Up; [exact I|]. apply (H_reply head8s g8 true false); [vm_compute; now left|exact g8_framed].
   - apply Up; [exact I|]. apply (H_read head8s 0 0 z8 true false); [vm_compute; now left|apply Nat.ltb_lt; vm_compute; reflexivity].
@@ -39,6 +39,6 @@ Proof.
 Qed.
 Theorem sent21_some : exists rt b, RRun (std dz) cz dz rt b /\ TRMade1.conn rt = head8s /\ Desync_on (pledge1 (std dz) cz dz rt).
 Proof.
-  destruct (lift_run _ _ _ _ _ _ (run_std _ _ _ _ head8s_xrun) s_ready) as [R C]. exists (lift (fun _ => Some 0) head8s), (replay head8s).
+  destruct (lift_run _ _ _ _ _ _ (proj2 (run_std _ _ _ _) head8s_xrun) s_ready) as [R C]. exists (lift (fun _ => Some 0) head8s), (replay head8s).
   split; [exact R|split; [exact C|exact (sent21 _ _ R C)]].
 Qed.
