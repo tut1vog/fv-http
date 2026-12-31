@@ -40,7 +40,7 @@ if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjectur
   echo "error: unfinished proof or axiom in $dir" >&2
   exit 1
 fi
-if grep -rnwE 'DMCommon|DMNginx|DMNgxProxy|DMHaproxy|DMJoint|DMSource|DMAttr' --include='*.v' --include=dune theories implementations common | grep -vE "^($dir|implementations/pair|implementations/conn|implementations/whole|implementations/delta)/"; then
+if grep -rnwE 'DMCommon|DMNginx|DMNgxProxy|DMHaproxy|DMJoint|DMSource|DMAttr' --include='*.v' --include=dune theories implementations common | grep -vE "^($dir|implementations/pair|implementations/conn|implementations/whole|implementations/hapconn|implementations/delta)/"; then
   echo "error: a file outside $dir loads a role model" >&2
   exit 1
 fi

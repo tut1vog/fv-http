@@ -1,0 +1,5 @@
+; HAProxy in front of nginx in the terms of SD 2.1 (docs/delta-iv-c.md): the
+; tables of IVDelta read by the duties of DMAttr.
+(rocq.theory
+ (name IVHapConn)
+ (theories Stdlib FvHttp NginxFV FvNgxBridge HapFV FvHapBridge IVHF IVLife DMCommon DMNginx DMHaproxy DMNgxProxy DMJoint DMSource DMAttr IVDelta))
