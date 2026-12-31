@@ -96,24 +96,24 @@ Local Abbreviation cdx := (ocd V Call Disp PCall KR IR BR CR K0 Expects).
 Variables (os : list bytes) (qs : list request).
 Hypothesis Os : Forall2 (fun o a => exists c, ReqOctets strict o a c) os qs.
 Variables (s : D.st) (z : list Z).
-Hypotheses (Sn : Seen s) (Ew : enc (concat os) = D.s_got s ++ z) (Fh : Fitting os s).
+Hypotheses (Sn : Seen s) (Ew : enc (concat os) = D.s_got s ++ z).
 Lemma seen_hand o : Phases s -> D.s_cur s = Some o -> D.o_left o = true -> D.o_hand o = true -> half s <> None.
 Proof.
   intros Ph Eo Lo Ho. pose proof (proj2 (Ph _ Eo) Ho) as By.
   assert (Go : Reads_len s). { intros o1 E1 _. rewrite Eo in E1. injection E1 as <-. unfold D.by_length in By. unfold scan. destruct (c_ph (D.o_c o)) as [| | | | |c0| |e]; try contradiction; [split; [discriminate|exact Logic.I]|]. destruct e; try contradiction. split; [discriminate|exact Logic.I]. }
-  destruct Sn as (x & t & X & N & A). pose proof (got_of os s z Ew x t N A) as Gx. pose proof (fit_of os s x t N A Fh) as Fx. pose proof (fields_run _ _ _ _ _ _ _ _ _ _ _ x X) as El.
+  destruct Sn as (x & t & X & N & A). pose proof (got_of os s z Ew x t N A) as Gx. pose proof (fields_run _ _ _ _ _ _ _ _ _ _ _ x X) as El.
   pose proof (al_cur _ _ A) as C1. rewrite (nr_cur _ _ N) in C1. unfold x_j in C1. assert (Lg : j_got (i_j (x_i x)) = D.s_got s) by (rewrite <- (al_got _ _ A), (nr_got _ _ N); reflexivity).
   assert (Q : NgxPartial.ngx_ip (i_j (x_i x)) = half s /\ BodyCount.Goes (i_j (x_i x))).
   { unfold NgxPartial.ngx_ip, BodyCount.Goes, half, Reads_len, NgxPartial.taken, NgxPartial.given, taken in *. rewrite Lg. destruct (j_cur (i_j (x_i x))) as [o0|], (D.s_cur s) as [o2|]; try discriminate C1; [|split; [reflexivity|discriminate]].
     cbn [option_map] in C1. injection C1 as Q1 Q2 Q3 Q4 _ Q5 Q6 Q7 Q8. rewrite Q1, Q3, Q6. split; [reflexivity|]. intros o1 [= <-]. rewrite Q1, Q3. exact (Go o2 eq_refl). }
   destruct Q as (Q & Gi). rewrite <- Q. rewrite Eo in C1. destruct (j_cur (i_j (x_i x))) as [o0|] eqn:E0; [|discriminate C1]. cbn [option_map] in C1. injection C1 as Q1 Q2 Q3 Q4 _ Q5 Q6 Q7 Q8.
-  destruct (with_klog V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf _ _ El) as (i' & E' & L & Ls & Gt & Cu). destruct (BodyCount.ip_same _ _ Gt Cu) as (Ip & Gj). pose proof Cu as Cu0. rewrite E0 in Cu. destruct Cu as (o' & Eo' & _ & A2 & A3 & _). rewrite <- Ip. rewrite <- Gt in Gx.
-  exact (BodyCount.begun_read on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os i' E' z o' L Gx (BodyCount.fit_same os _ _ Ls Cu0 Fx) (Gj Gi) Eo' ltac:(congruence) ltac:(congruence)).
+  destruct (with_klog V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf _ _ El) as (i' & E' & L & Ls & Gt & Cu). destruct (BodyCount.ip_same _ _ Gt Cu) as (Ip & Gj). rewrite E0 in Cu. destruct Cu as (o' & Eo' & _ & A2 & A3 & _). rewrite <- Ip. rewrite <- Gt in Gx.
+  exact (BodyCount.begun_read on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os i' E' z o' L Gx (Gj Gi) Eo' ltac:(congruence) ltac:(congruence)).
 Qed.
 End OF.
 Theorem hand_half cd host p os qs z o : Contracts cd -> NgxProxy.prun cd host p -> Forall2 (fun o a => exists c, ReqOctets strict o a c) os qs -> D.octz (concat os) = D.s_got (NgxProxy.p_n p) ++ z ->
   D.s_cur (NgxProxy.p_n p) = Some o -> D.o_left o = true -> D.o_hand o = true -> half (NgxProxy.p_n p) <> None.
 Proof.
-  intros Ct R Os Ew Eo Lo Ho. pose proof (fitting_proxy os cd host p Ct R) as Fh. destruct Ct as [on V Call Disp PCall KR IR BR CR K0 Expects CS IRm BRm BRi CRm Xf].
-  exact (seen_hand on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os _ z (proj2 (px_reads_as V Call Disp PCall KR IR BR CR K0 Expects host _ R)) Ew Fh o (phases_proxy _ _ _ R) Eo Lo Ho).
+  intros Ct R Os Ew Eo Lo Ho. destruct Ct as [on V Call Disp PCall KR IR BR CR K0 Expects CS IRm BRm BRi CRm Xf].
+  exact (seen_hand on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os _ z (proj2 (px_reads_as V Call Disp PCall KR IR BR CR K0 Expects host _ R)) Ew o (phases_proxy _ _ _ R) Eo Lo Ho).
 Qed.
