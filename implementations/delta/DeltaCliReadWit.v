@@ -31,7 +31,7 @@ From DMJoint Require PartRead.
 From IVLife Require Import RplyPart.
 From IVDelta Require DeltaAnySafe DeltaHalf DeltaGiveUp.
 From IVLife Require HccClient RplyPlus.
-From IVDelta Require Import DeltaMixWit DeltaRecv DeltaRecvWit DeltaCliText DeltaCliWalk DeltaCliSaid DeltaCliRead DeltaCliEnv.
+From IVDelta Require Import DeltaMixWit DeltaRecv DeltaRecvWit DeltaRespText DeltaCliText DeltaCliWalk DeltaCliSaid DeltaCliRead DeltaCliEnv.
 Import ListNotations.
 Local Open Scope list_scope.
 Local Open Scope nat_scope.

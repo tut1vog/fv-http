@@ -30,6 +30,8 @@
 #   record: its definition uses nothing of the files that make the record;
 # - IV-XXIV (docs/iv-xxiv.md): a connection on which a request was refused, with
 #   no implementation named (RefuseRun); and nginx + nginx;
+# - IV-XXII (docs/iv-xxii.md): what a pool of connections has to keep is said
+#   with no implementation named (PoolRight, PoolRule, PoolSource);
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -48,7 +50,8 @@ python3 - <<'PY'
 import glob, re, sys
 own = {"ClientRun.v": ["wstep"], "ConnSide.v": ["Conn_facts", "Conn_deeds"], "OneConn.v": ["Talk"], "WholeWit.v": ["Go"],
        "FrontRun.v": ["front_step"], "WholeBefore.v": ["wstep_before"], "RefusedFrontWit.v": ["Go"], "WideFrontWit.v": ["Go"],
-       "SameHead.v": ["eats"], "TakenFrom.v": ["from", "ann_field", "ann_fields", "ann_frame", "ann_head", "eat_from", "wrote"], "RefuseTaken.v": ["wide_wrote"], "RefusePage.v": ["part"]}
+       "SameHead.v": ["eats"], "TakenFrom.v": ["from", "ann_field", "ann_fields", "ann_frame", "ann_head", "eat_from", "wrote"], "RefuseTaken.v": ["wide_wrote"], "RefusePage.v": ["part"],
+       "PoolView.v": ["xstep", "xrun", "mrun"], "PoolRule.v": ["step", "run", "qstep", "qrun"], "PoolSource.v": ["wstep", "wrun"], "PoolWit.v": ["psteps"]}
 bad = []
 for f in sorted(glob.glob("implementations/pair/*.v")):
     s = open(f, encoding="utf-8").read()
@@ -68,7 +71,7 @@ m=implementations/models
 args=(-R $b/theories FvHttp -R $b/implementations/nginx/model NginxFV -R $b/common/compcert compcert.lib
   -R $b/implementations/nginx/bridge FvNgxBridge -R $b/implementations/haproxy/model HapFV -R $b/implementations/haproxy/bridge FvHapBridge
   -R $b/implementations/conformance IVHF -R $b/implementations/lifecycle IVLife -R $b/implementations/delta IVDelta
-  -R $b/$m/common DMCommon -R $b/$m/nginx DMNginx -R $b/$m/nginx-proxy DMNgxProxy -R $b/$m/haproxy DMHaproxy -R $b/$m/joint DMJoint -R $b/$dir IVPair)
+  -R $b/$m/common DMCommon -R $b/$m/nginx DMNginx -R $b/$m/nginx-proxy DMNgxProxy -R $b/$m/haproxy DMHaproxy -R $b/$m/joint DMJoint -R $b/$m/source DMSource -R $b/$dir IVPair)
 {
   echo "From IVPair Require $(for f in $dir/*.v; do basename "${f%.v}"; done | tr '\n' ' ')."
   for f in $dir/*.v; do
@@ -130,5 +133,11 @@ uses Pages "$hap|HFClientConn|HFClientRead|HFXRun|HFConn|ClientRun" 'Refused\.re
 uses Both "$hap" 'BothRefuse\.wide_proxy' "From IVPair Require WideWhole WideFrontWit." \
   IVPair.WideWhole.both_safe IVPair.WideWhole.both_right IVPair.WideWhole.both_looked IVPair.WideWhole.both_checked IVPair.WideFrontWit.refused_client
 uses Origin "$hap" 'Refused\.refusing_origin' "From IVPair Require RefusedFrontWit." IVPair.RefusedWhole.front_safe IVPair.RefusedFrontWit.refused_front
+uses Pool "$roles|$bridge|NodeSource|EarlyPool" 'TRMany\.Sent_for' "From IVPair Require PoolRight PoolRule." \
+  IVPair.PoolRight.ledger_safe IVPair.PoolRight.ledger_exact IVPair.PoolRule.lent_right IVPair.PoolRule.each_counts IVPair.PoolRule.queue_right IVPair.PoolRule.books_ledger
+uses PoolBoth "$roles|$bridge|NodeSource|EarlyPool" 'EarlyConn\.right' "From IVPair Require PoolSource." \
+  IVPair.PoolSource.whole_right IVPair.PoolSource.whole_exact IVPair.PoolSource.once_whole IVPair.PoolSource.late_whole
+uses PoolNginx "$hap|HFClientConn|HFClientRead|HFXRun|HFConn|ClientRun" 'PoolView\.as_one' "From IVPair Require PoolNgx PoolWit." \
+  IVPair.PoolView.pool_seen IVPair.PoolDraw.pool_drawn IVPair.PoolNgx.ngx_pool_exact IVPair.PoolWit.pool_two
 
 finish_checks

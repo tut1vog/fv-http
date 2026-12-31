@@ -8,6 +8,10 @@
     *settled* by a view of an execution when any two runs that the view
     equates agree on it.  Three levels come out, and they are strict:
 
+    The protocol-free part of this (the definition [HSSeen.Settles] and
+    its four lemmas) now lives in [HSSeen], so that [HSH2Seen] can use it
+    too; what is here is the HTTP/3 instance.
+
     - settled by the connection record alone ([On_record]): [TRConn3.In_turn],
       and the three desync components that [TRMade3.desync_is] reads off
       the record ([Wire_part]);
@@ -31,65 +35,11 @@ From FvHttp Require Import Bytes Spec HFH3ControlWire HFH3Control HFH3Transport 
   HFXH3End HFXConform HFXBudget HFXH3JointEx HFXBackH3 HXMade3 HXMade3Ex HXMade3Put
   HSH3Dom HSH3Inst HSH3One HSH3Two HSH3Fit HSH3Once HSH3Byte HSH3Src
   HSH3Mix HSH3Cut HSH3Fin HSH3Blk HSH3Msg HSH3Read HSH3Hold HSH3Live HSH3Part HSH3Core HSH3Safe
-  HSH3Why HSH3Early HSH3Made HSH3Turn HSH3Blind HSH3Lanes
+  HSH3Why HSH3Early HSH3Made HSH3Turn HSH3Blind HSH3Lanes HSSeen
   TRCommon TRGate TRDesync TRDesyncThree TRExact3 TRConn3 TRUnits TRUnits3 TRBreach TRBreach3 TRMade3.
 Import ListNotations String.StringSyntax.
 Local Open Scope nat_scope.
 Set Default Goal Selector "!".
-
-(** ** HS682: a view settles a property
-
-    The view is given as the relation "these two executions look the
-    same"; a property is settled when the runs it equates agree on it.
-    Nothing here is about HTTP: the same three lemmas serve any layer
-    that has runs and an equivalence on them, HTTP/2's included. *)
-
-Section Split.
-Context {T : Type}.
-Variables (run : T -> Prop) (same : T -> T -> Prop).
-
-Definition Settles (P : T -> Prop) : Prop :=
-  forall t1 t2, run t1 -> run t2 -> same t1 t2 -> (P t1 <-> P t2).
-
-(** A property read off a value the view determines is settled by it. *)
-Lemma view_settles {V} (view : T -> V) (P : T -> Prop) (Q : V -> Prop) :
-  (forall t1 t2, same t1 t2 -> view t1 = view t2) ->
-  (forall t, run t -> (P t <-> Q (view t))) -> Settles P.
-Proof.
-  intros Vw F t1 t2 R1 R2 S. rewrite (F _ R1), (F _ R2), (Vw _ _ S). reflexivity.
-Qed.
-
-(** And the other way round: a settled property agrees, on runs, with a
-    property that the view alone decides, off runs as well. *)
-Lemma settles_read (P : T -> Prop) :
-  (forall t, same t t) -> (forall t1 t2, same t1 t2 -> same t2 t1) ->
-  (forall t1 t2 t3, same t1 t2 -> same t2 t3 -> same t1 t3) ->
-  Settles P -> exists Q : T -> Prop,
-    (forall t1 t2, same t1 t2 -> (Q t1 <-> Q t2)) /\ (forall t, run t -> (P t <-> Q t)).
-Proof.
-  intros Rf Sy Tr S. exists (fun t => exists t', run t' /\ same t t' /\ P t').
-  split.
-  - intros t1 t2 E. split.
-    + intros (t' & R' & S' & P'). exists t'. split; [exact R'|split; [exact (Tr _ _ _ (Sy _ _ E) S')|exact P']].
-    + intros (t' & R' & S' & P'). exists t'. split; [exact R'|split; [exact (Tr _ _ _ E S')|exact P']].
-  - intros t R. split.
-    + intros Pt. exists t. split; [exact R|split; [exact (Rf t)|exact Pt]].
-    + intros (t' & R' & S' & P'). exact (proj1 (S t' t R' R (Sy _ _ S')) P').
-Qed.
-End Split.
-
-(** A coarser view settles no more than a finer one. *)
-Lemma settles_finer {T} (run : T -> Prop) (same fine : T -> T -> Prop) (P : T -> Prop) :
-  (forall t1 t2, fine t1 t2 -> same t1 t2) -> Settles run same P -> Settles run fine P.
-Proof. intros Le S t1 t2 R1 R2 F. exact (S t1 t2 R1 R2 (Le _ _ F)). Qed.
-
-(** A property settled on a set of runs is settled on any smaller set.
-    This is the one-way street of HS-F383: what a view settles carries
-    down to every sub-domain, while what it leaves open has to be left
-    open by a witness of the sub-domain itself. *)
-Lemma settles_domain {T} (run run' : T -> Prop) (same : T -> T -> Prop) (P : T -> Prop) :
-  (forall t, run' t -> run t) -> Settles run same P -> Settles run' same P.
-Proof. intros Le S t1 t2 R1 R2 E. exact (S t1 t2 (Le _ R1) (Le _ R2) E). Qed.
 
 (** ** The two views of an SD 2.1 execution
 

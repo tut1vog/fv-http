@@ -13,8 +13,11 @@
       the client uses an octet that was taken from upstream, then there is a
       desync in [crossed t], though no connection has one by itself, all is
       on record, and every connection has the events that it has in [t];
-      [cross_numbers]: nor does the number of the request alone, without the
-      client, tell the one from the other;
+      [cross_numbers]: each request upstream is still sent for the request
+      with the same number, only for another client.  So to compare the
+      numbers alone is not enough.  ([t] has one client and [crossed t] two.
+      That two executions with many clients look the same without the
+      clients is not said.);
     - [cross_there]: such a [t] there is for any two kinds with a
       [TRLinkEx.Sample]; [nine_cross]: so for all nine pairs of versions. *)
 From Stdlib Require Import List Bool Arith Lia.
