@@ -730,6 +730,7 @@ F365 也在本轮：`HSH3Made.grounded_not_from_wire` 说「生成之前读过�
 - **HTTP 规范的多种解释（FS-I-A，十项裁决已生效）。** 空闲 408 以响应的生成或发送时刻判断，HEAD 的主解释约束发送的字节。 在 HEAD 请求上，“生成的响应文本没有正文”严格强于“写出的字节没有正文”（`FSHead.sent_weaker`）。两者之间有一次执行：服务器生成带正文的 408，写出响应头后关闭。它写出的字节与客户端读到的字节一致，冻结的 SD 2.0 与 SD 2.1 却都判为失步（`FSHead.sent_counter`、`FSHead21.sent21`），因为定义取生成文本的终点。这说明定义与主解释不相容，不说明 HTTP/1.1 协议本身存在失步缺陷。原有 HTTP/1.1 的 YES 属于历史限定域，正式认可的多解释执行域需要重新判定，见[三类结论](fs-i-a.md#h1-status)。HTTP/2 负窗口有三种严格嵌套的读法（`FSWindow.three_nested`）。其中字面读法只认该窗口自己的 WINDOW_UPDATE（`FSWindow.others_apart`）。见[审查、裁决与候选清单](fs-i-a.md)。
 
 - **SD 的响应边界承诺（FS-S10-A，方案待用户裁决，冻结定义未改）。** 在 HTTP/1.1 单条连接上，冻结的失步恰好等于“按最终有效边界的失步”，或者一种边缘情形：客户端在服务器写停处结束响应，而生成的文本更长（`FSEnd.run_split`）。自定界的响应都写完时两种判定相同（`FSEnd.finished_same`）。有效边界取实际请求的方法时，只写出响应头的 HEAD 响应不再是失步（`FSEndEx.head8s_calm`），被截断的响应仍是（`FSEndEx.trunc_seen`、`FSEndEx.chop_seen`）；直接取写停处会漏掉后者（`FSEndEx.trunc_missed`）。见[方案与保守性分析](fs-s10-a.md)。
+- **HTTP/1.1 的多解释合规语义（FS-I-B）。** 客户端、服务器、字节传递和联合的 HEAD 义务分开定义，合起来与 HF 的执行恰好相同（`FSLocal.run_ends`）。160 种解释组合都有完整的交换。带配置的执行之间包含关系已完全确定（`FSApart.conf_exact`）；只看行为时，两端等级不变，各种读法之间的次序仍然精确（`FSApart.runs_exact`）。允许全部合法登记时，每种组合下都有 SD 2.1 失步（`FSUse.never_all21`），原因是登记可以写错，不是 RFC 的缺陷。历史 24 格与 S₂-生成是其中的特例。“对实际的 HEAD 请求没有发送内容”不能只由服务器自己的事件判断（`FSApart.head_not_local`）。见[报告](fs-i-b.md)。
 <!-- END entry results-main -->
 
 **已经证明的。** 以下都是 Rocq 定理，不含 `Admitted`，不依赖公理：
@@ -1586,6 +1587,9 @@ HS690 把 HTTP/1.1 放进 `HSSeen.Settles`：`HSVers.R1Ran`（`TRMade1.RRun` 在
 ### 生成的文本与发送的字节：`FSHead.wire_sent`、`FSHead.sent_weaker`、`FSHead.axes`
 
 任一轨迹上，H₁-wire 推出“写出的字节不超过 HEAD 响应的响应头”（`wire_sent`），反向不成立（`sent_weaker`）。空闲 408 的 S₂ 与 HEAD 的 H₁ 互不蕴含，MUST 与 SHOULD 两级都如此（`axes`）。
+### 多解释合规：`FSInterp.conf_run`、`FSApart.conf_exact`、`FSUse.all_formal`
+
+每一端各自选择解释。S₂ 的三个时刻严格嵌套：决定 ⊂ 生成 ⊂ 发送。一个性质对全部正式解释成立，当且仅当它在 S₀ 配 H₁-发送上成立。
 <!-- END entry results-proved -->
 
 定理索引见 [`docs/theorems.md`](theorems.md)。
