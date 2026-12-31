@@ -6,8 +6,8 @@
 
 | 问题 | 回答 | 定理 |
 | --- | --- | --- |
-| Tomcat 11.0.30（非异步 servlet）提供哪一种保证 | 较强的一种：只答已开始读的请求，最终响应之后不再给出内容。不需要对端守序，也不需要第一个请求及时到达 | `TomcatSource.tomcat_strong` |
-| 与代理组合时归属正确吗 | 与每个守序的代理组合都正确，不需要 `bare` 复用规则 | `TomcatSource.tomcat_right` |
+| 所建模的 Tomcat 11.0.30（非异步 servlet）提供哪一种保证 | 较强的一种：只答已开始读的请求，最终响应之后不再给出内容。不需要对端守序，也不需要第一个请求及时到达 | `TomcatSource.tomcat_strong` |
+| 与代理组合时归属正确吗 | 在代理守序与联合执行的共同前提下，所建模的 Tomcat 非异步 servlet 不需要额外的归属保证条件，包括 `bare` 复用规则 | `TomcatSource.tomcat_right` |
 | 用了新的组合定理吗 | 没有，就是 `EarlySafe.right_once`。`clientError` 监听器只关闭连接的 Node.js 用的是同一条 | `NodeSource.node_quiet_right` |
 | 让 Node.js 默认配置出错的那段历史，在 Tomcat 中可能吗 | 不可能 | `TwoSources.apart` |
 

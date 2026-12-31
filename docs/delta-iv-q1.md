@@ -6,16 +6,28 @@
 
 ## 一、结论
 
-| 组合 | 响应归属正确的条件 | 定理 |
+下面的条件都是关于**全部联合执行**的：代理守序（`orderly`），并且至少允许在请求全部写出、响应全部用完之后复用连接。“充要”的意思是，条件成立时每一次联合执行的归属都正确；条件不成立时，存在一次归属错误的执行。
+
+| 组合（机制模型） | 全部联合执行归属正确的条件 | 定理 |
 | --- | --- | --- |
-| 代理 + Node.js（默认配置） | 没有一个请求在响应结束之后，其余部分才被解析器拒绝或超时。这个条件恰好充要 | `NodeCause.node_exact_in` |
-| nginx + Node.js（默认配置） | 只剩超时：没有一个请求在响应结束之后仍未在 `requestTimeout`（默认 300 秒）内收完。这个条件恰好充要 | `NodeNgx.nginx_sized`、`NodeNgx.node_sized` |
-| HAProxy + Node.js（默认配置） | 同上，另需每个请求的完整文本都能被 llhttp 接受 | `NodeNgx.node_whole` |
-| 任一代理 + Tomcat（非异步 servlet） | 没有额外条件 | `TomcatSource.tomcat_right` |
+| 代理 + Node.js（默认配置） | 不允许有请求在响应结束之后，其余部分才被解析器拒绝或超时。充要 | `NodeCause.node_exact_in` |
+| nginx + Node.js（默认配置） | 只剩超时：不允许有请求在响应结束之后仍未在 `requestTimeout`（默认 300 秒）内收完。充要 | `NodeNgx.nginx_sized`、`NodeNgx.node_sized` |
+| HAProxy + Node.js（默认配置） | 同上，另以每个请求的完整文本都能被 llhttp 接受为前提 | `NodeNgx.node_whole` |
+| 代理 + Tomcat（非异步 servlet） | 在共同的代理守序与联合执行前提下，所建模的 Tomcat 不需要额外的归属保证条件 | `TomcatSource.tomcat_right` |
 
-所以 `bare` 不是真实 Node.js 之后的必要规则。它对整类较弱的源站必要，是因为那一类允许源站无缘无故地再给一次响应；Node.js 只在两种情况下才会。
+**这不是单次执行的判定（DELTA-F42）。** 定理的形式是“（对所有执行，归属正确）当且仅当（对所有 n，n 不是这样的请求）”。它不说：某一次执行里出现了这样的请求，这一次的归属就错。出现之后，代理可能没有再用这条连接，或者还没有用到那个多出来的响应，这次执行的归属仍然正确。反过来，单次执行归属正确，也不说明没有这样的请求。
 
-结论是归属正确，不是每个请求都得到响应：Tomcat 与 Node.js 都可能在提前响应之后关闭连接（`TwoSources.cut_run`）。
+所以在这个机制模型中，`bare` 不是 Node.js 之后的必要规则。它对整类较弱的源站必要，是因为那一类允许源站无缘无故地再给一次响应；这里的 Node.js 模型只在两种情况下才会。
+
+结论是归属正确，不是每个请求都得到响应：Tomcat 与 Node.js 的模型都可能在提前响应之后关闭连接（`TwoSources.cut_run`）。
+
+### 证据等级（DELTA-F43）
+
+| 等级 | 内容 |
+| --- | --- |
+| 模型上的定理，已证明，没有公理 | 上表的全部定理。llhttp 是函数模型 `Llhttp.ll_req`，nginx 写出的请求取自代理的函数模型 `NgxProxy` |
+| 源码阅读支持的机制假设，没有证明 | Node.js 的 `server.js`：何时读、何时写 4xx、超时检查（`NodeSource`、`NodeCause` 的步骤）；Tomcat 的处理循环（`TomcatSource` 的步骤）；nginx 与 HAProxy 的复用条件，即代理守序与 `settled` |
+| 真实软件的行为，没有结论 | 没有运行过任何真实软件。超时能否在真实部署中发生、发生后是否产生可观察的错误，都不知道。这份报告不足以确认任何具体部署存在安全缺陷，也不能证明它没有 |
 
 ## 二、Node.js 什么时候会多给一次响应
 
@@ -26,8 +38,8 @@
 
 `NodeCause` 把它们作为一个关于请求的性质 `bad`，它只说收到的字节与时间，不提响应。由此证明：
 
-- 没有这样的请求，Node.js 就提供较强的源站保证，与任何守序的代理组合都正确（`NodeCause.cause_once`、`NodeCause.cause_right`）；
-- 只要有一个，不论是第几个，就存在一次归属错误的执行。即使代理像 nginx 那样，等请求全部写出、响应全部收到之后才复用连接，也是如此（`NodeCause.cause_wrong`）。
+- 不允许这样的请求时，Node.js 就提供较强的源站保证，与任何守序的代理组合，全部执行都正确（`NodeCause.cause_once`、`NodeCause.cause_right`）；
+- 只要允许有一个，不论是第几个，就存在一次归属错误的执行。这是存在性结论，不是说含有它的每次执行都错。即使代理像 nginx 那样，等请求全部写出、响应全部收到之后才复用连接，也是如此（`NodeCause.cause_wrong`）。
 
 ## 三、第一个原因在 nginx 之后不会出现
 
@@ -35,7 +47,7 @@
 
 - llhttp 拒绝的字节，后面再来什么也还是拒绝（`LlhttpSent.ll_req_err`）。所以一个能被完整接受的请求，没有哪一部分会被拒绝（`LlhttpSent.ll_req_part`）；
 - 一个长度字段正确、没有 `Transfer-Encoding` 与 `Upgrade` 的请求，头部一旦读完，正文必定读完，并且恰好停在它的末尾（`LlhttpSent.head_whole`）；
-- nginx 代理模型写出的请求都是这样的（`NodeNgx.nginx_sized`、`NodeNgx.nginx_writes_sized`）。默认配置下它先收完正文，再用长度字段发送，分块的客户端请求也是如此。
+- nginx 代理模型写出的请求都是这样的（`NodeNgx.nginx_sized`、`NodeNgx.nginx_writes_sized`），对客户端发送的内容没有要求（DELTA-III-D 的 `ReqMade.InDomain`）。默认配置下它先收完正文，再用长度字段发送，分块的客户端请求也是如此。
 
 头部仍可能被拒绝，例如字段值含控制字符。那时响应还没有开始，Node.js 只给一个 400，归属不受影响。
 
@@ -43,7 +55,7 @@ HAProxy 会边收边发，并用分块编码转发分块的请求。它的结论
 
 ## 四、对使用者的意义
 
-nginx 之后的 Node.js，要排除剩下的超时情形，任取其一即可：
+按这个机制模型，要排除剩下的超时情形，任取其一即可：
 
 - 让 `clientError` 监听器在出错时只关闭连接，不写响应（`NodeSource.node_quiet_right`）；
 - 代理在有正文的请求之后不复用连接（B1 的 `bare`）。
@@ -52,16 +64,18 @@ nginx 之后的 Node.js，要排除剩下的超时情形，任取其一即可：
 
 ## 五、四个问题
 
-1. **新的安全知识。** 默认配置的 Node.js 出现归属错误的准确条件，以及 nginx 的写法排除了其中一个原因。源站“可能多答一次”本身不足以说明代理的复用规则必须更严，还要看它在什么情况下多答。
+1. **新的安全知识。** 默认配置的 Node.js 在机制模型上允许归属错误的准确条件，以及 nginx 的写法排除了其中一个原因。源站“可能多答一次”本身不足以说明代理的复用规则必须更严，还要看它在什么情况下多答。
 2. **适用范围。** HTTP/1.1，一条上游连接，不使用流水线的代理。nginx 1.31.10 开启上游长连接并缓冲请求正文；HAProxy 3.5.0；Node.js 26.15.1 默认的 `clientError` 处理；Tomcat 11.0.30 的非异步 servlet。
-3. **证明与依据。** 上面的定理都经过证明，没有公理。llhttp 与 nginx 写出请求的部分建立在已有的函数模型上。以下来自源码阅读，没有证明：Node.js 的 `server.js` 与超时检查，Tomcat 的机制，两个代理的复用条件（nginx 的 `ngx_http_upstream_free_keepalive_peer` 要求 `request_body_sent`；HAProxy 的 `h1s_destroy` 要求请求与响应都已结束）。
+3. **证明与依据。** 见第一节的证据等级。复用条件的源码位置：nginx 的 `ngx_http_upstream_free_keepalive_peer` 要求 `request_body_sent`；HAProxy 的 `h1s_destroy` 要求请求与响应都已结束。
 4. **哪些假设可能改变结论。** 见下表。
+
+DELTA-O53 至 DELTA-O55 已登记，按用户裁决暂缓。
 
 | 编号 | 没有证明或没有覆盖的内容 | 会改变结论吗 |
 | --- | --- | --- |
-| DELTA-O53 | 请求在响应结束后超过 300 秒仍未收完，在 nginx 之后能否发生 | 会。能发生，就有归属错误的执行 |
+| DELTA-O53 | 请求在响应结束后超过 300 秒仍未收完，在 nginx 之后能否发生 | 会。模型允许它发生时，存在归属错误的执行 |
 | DELTA-O54 | HAProxy 写出的分块请求，包括尾部字段，llhttp 是否都接受 | 会，只影响 HAProxy + Node.js |
-| DELTA-O55 | 把两个代理的字节级模型与 Node.js、Tomcat 接成联合执行。目前请求边界一致在 nginx 与 Node.js 之间已有证明（`NgxNode.pair_ngx_node_reads`），响应定界一致与 Tomcat 一侧没有。暂缓，需要时再做 | 可能 |
+| DELTA-O55 | 把两个代理的字节级模型与 Node.js、Tomcat 接成联合执行。目前请求边界一致在 nginx 与 Node.js 之间已有证明（`NgxNode.pair_ngx_node_reads`），响应定界一致与 Tomcat 一侧没有 | 可能 |
 | DELTA-O48 | Tomcat 的异步 servlet | 会 |
 
 nginx 的 WebSocket 配置不在内。没有运行过真实软件。

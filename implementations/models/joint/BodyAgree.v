@@ -85,7 +85,7 @@ Proof. intros J. induction J as [p o Ip Io Co|j j' J IH S]; [apply JoInit; assum
 Hypotheses (Ct1 : Contracts cd1) (Ct2 : Contracts cd2) (Nh : hostv <> []) (Ex : Expecting cd2).
 Lemma reach_sent p : X.prun cd1 (zs hostv) p -> Reach hostv p -> Sent hostv p.
 Proof.
-  intros R Dm a l _ E. split; [exact (lives_whole _ _ _ R _ (nth_error_In _ _ E))|]. unfold Reach in Dm. rewrite Forall_forall in Dm. split; [exact (Dm _ (nth_error_In _ _ E))|].
+  intros R Dm a l _ E. unfold Reach in Dm. rewrite Forall_forall in Dm. split; [exact (Dm _ (nth_error_In _ _ E))|].
   rewrite (proj1 (up_held _ _ _ _ _ Ct1 R E)). discriminate.
 Qed.
 Theorem old_domain_body j : Domain cd1 cd2 hostv Cl B j -> BodyDomain cd1 cd2 hostv Cl B (old_as j).

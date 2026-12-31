@@ -59,7 +59,7 @@ S 与 M 不能混淆：模型里没有某种行为，不说明程序没有。只
 | --- | --- | --- | --- | --- |
 | L01 | 分块的请求正文：头部能读，交给处理函数之后没有步骤 | `NgxSide.NHandler` 要求 `by_length` | M | 模型已有，见 [`delta-iii-c.md`](delta-iii-c.md)。对应 COV-03 |
 | L02 | 代理转发分块的请求正文 | `NgxProxy.body_octs`、`up_head` 只用长度 | M | 模型已有，见 [`delta-iii-c.md`](delta-iii-c.md) |
-| L03 | 客户端请求须能由严格的发送方写出 | `ReqMade.InDomain` | P | 未完成，DELTA-O14。模型能执行这些请求，定理不说 |
+| L03 | 客户端请求须能由严格的发送方写出 | `ReqMade.InDomain` | P | 代理到源站一侧已完成，见 [DELTA-III-D](delta-iii-d.md)。客户端到代理一侧登记为 DELTA-O61 |
 | L04 | 一条上游连接的总字节数有 $2^{63}$ 的上限 | 已从 `ReqAgree.Reach` 删除 | P | 已消除（DELTA-O13-B 关闭），见 [`delta-ii-a.md`](delta-ii-a.md#delta-o13)。对应 COV-41。源站正文末尾的上限 `NgxReadsAs.Small` 也已消除 |
 | L05 | 源站拒绝的请求没有响应 | 原来的 `NgxSide` | M | **源站一侧已去掉**，第四节。对应 COV-10 |
 | L06 | 代理拒绝**客户端**的请求时没有错误响应 | `NgxProxy.PSide` 用原来的 `NgxSide.side` | M | 未完成，DELTA-O34。步骤可以直接用 `NgxRefuse.last` |

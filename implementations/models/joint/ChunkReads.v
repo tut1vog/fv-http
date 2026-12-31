@@ -15,7 +15,9 @@
       request [n] is message [n]: it begins and ends where the message does,
       it holds its method, target, version and fields, and its body is the
       content of the message.
-    A request without a version ends the connection; it has no place here.
+    A request without a version ends the connection; it has no place here:
+    [life_headless] says where it was read, and [no_headless] (DELTA109) that
+    there is none on a connection that carries messages of [SentText.Text].
     No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec HSExec H1Ser HFOctets.
@@ -28,6 +30,8 @@ From DMNginx Require NgxSide NgxFacts NgxOrigin NgxRefuse NgxChunk NgxBodies.
 From IVLife Require Import LifeHS NgxLife NgxReuse NgxEntry NgxInit NgxHand NgxBody NgxExit NgxTwo NgxLate HapToNgx HapFwdObs.
 From IVLife Require Import NgxRespGen NgxRespText CloseRules NgxClose NgxJoint NgxInterim RespEvents NgxPartial NgxLateRun NgxLateNext NgxEarly NgxFate NgxEarlyNext NgxPlace HccWhose NgxSpans.
 From DMJoint Require Import NgxCorr NgxReadsAs.
+From IVLife Require Import SentText.
+From IVLife Require NineLife.
 Import ListNotations.
 Local Open Scope list_scope.
 Local Open Scope nat_scope.
@@ -56,7 +60,7 @@ Proof.
   subst W pos. rewrite blen_app. pose proof (f_equal blen EW) as L. rewrite app_assoc, blen_app, Lp in L. pose proof (blen_pos lat). lia.
 Qed.
 (** On a connection with message [u] next, it is this message. *)
-Lemma is_message K R q s W pos out D u a c y z : Q.Fresh q -> Star (start_in K R q) s -> c_ph s = PEnd (EAcc W pos out) -> W = K ++ D -> D ++ z = enc (u ++ y) -> ReqOctets strict u a c ->
+Lemma is_message K R q s W pos out D u a c y z : Q.Fresh q -> Star (start_in K R q) s -> c_ph s = PEnd (EAcc W pos out) -> W = K ++ D -> D ++ z = enc (u ++ y) -> Text u a c ->
   pos = (blen K + Z.of_nat (length u))%Z /\ exists d, Held s d /\ NgxHF.Corresponds a d.
 Proof.
   intros F St E EW Ed U. split; [|refine (BodyCount.accepted_len on V Call Disp PCall KA CS K R q s u a c y z U F St _ _); [do 3 eexists; exact E|rewrite E; cbn [got]; rewrite EW, <- app_assoc, Ed; reflexivity]].
@@ -99,12 +103,16 @@ Definition Reading (T P : list Z) (o : D.obj) : Prop := exists K R q d, D.o_beg 
 (** It was read whole, and is the last of the chain. *)
 Definition WasRead (T P : list Z) (ls : list D.life) (o : D.obj) : Prop := exists ls0 l K R q, ls = ls0 ++ [l] /\ D.o_c o = D.l_end l /\ D.o_at o = Some (D.l_at l) /\ D.whole (D.l_end l) /\ Star (start_in K R q) (D.l_at l) /\ Star (D.l_at l) (D.l_end l) /\
   T = P ++ skipn (Z.to_nat (D.stands (D.l_end l))) (gt (D.l_end l)).
+(** A request without a version: where it was read. *)
+Definition Headless (T P : list Z) (l : D.life) : Prop := (exists v, c_ph (D.l_end l) = PEnd (E09 v)) /\ exists K R q d, Q.Fresh q /\ Star (start_in K R q) (D.l_end l) /\ gt (D.l_end l) = K ++ R ++ d /\ T = P ++ R ++ d.
+Lemma headless_not T P l : Headless T P l -> ~ D.whole (D.l_end l).
+Proof. intros ((v & E) & _) (W & p & x & Q). congruence. Qed.
 Inductive Lined (cur : option D.obj) (nx : option SE.kept) (T : list Z) (ls : list D.life) : Prop :=
 | LnFirst : cur = None -> nx = None -> T = [] -> ls = [] -> Lined cur nx T ls
 | LnNext x P : cur = None -> nx = Some x -> Chained T ls P -> T = P ++ SH.hd_next (SE.kp_hand x) -> SH.hd_init (SE.kp_hand x) = SI.new_request -> Lined cur nx T ls
 | LnRead o P : cur = Some o -> D.o_left o = true -> Chained T ls P -> Reading T P o -> Lined cur nx T ls
 | LnDone o P : cur = Some o -> D.o_left o = false -> D.o_hand o = true -> Chained T ls P -> WasRead T P ls o -> Lined cur nx T ls
-| LnNine o ls0 l P : cur = Some o -> D.o_left o = false -> D.o_hand o = true -> D.o_keep o = false -> ls = ls0 ++ [l] -> Chained T ls0 P -> ~ D.whole (D.l_end l) -> Lined cur nx T ls.
+| LnNine o ls0 l P : cur = Some o -> D.o_left o = false -> D.o_hand o = true -> D.o_keep o = false -> ls = ls0 ++ [l] -> Chained T ls0 P -> Headless T P l -> Lined cur nx T ls.
 Definition Line (s : D.st) : Prop := Lined (D.s_cur s) (D.s_next s) (D.s_got s) (D.s_lives s).
 
 (** Only the output and the counters changed. *)
@@ -184,7 +192,7 @@ Proof.
   - unfold Line in *. destruct S; cbn [D.s_cur D.s_next D.s_got D.s_lives] in *.
     + rewrite <- (app_nil_r g). destruct (KR.refuses_step _ _ _ _ _ _ H) as (St & G & _). refine (lined_step _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ L (or_introl eq_refl) (fun X => X) (cstar_one _ _ _ _ _ _ _ _ St) _ _); [rewrite app_nil_r; exact G|discriminate].
     + eapply lined_core; [|exact L]. repeat split; auto.
-  - unfold Line in *. cbn [D.s_cur D.s_next D.s_got D.s_lives] in *. destruct (lined_reading _ _ _ _ L (or_introl eq_refl)) as (_ & Pp & C & _). eapply (LnNine _ _ _ _ _ ls _ Pp); [reflexivity|reflexivity|reflexivity|reflexivity|reflexivity|exact C|]. cbn [D.l_end]. intros (W & p & x & Q). congruence.
+  - unfold Line in *. cbn [D.s_cur D.s_next D.s_got D.s_lives] in *. destruct (lined_reading _ _ _ _ L (or_introl eq_refl)) as (_ & Pp & C & (K & R & q & d & _ & Fr & S1 & E2 & E3 & _)). eapply (LnNine _ _ _ _ _ ls _ Pp); [reflexivity|reflexivity|reflexivity|reflexivity|reflexivity|exact C|]. split; cbn [D.l_end D.o_c] in *; [eauto|]. exists K, R, q, d. auto.
 Qed.
 Theorem chain_run s : KC.client_run cd s -> Line s.
 Proof. induction 1 as [|s s' _ IH S]; [apply LnFirst; reflexivity|exact (line_client _ _ S IH)]. Qed.
@@ -196,7 +204,15 @@ Proof.
 Qed.
 Theorem life_star s l : KC.client_run cd s -> In l (D.s_lives s) -> D.whole (D.l_end l) -> exists K R q d W pos out, Q.Fresh q /\ Star (start_in K R q) (D.l_end l) /\ c_ph (D.l_end l) = PEnd (EAcc W pos out) /\ W = K ++ R ++ d /\ exists a z, D.s_got s = a ++ (R ++ d) ++ z.
 Proof.
-  intros R I Wh. pose proof (chain_run s R) as L. unfold Line in L. destruct L as [_ _ _ E|x P _ _ C _ _|o P _ _ C _|o P _ _ _ C _|o ls0 l0 P _ _ _ _ E C N]; [rewrite E in I; destruct I|exact (chained_life _ _ _ _ C I)..|]. rewrite E in I. apply in_app_or in I as [I|[<-|[]]]; [exact (chained_life _ _ _ _ C I)|contradiction].
+  intros R I Wh. pose proof (chain_run s R) as L. unfold Line in L. destruct L as [_ _ _ E|x P _ _ C _ _|o P _ _ C _|o P _ _ _ C _|o ls0 l0 P _ _ _ _ E C N]; [rewrite E in I; destruct I|exact (chained_life _ _ _ _ C I)..|]. rewrite E in I. apply in_app_or in I as [I|[<-|[]]]; [exact (chained_life _ _ _ _ C I)|destruct (headless_not _ _ _ N Wh)].
+Qed.
+
+(** Each request that was read is of one of the two kinds, and the second is
+    the last on the connection. *)
+Theorem life_headless s l : KC.client_run cd s -> In l (D.s_lives s) -> D.whole (D.l_end l) \/ exists ls P, D.s_lives s = ls ++ [l] /\ Chained (D.s_got s) ls P /\ Headless (D.s_got s) P l.
+Proof.
+  assert (Ch : forall T ls P, Chained T ls P -> In l ls -> D.whole (D.l_end l)) by (intros T ls P C I; destruct (chained_life _ _ _ _ C I) as (? & ? & ? & ? & W & pos & out & _ & _ & E & _); do 3 eexists; exact E).
+  intros R I. pose proof (chain_run s R) as L. unfold Line in L. destruct L as [_ _ _ E|x P _ _ C _ _|o P _ _ C _|o P _ _ _ C _|o ls0 l0 P _ _ _ _ E C N]; [rewrite E in I; destruct I|left; exact (Ch _ _ _ C I)..|]. rewrite E in I. apply in_app_or in I as [I|[<-|[]]]; [left; exact (Ch _ _ _ C I)|right; eauto].
 Qed.
 
 (** ** Beside the messages of the connection *)
@@ -208,7 +224,7 @@ Record IsMessage (l : D.life) (b : nat) (u : bytes) (a : request) : Prop := mkIs
 Lemma enc_app a b : enc (a ++ b) = enc a ++ enc b. Proof. unfold ReqLineStep.zs. apply map_app. Qed.
 Lemma enc_len a : length (enc a) = length a. Proof. unfold ReqLineStep.zs. apply length_map. Qed.
 Variables (os : list bytes) (qs : list request).
-Hypothesis Os : Forall2 (fun o a => exists c, ReqOctets strict o a c) os qs.
+Hypothesis Os : Forall2 (fun o a => exists c, Text o a c) os qs.
 Definition behind (n : nat) : nat := length (concat (firstn n os)).
 Lemma chained_places T ls P : Chained T ls P -> forall z, enc (concat os) = T ++ z -> length ls <= length os /\ P = enc (concat (firstn (length ls) os)) /\
   forall n l, nth_error ls n = Some l -> exists u a, nth_error os n = Some u /\ nth_error qs n = Some a /\ IsMessage l (behind n) u a /\ behind n + length u <= length T.
@@ -231,6 +247,15 @@ Proof.
     exists u, a. split; [exact Eu|]. split; [exact Ea|]. assert (Lp : length P = behind m) by (rewrite EP, enc_len; reflexivity). destruct (whole_stands _ _ _ _ E2) as (Sd & _).
     assert (Lt : behind m + length u <= length T) by (rewrite E7, (app_assoc R), E4, !length_app, Lp; lia). split; [|exact Lt]. split; [| |exact Hd]; unfold NgxFacts.shift; rewrite E1, E6; cbn [NgxFacts.starts_at start_in c_ph got NgxHF.SO.CL.c_w NgxHF.SO.CL.c_pos]; rewrite ?Sd; unfold PL.blen in *; rewrite !length_app; lia.
 Qed.
+Theorem no_headless s z : KC.client_run cd s -> enc (concat os) = D.s_got s ++ z -> forall l, In l (D.s_lives s) -> D.whole (D.l_end l).
+Proof.
+  intros R Ew l I. destruct (life_headless s l R I) as [W|(ls & P & _ & C & (v & Ev) & (K & R0 & q & d & Fq & St & Gt & ET))]; [exact W|exfalso].
+  destruct (chained_places _ _ _ C z Ew) as (_ & EP & _). set (m := length ls) in *. rewrite ET, EP in Ew. rewrite <- (firstn_skipn m os) in Ew at 1. rewrite concat_app, enc_app, <- !app_assoc in Ew. apply app_inv_head in Ew.
+  destruct (NineLife.nine_life V Call Disp PCall KA K R0 q _ v Fq St Ev) as (t & w & _ & _ & Vw & _ & N). rewrite Ev in Gt. cbn [got] in Gt. rewrite Vw in Gt. apply app_inv_head in Gt.
+  destruct (nth_error os m) as [u|] eqn:Eu.
+  - destruct (os_at os qs Os m u Eu) as (a & c & _ & U). rewrite (from_cons os m u Eu) in Ew. apply (NineLife.nine_silent w t z u a c (concat (skipn (S m) os)) N U). rewrite Gt, <- app_assoc. symmetry. exact Ew.
+  - apply nth_error_None in Eu. rewrite skipn_all2 in Ew by exact Eu. symmetry in Ew. rewrite app_assoc, <- Gt in Ew. apply app_eq_nil in Ew as (Ew & _). destruct N as [(c & k & ver & L & _ & _ & W & _) _ _ _]. destruct (line_continuity c k ver [] L) as (Rc & _). rewrite <- W, Ew in Rc. vm_compute in Rc. discriminate Rc.
+Qed.
 Theorem places s z : KC.client_run cd s -> enc (concat os) = D.s_got s ++ z ->
   forall n l, nth_error (D.s_lives s) n = Some l -> D.whole (D.l_end l) -> exists u a, nth_error os n = Some u /\ nth_error qs n = Some a /\ IsMessage l (behind n) u a /\ behind n + length u <= length (D.s_got s).
 Proof.
@@ -240,6 +265,6 @@ Proof.
   - exact (proj2 (proj2 (chained_places _ _ _ C z Ew)) n l El).
   - exact (proj2 (proj2 (chained_places _ _ _ C z Ew)) n l El).
   - rewrite E in El. destruct (Nat.lt_ge_cases n (length ls0)) as [Lt|Ge]; [rewrite nth_error_app1 in El by exact Lt; exact (proj2 (proj2 (chained_places _ _ _ C z Ew)) n l El)|].
-    rewrite nth_error_app2 in El by exact Ge. destruct (n - length ls0) as [|k]; [injection El as <-; contradiction|destruct k; discriminate El].
+    rewrite nth_error_app2 in El by exact Ge. destruct (n - length ls0) as [|k]; [injection El as <-; destruct (headless_not _ _ _ N Wh)|destruct k; discriminate El].
 Qed.
 End CHAIN.

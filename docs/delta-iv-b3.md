@@ -68,7 +68,7 @@ $$\mathrm{Duties}(I)\ \wedge\ (\forall j,\ \mathrm{Reachable}_I(j)\Rightarrow \m
 | 项目 | 范围 |
 | --- | --- |
 | 软件 | 两个 nginx 1.31.10 的函数模型（`NgxProxyChunk.nginx_proxy_body`、`NgxChunk.nginx_body`），与 DELTA-III-C2 相同 |
-| 执行 | `BodyPair.BodyDomain` 的每个可达状态：单个客户端，任意多个依次进行的请求，客户端正文可以是定长或分块，两侧都可以拒绝请求。送往上游的请求须满足 `ChunkPass.Sent`：带版本，头部能由严格的发送方写出，由分块得到的正文长度小于 $2^{63}$ |
+| 执行 | `BodyPair.BodyDomain` 的每个可达状态：单个客户端，任意多个依次进行的请求，客户端正文可以是定长或分块，两侧都可以拒绝请求。由分块得到的正文长度小于 $2^{63}$。原来还要求送往上游的请求带版本、能由严格的发送方写出，已由 [DELTA-III-D](delta-iii-d.md) 去掉 |
 | 连接 | 代理与源站之间的第一条连接。更多连接、连接池与多个客户端不在内 |
 | 前提 | 与已有的 nginx + nginx 定理相同：两侧解析代码的局部合同（`Contracts`）、上游主机名不为空、源站只在请求带 `Expect` 字段时才走等待 100 的分支（`Expecting`） |
 | 单位 | 八位组。第 m 个单位就是线路上的第 m 个八位组 |

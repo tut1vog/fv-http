@@ -22,7 +22,8 @@
       when the request was wholly written before its response was at its end
       ([settled]; ngx_http_upstream_free_keepalive_peer asks for
       request_body_sent);
-    - [node_exact]: so for such proxies the condition is exact.
+    - [node_exact]: so for such proxies the condition is exact, for all runs
+      together; it is no test of a single run.
 
     The first request is taken to come in time ([slow] = false in
     [NodeSource]).  The mechanisms are read, not proved.  No axiom. *)
@@ -229,7 +230,7 @@ Proof.
     + rewrite Em, La in N by (rewrite length_app, Le; cbn; lia). injection N as <-. injection Ci as Q. lia.
 Qed.
 End WRONG.
-(** For Node.js by default behind such a proxy: right in every run, exactly
+(** For Node.js by default behind such a proxy: every run is right, exactly
     when no request is bad. *)
 Theorem node_exact bad : (forall ph sh, joint settled_pool (node_by bad) ph sh -> right ph sh) <-> forall n, ~ bad n.
 Proof.

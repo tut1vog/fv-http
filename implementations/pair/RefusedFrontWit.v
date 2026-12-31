@@ -83,7 +83,11 @@ Definition cbytes : bytes := getl long.
 Definition rqc : request := getq long.
 Lemma cbytes_is : D.zoct creq = cbytes. Proof. vm_compute. reflexivity. Qed.
 Definition rsc : response := Eval vm_compute in match resp_exec rlenient false 200 (req_method rqc) ptext with Exec.Ok (r, _) _ => r | _ => WholeWit.no_rsp end.
-Lemma textc : exists cl, ReqOctets strict cbytes rqc cl. Proof. exists false. apply get_reads. exact (long_ok fill). Qed.
+Lemma fill_ok n : field_ok ([x78], repeat x76 n) = true.
+Proof.
+  destruct (HFMethod.visible_value (repeat x76 n)) as (A & T); [apply Forall_forall; intros b I; apply repeat_spec in I as ->; vm_compute; reflexivity|]. unfold field_ok. cbn [fst snd]. rewrite A, T, (proj2 (bytes_eqb_eq _ _) eq_refl). vm_compute. reflexivity.
+Qed.
+Lemma textc : exists cl, ReqOctets strict cbytes rqc cl. Proof. exists false. apply get_reads. exact (fill_ok fill). Qed.
 Lemma readsc : ClientSays ro EOpen (req_method rqc) ptext (CRead rsc [] CKeep).
 Proof. apply CS_read. apply (resp_exec_sound rlenient false 200). vm_compute. reflexivity. Qed.
 Definition u1 : list xev := [XcStart 0 rqc cbytes 0; XcWrite cbytes].
