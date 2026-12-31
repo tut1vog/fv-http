@@ -3124,7 +3124,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 
 ## 多个客户端共享上游连接的执行语义 DELTA-V
 
-见 [`delta-v.md`](delta-v.md)。nginx 代理与 nginx 源站的函数模型；机制前提 `PoolView.Alone`。没有整条链路的安全定理。
+见 [`delta-v.md`](delta-v.md)。nginx 代理与 nginx 源站的函数模型；机制前提 `PoolView.Alone`。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -3135,8 +3135,13 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `PoolOne.one_client` | 单客户端整条链路的每个执行都逐个时刻嵌入 | 无另外条件；连接建立之前源站的状态不要求相同 |
 | `PoolTwo.two_clients` | 两个客户端先后使用同一条上游连接，前一个的客户端连接在复用之前已关闭 | 具体执行 |
 | `PoolLink.multi_run`、`PoolJoin.join_run` | 逐条连接的执行合成 `TRMany` 的执行 | 取材在使用前已到达，请求在代发前已提出；后一项用于 nginx，前提是 `PoolJoin.Client_seen`、`PoolJoin.Server_seen` |
-| `PoolGive.given` | 上游请求的发出对象、每个输出字节在写出步骤中登记的取材位置与所属响应；不含真实取材的完整性 | `PoolWorld.phist_w` |
+| `PoolGive.given` | 上游请求的发出对象、每个输出字节在写出步骤中登记的取材位置与所属响应 | `PoolWorld.phist_w` |
 | `PoolGive.handed` | 有一个登记齐全、账目正确的 SD 2.1 执行；没有失步当且仅当每条连接自身没有失步 | 每条连接自身的执行 `PoolJoin.Client_seen`、`PoolJoin.Server_seen` |
+| `PoolSeen.client_seen`、`PoolSeen.server_seen` | 上一行的两个前提成立 | `PoolWorld.phist_w`；`PoolSeen.Fit` |
+| `PoolSeen.pool_sd21`、`PoolSeen.used_source` | 有登记齐全、没有失步的联合执行；被使用的字节都有登记，登记的上游来源（可以没有）都属于同一客户端的同一请求 | 同上 |
+| `PoolTaken.taken_drawn`、`PoolTaken.pool_registers` | 实际取材都在登记之内；`TRLinkReal.Registers` 五项成立 | 同上；取材按函数模型定义 |
+| `PoolTaken.pool_real`、`PoolTaken.pool_whole` | 客户端实际使用的每个字节都有取材说明；凡取自上游的内容，其所有来源均对应同一客户端的同一请求（代理自产的字节可以没有上游来源）；没有实际失步 | 同上 |
+| `PoolSeenWit.two_joint`、`PoolTakenWit.two_taken` | 双客户端实例满足 `Fit`，两个请求属于 `(0, 0)`、`(1, 0)`；两个客户端使用的状态码首字节都从同一条上游连接复制 | 具体执行 |
 
 ## HTTP 标准安全性 HS-IV-F（HS171–HS180）
 
