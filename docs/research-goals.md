@@ -203,24 +203,34 @@ flowchart LR
 
 下表是当前的安全问题，以及它们与已有编号的对应。
 
-| 编号 | 安全问题 | 已有编号 | 优先级与次序 |
+| 编号 | 安全问题 | 已有编号 | 状态与次序 |
 | --- | --- | --- | --- |
-| SK-Q1 | 源站可能提前响应时，真实代理能否始终把响应交给正确的请求？对象是 nginx、HAProxy 接 Node.js、Tomcat | 选题 B、D；DELTA-IV-B1 至 DELTA-IV-B3 | P0，进行中 |
-| SK-Q2 | nginx 会转发、但严格发送方写不出的请求，两端是否仍在同一处结束它？ | 选题 G；DELTA-III-D，DELTA-O14、DELTA-O38 | P0，进行中 |
-| SK-Q3 | 多个客户端共用上游连接时，nginx 与 HAProxy 的连接池能否保证响应不跨客户端？ | 选题 A；SD 的 A1、A2，IV 的 A3、A4 | P1，在 SK-Q4、SK-Q5 之后 |
-| SK-Q4 | nginx 代理接 nginx 源站是否满足 SD 2.1？两份证明统一后，进一步检验提前响应的交付与连接复用 | IV-XVIII 至 IV-XXIV、DELTA-IV-B4、[SK-Q4-T1](sk-ii-a.md) | P0，优先推进 |
-| SK-Q5 | HAProxy 接 nginx 是否满足 SD 2.1？当前是把模型迁移到 SD 2.1 | IV-XIV-D2 系列；DELTA-IV-C | P0，优先推进 |
-| SK-Q6 | HTTP/2 与 HTTP/3 的双方都遵守规范时，事务归属能否保证？判断它需要哪些端点内部证据？ | HS-VI-D | SK 暂缓，HS690 按 K3 归档 |
+| SK-Q1 | 源站可能提前响应时，真实代理能否始终把响应交给正确的请求？对象是 nginx、HAProxy 接 Node.js、Tomcat | 选题 B、D；DELTA-IV-B1 至 DELTA-IV-B3，DELTA-IV-D，DELTA-IV-Q1 | 机制模型上已回答，见[报告](delta-iv-q1.md)；源码对应与真实部署没有结论 |
+| SK-Q2 | nginx 会转发、但严格发送方写不出的请求，两端是否仍在同一处结束它？ | 选题 G；DELTA-III-D，DELTA-O14、DELTA-O38 | nginx 接 nginx 时已回答：是，见[报告](delta-iii-d.md) |
+| SK-Q3 | 多个客户端共用上游连接时，nginx 与 HAProxy 的连接池能否保证响应不跨客户端？ | 选题 A；SD 的 A1、A2，IV 的 A3、A4；DELTA-V | P0，进行中；[第一阶段](delta-v.md)已完成，见下文 |
+| SK-Q4 | nginx 代理接 nginx 源站是否满足 SD 2.1？提前响应时的交付与连接复用由谁保证？ | IV-XVIII 至 IV-XXIV、DELTA-IV-B4、[SK-Q4-T1](sk-ii-a.md) | P0；单客户端、第一条上游连接的限定域内满足，见[报告](delta-iv-b4.md)；多连接部分归 SK-Q3 |
+| SK-Q5 | HAProxy 接 nginx 是否满足 SD 2.1？ | IV-XIV-D2 系列；DELTA-IV-C | 限定域内已回答：两者之间的连接满足，写给客户端的响应边界可能失步（IV-F43），见[报告](delta-iv-c.md) |
+| SK-Q6 | HTTP/2 与 HTTP/3 的双方都遵守规范时，事务归属能否保证？判断它需要哪些端点内部证据？ | HS-VI-D | SK 暂缓，[HS690](hs-vi-d-sum-v1.md) 按 K3 归档：只看连接上的报文不能判断，需要的端内事实已列出 |
 | DELTA-S1 | 支撑工作：增强实现对应的可信度 | IV-O606 等 | P2，暂停 |
 
-SK 当前优先提炼提前响应和 nginx 双端的组合安全保证，见[SK 计划](sk.md)。支撑工作的交付范围如下。
+SK 的计划与优先级见 [SK 研究与验收](sk.md)。
 
-| 工作 | 内容 | 相关义务 |
-| --- | --- | --- |
-| DELTA-IV-B4 | [已统一](delta-iv-b4.md)整链执行和第一条上游连接的历史与来源登记，供 [SK-Q4-T1](sk-ii-a.md) 使用 | DELTA-O52 的多连接部分仍开放 |
-| DELTA-IV-C | 保留已有的 SD 2.0 结论；证明实现产生的来源事实与登记的对应；把完整读取和部分读取纳入统一证明；写明尚未由模型推出的外部前提 | `Registers` 与 IV-O463（请求方法的对应），P0；IV-O459（两跳请求内容保持），P1 |
+**DELTA 当前的主要方向是 DELTA-V：多客户端与连接池的共同执行语义，先做 nginx。** [第一阶段](delta-v.md)已建立多个独立客户端、一个代理及其连接池的执行模型：代理的借用记录决定上游每个请求属于哪个客户端的哪个请求；在连接对应与引擎前提下，登记层的整链安全归约为逐条连接的安全。客户端实际使用的内容是否都有正确来源，尚未证明。
 
-两项完成后，再集中推进多客户端和连接池的共同执行语义。现阶段不继续扩大一般差分理论，也不重启 IV-O606。其他候选问题选定后才在上表登记。
+下一阶段 DELTA-V-B 只解决两件事：为已有的双客户端执行给出 SD 2.1 接口的实例；补齐真实取材，在同一执行上组装 `Registers`。它完成后，nginx 连接池方向不再主动扩展，由 SK 的具体问题驱动。DELTA-IV-B4 与 DELTA-IV-C 已完成，未尽的义务以原编号留在各自的报告中。
+
+以下工作暂缓，等具体安全问题提出需求再启动：C 级精化（包括 IV-O606）、最弱条件研究、一般差分代数的扩展、HAProxy 连接池模型，以及没有对应安全问题的模型完善。其他候选问题选定后才在上表登记。
+
+HS 支线不再单独立项，遗留问题按下表移交，原有的定理、证明与编号全部保留。
+
+| 遗留问题 | 承接 |
+| --- | --- |
+| 形式化投影与实际网络观测的对应（HS-F382） | SK，按研究需要重启 |
+| HTTP/2 两个执行域的对应（HS-F387） | FS |
+| 来源登记与实现内部处理过程是否一致 | DELTA |
+| 独立的事务安全性质及其可观察性 | SK，[SK-I-A](sk-i-a.md) 与 [SK-I-B](sk-i-b.md) 已完成限定范围，按 K3 归档 |
+| SD 2.1 的来源语义是否需要调整 | FS，[SK-I-B](sk-i-b.md) 已列出待裁决的问题 |
+| HTTP 协议设计的风险归因 | SK 后续阶段 |
 
 **旧编号继续有效，一律不改。** 已有的阶段、定理、发现与开放义务沿用原来的编号，历史引用不修改。已经开始的阶段用旧编号做完，它的开放义务也以原编号关闭。新任务使用下面的统一编号。
 
@@ -293,6 +303,8 @@ SK 当前优先提炼提前响应和 nginx 双端的组合安全保证，见[SK 
 | C | 同上，两个 nginx 都可以拒绝请求 | 函数模型，`WideWhole.BDom` 与连接保持条件 `RefuseNgx.Kept_b`，SD 2.1，正式扩展接口 `TRPart1` | YES | 待接入 | [`RefuseNgx.both_link`、`RefuseTaken.both_registers`](iv-xxiv.md)，裁决 A，限函数模型层；登记与实际取材都没有失步，自产错误页的来源不由空登记推出 |
 | C | 同上，没有拒绝 | 函数模型，`ClientRun.Domain_w` 与连接保持条件 `PartWhole.Kept`，SD 2.1，正式接口 `TRLinks.pledge1` | YES | 待接入 | 流式执行的专用接口 `ConnSide.conn_side` 上已证明（[`iv-xvi.md`](iv-xvi.md)，裁决 B）；两个接口在交换满足 [`Closed_out` 完成条件](iv-xviii.md#closed-out)的连接上裁决一致（[`iv-xviii.md`](iv-xviii.md)，裁决 A）；任意时刻的执行由 [`PartWhole.ngx_link`](iv-xx.md) 证明，裁决 A；流式执行首选引用 `PartWhole.ngx_link_part`，它在正式扩展接口 `TRPart1` 上，包括响应到齐之前的使用；模型定义的数据取材都在登记之内（[`TakenLink.ngx_registers_part`](iv-xxi.md)，裁决 A） |
 | C | HAProxy 到 nginx 的后跳与转发归属没有失步 | 函数模型的限定域，nginx 自带配置，SD 2.0 | YES | 已接入 | [分块请求](iv-xiv-d2.md)、[任意字节的客户端](iv-xiv-b.md)；客户端到 HAProxy 的请求方向不作结论，其余缺口见各报告 |
+| C | HAProxy 与 nginx 之间的连接没有失步 | 函数模型的限定域，[DELTA-IV-C](delta-iv-c.md#domain) 列出，SD 2.1 | YES | 已接入 | [`HcUp.up_conn`](delta-iv-c.md)，裁决 A−；边界一致与响应来源由两个模型推出 |
+| C | 客户端、HAProxy、nginx 整条链没有失步 | 同上 | NO | 已接入 | 唯一可能的失步是 HAProxy 写给客户端的响应边界（`HcHop.hop_only`），反例是 IV-F43（`HcWit.head_link`），事务归属没有错误；按语法读写的客户端在自产响应合法的前提下没有失步（`HcCut.strict_client`） |
 
 一行的结论不能用于另一行。改变执行域、SD 版本、软件配置或可信前提时，新增一行或写明迁移关系。
 
@@ -303,9 +315,9 @@ SK 当前优先提炼提前响应和 nginx 双端的组合安全保证，见[SK 
 | 优先级 | 任务 | 完成时要交付的证据 |
 | --- | --- | --- |
 | P0 | 拒绝执行迁移到 SD 2.1，承接 IV-XIX | 接入 `TRPart1` 与包含独立客户端的 `JRun` 由 [IV-XXIV](iv-xxiv.md#review) 证明；[IV-F609、IV-F610、IV-F611](iv-xxiv.md#open) 已证并关闭，裁决 A，限函数模型层：自产错误页的一般来源定理，转发错误页的实际取材在登记之内，`Registers` 与没有 `Real_desync`。IV-O605 已在[限定范围](iv-xx.md#o605)内关闭 |
-| P0 | DELTA：扩大差分语义覆盖的现实执行行为 | 新增行为的见证，以及组合安全证明对它的实际使用 |
+| P0 | DELTA：扩大差分语义覆盖的现实执行行为，当前是多客户端与连接池（DELTA-V） | 新增行为的见证，以及组合安全证明对它的实际使用 |
 | SK 暂缓 | HTTP/3 未读取请求就作答的执行 | 保留既有结果与开放义务 |
-| P0 | HAProxy 到 nginx 的组合安全 | 迁移到 SD 2.1，继续消除剩余限制，见 [SK-Q5](#安全问题与编号) |
+| 模型层完成 | HAProxy 到 nginx 的组合安全 | 已迁移到 SD 2.1，见 [DELTA-IV-C](delta-iv-c.md)；剩余限制按原编号保留 |
 | P1 | nginx 自带配置与最小角色配置 | 列明哪些结论可以跨配置使用，以及各自需要的条件。两者的区别见[部署基线](iv-xiv-a.md)与[最小配置](delta-i.md) |
 | P2 | IV-O606：C 程序的请求对象、缓冲区取材与模型步骤对应 | 保留 OPEN，暂停。已有的局部证明已收尾；满足三个[重启条件](iv-xvi.md#o606-restart)之一时，只恢复相关机制的证明 |
 | 模型层完成 | IV-O604：nginx 到 nginx 迁移到 SD 2.1 | 在函数模型的步骤级来源真实性范围内关闭；程序对应是明确保留的假设 |

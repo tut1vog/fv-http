@@ -135,7 +135,7 @@ PR、合入和推到 main 的运行只重跑输入变了的检查，手动与发
 
 **风险与兜底。** 范围漏列了某个输入时，这项检查会被误跳过，要到下一次全量运行才发现。全量运行不定时，由仓库所有者手动发起，所以间隔越长，这类错误可能留得越久。全量运行失败之后，PR 与合入自动退回全部检查，直到有一次全量运行通过。新增检查时先不声明范围；它变慢了，再声明。
 
-手动全量运行：在 GitHub 的 Actions 页选 CI，在 main 上点 Run workflow，或者执行
+手动全量运行：在 GitHub 的 Actions 页选 build，在 main 上点 Run workflow，`before` 留空，或者执行
 
 ```sh
 gh api -X POST repos/tut1vog/fv-http/actions/workflows/ci.yml/dispatches -f ref=main
