@@ -33,7 +33,7 @@ From DMHaproxy Require HapFacts.
 From FvHttp Require Import RRole HFSeq HFXOctets.
 From IVLife Require Import RplyLook RplyPart RespEvents.
 From IVDelta Require Import DeltaCover DeltaWhose DeltaDuo DeltaJoint DeltaFact DeltaLaid DeltaTable DeltaPend DeltaPendTab.
-From IVDelta Require Import DeltaAnySpans DeltaAnyRead DeltaAnyText DeltaChunkOut DeltaChunkMsg DeltaChunkRead DeltaSeqHap DeltaSeqMsg DeltaSeqPut DeltaSeqNow DeltaSeqHead DeltaSeqNgx DeltaSeqRead DeltaSeqJoint DeltaSeqAns DeltaSeqCut.
+From IVDelta Require Import DeltaAnySpans DeltaAnyRead DeltaAnyText DeltaChunkOut DeltaChunkMsg DeltaChunkRead DeltaSeqHap DeltaSeqMsg DeltaSeqPut DeltaSeqNow DeltaSeqHead DeltaSeqNgx DeltaSeqRead DeltaSeqJoint DeltaSeqAns DeltaSeqCut DeltaRespText.
 Import ListNotations.
 Local Open Scope list_scope.
 Local Open Scope nat_scope.
@@ -87,6 +87,7 @@ Proof.
     destruct P; try congruence; try (match goal with X : b_cur _ = Some ?s0 |- _ => assert (s0 = sv) as -> by congruence end); try discriminate.
     + clear Op. match goal with E : b_put _ = _, L1 : len _ = len _ |- _ => rewrite E, (concat_len _ _ L1), !length_app end. lia.
     + exfalso. match goal with X : Some _ = Some ?y, Z : cw_s ?y = XDone |- _ => injection X as <-; cbn [cw_s] in Z; subst end. match goal with X : cstep XDone _ _ _ _ |- _ => inversion X end.
+  - split; [apply R|]. left. auto.
 Qed.
 End STEP.
 
@@ -154,14 +155,14 @@ Proof.
 Qed.
 Lemma text_some j e : Run j -> In e (D.s_resp (ng j)) -> 0 < length (D.e_text e).
 Proof.
-  intros R I. destruct (run_cs j R) as (_ & R2). pose proof (shaped V Call Disp PCall KA IR BR CR K0 Expects IRm BRm BRi CRm _ R2) as F. rewrite Forall_forall in F. destruct (F _ I) as (_ & X). destruct (D.e_final e); [|rewrite X; cbn; lia]. destruct X as (m & r & _ & _ & -> & _).
-  unfold O.resp_text. apply msg_some.
+  intros R I. destruct (run_cs j R) as (_ & R2). pose proof (shaped V Call Disp PCall KA IR BR CR K0 Expects IRm BRm BRi CRm _ R2) as F. rewrite Forall_forall in F. destruct (F _ I) as (_ & X). destruct (D.e_final e); [|rewrite X; cbn; lia]. destruct X as (m & r & _ & W & _).
+  pose proof (any_some _ _ _ W). destruct (D.e_text e); [congruence|cbn; lia].
 Qed.
 Theorem sound_s j : Run j -> Sound_w (tab_s j) (way_s j).
 Proof.
   intros R. destruct (run_cs j R) as (R1 & R2). destruct (run_order K Kq C kf cap V Call Disp PCall KA IR BR CR K0 Expects Cl B LB j R) as (_ & (Lg & Lsn) & (zw & Ew)).
   destruct (took_row K Kok Kq C kf OK QOK IO HR HM cap Hcap on V Call Disp PCall KA CS IR BR CR K0 Expects IRm BRm BRi CRm Cl B LB j R) as (os & y & qs & _ & _ & _ & Ll & Tk).
-  pose proof (put_order K Kq C kf cap B _ R1) as (Op & _). pose proof (answers_t j R) as An. pose proof (cnt_run K Kq C kf cap Cl B LB _ R1) as Cn. pose proof (KC.body_text _ _ (sq_body_run _ _ R2)) as Bt. change (texts (D.s_resp (ng j)) = D.s_wire (ng j) ++ NgxFacts.waits (ng j)) in Bt.
+  pose proof (put_order K Kq C kf cap B _ R1) as (Op & _). pose proof (answers_t j R) as An. pose proof (cnt_run K Kq C kf cap Cl B LB _ R1) as Cn. pose proof (sq_text _ _ R2) as Bt. change (texts (D.s_resp (ng j)) = D.s_wire (ng j) ++ NgxFacts.waits (ng j)) in Bt.
   pose proof (out_run K Kq C kf cap B LB _ R1) as Ou. destruct (out_places _ _ 0 (ou_at _ _ Ou)) as (O1 & O2 & _ & O3). rewrite Nat.sub_0_r in O2. rewrite Forall_forall in O3.
   assert (Bh : forall n, n <= length (D.s_lives (ng j)) -> behind (asks j) n <= length (D.s_got (ng j))).
   { intros [|n] Ln; [cbn; lia|]. destruct (nth_error (D.s_lives (ng j)) n) as [l|] eqn:El; [|apply nth_error_None in El; lia]. destruct (Tk n l El) as (_ & _ & _ & _ & _ & _ & _ & _ & _ & X). exact X. }
@@ -203,7 +204,7 @@ Proof.
   - destruct (run_cs _ R) as (R1 & R2). cbn [jo_px jo_or] in R1, R2. pose proof (put_order K Kq C kf cap B _ R1) as Ko. destruct (seq_inv K Kok Kq C kf OK QOK IO HR HM cap Hcap B LB _ R1) as (_ & [_ _ _ _ _ Pt]).
     destruct (put_step K Kq C kf cap _ _ _ _ H Pt Ko) as (Mp & T). pose proof (hx_onward K Kq C kf cap _ _ H) as [X1 X2 X3 X4 X5].
     assert (Hl : More (g_wr (h_log (hx_b K p))) (g_wr (h_log (hx_b K p'))) /\ More (g_for (h_log (hx_b K p))) (g_for (h_log (hx_b K p')))).
-    { assert (Rf : forall {T : Type} (l : list T), More l l) by (intros T0 l; exists []; symmetry; apply app_nil_r). destruct H; cbn [hx_b with_back h_log]; try (match goal with X : hstep _ _ _ _ _ _ |- _ => destruct (HapFacts.hstep_onward _ _ _ _ _ _ X); split; assumption end); split; apply Rf. }
+    { assert (Rf : forall {T : Type} (l : list T), More l l) by (intros T0 l; exists []; symmetry; apply app_nil_r). destruct H; cbn [hx_b with_back h_log]; try (match goal with X : hstep _ _ _ _ _ _ |- _ => destruct (HapFacts.hstep_onward _ _ _ _ _ _ X); split; assumption end); split; first [apply Rf|eexists; reflexivity]. }
     destruct Hl as (W1 & W2). pose proof (out_run K Kq C kf cap B LB _ R1) as Ou.
     assert (Ls : length (b_sent (p_back (h_p (hx_b K p)))) <= length (b_sent (p_back (h_p (hx_b K p'))))) by (destruct X2 as (y & X2); unfold h_sent in X2; rewrite X2, length_app; lia).
     assert (Sf : forall c, Same_front (match c with Front => reqs K p | Back => hx_t K p end) (match c with Front => reqs K p' | Back => hx_t K p' end)).
@@ -227,14 +228,14 @@ Proof.
       * split; [exact Nd|]. exists u. rewrite Et, nth_error_app2, Nat.sub_diag by lia. split; [reflexivity|lia].
   - constructor; [constructor|..]; cbn [trim tab_s a_us a_z a_c a_n r_l r_z r_c r_n r_shut r_go r_fr t_fw t_src jo_px jo_or jo_net]; try (intros; first [apply front_refl|apply le_n|exists []; rewrite app_nil_r; reflexivity|split; auto]); try (exists []; rewrite app_nil_r; reflexivity); try discriminate.
     intros c0 m u E. left. split; [reflexivity|]. exists m, u. auto.
-  - pose proof (KC.body_onward _ _ _ (sq_body _ _ _ H)) as [_ N2 _ N4 _ _]. cbn [jo_px jo_or] in *.
-    assert (Sh : D.s_shut o = true -> D.s_wire o' = D.s_wire o /\ D.s_shut o' = true) by (destruct H as [S|S|h b m r0 o0 A _ _ _ _ _ _ _ _|a b _ Sf _ _ _ ->]; [destruct S|destruct S|destruct A; subst a|]; cbn; intros; first [congruence|split; auto]).
-    assert (Rs : More (D.s_resp o) (D.s_resp o')) by (destruct H as [S|S|h b m r0 o0 A _ _ _ _ _ _ _ _|a b _ Sf _ _ _ ->]; [destruct S|destruct S|destruct A; subst a|]; cbn; first [exists []; symmetry; apply app_nil_r|eexists; reflexivity]).
+  - pose proof (sq_onward _ _ _ H) as [_ N2 _ N4 _ _]. cbn [jo_px jo_or] in *.
+    assert (Sh : D.s_shut o = true -> D.s_wire o' = D.s_wire o /\ D.s_shut o' = true) by (destruct H as [S|S|h b m r0 o0 A _ _ _ _ _ _ _ _|a b _ Sf _ _ _ ->|h b m r0 o0 c0 A _ _ _ _ _ _ _ _]; [destruct S|destruct S|destruct A; subst a| |destruct A; subst a]; cbn; intros; first [congruence|split; auto]).
+    assert (Rs : More (D.s_resp o) (D.s_resp o')) by (destruct H as [S|S|h b m r0 o0 A _ _ _ _ _ _ _ _|a b _ Sf _ _ _ ->|h b m r0 o0 c0 A _ _ _ _ _ _ _ _]; [destruct S|destruct S|destruct A; subst a| |destruct A; subst a]; cbn; first [exists []; symmetry; apply app_nil_r|eexists; reflexivity]).
     constructor; [constructor|..]; cbn [trim tab_s a_us a_z a_c a_n r_l r_z r_c r_n r_shut r_go r_fr t_fw t_src jo_px jo_or jo_net]; try discriminate; try (exists []; rewrite app_nil_r; reflexivity).
     + intros c0. apply le_n.
-    + intros [|]; [apply le_n|]. pose proof (KC.body_onward _ _ _ (sq_body _ _ _ H)) as O9. destruct (NgxFacts.on_lives _ _ O9) as (y & ->). rewrite length_app. lia.
+    + intros [|]; [apply le_n|]. pose proof (sq_onward _ _ _ H) as O9. destruct (NgxFacts.on_lives _ _ O9) as (y & ->). rewrite length_app. lia.
     + intros [|]; [exists []; rewrite app_nil_r; reflexivity|exact (map_more _ _ _ Rs)].
-    + intros [|]; [auto|]. destruct (NgxFacts.on_wire _ _ (KC.body_onward _ _ _ (sq_body _ _ _ H))) as (y & Y). split; [rewrite Y, length_app; lia|]. intros F. destruct (Sh F) as (-> & F'). auto.
+    + intros [|]; [auto|]. destruct (NgxFacts.on_wire _ _ (sq_onward _ _ _ H)) as (y & Y). split; [rewrite Y, length_app; lia|]. intros F. destruct (Sh F) as (-> & F'). auto.
     + intros c0. apply le_n.
     + intros c0 m u E. left. split; [reflexivity|]. exists m, u. auto.
 Qed.

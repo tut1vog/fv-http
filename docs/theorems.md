@@ -2659,6 +2659,25 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `DeltaRecvWide.each_no_desync`、`DeltaRecvWide.each_embeds`、`DeltaRecvWide.each_same` | 与 D2-A 的域的并集没有失步，原有历史的行为相同 | 并集 |
 | `DeltaRecvWit.stops_half_way`、`DeltaCliReadWit.reads_in_part` | 第一条响应完整送达，第二条生成 40、写出 27、到达 7 字节后停止；两个前提都成立 | 具体执行 |
 
+## 完整读取、分块响应与自产响应 IV-XIV-D2-C2（IV1096–IV1105，评审为 B+）
+
+见 [`iv-xiv-d2c2.md`](iv-xiv-d2c2.md)。条件“域内”同上一节，步骤中增加了分块响应。都在函数模型上。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `DeltaRespText.one_chk`、`DeltaRespText.chk_strict` | HAProxy 恰好读到 nginx 的分块响应的末尾，内容相同；它写出的文本是一条严格合法的响应 | 不是 `HEAD`、204、304 |
+| `DeltaRespPart.read_in` | 只读到一部分时，取出的内容是 nginx 写出内容的前段 | 同上 |
+| `DeltaMixJoint.now_in` | 正在传输的响应，读到的位置在 nginx 的同一条响应之内；分块时内容是前段，读完时是全部 | 联合执行 |
+| `DeltaClose.no_desync_w`、`DeltaCliWhole.close_step` | 字节全部生成的响应记为已结束，完整读取可以登记 | 事实满足 `Laid_g`；联合执行 |
+| `DeltaCliWhole.whole_there`、`DeltaCliWhole.whole_no_desync` | 客户端读完的一条恰好是 HAProxy 的一条响应，属于它数到的请求；没有失步 | 域内；前提 `Tells` 与 `Own_ok` |
+| `DeltaCliWhole.whole_keeps` | D2-C1 登记的行为全部保留；字节全部生成的响应不再记为已放弃 | 同上 |
+| `DeltaRespWide.lengths_only` | nginx 没有以分块回答时，HAProxy 不在分块响应之内 | `DeltaMixSafe.Mwide` |
+| `DeltaRespWit.chunks_whole`、`DeltaRespWit.chunks_cut` | 分块响应部分转发、转发完整、中途停止 | 具体执行 |
+| `DeltaCliWholeWit.reads_both` | 客户端完整读取第一条响应，第二条读到一部分 | 具体执行 |
+| `DeltaOwnText.shipped_ok`、`DeltaOwnText.cut_strict` | 默认的 21 条错误消息合法；按方法省略正文之后，对该方法是一条合法响应 | 无 |
+| `DeltaOwnText.own_from` | 前提 `Own_ok` 由源码中的写法推出 | `Own_made`、`Same_meth`、`No_head` |
+| `DeltaOwnWit.head_refused`、`DeltaOwnText.head_rest` | 由连接直接拒绝的 `HEAD`：客户端方向的消息边界失步；剩余字节不能被读成响应 | 具体执行；后一条是一般定理 |
+
 ## 实现差分语义库 DELTA-I（DELTA01–DELTA10）
 
 见 [`delta-i.md`](delta-i.md)。证明不依赖任何安全定义。
@@ -2932,6 +2951,23 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `ConnEngine.conn_lawful`、`ConnEngine.upstream_core`、`ConnEngine.upstream_source` | 可以作为 SD 2.1 中间方的上游连接；整体结论的分解与来源 | 客户端一侧满足 `TRLink.Lawful` |
 | `ConnCases.right_not_sd`、`ConnCases.lines_not_enough` | `right` 不足以推出没有失步；较弱源站之下，消息边界相合也不足以推出 | 反例 |
 
+## 实现差分语义库 DELTA-IV-B3（选题 B 第三阶段）
+
+见 [`delta-iv-b3.md`](delta-iv-b3.md)。前五行不提任何实现；后五行是 nginx 接 nginx 的第一条上游连接，执行域是 `BodyPair.BodyDomain`，前提是函数合同、主机名不为空与 `Expecting`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `LineDuty.request_duties`、`LineDuty.response_duties` | 一个方向没有消息失步，等价于三项义务 | 读到的不多于写出的 |
+| `LineDuty.request_starts`、`LineDuty.response_order` | 请求起点与响应顺序由终点的义务推出 | 前两项义务 |
+| `WeakReads.reads_safe`、`WeakReads.heads_safe`、`WeakCases.heads_not_enough` | 较弱源站的两个充分条件；边界、头部终点与复用规则合起来不够 | 代理守序，源站 `begun`、`late` |
+| `ConnBook.book_run`、`ConnBook.book_safe` | 逐步合规的执行，每个状态都有一份 `crun` 历史；切分相合时没有失步 | `Good` 与 `Move` |
+| `ConnDuty.impl_conn`、`ConnDuty.impl_safe` | 由实现记录构成的连接与历史的连接相同，没有失步；用于中间方 | `Duties`；后一条另需共同历史与其余登记义务 |
+| `NgxBook.nginx_book`、`NgxBook.nginx_same` | 每个可达状态都有历史；每一侧读到的是对方所写的前一段，标记相同 | 上述执行域与前提 |
+| `NgxBook.nginx_conn_safe` | 这条连接没有 SD 2.1 失步，每个取用的八位组来源正确 | 同上 |
+| `NgxBook.nginx_no_inter` | 这条连接上没有中间响应 | 同上 |
+| `NgxReal.nginx_duties`、`NgxReal.nginx_real`、`NgxReal.nginx_source` | 满足全部义务；结论用 nginx 自己的来源记录陈述 | 同上 |
+| `NgxBoth.nginx_both`、`NgxBoth.nginx_told` | IV-XV 的每个状态上新旧结论同时成立，旧的消息事实都在新的里 | IV-XV 上游连接定理的执行域 |
+
 ## 两个 nginx 都可以拒绝请求 IV-XIX（IV1282–IV1311）
 
 见 [`iv-xix.md`](iv-xix.md)。“拒绝域”指 `RefusedPassed.FDom`（只有源站可以拒绝）或 `WideWhole.BDom`（两边都可以）；另有两个 nginx 的函数合同。结论登记在 SD 2.0 下。
@@ -2979,6 +3015,21 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `SameHead.px_framed`、`SameHead.wrote_row` | 正文的读法由同一条上游响应自己的头部得出 | 代理的任意执行 |
 | `SameInstance.account_row`、`SameInstance.same_instance` | 客户端一条响应的任意两个字节，来源在同一条上游响应里，对应同一个头部 | 任意历史 |
 | `TakenWit.taken_two` | 第二个响应的状态码确实取自源站为第二个请求生成的字节 | 具体执行 |
+
+## 多个客户端共用上游连接 IV-XXII（IV1344–IV1363）
+
+见 [`iv-xxii.md`](iv-xxii.md)。多客户端的执行域是 `TRMany`。归属正确的含义见报告开头。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PoolRight.ledger_safe`、`PoolRight.ledger_exact` | 代理账目正确则没有失步；第二项是当且仅当 | 每条连接自身没有失步；第二项另需内容都有登记、都曾被当作某个响应读取 |
+| `PoolRule.lent_right`、`PoolRule.each_counts`、`PoolRule.queue_right` | 三条借用规则保证账目，少一条就有反例；按队列分发也保证账目 | 机制本身；不使用实现的常量 |
+| `PoolSource.whole_right`、`PoolSource.whole_exact` | 每个客户端只得到为它的请求产生的内容；条件充分且必要 | 代理守序并遵守借用规则；每条连接自身归属正确 |
+| `PoolSource.once_whole`、`PoolSource.late_whole` | 由源站自己的保证推出上一行 | 源站在最终响应之后沉默；或代理不在有正文的请求之后复用连接 |
+| `PoolView.pool_seen`、`PoolView.pool_source`、`PoolDraw.pool_drawn` | 每个客户端看到的是独占代理时的执行；每个字节取自为自己的请求读到的响应 | nginx 代理模型的多客户端执行 `PoolView.mrun` |
+| `PoolNgx.ngx_ledger`、`PoolNgx.ngx_pool_safe`、`PoolNgx.ngx_pool_exact` | nginx 代理模型保持账目；整体没有失步，当且仅当每条连接自身没有失步 | 对应条件 `PoolNgx.Told` |
+| `PoolNode.node_pool_quiet`、`PoolNode.node_pool_bare`、`PoolNode.node_pool_wrong` | Node.js 源站模型的两个正面结论与一个反面执行 | 源站机制来自源码阅读 |
+| `PoolWit.pool_two` | 两个客户端先后使用同一条连接，内容相同，各自归给自己的请求 | 具体执行 |
 
 ## 两个 nginx 的拒绝执行迁移到 SD 2.1 IV-XXIV（IV1368–IV1380）
 
@@ -4823,8 +4874,8 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 - `TRLinkReal.registered_safe`、`TRLinkReal.registered_source`：真实取材都已登记、其他事实准确对应时，登记没有失步推出真实没有失步，见 [`sd2-1-source.md`](sd2-1-source.md)。
 - `TRLinkReal.registered_back`、`TRLinkReal.nine_registers`：反方向还缺哪一项取材；多登记只误报，漏登记与未知会漏报。
 - `TRPart1.part_lawful`、`TRPart1.none_verdict`、`TRPart1Ex.used_told`、`TRPart1Ex.broken_told`：HTTP/1.1 响应未收完就被使用时的正式扩展接口，见 [`sd2-1-part.md`](sd2-1-part.md)。
-- `TRMany.many_lawful`、`TRMany.many_views`、`TRMany.many_links`：任意多个客户端共享上游连接时，五项核心不变；没有失步当且仅当每个客户端的视角没有失步；代理的充分条件（待评审），见 [`sd2-1-many.md`](sd2-1-many.md)。
-- `TRMany.alone_same`、`TRMany.alone_all`、`TRManyEx.nine_cross`：单客户端时与 SD 2.1 裁决相同；请求身份不含客户端时会漏判。
+- `TRMany.many_lawful`、`TRMany.many_views`、`TRMany.many_links`：任意多个客户端共享上游连接时，五项核心不变；没有失步当且仅当每个客户端的视角没有失步；代理的充分条件，见 [`sd2-1-many.md`](sd2-1-many.md)。
+- `TRMany.alone_same`、`TRMany.alone_all`、`TRManyEx.nine_cross`：单客户端时与 SD 2.1 裁决相同；仅检查请求编号相等，不足以保证跨客户端事务归属正确。
 - `TRLinkOldEx.nine_met`：九种组合上满足上述条件的执行，正确交付时两个版本都没有失步，交叉交付时都判为失步。
 - `TRLinkHist.past_stands`、`TRLinkHist.foreign`、`TRLinkHist.controls_stand`、`TRLinkHist.view_stands`、`TRLinkFree.past_linked`：历史失步与对照。
 - `TRLinkNeed.each_needed_on`、`TRLinkNeed.none_spared_on`：五项核心缺一不可。
@@ -5263,8 +5314,8 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSH3Lanes.message_plus` | 投影上的 `TRDesync.D_message` 在任何 SD 2.1 运行上都给 `TRMade3.Desync_plus` | 无 |
 | `HSH3Lanes.part_early_plus` | HS672 的提前声明见证在 SD 2.1 下也判失步 | 无 |
 | `HSH3Lanes.blank_w` | 任何连接都有一条不登记任何来源的 SD 2.1 运行（经 `TRMade3.mrun_w`） | 无 |
-| `HSH3Seen.view_settles`、`HSH3Seen.settles_read` | 被一种视角决定，等价于存在只看该视角的判据 | 无 |
-| `HSH3Seen.settles_finer` | 粗视角决定的性质，细视角也决定 | 无 |
+| `HSSeen.view_settles`、`HSSeen.settles_read` | 被一种视角决定，等价于存在只看该视角的判据 | 无 |
+| `HSSeen.settles_finer` | 粗视角决定的性质，细视角也决定 | 无 |
 | `HSH3Seen.plus_split` | SD 2.1 判定 ＝ 投影上的三项（`HSH3Seen.Wire_part`）∨ 归属 | 无 |
 | `HSH3Seen.turn_on_record`、`HSH3Seen.part_on_record` | `TRConn3.In_turn` 与那三项由连接记录决定 | 无 |
 | `HSH3Seen.take_on_use`、`HSH3Seen.take_not_on_record` | 客户端取了哪个响应：要使用事实，记录不够 | 无 |
@@ -5272,9 +5323,25 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSH3Seen.mix_part_free` | HS678 那对执行上 `Wire_part` 不成立，差别全在归属 | 无 |
 | `HSH3Seen.seen_table` | 三层分类的汇总，并给出严格可分的见证 | 无 |
 | `HSH3Seen.mix_lift` | `mix_c` 上有一条不含 `WTake`、满足 `HXMade3.Grounded` 的 SD 2.1 运行 | 无 |
-| `HSH3Seen.settles_domain` | 被一种视角决定的性质，在任何更小的执行域上仍被它决定 | 无 |
+| `HSSeen.settles_domain` | 被一种视角决定的性质，在任何更小的执行域上仍被它决定 | 无 |
 | `HSH3Seen.take_not_on_record_g`、`HSH3Seen.astray_not_on_use_g`、`HSH3Seen.plus_not_on_use_g`、`HSH3Seen.own_not_on_use_g` | 四条否定结论在 `HXMade3.Grounded` 子域上成立 | 无 |
 | `HSH3Seen.grounded_table` | 三层分类在 `HXMade3.Grounded` 子域上的整张表 | 无 |
+| `HSSeen.Settles`、`HSSeen.view_settles`、`HSSeen.settles_read` | 一种视角决定一个性质，等价于存在只看该视角的判据（与协议无关） | 无 |
+| `HSSeen.settles_finer`、`HSSeen.settles_domain` | 粗视角决定的细视角也决定；被决定的性质随执行域缩小而保持 | 无 |
+| `HSH2Seen.said_wire`、`HSH2Seen.said_units_wire` | HTTP/2 上一端说过什么是线路投影的函数 | 无 |
+| `HSH2Seen.generated_on_wire` | 某端在某流上生成的第 k 条消息由线路投影决定 | 无 |
+| `HSH2Seen.one_unread`、`HSH2Seen.one_same_wire` | 与 HS641 放上同样字节、只少末次读的执行 | 无 |
+| `HSH2Seen.one_unread_undelivered` | 那条执行里客户端不持有整条响应 | 无 |
+| `HSH2Seen.delivery_not_on_wire` | 客户端是否持有整条响应，线路投影定不下来 | 无 |
+| `HSH2Seen.h2_origin_facts`、`HSH2Seen.h2_table` | 这一层给的来源事实，与 HTTP/2 这一行的汇总 | 无 |
+| `HSH2Made.plus_split2` | HTTP/2 的 SD 2.1 判定 ＝ 投影上的 `HSH2Made.Wire_part2` ∨ 归属 | 无 |
+| `HSH2Made.turn_on_conn`、`HSH2Made.part_on_conn` | `TRFreeRun.In_turn2` 与那一块由形式化连接投影决定 | 无 |
+| `HSH2Made.take_on_use2` | 客户端取了哪个八位组由投影加使用事实决定 | 无 |
+| `HSH2Made.astray_not_on_use2_g`、`HSH2Made.plus_not_on_use2_g` | 归属与判定在 `TRMade2.Grounded2` 子域上就已经定不下来 | 无 |
+| `HSH2Made.astray_not_on_use2`、`HSH2Made.plus_not_on_use2` | 一般域的同一结论（经 `HSSeen.settles_domain`） | 无 |
+| `HSH2Made.two_part_free` | 那对见证上投影一块不成立，差别全在归属 | 无 |
+| `HSH2Made.shape_wire`、`HSH2Made.on_iwire_shape` | HS685 的较粗投影**经 `HFXH2Into.shape` 映射之后**是 `TRMade2.conn` 的函数（不含原始事件表，HS-F385） | 无 |
+| `HSH2Made.h2_levels` | HTTP/2 三层分类的汇总 | 无 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

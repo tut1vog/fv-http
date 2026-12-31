@@ -21,6 +21,9 @@
 <!-- entry results-proved 1482 -->
 - IV-XXI（nginx + nginx 的实际取材都在登记之内）：在指定的 nginx 1.31.10 代理与源站函数模型、严格客户端、角色配置及连接保持条件下，包含流式响应和部分响应使用的执行满足 SD 2.1 安全性质；模型定义的数据取材来源受到登记覆盖，实际取材关系下同样没有失步。对 nginx 代理写给客户端的每个字节，不引用登记，另行定义它的值取自哪些上游字节（`TakenFrom.wrote`），包括较早读入、之后才写出的内容与短写后继续发送的内容；证明每一项都在登记里（`TakenLink.took_taken`），上游请求为谁发出从程序状态提取，并证明与登记对应；两侧的生成与使用事实复用正式执行的投影，依据是 IV-XX 的观察对应。所以满足 `TRLinkReal.Registers`，实际取材下也没有失步（`TakenLink.ngx_registers`、`TakenLink.ngx_registers_part`）。决定正文读法的头部与正文字节属于同一条上游响应（`SameInstance.same_instance`）。不包括拒绝执行、完整分块覆盖、多客户端连接池和真实 C 程序的端到端保证。见 [`iv-xxi.md`](iv-xxi.md)。
 
+<!-- entry results-proved 1484 -->
+- IV-XXII（多个客户端共用上游连接时的跨客户端事务归属；一般理论评审通过，nginx 实例仍有对应前提）：任意多个客户端、任意多条上游连接的交错执行中，若每条连接自身没有失步，给出的内容都有登记、都曾被当作某个响应读取，则整体没有 SD 2.1 失步，当且仅当代理的账目正确，即给某个请求的内容取自它为同一个请求读到的响应（`PoolRight.ledger_exact`）。借用式连接池的三条规则保证账目，少任何一条都有反例（`PoolRule.lent_right`、`PoolRule.each_counts`）；按队列分发的做法不满足这三条，同样正确（`PoolRule.queue_right`）。在单位级的抽象模型上，源站与代理各自的保证合起来推出每个客户端只得到为它产生的内容；只要有一条连接自身会出错，就有客户端得到别人的内容（`PoolSource.whole_right`、`PoolSource.whole_exact`）。nginx 代理模型的共享连接池不增加失步（`PoolNgx.ngx_pool_exact`），前提是模型执行与 SD 执行的对应 `PoolNgx.Told`，这个对应还没有构造。见 [`iv-xxii.md`](iv-xxii.md)。
+
 <!-- entry results-proved 1486 -->
 - IV-XXIV（两个 nginx 的拒绝执行迁移到 SD 2.1，登记层）：两个 nginx 都可以在任何位置拒绝请求时，满足连接保持条件的历史在任意时刻都对应正式扩展接口 `TRPart1` 上的一个 `TRLink.JRun` 执行，登记齐全，在登记的来源下没有 SD 2.1 失步；客户端使用的每个字节，登记的来源都由源站为同一个请求生成（`RefuseNgx.both_link`）。来源列表可以为空，空列表不能推出代理自产；实际取材下的结论没有证明（IV-F609、IV-F610、IV-F611 开放）。一条连接上的一般定理：拒绝响应是最终响应并且是最后一个，拒绝之后不再读取，就不会错配（`RefuseConn.conn_refused`）。IV-XIX 的 SD 2.0 结论保持独立（`RefuseNgx.both_verdicts`）。两种拒绝都有见证（`RefuseWit.proxy_refuses`、`RefuseWit.origin_refuses`）。见 [`iv-xxiv.md`](iv-xxiv.md)。
 
@@ -45,17 +48,23 @@
 <!-- entry roadmap-done 2082 -->
 | 具体实现验证 IV-XXI（IV1330–IV1343） | 裁决 A，限函数模型层。来源真实性：nginx 代理的实际取材都在登记之内，满足 `TRLinkReal.Registers`；头部与正文属于同一条上游响应。C 程序一层仍由 IV-O606 承接 | `implementations/pair/`、[`iv-xxi.md`](iv-xxi.md) |
 
+<!-- entry roadmap-done 2084 -->
+| 具体实现验证 IV-XXII（IV1344–IV1363） | 评审通过：一般理论取 A，nginx 实例的 SD 2.1 安全证明取 B，仍以 `PoolNgx.Told` 为前提，由 A4 承接。多客户端连接池的事务归属：代理账目充分且必要；两种保持账目的机制；源站保证与代理保证的组合；nginx 代理模型与 Node.js 源站模型的实例 | `implementations/pair/`、[`iv-xxii.md`](iv-xxii.md) |
+
 <!-- entry roadmap-done 2086 -->
 | 具体实现验证 IV-XXIV（IV1368–IV1380） | 裁决 B，登记层通过。两个 nginx 都可以拒绝请求的执行接到 SD 2.1 的正式扩展接口 `TRPart1`，在登记的来源下没有失步；自产错误页的来源、转发错误页的实际取材与 `¬Real_desync` 开放（IV-F609、IV-F610、IV-F611）；SD 2.0 的结论保持独立 | `implementations/pair/`、[`iv-xxiv.md`](iv-xxiv.md) |
 
 <!-- entry limitations-scope 3506 -->
-| 客户端、nginx、nginx 没有失步（IV-XV） | 只在函数模型上成立，执行域与 DELTA-II-B 相同。已删除两个连接总字节数前提。旧执行域包含于新执行域，尚未证明该包含关系为严格包含。只有一个客户端、一条客户端连接（IV-O601）。客户端按严格文法发请求，发送任意字节的客户端不在内（DELTA-O14）。代理与源站都没有正文计数的条件；响应正文的长度小于 $2^{63}$ 是源站角色自己的规则（DELTA-O13-D，见 [`delta-ii-a.md`](delta-ii-a.md#delta-o13)）。不含分块、以关闭定界的响应、拒绝之后的错误响应（另见 IV-XVII 与 IV-XIX）与 HTTP/0.9 形式的请求。响应的来源是模型在写出时记下的，它与 C 程序实际生成过程的对应是前提（IV-O606，见 [`iv-xvi.md`](iv-xvi.md)）；以冻结的 SD 2.0 为基线。101 与隧道在模型之外，所以两个 nginx “没有离开 HTTP”是模型范围。清单见 [`iv-xv.md`](iv-xv.md) 第七节 |
+| 客户端、nginx、nginx 没有失步（IV-XV） | 只在函数模型上成立，执行域与 DELTA-II-B 相同。已删除两个连接总字节数前提。旧执行域包含于新执行域，尚未证明该包含关系为严格包含。只有一个客户端、一条客户端连接（IV-O601；多个客户端见 IV-XXII）。客户端按严格文法发请求，发送任意字节的客户端不在内（DELTA-O14）。代理与源站都没有正文计数的条件；响应正文的长度小于 $2^{63}$ 是源站角色自己的规则（DELTA-O13-D，见 [`delta-ii-a.md`](delta-ii-a.md#delta-o13)）。不含分块、以关闭定界的响应、拒绝之后的错误响应（另见 IV-XVII 与 IV-XIX）与 HTTP/0.9 形式的请求。响应的来源是模型在写出时记下的，它与 C 程序实际生成过程的对应是前提（IV-O606，见 [`iv-xvi.md`](iv-xvi.md)）；以冻结的 SD 2.0 为基线。101 与隧道在模型之外，所以两个 nginx “没有离开 HTTP”是模型范围。清单见 [`iv-xv.md`](iv-xv.md) 第七节 |
 
 <!-- entry limitations-scope 3507 -->
 | nginx 接 nginx 的 SD 2.1 结论（IV-XVI） | 执行域与前提同上一行。来源登记取自模型的步骤，登记正确已证明；C 程序写出时使用的请求对象、上游缓冲区与模型的对应没有证明（IV-O606）。结论登记在流式执行的专用接口 `ConnSide.conn_side` 上。正式接口 `TRLinks.pledge1` 要求写出前已知响应全文；满足连接保持条件 `PartWhole.Kept` 的历史，在任意时刻都有正式接口上的一个 `TRLink.JRun` 执行，没有失步（IV-XX）。这个执行满足因果约束，但没有证明它随历史延长原地延伸，也没有证明它保持实际事件的全部先后；不满足时结论仍只在专用接口上。响应到齐之前的使用写在正式扩展接口 `TRPart1` 上。取材列表以代理的一步为单位，在本执行域内，转发响应新增八位组时列表不为空（`Forward.domain_nonempty`）；逐字节的上游数据来源都在列表里，由 IV-XXI 在模型层证明。IV-O606 只有局部的 C 证明，保留 OPEN。见 [`iv-xvi.md`](iv-xvi.md) 第四、六、十节 |
 
 <!-- entry limitations-scope 3508 -->
 | 源站拒绝请求之后没有失步（IV-XVII） | IV-XVII 只到代理写给客户端的响应为止；独立的客户端与代理自己的拒绝由 IV-XIX 补上（[`iv-xix.md`](iv-xix.md)）。结论只在 SD 2.0 下，`WholeSafe.whole_safe` 与 `WholeLinks.whole_sd21` 仍不含拒绝；含拒绝的 SD 2.1 结论见 IV-XXIV。源站的错误页须带有正确的长度。拒绝之前没有登记读取事实的执行也在域内；IV-XVIII 补上了请求起点，错误响应的归属受检查，但这不说明源站是否读过那个请求（IV-O608）。拒绝规则的依据见 [`delta-iii-b.md`](delta-iii-b.md)，见 [`iv-xvii.md`](iv-xvii.md) 第四节 |
+
+<!-- entry limitations-scope 3510 -->
+| 多个客户端共用上游连接（IV-XXII） | 每条连接自身没有失步是前提；单客户端的 nginx + nginx 结论还没有推广到共用的连接上。nginx 模型的执行与 SD 2.1 执行的对应写成前提 `PoolNgx.Told`，还没有构造出满足它的多客户端 SD 执行。nginx 代理模型只含普通步骤，不含错误页、分块与升级。`PoolNode` 的代理是抽象规则，不能登记为 nginx 与 Node.js 的组合结论。`PoolNgx.Told` 只说已登记的取材有对应的步骤，没有证明实际取材全部得到登记。归属正确不包括各响应的发送事件在时间上不交错，也不包括响应最终交付。正在使用的连接不被别的请求取用（`PoolView.Alone`）是可信前提。模型与 C 程序的对应来自源码阅读。见 [`iv-xxii.md`](iv-xxii.md) 第五至七节 |
 
 <!-- entry limitations-scope 3511 -->
 | 拒绝请求之后没有 SD 2.1 失步（IV-XXIV） | 执行域与 IV-XIX 相同，另需连接再次使用时前一次交换允许保持连接（`RefuseNgx.Kept_b`）。执行里对被拒绝的请求记为读了零个字节，只表示没有登记读取，不表示没有读过。来源指逐步登记的来源；列表可以为空，空列表不能推出代理自产，也不能排除漏登；IV-XXI 的实际取材结论没有推广到含拒绝的执行，所以没有证明 `Registers` 与 `¬Real_desync`（IV-F609、IV-F610、IV-F611）。联合执行只保证因果次序，不保持实际事件的全部先后。C 程序一层仍是前提（IV-O606）。见 [`iv-xxiv.md`](iv-xxiv.md) 第五节 |
@@ -80,6 +89,9 @@
 
 <!-- entry architecture-relations 7099 -->
 | nginx 代理的实际取材 → IV-XX 的登记，满足 `TRLinkReal.Registers`（IV-XXI） | 一般定理，域内历史的每个时刻，满足连接保持条件；函数模型 | `TakenFrom.wrote_in`、`TakenLink.took_taken`、`TakenLink.ngx_registers`、`SameInstance.same_instance`；见证 `TakenWit.taken_two` | 来源的定义不引用登记；建立在 IV-XX 的执行与 SD 研究线的 `TRLinkReal` 之上，C 程序一层未证明，见 [`iv-xxi.md`](iv-xxi.md) |
+
+<!-- entry architecture-relations 7101 -->
+| 一条连接上的源站保证与代理保证（DELTA-IV-B1）＋连接借用规则 → 多个客户端的归属（IV-XXII） | 充分且必要，与实现无关 | `PoolSource.whole_exact`、`PoolRight.ledger_exact`；实例 `PoolNgx.ngx_pool_exact`、`PoolNode.node_pool_quiet` | 建立在 SD 研究线的 `TRMany` 与 `implementations/models/source/` 之上；归属的对象是（客户端连接，请求次序），见 [`iv-xxii.md`](iv-xxii.md) |
 
 <!-- entry architecture-relations 7103 -->
 | 客户端、nginx 代理与 nginx 源站的执行，两个 nginx 都可以拒绝 → `TRPart1` 上的 `TRLink.JRun`，没有 SD 2.1 失步（IV-XXIV） | 一般定理，域内历史的每个时刻，满足连接保持条件；函数模型 | `RefuseRun.sw_quiet`、`RefuseConn.conn_refused`、`RefuseNgx.both_link`；见证 `RefuseWit.proxy_refuses`、`RefuseWit.origin_refuses` | 建立在 IV-XIX 的事实、IV-XX 的 `PartConn` 与 `PartLink` 之上；`RefuseRun` 不使用实现的常量，见 [`iv-xxiv.md`](iv-xxiv.md) |
@@ -110,6 +122,9 @@
 
 <!-- entry guide-paths 8441 -->
 - [`iv-xxi.md`](iv-xxi.md)：nginx + nginx 的实际取材都在登记之内。先读第二节（来源的定义）与第六节（没有证明的）。代码先读 `TakenFrom.v` 的 `wrote`，再读 `TakenLink.v` 的 `real_took` 与 `registers_seen`，最后读 `SameHead.v` 的 `Framed_by`。
+
+<!-- entry guide-paths 8442 -->
+- [`iv-xxii.md`](iv-xxii.md)：多个客户端共用上游连接。先读开头的两部分保证与第三节，再读第五节（登记的覆盖方向）与第七节（没有证明的）。代码先读 `PoolSource.v` 与 `PoolRight.v`，两者都不涉及实现；再读 `PoolView.v` 的 `mrun`。
 
 <!-- entry guide-paths 8444 -->
 - [`iv-xxiv.md`](iv-xxiv.md)：两个 nginx 的拒绝执行迁移到 SD 2.1。先读第二节（规则 `refusing`）与第五节（没有说什么）。代码先读 `RefuseRun.v` 开头的说明，再读 `RefuseConn.v` 的 `conn_refused`、`RefuseNgx.v` 的 `both_link`，最后读 `RefuseWit.v`。
@@ -253,6 +268,23 @@
 | `SameHead.px_framed`、`SameHead.wrote_row` | 正文的读法由同一条上游响应自己的头部得出 | 代理的任意执行 |
 | `SameInstance.account_row`、`SameInstance.same_instance` | 客户端一条响应的任意两个字节，来源在同一条上游响应里，对应同一个头部 | 任意历史 |
 | `TakenWit.taken_two` | 第二个响应的状态码确实取自源站为第二个请求生成的字节 | 具体执行 |
+
+<!-- entry theorems-lines 3636 -->
+
+## 多个客户端共用上游连接 IV-XXII（IV1344–IV1363）
+
+见 [`iv-xxii.md`](iv-xxii.md)。多客户端的执行域是 `TRMany`。归属正确的含义见报告开头。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PoolRight.ledger_safe`、`PoolRight.ledger_exact` | 代理账目正确则没有失步；第二项是当且仅当 | 每条连接自身没有失步；第二项另需内容都有登记、都曾被当作某个响应读取 |
+| `PoolRule.lent_right`、`PoolRule.each_counts`、`PoolRule.queue_right` | 三条借用规则保证账目，少一条就有反例；按队列分发也保证账目 | 机制本身；不使用实现的常量 |
+| `PoolSource.whole_right`、`PoolSource.whole_exact` | 每个客户端只得到为它的请求产生的内容；条件充分且必要 | 代理守序并遵守借用规则；每条连接自身归属正确 |
+| `PoolSource.once_whole`、`PoolSource.late_whole` | 由源站自己的保证推出上一行 | 源站在最终响应之后沉默；或代理不在有正文的请求之后复用连接 |
+| `PoolView.pool_seen`、`PoolView.pool_source`、`PoolDraw.pool_drawn` | 每个客户端看到的是独占代理时的执行；每个字节取自为自己的请求读到的响应 | nginx 代理模型的多客户端执行 `PoolView.mrun` |
+| `PoolNgx.ngx_ledger`、`PoolNgx.ngx_pool_safe`、`PoolNgx.ngx_pool_exact` | nginx 代理模型保持账目；整体没有失步，当且仅当每条连接自身没有失步 | 对应条件 `PoolNgx.Told` |
+| `PoolNode.node_pool_quiet`、`PoolNode.node_pool_bare`、`PoolNode.node_pool_wrong` | Node.js 源站模型的两个正面结论与一个反面执行 | 源站机制来自源码阅读 |
+| `PoolWit.pool_two` | 两个客户端先后使用同一条连接，内容相同，各自归给自己的请求 | 具体执行 |
 
 <!-- entry theorems-lines 3638 -->
 

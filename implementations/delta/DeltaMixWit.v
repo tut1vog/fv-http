@@ -77,11 +77,12 @@ Proof.
 Qed.
 Lemma sq_less a b r : sq_step NW.cds a b -> covers_down b r -> covers_down a r.
 Proof.
-  intros S C. destruct S as [S|S|h t m w o A _ _ _ _ _ _ _ _|x y _ _ _ L E ->].
+  intros S C. destruct S as [S|S|h t m w o A _ _ _ _ _ _ _ _|x y _ _ _ L E ->|h t m w o c A _ _ _ _ _ _ _ _].
   - exact (DMJoint.ChunkRun.cless _ _ _ _ (or_introl S) C).
   - exact (DMJoint.ChunkRun.cless _ _ _ _ (or_intror S) C).
   - destruct A. exact C.
   - destruct C as (C1 & C2). split; [exact C1|]. unfold read_to in *. cbn [s_got s_octs] in C2. rewrite DMJoint.PairRun.lost_app in C2. cbn in C2. lia.
+  - destruct A. exact C.
 Qed.
 Lemma go_ng c x r a b : NW.NGoes a b -> covers_down b r -> JGoes (mk c x r a) (mk c x r b).
 Proof. induction 1 as [|b d _ IH S]; intros C; [apply Jg0|]. eapply JgS; [exact (IH (sq_less _ _ _ S C))|]. exact (JoOrigin MixP ORG any_ c x r b d S C). Qed.

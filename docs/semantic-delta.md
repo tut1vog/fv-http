@@ -120,6 +120,7 @@ H_I=\mathrm{Refine}(H,R_I)\oplus D_I\oplus E_I
 | D | HAProxy 不检查也不更新 TRACE、OPTIONS 的 `Max-Forwards` | `HapRules.rule_max` |
 | D | HAProxy 保留 `Connection` 点名的字段 | `HapRules.rule_named`、`HapRules.rule_keep_alive` |
 | D | 请求先写 `close`、后写 `keep-alive` 时，nginx 继续读取下一个请求 | `HFWit.dev_kept_open` |
+| D | 请求在流建立之前被拒绝时，HAProxy 对 `HEAD` 也写出带正文的错误响应（IV-F43，[HP11](delta-i.md)） | `DeltaOwnWit.head_refused`；写法来自阅读源码 |
 | E | HAProxy 后端连接的附着、写入、发送、分离与复用 | `HapBack.bstep` |
 | E | HAProxy 边接收正文边转发 | `HapFeed.sstep`（前提 IV-O414） |
 | E | 哪条后端消息由哪个客户端请求生成 | `HccTwoFinal.two_hop_final` 的 `Recorded` |
