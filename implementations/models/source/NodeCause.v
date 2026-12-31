@@ -235,3 +235,14 @@ Theorem node_exact bad : (forall ph sh, joint settled_pool (node_by bad) ph sh -
 Proof.
   split; [|intros G ph sh; exact (cause_right bad _ ph sh G settled_orderly)]. intros R n B. destruct (cause_wrong bad n B) as (ph & sh & Jo & N). exact (N (R ph sh Jo)).
 Qed.
+(** The same for a proxy with a wider rule, as one that may use the response
+    to its end while it still writes the request (HAProxy 3.5.0,
+    http_end_response in http_ana.c, 4787), but begins the next request only
+    when both are over (h1s_destroy in mux_h1.c, 1128-1137). *)
+Theorem node_exact_in bad P : orderly P -> (forall h, settled_pool h -> P h) -> (forall ph sh, joint P (node_by bad) ph sh -> right ph sh) <-> forall n, ~ bad n.
+Proof.
+  intros O W. split; [|intros G ph sh; exact (cause_right bad _ ph sh G O)]. intros R. apply node_exact. intros ph sh Jo. apply R. clear R.
+  induction Jo; [constructor|apply JPut|eapply JCome|apply JGot|apply JLeave|apply JTake|apply JEmit|apply JShut]; auto.
+Qed.
+Corollary node_exact_pool bad : (forall ph sh, joint (pool false) (node_by bad) ph sh -> right ph sh) <-> forall n, ~ bad n.
+Proof. apply node_exact_in; [apply pool_orderly|intros h H; apply H]. Qed.
