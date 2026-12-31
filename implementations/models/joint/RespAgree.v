@@ -193,9 +193,28 @@ Proof. induction 1 as [|p p' _ IH S]; [intros [|k] u E; discriminate E|exact (us
 Section READER.
 Variables (cd : D.code) (hostv : bytes).
 Local Abbreviation host := (zs hostv).
-Lemma reading_step E p p' : XF.Inv host p -> X.pstep cd host p p' -> Fed E p -> (forall i e, nth_error E i = Some e -> Gave hostv p i e) -> Reading E p -> Reading E p'.
+(** What the reader needs of the state, and of what is given to it: of whose
+    request a response is, only for the one that is to be read now.  So this
+    can be said where requests of others are on the connection too. *)
+Record Ready (E : list D.out_ev) (p : X.pst) : Prop := mkReady {
+  rn_held : XF.Held (X.p_n p);
+  rn_last : forall u cs x ca, X.p_cs p = u :: cs -> X.p_tx p = Some x -> X.t_ph x = X.THead 0 ca -> XF.Awaits (X.p_n p) (X.t_no x) /\ exists l a, X.u_att u = l ++ [a] /\ X.a_no a = X.t_no x;
+  rn_fits : forall i e, nth_error E i = Some e -> exists m r, O.resp_ok r /\ D.e_text e = O.resp_text m r;
+  rn_few : X.p_cs p <> [] -> length E <= length (asked p);
+  rn_gave : forall u cs x ca e, X.p_cs p = u :: cs -> X.p_tx p = Some x -> X.t_ph x = X.THead 0 ca -> nth_error E (length (X.u_rd u)) = Some e -> Gave hostv p (length (X.u_rd u)) e }.
+Lemma ready_of E p : XF.Inv host p -> (forall i e, nth_error E i = Some e -> Gave hostv p i e) -> Ready E p.
 Proof.
-  intros Iv S F G P. assert (Al : forall i e, nth_error E i = Some e -> exists m r, O.resp_ok r /\ D.e_text e = O.resp_text m r) by (intros i e Q; destruct (G i e Q) as (_ & _ & _ & a & q & r & _ & _ & Ok & _ & Tx); eauto).
+  intros Iv G. split.
+  - exact (XF.iv_held _ _ Iv).
+  - intros u cs x ca Ec Et Ph. destruct (XF.iv_conn _ _ Iv 0 u) as ((l & a & k & (S1 & _) & B & _) & _); [rewrite Ec; reflexivity|]. rewrite Et in B. destruct (B _ eq_refl) as (_ & N & _); [unfold X.tx_on; rewrite Ph; reflexivity|]. split; [|eauto].
+    destruct (XF.iv_tx _ _ Iv _ Et) as (_ & _ & _ & W). rewrite Ph in W. exact W.
+  - intros i e Q. destruct (G i e Q) as (_ & _ & _ & a & q & r & _ & _ & Ok & _ & Tx). eauto.
+  - intros _. destruct (Nat.le_gt_cases (length E) (length (asked p))) as [L|L]; [exact L|]. destruct (nth_error E (length (asked p))) as [e|] eqn:Q; [|apply nth_error_None in Q; lia]. destruct (G _ _ Q) as (_ & _ & _ & a & _ & _ & Ea & _). apply (f_equal (fun x => x <> None)) in Ea. assert (length (asked p) < length (asked p)); [|lia]. apply nth_error_Some. rewrite Ea. discriminate.
+  - intros u cs x ca e _ _ _. apply G.
+Qed.
+Lemma reading_ready E p p' : Ready E p -> X.pstep cd host p p' -> Fed E p -> Reading E p -> Reading E p'.
+Proof.
+  intros [Hl La Al Fw G] S F P.
   unfold Reading, Fed in *. destruct S; cbn [X.p_cs X.p_tx X.p_n] in *; try exact P.
   - (* PStart *) destruct cs as [|v cs]; [exact Logic.I|]. eapply reads_off; [exact P|discriminate|discriminate].
   - (* PConnect *) destruct cs as [|v cs]; cbn [app length].
@@ -213,12 +232,12 @@ Proof.
     + rewrite Forall_forall in Fo. pose proof (Fo _ (nth_error_In cs k H)) as Z0. rewrite (there_nil _ Z0) in H0. discriminate H0.
   - (* PHead *) destruct cs as [|v cs]; [destruct k; discriminate|]. destruct F as ((z & F) & Fo). rewrite set_head. destruct k as [|k].
     2:{ exfalso. rewrite Forall_forall in Fo. pose proof (Fo _ (nth_error_In cs k H)) as Z0. rewrite (there_nil _ Z0) in H0. discriminate H0. }
-    injection H as <-. destruct P as [A P U]. unfold Place in P. cbn [X.tx_on X.t_ph] in P. destruct P as (P1 & P2). destruct (next_head _ _ _ _ _ F U P2 H0 Al) as (e & Ee & Hh). destruct (G _ _ Ee) as (_ & _ & _ & a & q & r & Ea & Mq & Ok & Bd & Tx). pose proof (Hh _ _ Ok Tx) as Eh. clear Hh. subst h.
+    injection H as <-. destruct P as [A P U]. unfold Place in P. cbn [X.tx_on X.t_ph] in P. destruct P as (P1 & P2). destruct (next_head _ _ _ _ _ F U P2 H0 Al) as (e & Ee & Hh). destruct (G _ _ _ _ _ eq_refl eq_refl eq_refl Ee) as (_ & _ & _ & a & q & r & Ea & Mq & Ok & Bd & Tx). pose proof (Hh _ _ Ok Tx) as Eh. clear Hh. subst h.
     (* the method is that of the request to which this response belongs *)
     assert (Em : m = req_method q).
-    { destruct (XF.iv_conn _ _ Iv 0 v eq_refl) as ((l1 & a1 & k1 & (S1 & _) & B1 & _) & _). destruct (B1 _ eq_refl eq_refl) as (_ & N1 & _). cbn [X.t_no] in N1. unfold asked in Ea. cbn [X.p_cs] in Ea. rewrite S1 in Ea, P1. rewrite length_app, Nat.add_comm in P1. cbn [length Nat.add] in P1. injection P1 as P1.
-      rewrite nth_error_app2 in Ea by lia. replace (length (X.u_rd v) - length l1) with 0 in Ea by lia. injection Ea as <-. destruct (XF.iv_tx _ _ Iv _ eq_refl) as (_ & _ & _ & (o1 & Eo1 & Lf & _ & Ho & Nw)). cbn [X.p_n X.t_no] in *. rewrite Eo1 in H4. injection H4 as <-.
-      destruct (XF.iv_held _ _ Iv _ Eo1) as (_ & X1). destruct (X1 Ho Lf) as (l2 & lv & Es & Ec & _). cbn [X.p_n] in Es. unfold D.now in Nw. rewrite Eo1, Lf, Es, length_app, Nat.add_comm in Nw. cbn [length Nat.add pred] in Nw.
+    { destruct (La _ _ _ _ eq_refl eq_refl eq_refl) as (Aw & l1 & a1 & S1 & N1). cbn [X.t_no] in N1. unfold asked in Ea. cbn [X.p_cs] in Ea. rewrite S1 in Ea, P1. rewrite length_app, Nat.add_comm in P1. cbn [length Nat.add] in P1. injection P1 as P1.
+      rewrite nth_error_app2 in Ea by lia. replace (length (X.u_rd v) - length l1) with 0 in Ea by lia. injection Ea as <-. destruct Aw as (o1 & Eo1 & Lf & _ & Ho & Nw). cbn [X.p_n X.t_no] in *. rewrite Eo1 in H4. injection H4 as <-.
+      destruct (Hl _ Eo1) as (_ & X1). destruct (X1 Ho Lf) as (l2 & lv & Es & Ec & _). cbn [X.p_n] in Es. unfold D.now in Nw. rewrite Eo1, Lf, Es, length_app, Nat.add_comm in Nw. cbn [length Nat.add pred] in Nw.
       destruct Mq as [(l' & m' & t & fs & lo & El & Ln & Lm & _ & _ & Eq) _]. cbn [X.p_n] in El. rewrite N1, <- Nw, Es, nth_error_app2, Nat.sub_diag in El by lia. injection El as <-. destruct H5 as (lo' & Ln' & ->). rewrite Ec in Ln. rewrite (shown_one _ _ _ Ln Ln'), Lm, zoct_zs. cbv zeta in Eq. rewrite Eq. reflexivity. }
     subst m. assert (Fr : f = X.FLen (RH.zlen (O.resp_body (req_method q) r))) by exact (RH.frame_len _ _ _ Ok Bd H3). clearbody f. subst f.
     pose proof (proj2 (RH.head_more _ [] _ H0)) as Lh. unfold X.there in Lh. rewrite length_skipn in Lh. change (X.uh_len (RH.seen r)) with (length (RH.resp_head r)) in *. pose proof (upto_next _ _ _ Ee) as Up. rewrite Tx, RH.resp_split, length_app in Up. pose proof (proj1 (nth_error_Some E (length (X.u_rd v))) ltac:(congruence)) as Le.
@@ -240,9 +259,7 @@ Proof.
   - (* PCut *) destruct cs as [|v cs]; [destruct k; discriminate|]. rewrite set_head. destruct k as [|k]; [injection H as <-; eapply reads_shut; [exact P|discriminate]|eapply reads_off; [exact P|discriminate|discriminate]].
   - (* PKeep *) destruct cs as [|v cs]; [exact Logic.I|]. destruct k as [|k]; [|eapply reads_off; [exact P|discriminate|discriminate]]. destruct P as [A P U]. split; [exact A| |exact U]. apply place_idle; [discriminate|]. intros _. exact P.
   - (* PLeave: all that the origin gave was read, so nothing is dropped *) destruct cs as [|v cs]; [destruct k; discriminate|]. rewrite set_head. destruct k as [|k]; [|eapply reads_off; [exact P|discriminate|discriminate]]. injection H as <-.
-    destruct P as [A P U]. unfold Place in P. cbn [X.tx_on X.t_ph] in P. destruct P as (P1 & P2). destruct F as ((z & F) & _). assert (Le : length E <= length (X.u_rd v)).
-    { destruct (Nat.le_gt_cases (length E) (length (X.u_rd v))) as [L|L]; [exact L|]. destruct (nth_error E (length (X.u_rd v))) as [e|] eqn:Q; [|apply nth_error_None in Q; lia]. destruct (G _ _ Q) as (_ & _ & _ & a & _ & _ & Ea & _). unfold asked in Ea. cbn [X.p_cs] in Ea.
-      assert (length (X.u_rd v) < length (X.u_att v)) by (apply nth_error_Some; congruence). lia. }
+    destruct P as [A P U]. unfold Place in P. cbn [X.tx_on X.t_ph] in P. destruct P as (P1 & P2). destruct F as ((z & F) & _). assert (Le : length E <= length (X.u_rd v)) by (specialize (Fw ltac:(discriminate)); unfold asked in Fw; cbn [X.p_cs] in Fw; lia).
     assert (Nt : X.there v = []). { unfold X.there. apply skipn_all2. rewrite P2. unfold upto. rewrite firstn_all2 by exact Le. apply (f_equal (@length Z)) in F. rewrite RH.octz_len, length_app in F. lia. }
     unfold X.emptied. rewrite Nt. cbn [length]. split; cbn [X.reads X.u_rd X.u_used X.u_got]; [exact A| |lia]. apply place_idle; [discriminate|]. intros _. cbn [X.reads X.u_att X.u_rd X.u_used]. rewrite Nat.add_0_r. auto.
   - (* PClose *) destruct cs as [|v cs]; [destruct k; discriminate|]. rewrite set_head. destruct k as [|k]; [injection H as <-; eapply reads_shut; [exact P|discriminate]|eapply reads_off; [exact P|discriminate|discriminate]].
@@ -256,6 +273,8 @@ Proof.
     + unfold Place in P. rewrite T in P. exact (P Op).
   - (* PDrop *) destruct cs as [|v cs]; [destruct k; discriminate|]. rewrite set_head. destruct k as [|k]; [|exact P]. injection H1 as <-. destruct P as [A P U]. split; [exact A| |exact U]. unfold Place in *. rewrite H0 in *. exact P.
 Qed.
+Lemma reading_step E p p' : XF.Inv host p -> X.pstep cd host p p' -> Fed E p -> (forall i e, nth_error E i = Some e -> Gave hostv p i e) -> Reading E p -> Reading E p'.
+Proof. intros Iv S F G. exact (reading_ready E p p' (ready_of E p Iv G) S F). Qed.
 End READER.
 
 (** ** The writer, step by step *)

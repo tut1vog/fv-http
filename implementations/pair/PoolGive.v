@@ -69,13 +69,13 @@ End NGX.
 
 Section WORLD.
 Variables (cc : nat -> ccfg) (cd1 cd2 : code) (hostv : bytes).
-Local Abbreviation run_of h M g N f := (History cd1 (zs hostv) g N /\ f M = N /\ (forall i j, i <= j -> j <= M -> f i <= f j) /\ forall n, n <= M -> g (f n) = W.w_px (h n)).
+Local Abbreviation run_of h M g N f := (History cd1 (zs hostv) g N /\ f M = N /\ (forall i j, i <= j -> j <= M -> f i <= f j) /\ (forall n, n <= M -> g (f n) = W.w_px (h n)) /\ (forall n, n <= N -> exists j, j <= M /\ g n = W.w_px (h j)) /\ forall n, n < M -> f (S n) <= S (f n)).
 Theorem given h M : W.phist_w cc cd1 cd2 hostv h M -> exists g N f L, run_of h M g N f /\ lrun cd1 (zs hostv) (W.w_px (h M)) L /\
   (forall c j k i, nth_error (loans c L) j = Some (k, i) -> exists x, Asked (zs hostv) (q_n (m_cl (W.w_px (h M)) k)) i x) /\
   forall (Xb : Type) (yo : Xb) k p, p < length (texts (s_resp (q_n (m_cl (W.w_px (h M)) k)))) -> exists l, drawn_for g N Xb yo k p = Some l /\ forall c y q, In (c, (y, q)) l -> exists i r, From_one g N k p c q i r /\ nth_error (loans c L) r = Some (k, i).
 Proof.
-  intros P. destruct (W.world_pool _ _ _ _ _ _ P) as (g & N & f & Hg & Fm & Mo & A). assert (E : g N = W.w_px (h M)) by (rewrite <- Fm; apply A; apply le_n). destruct (run_lrun _ _ _ (history_run _ _ _ _ _ Hg (le_n N))) as (L & R).
-  exists g, N, f, L. split; [auto|]. rewrite <- E. split; [exact R|]. split; [|intros Xb yo k p; exact (drawn_one _ _ _ _ Hg Xb yo L k p R)].
+  intros P. destruct (W.world_pool _ _ _ _ _ _ P) as (g & N & f & Hg & Fm & Mo & A & On & Sp). assert (E : g N = W.w_px (h M)) by (rewrite <- Fm; apply A; apply le_n). destruct (run_lrun _ _ _ (history_run _ _ _ _ _ Hg (le_n N))) as (L & R).
+  exists g, N, f, L. split; [auto 10|]. rewrite <- E. split; [exact R|]. split; [|intros Xb yo k p; exact (drawn_one _ _ _ _ Hg Xb yo L k p R)].
   intros c j k i Q. rewrite <- (noted_loans _ _ _ _ L c j R) in Q. unfold noted in Q. destruct (nth_error (m_who (g N) c) j) as [k'|] eqn:Wh; [|discriminate Q]. destruct (nth_error (m_cs (g N)) c) as [w|] eqn:Cw; [|discriminate Q]. destruct (nth_error (u_att w) j) as [a0|] eqn:At; [|discriminate Q]. injection Q as -> <-.
   destruct (pool_request _ _ _ _ _ _ _ (history_run _ _ _ _ _ Hg (le_n N)) Cw At) as (k' & Wh' & Q). assert (k' = k) as -> by congruence. eauto.
 Qed.
@@ -85,13 +85,15 @@ Theorem handed h M : W.phist_w cc cd1 cd2 hostv h M -> exists g N f L, run_of h 
   (forall k, Client_seen (zs hostv) g N a w1 w2 k) -> (forall c w, nth_error (m_cs (g N)) c = Some w -> Server_seen g N b V c w) ->
   exists K t, L.JRun (Y.many a) b t /\ L.On_record (Y.many a) b t /\ L.Goods (Y.many a) b t /\
     (forall k, k < K -> Y.at_c k (L.dn (Y.many a) b t) = w1 k ++ w2 k) /\ (forall c, c < length (m_cs (g N)) -> L.ups (Y.many a) b c t = V c) /\
+    (forall k, K <= k -> m_cl (g N) k = Cl s0 None [] /\ Y.at_c k (L.dn (Y.many a) b t) = []) /\
+    (forall k x p l, L.Rec_of (Y.many a) b t (k, x) p (Some l) -> drawn_for g N (L.g_X b) yo k p = Some l) /\
     (forall c j k i, Y.Sent_for a b t c j k i <-> c < length (m_cs (g N)) /\ L.Is_asked (L.g_side b (V c)) j /\ nth_error (loans c L) j = Some (k, i)) /\
-    PoolRight.Ledger a b t /\
+    PoolRight.Ledger a b t /\ (forall c j, ~ Y.Sent_own a b t c j) /\
     (~ L.Link_desync (Y.many a) b t <-> (forall k, k < K -> ~ Z_.Desync_on (L.g_side a (w1 k ++ w2 k))) /\ forall c, c < length (m_cs (g N)) -> ~ Z_.Desync_on (L.g_side b (V c))).
 Proof.
-  intros P. destruct (W.world_pool _ _ _ _ _ _ P) as (g & N & f & Hg & Fm & Mo & A). assert (E : g N = W.w_px (h M)) by (rewrite <- Fm; apply A; apply le_n). destruct (run_lrun _ _ _ (history_run _ _ _ _ _ Hg (le_n N))) as (L & R).
-  exists g, N, f, L. split; [auto|]. rewrite <- E. split; [exact R|]. intros a b w1 w2 V yo La St Lb Ga Gb Ea Eb Cs Ss.
-  destruct (join_run cd1 (zs hostv) g N Hg a b La St Lb w1 w2 V Cs Ss Gb Ga Ea Eb yo) as (K & t & J & Rc & Go & D1 & _ & U & _ & Sf & Le & So). exists K, t. repeat (split; [assumption|]). split; [|auto].
+  intros P. destruct (W.world_pool _ _ _ _ _ _ P) as (g & N & f & Hg & Fm & Mo & A & On & Sp). assert (E : g N = W.w_px (h M)) by (rewrite <- Fm; apply A; apply le_n). destruct (run_lrun _ _ _ (history_run _ _ _ _ _ Hg (le_n N))) as (L & R).
+  exists g, N, f, L. split; [auto 10|]. rewrite <- E. split; [exact R|]. intros a b w1 w2 V yo La St Lb Ga Gb Ea Eb Cs Ss.
+  destruct (join_run cd1 (zs hostv) g N Hg a b La St Lb w1 w2 V Cs Ss Gb Ga Ea Eb yo) as (K & t & J & Rc & Go & D1 & D2 & U & Rf & Sf & Le & Ow & So). exists K, t. repeat (split; [assumption|]). split; [|auto].
   intros c j k i. rewrite (Sf c j k i), (noted_loans _ _ _ _ L c j R). reflexivity.
 Qed.
 End WORLD.

@@ -22,7 +22,7 @@
 <a id="increment"></a>
 ## 相对已有结果新增了什么
 
-[DELTA-V-B](https://github.com/tut1vog/fv-http/pull/1097)（#1097，核对于 `98829d4e`，尚未合入）与本轮使用同一个执行模型，也从写出步骤取得实际取材。两者按下表分开计算。
+[DELTA-V-B](https://github.com/tut1vog/fv-http/pull/1097)（#1097，核对于 `0e2659af`，已合入）与本轮使用同一个执行模型，也从写出步骤取得实际取材。两者按下表分开计算。
 
 | 内容 | DELTA-V-B 或更早的结果 | 本轮 |
 | --- | --- | --- |

@@ -79,6 +79,10 @@ Lemma run2_reach a b : Run2 a b -> RQ.Reach hostb (jo_px b) -> RQ.Reach hostb (j
 Proof.
   induction 1 as [|k l _ IH S]; [auto|]. intros R. apply IH. destruct S; cbn [jo_px] in *; try exact R. match goal with P : Compose.px_step _ _ _ |- _ => destruct (RP.asked_step _ _ _ _ P) as (M1 & _) end. exact (RP.reach_less _ _ _ M1 R).
 Qed.
+Lemma run2_src a b : Run2 a b -> More (X.p_src (jo_px a)) (X.p_src (jo_px b)).
+Proof.
+  induction 1 as [|k l _ IH S]; [apply more_refl|]. eapply more_trans; [exact IH|]. destruct S; cbn [jo_px]; try apply more_refl. match goal with P : Compose.px_step _ _ _ |- _ => exact (proj2 (proj2 (DMNgxProxy.NgxProxyFacts.pstep_onward _ _ _ _ P))) end.
+Qed.
 Lemma shut_covers cur nx out g w t k ls E F c : covers_down (N cur nx out false g w t k ls E F) c -> covers_down (N cur nx out true g w t k ls E (F ++ [Closed])) c.
 Proof. intros (A & B). split; [exact A|]. unfold read_to in *. cbn [s_octs s_got] in *. rewrite lost_app. cbn. rewrite Z.add_0_r. exact B. Qed.
 
@@ -213,20 +217,23 @@ Qed.
 End FOR.
 
 (** ** The whole of it *)
+Definition both_given : list out_ev := [OutEv 0 true wdown Whole; OutEv 1 true wtext Whole].
 Record Twice_used (w : world) (tB' : list xev) : Prop := mkTwice {
   tu_conn : m_cs (w_px w) = [both a2'];                                  (* one connection to the origin, still open, with two requests and two responses *)
   tu_who : m_who (w_px w) 0 = [0; 1];                                    (* the first for client 0, the second for client 1 *)
   tu_first : s_shut (q_n (m_cl (w_px w) 0)) = true /\ s_wire (q_n (m_cl (w_px w) 0)) = wdown /\ w_ev w 0 = tA;
   tu_second : s_shut (q_n (m_cl (w_px w) 1)) = false /\ s_wire (q_n (m_cl (w_px w) 1)) = wtext /\ w_ev w 1 = tB';
-  tu_src : q_src (m_cl (w_px w) 1) = [(0, Some (0, 1))];
-  tu_reach : forall k, RQ.Reach hostb (as_one (w_px w) k) }.
+  tu_src : In (0, Some (0, 0)) (q_src (m_cl (w_px w) 0)) /\ q_src (m_cl (w_px w) 1) = [(0, Some (0, 1))];
+  tu_reach : forall k, RQ.Reach hostb (as_one (w_px w) k);
+  tu_origin : s_resp (w_or w 0) = both_given;
+  tu_rest : forall k, 1 < k -> w_ev w k = [] /\ m_cl (w_px w) k = Cl s0 None [] }.
 Definition from_none : ClientRun.whole cdp cdr hostb := CR.mkWhole [] cfresh start2.
-Lemma part_one : exists h M o p, phist_w cc cdp cdr hostb h M /\ X.p_cs p = [first_] /\ X.p_tx p = None /\ s_shut (X.p_n p) = false /\ covers_down (X.p_n p) (c_out (kof tA)) /\ s_wire (X.p_n p) = wdown /\ s_wire o = wdown /\ RQ.Reach hostb p /\
-  (exists ob, star (or_goes (up1 ++ up2)) o ob /\ s_wire ob = wdown ++ wtext) /\
+Lemma part_one : exists h M o p, phist_w cc cdp cdr hostb h M /\ X.p_cs p = [first_] /\ X.p_tx p = None /\ s_shut (X.p_n p) = false /\ covers_down (X.p_n p) (c_out (kof tA)) /\ s_wire (X.p_n p) = wdown /\ s_wire o = wdown /\ RQ.Reach hostb p /\ In (0, Some (0, 0)) (X.p_src p) /\
+  (exists ob, star (or_goes (up1 ++ up2)) o ob /\ s_wire ob = wdown ++ wtext /\ s_resp ob = both_given) /\
   w_ev (h M) 0 = tA /\ w_cl (h M) 0 = kof tA /\ as_one (w_px (h M)) 0 = p /\ w_or (h M) 0 = o /\ (exists l, m_who (w_px (h M)) 0 = repeat 0 l) /\ forall k, k <> 0 -> w_ev (h M) k = [] /\ w_cl (h M) k = cfresh /\ m_cl (w_px (h M)) k = Cl s0 None [].
 Proof.
   destruct PairTwo.two_exchanges as (j1 & j2 & j3 & R1 & R2 & R3 & Bw & _ & Bo & Re).
-  destruct (with_client ro lv _ _ R1 from_none eq_refl eq_refl (or_introl (conj eq_refl eq_refl))) as (w & Gw & Wj & Wk & Aw). pose proof (PairTwo.run2_app _ _ _ R2 R3) as R23. destruct (run2_or _ _ R23) as (_ & Oz). rewrite (proj1 (bo_net _ Bo)) in Oz. pose proof (run2_reach _ _ R23 Re) as Re1.
+  destruct (with_client ro lv _ _ R1 from_none eq_refl eq_refl (or_introl (conj eq_refl eq_refl))) as (w & Gw & Wj & Wk & Aw). pose proof (PairTwo.run2_app _ _ _ R2 R3) as R23. destruct (run2_or _ _ R23) as (_ & Oz). rewrite (proj1 (bo_net _ Bo)) in Oz. pose proof (run2_reach _ _ R23 Re) as Re1. pose proof (run2_src _ _ R23) as Ms. rewrite (bo_src _ Bo) in Ms.
   destruct Bw as [Oc (Ec & Et) ((_ & Es & _) & _) _ (Wd & Wo)].
   destruct w as [t k j]. cbn [CR.w_t CR.w_k CR.w_j] in *. subst j k. unfold At in Aw. cbn [CR.w_j CR.w_t] in Aw. rewrite Oc in Aw. destruct Aw as [(Q & _)|[(_ & ->)|(Q & _)]]; [discriminate Q| |discriminate Q].
   destruct j1 as [out p r o]. cbn [jo_client jo_px jo_or jo_net] in *. subst out.
@@ -237,7 +244,10 @@ Proof.
   pose proof (Hist.hist_run _ _ _ _ _ _ (CR.wrun_joint (cw ro lv) cdp cdr hostb h M H) M (le_n M)) as Rn. cbv beta in Rn. rewrite E in Rn. cbn [CR.w_j] in Rn.
   destruct (joint_order _ _ _ _ _ (RoleRun.fit_nginx_proxy cdp zsb) (RoleRun.fit_nginx_origin cdr) Rn) as (Cv & _).
   destruct (one_client (cw ro lv) cc cdp cdr hostb eq_refl h M H) as (g & N & f & Hg & Fm & _ & Sa). specialize (Sa M (le_n M)). rewrite Fm, E in Sa. destruct Sa as [S1 S2 S3 S4 _ S6 S7]. cbn [CR.w_t CR.w_k CR.w_j jo_px jo_or] in *.
-  exists g, N, o, p. split; [exact Hg|]. split; [exact Ec|]. split; [exact Et|]. split; [exact Es|]. split; [exact Cv|]. split; [exact Wd|]. split; [exact Wo|]. split; [exact Re1|]. split; [exists (jo_or j3); split; [exact Oz|exact (proj2 (bo_origin _ Bo))]|].
+  exists g, N, o, p. split; [exact Hg|]. split; [exact Ec|]. split; [exact Et|]. split; [exact Es|]. split; [exact Cv|]. split; [exact Wd|]. split; [exact Wo|]. split; [exact Re1|]. split.
+  { destruct (DMNgxProxy.NgxProxyLife.passed_once _ _ p 0 first_ 0 rd1 (proj1 (DMJoint.ReqAgree.roles_run _ _ _ _ _ _ Rn)) ltac:(rewrite Ec; reflexivity) eq_refl eq_refl) as (i & Ii & _). destruct Ms as (z & Ms). assert (Ij : In (i, Some (0, 0)) [(0, Some (0, 0)); (1, Some (0, 1))]) by (rewrite Ms; apply in_or_app; left; exact Ii).
+    destruct Ij as [Q|[Q|[]]]; [injection Q as <-; exact Ii|discriminate Q]. }
+  split; [exists (jo_or j3); split; [exact Oz|split; [exact (proj2 (bo_origin _ Bo))|exact (proj1 (bo_origin _ Bo))]]|].
   split; [exact S1|]. split; [exact S2|]. split; [exact S3|]. split; [|split; [exact (S6 0)|exact S4]].
   assert (Mc : m_cs (w_px (g N)) = [first_]) by exact (eq_trans (f_equal X.p_cs S3) Ec). rewrite Mc in S7. exact S7.
 Qed.
@@ -247,7 +257,7 @@ Theorem two_clients : exists h M m L, phist_w cc cdp cdr hostb h M /\ Twice_used
   (* the loans say whose each request is *)
   lrun cdp zsb (w_px (h M)) L /\ loans 0 L = [(0, 0); (1, 0)].
 Proof.
-  destruct part_one as (g & K & o & p & Hg & Ec & Et & Es & Cv & Wd & Wo & Re & (ob & Oz & Ob) & E1 & E2 & E3 & E4 & (l0 & E5) & E6).
+  destruct part_one as (g & K & o & p & Hg & Ec & Et & Es & Cv & Wd & Wo & Re & Sr0 & (ob & Oz & Ob & Rb) & E1 & E2 & E3 & E4 & (l0 & E5) & E6).
   destruct p as [n cs tx sr]. cbn [X.p_cs X.p_tx X.p_n] in *. subst cs tx. destruct n as [cur nx out sh g0 wi t k ls E F]. cbn [s_shut] in Es. subst sh.
   set (n' := N cur nx out true g0 wi t k ls E (F ++ [Closed])). set (p' := X.P n' [first_] None sr).
   assert (Hm : m_cs (w_px (g K)) = [first_]) by exact (f_equal X.p_cs E3).
@@ -271,9 +281,9 @@ Proof.
   destruct (world_loans _ _ _ _ g2 N3 H2) as (L & Rl & _). pose proof (loans_requests _ _ _ _ 0 Rl) as Ll. pose proof (po_who _ _ _ (pool_all _ _ _ (lrun_run _ _ _ _ Rl)) 0) as Lw.
   rewrite B2 in Rl, Ll, Lw. destruct N2 as [X1 X2 X3 X4 X5 X6 X7 X8 (l & X9)]. assert (Mc : m_cs (w_px w2) = [both a2']) by exact (f_equal X.p_cs X6). unfold asked_on in Lw. unfold nos in Ll. rewrite Mc in Lw, Ll. rewrite X9 in Lw, Ll. cbn [len] in Lw. rewrite repeat_length in Lw. change (Datatypes.S l = 2) in Lw. injection Lw as ->.
   exists g2, N3, N1, L. split; [exact H2|]. rewrite B2, (A2 N1 (le_n N1)), B1. split.
-  { split; [exact Mc|exact X9|rewrite X3; split; [reflexivity|split; [exact Wd|exact X1]]| | |].
+  { split; [exact Mc|exact X9|rewrite X3; split; [reflexivity|split; [exact Wd|exact X1]]| | | |rewrite X7; exact Rb|intros z Lz; destruct (X8 z Lz) as (Y1 & _ & Y3); auto].
     - assert (Q : q_n (m_cl (w_px w2) 1) = n2) by exact (f_equal X.p_n X6). rewrite Q. split; [|split; [exact W2|exact X4]]. exact Sh2.
-    - exact (f_equal X.p_src X6).
+    - split; [rewrite X3; exact Sr0|exact (f_equal X.p_src X6)].
     - intros [|[|j]]; [unfold as_one; rewrite X3, Mc; exact Re|rewrite X6; exact Re2|]. unfold as_one. rewrite (proj2 (proj2 (X8 (Datatypes.S (Datatypes.S j)) ltac:(lia)))). constructor. }
   split; [exact L3|]. split; [exact (proj1 (E6 1 ltac:(discriminate)))|]. split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|]. split; [exact Rl|exact Ll].
 Qed.
