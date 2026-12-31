@@ -331,6 +331,7 @@ Proof.
   - refine (inv_write _ _ _ _ _ _ _ _ H I (fun l P => _)). destruct H as [_ _ Cu _ _ Ck Ph]. eapply put_head; eassumption.
   - refine (inv_write _ _ _ _ _ _ _ _ H I (fun l P => _)). destruct H as [_ _ Cu _ _ Ck Ph]. eapply put_body; eassumption.
   - refine (inv_write _ _ _ _ _ _ _ _ H I (fun l P => _)). destruct H as [_ _ Cu _ _ Ck Ph]. eapply put_last; eassumption.
+  - refine (inv_prog _ _ _ _ _ I _ _ _ _ _ _); cbn; auto; [|exact (iv_put _ _ _ _ I)]. intros b _. apply (req_upd _ _ _ _ _ H). reflexivity.
 Qed.
 Lemma stands_begin e b : Stands K (begin K Q e b).
 Proof.

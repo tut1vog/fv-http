@@ -16,7 +16,8 @@
     - at the last piece the stream's writer is at its end, as one by length
       is ([wdone]).  So the condition of [h1s_destroy] ([HapBack.keeps]) is
       the same for both, and with it if the connection is used again.
-      Giving up is the end of the stream before that: then [keeps] is false.
+      Giving up is the end of the stream before that: then [keeps] is false;
+    - [XPutC] (IV1098): a response in chunks is passed on in chunks.
 
     [hx_t]: a record, no step looks at it: the text of each request of which
     the length is decided, by length when it is attached, in chunks when its
@@ -29,7 +30,7 @@ From FvHapBridge Require Import HapNext HapHtx HapEmit HapBack.
 From IVLife Require HapWire.
 From DMCommon Require Import MsgText Facts Compose.
 From DMHaproxy Require Import HapProxy.
-From IVDelta Require Import DeltaChunkOut DeltaChunkMsg DeltaChunkHead DeltaChunkRead.
+From IVDelta Require Import DeltaChunkOut DeltaChunkMsg DeltaChunkHead DeltaChunkRead DeltaRespText.
 Import ListNotations.
 Local Open Scope list_scope.
 Local Open Scope nat_scope.
@@ -84,5 +85,10 @@ Inductive hxstep : hx -> hx -> Prop :=
 | XBody s sv r o0 d0 t0 q0 o d tl q t : Writes s sv -> cstep q0 o d tl q -> Given (cur (h_c s)) (d0 ++ d) (t0 ++ tl) q -> q <> XDone ->
     hxstep (HX s (Some (Cw r [] o0 d0 t0 q0)) t) (HX (with_back s (put_in o (s_c sv) sv (back s))) (Some (Cw r [] (o0 ++ o) (d0 ++ d) (t0 ++ tl) q)) t)
 | XLast s sv r o0 d0 t0 q0 o d tl c t : Writes s sv -> cstep q0 o d tl XDone -> Given (cur (h_c s)) (d0 ++ d) (t0 ++ tl) XDone ->
-    hxstep (HX s (Some (Cw r [] o0 d0 t0 q0)) t) (HX (with_back s (put_in o (wdone c, []) sv (back s))) (Some (Cw r [] (o0 ++ o) (d0 ++ d) (t0 ++ tl) XDone)) (t ++ [s_put sv ++ o])).
+    hxstep (HX s (Some (Cw r [] o0 d0 t0 q0)) t) (HX (with_back s (put_in o (wdone c, []) sv (back s))) (Some (Cw r [] (o0 ++ o) (d0 ++ d) (t0 ++ tl) XDone)) (t ++ [s_put sv ++ o]))
+(* a response that was read whole, in chunks, is written, in chunks of its own ([HapProxy.HPut] has those with a length) *)
+| XPutC c hp wt bc fe kp bk rs i pos got z g a s r why o w t : hp a = Some s -> so_int s = [] -> so_resp s = Some (r, why) -> chk_ok r -> crun XSize o (rp_body r) [] XDone ->
+    hxstep (HX (HapProxy.H c (Pr hp wt (Some a) bc false fe kp bk rs i pos got z) g) w t)
+      (HX (HapProxy.H c (Pr (upd hp a (Some (Stream (so_req s) [] None (so_lab s) None (so_no s)))) wt (Some a) bc true fe kp bk rs i pos got (z ++ chk_text kp why r ++ o))
+        (Log (g_for g) (g_put g) (g_whole g) (g_rd g) (g_wr g ++ [WrEv (pred got) true (length z, length z + length (chk_text kp why r ++ o)) (so_fin s)]))) w t).
 End RUN.

@@ -1,0 +1,5 @@
+; One connection of nginx + nginx in the terms of SD 2.1 (docs/delta-iv-b3.md),
+; over the facts of DMJoint and the duties of DMAttr.
+(rocq.theory
+ (name IVConn)
+ (theories Stdlib FvHttp NginxFV FvNgxBridge HapFV FvHapBridge IVHF IVLife DMCommon DMNginx DMHaproxy DMNgxProxy DMJoint DMSource DMAttr IVPair))

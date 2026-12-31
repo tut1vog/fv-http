@@ -70,7 +70,7 @@ Ltac fgo F t := let F' := fresh in eassert (F' : FGoes _ _) by (eapply FgS; [exa
   match type of F with FGoes ?a ?s => let s1 := eval vm_compute in s in let E := fresh in assert (E : s = s1) by (vm_compute; reflexivity); let F2 := fresh in pose proof (eq_ind s (FGoes a) F s1 E) as F2; clear F E; rename F2 into F; cbv beta in F end.
 Ltac ready_ := split; [reflexivity|eexists; split; [reflexivity|split; [discriminate|reflexivity]]|reflexivity|repeat split|eexists; split; [reflexivity|split; reflexivity]].
 Ltac fits_ := split; [apply Nat.leb_le; vm_compute; reflexivity|apply Nat.leb_le; vm_compute; reflexivity].
-Ltac fmore F k0 := fgo F ltac:(eapply (FMore _ _ _ _ _ _ k0); [reflexivity|apply Nat.ltb_lt; vm_compute; reflexivity|fits_]).
+Ltac fmore F k0 := fgo F ltac:(eapply (FMore _ _ _ _ _ _ k0); [reflexivity|reflexivity|apply Nat.ltb_lt; vm_compute; reflexivity|fits_]).
 Ltac fdone F := fgo F ltac:(eapply FDone; [reflexivity|reflexivity|reflexivity]).
 
 (** ** The run *)

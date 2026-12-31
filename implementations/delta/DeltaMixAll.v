@@ -98,7 +98,7 @@ Proof. intros S. destruct S; cbn [hx_b with_back] in *; try (apply no_base; assu
 Lemma own_no j : Run j -> forall i e, fx_tail K (px j) = TOwn i e -> i <= c_n (hc j).
 Proof.
   induction 1 as [p o Ip Io Co|j j' R I S]; [intros i e; cbn; change (p = FX K (HX K (HapProxy.start K Q B) None []) TNone) in Ip; rewrite Ip; discriminate|]. destruct S as [c p r o x H|c p r o p' (H & Dm') H1 H2|c p r o x H|c p r o o' H H1]; cbn [jo_client jo_px jo_net jo_or] in *; auto.
-  destruct H as [x x' Hs|x a m hd|x n k|x x' n Hs|s w t n s0|x x' n Hs|x x' n Hs|x x' e1 (Rp & _) Ne Hs|x x' i0 e0 Hs]; cbn [fx_tail fx_x] in *; intros i2 e2 Et; try discriminate Et.
+  destruct H as [x x' Hs|x a m hd|x a m hd|x n k|x n c0 w d q y|x n c0 o0 d q|x x' n Hs|s w t n s0|x x' n Hs|x x' n Hs|x x' e1 (Rp & _) Ne Hs|x x' i0 e0 Hs]; cbn [fx_tail fx_x] in *; intros i2 e2 Et; try discriminate Et.
   - injection Et as <- _. rewrite Rp. exact (no_hx _ _ Hs).
   - injection Et as <- <-. exact (Nat.le_trans _ _ _ (I _ _ eq_refl) (no_hx _ _ Hs)).
 Qed.
@@ -298,7 +298,7 @@ Proof.
   - destruct (fx_tail K (px (h M))) as [|n|i e] eqn:E; cbn [tail_src] in Es; destruct (p - _) as [|y] eqn:Ep; try discriminate Es; try (destruct y; discriminate Es). injection Es as En.
     cbn [tab_s t_src low jo_px] in Lp, Ep. rewrite length_map in Lp, Ep. assert (Pn : p = length (g_wr (xg (h M)))) by lia.
     pose proof (going_m M n (le_n _) E) as Go. destruct (stands_m M _ (le_n _) (now_no M n (le_n _) E)) as (q & Sq).
-    pose proof (mix_ngx K Kok Kq C kf OK QOK IO HR HM cap Hcap on V Call Disp PCall KA CS IR BR CR K0 Expects IRm BRm BRi CRm Cl B LB _ R) as N. unfold Tail_ngx in N. rewrite E in N. destruct N as [(ev & b & N1 & N2 & N3 & _) _].
+    pose proof (mix_ngx K Kok Kq C kf OK QOK IO HR HM cap Hcap on V Call Disp PCall KA CS IR BR CR K0 Expects IRm BRm BRi CRm Cl B LB _ R) as N. unfold Tail_ngx in N. rewrite E in N. destruct N as [(ev & N1 & N2 & N3 & _) _].
     unfold Tail_ok in To. pose proof (gave_m M Back (n_rd n) (D.e_no ev) (D.e_final ev) _ (le_n _) (map_nth_error up_item _ _ N1)) as Gb. rewrite Pn, <- En in Ff.
     pose proof (D_passed_on Fs _ _ _ (Going_ (length (g_wr (xg (h M)))) (n_for n) (length (p_out (xp (h M)))) (n_t n) true (n_up n)) _ _ _ _ _ _ _ _ Ff Go Gb Sq) as D0. unfold tab_m in D0. cbn [ext tab_s r_l low jo_or go_at] in D0. rewrite at_up in D0.
     exists q, (length (p_out (xp (h M)))). rewrite <- En. split; [apply new_deed; [exact D0|exact (fun X => X)]|]. split.
