@@ -1,7 +1,7 @@
 <!-- entry results-main 1897 -->
 - **[事务来源 SK-I-A](sk-i-a.md)**　在两次顺序调用的 HTTP/1.1 报文模型中，当前响应的目标请求可确定，生成尝试、内容原始生产请求与状态变化执行者分别不可观察。许可与完成两个布尔值配合本地记录足以判断服务契约。普通调用对照有相同限制。
 <!-- entry roadmap-done 2701 -->
-| SK-I-A 事务来源（P0） | L2a、L2b 不可观察，L2c 可确定，L3-Service 不可决定。L2d、L3-RFC、L3-Transaction 与 L4、L5 开放，组合安全定理顺延 | [研究裁决](sk-i-a.md) |
+| SK-I-A 事务来源（K3 归档） | L2a、L2b 不可观察，L2c 可确定，L3-Service 不可决定。L2d、L3-RFC、L3-Transaction 与 L4、L5 在该轮开放 | [研究裁决](sk-i-a.md) |
 <!-- entry limitations-scope 4201 -->
 - **[SK-I-A](sk-i-a.md)**　提前确认和撤权对照属于服务契约。任意计划均可对齐 HF 读方固定编号，未关联计划与报文内容，未证明完整连接可达或实现对应。
 <!-- entry architecture-relations 7715 -->
@@ -19,7 +19,7 @@
 <!-- entry results-main 1898 -->
 - **[事务归属 SK-I-B](sk-i-b.md)**　两个不同目标的 GET 返回相同字节时，按完成顺序写出的模型可有同一 HF 历史和不同目标交付。按票号排序后所有调度都正确。
 <!-- entry roadmap-done 2702 -->
-| SK-I-B 事务归属 | 已对齐两次 GET 的完整 HF 历史与 SD 2.1 裁决。实际任务顺序的 RFC 解释待 FS 复核 | [证明范围](sk-i-b.md) |
+| SK-I-B 事务归属（K3 归档） | 已对齐两次 GET 的完整 HF 历史与 SD 2.1 裁决。交叉交付的 RFC 合规性与独立安全影响仍开放 | [证明范围](sk-i-b.md) |
 <!-- entry limitations-scope 4202 -->
 - **[SK-I-B](sk-i-b.md)**　直接写方的 L2d 和 L3-Transaction 不可决定，固定目录的 L3-Value 可决定。L3-RFC、L3-Security、L4、L5 开放。HF 可达没有证明交叉交付符合服务器发送义务。
 <!-- entry architecture-relations 7716 -->
@@ -34,3 +34,21 @@
 ## HTTP/1.1 事务归属 SK-I-B
 
 `SKBoundary.same_messages_different_contract` 限定前一轮 Q 的解释。`SKTransaction.integrity_hidden` 与 `SKTransaction.ordered_domain` 区分两种执行域。`SKTransactionSD.complete_history` 和 `SKTransactionSD.transaction_sd` 给出 HF 可达性与 SD 双向对应。`SKTransaction.value_vs_target` 对照两种契约，`SKTransaction.ordered_settles` 与 `SKTransactionSD.sd_domain_boundary` 给出收紧执行域后的决定性。见[适用前提](sk-i-b.md)。
+<!-- entry results-main 1899 -->
+- **[nginx 双端提前响应与交付](sk-ii-a.md)**　在单客户端、定长正文、首条上游连接的 HTTP/1.1 函数模型中，已使用且实际取自上游的内容不会在不同请求间错交，也不会混合两份上游响应。该保证无需另加客户端连接保持条件。
+<!-- entry roadmap-done 2703 -->
+| SK-II-A HTTP 组合安全（P0） | nginx 双端已用响应内容的交付隔离与复用前提，K2。SK-I-C 暂停 | [验收标准与优先级](sk.md)、[条件与边界](sk-ii-a.md) |
+<!-- entry limitations-scope 4203 -->
+- **[SK-II-A](sk-ii-a.md)**　只考察实际取自上游的已用字节。完整 SD 2.1 整链证明仍需客户端连接保持条件。未覆盖共享连接池、跨连接重试或真实程序的缓冲区对应。
+<!-- entry architecture-relations 7717 -->
+| SK-II-A nginx 双端交付 | 将客户端使用、代理写出步骤与源站响应区间对齐 | `implementations/whole/SKDelivery.v` | 单客户端、定长请求正文、第一条上游连接 |
+<!-- entry guide-paths 9132 -->
+
+### HTTP 组合安全 SK-II
+
+先读[验收标准](sk.md)和[代理与源站的责任](sk-ii-a.md)，再从 SKDelivery 的 delivered_for 追溯一次真实取材，沿 before_reuse 检查前一次请求和响应何时完成。
+<!-- entry theorems-lines 4397 -->
+
+## HTTP/1.1 提前拒绝与交付 SK-II-A
+
+`SKDelivery.configured_delivery` 证明已用字节的上游取材对应原请求，`SKDelivery.delivery_isolation` 排除拼接与分送。`SKDelivery.before_reuse` 给出追加尝试前的条件，`SKDelivery.refusal_last` 刻画拒绝响应的位置。`SKDelivery.after_refusal` 给出拒绝后不再读取的保证。见[限定域与假设](sk-ii-a.md)。
