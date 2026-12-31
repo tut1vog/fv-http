@@ -12,7 +12,8 @@
       which stands at [a] in its input, has the octets from [a] to [z] for
       the first part of a response, a final one or not.  They have come; no
       more is asked, not that a response begins there, nor that it will ever
-      be over.  It may be said again when more has come.  An octet may be
+      be over.  It may be said again, of as many octets, of
+      more or of fewer.  An octet may be
       used that is in a response read to its end, or in such a part, and for
       any request that has begun: that the request is the right one is not
       asked;
@@ -25,7 +26,8 @@
       intermediary, and a kind of connection as [TRLink] asks for one;
     - [part_none], [none_part]: where nothing was read in part, the
       executions are those of [RRun], and the side is [pledge1];
-    - [broken_told]: a response that breaks off.  The client used what it had
+    - [TRPart1Ex.used_told], [TRPart1Ex.broken_told]: a response that
+      breaks off.  The client used what it had
       of it for the request that it was made for, or for the other one: only
       the second is a desync; and no execution of [RRun] with these events on
       the connection has any use in it, so that [pledge1] finds nothing. *)
