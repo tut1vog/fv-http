@@ -6,7 +6,7 @@
 
 $$\mathcal E_{default}=\mathrm{Exec}(\text{HAProxy}_{default}\parallel\text{nginx}_{default}),\qquad \forall e\in\mathcal E_{default},\ \neg\mathrm{Desync}_{SD2}(e)。$$
 
-现行的总命题改用 SD 2.1，执行集合沿用这里的目标，见[统一登记](research-goals.md#baselines)的 `BL-HAP-NGX/1`。
+现行的总命题改用 SD 2.1，执行集合以这里的目标为基础，见[统一登记](research-goals.md#baselines)的 `BL-HAP-NGX/1`。本文登记为覆盖边界的重载、退出与内存分配失败（COV-44），在那里属于目标内的未完成义务。
 
 IV-XIII 证明的是其中一个子集 $\mathcal E_0$。安全结论不预设一定成立。
 
