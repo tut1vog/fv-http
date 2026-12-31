@@ -58,4 +58,4 @@ Qed.
 Theorem pool_once c S ph sh : gives begun S -> gives once S -> joint (pool c) S ph sh -> right ph sh.
 Proof. intros A B. apply right_once; auto. apply pool_orderly. Qed.
 Theorem pool_late S ph sh : weak S -> joint (pool true) S ph sh -> right ph sh.
-Proof. intros (A & B). apply right_late; auto; [apply pool_orderly|apply bare_runs; [apply pool_orderly|exact pool_bare]]. Qed.
+Proof. intros (A & B). apply right_bare; auto; [apply pool_orderly|exact pool_bare]. Qed.

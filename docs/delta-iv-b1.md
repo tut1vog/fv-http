@@ -11,7 +11,7 @@
 | 问题 | 回答 | 定理 |
 | --- | --- | --- |
 | 源站只答已开始读的请求，并且最终响应之后不再为它给出任何内容 | 与每个守序的代理组合，归属都正确；提前响应、正文只到一半、中途关闭都不影响 | `EarlySafe.right_once` |
-| 源站对已答复、正文还没有读完的请求，可能再给出内容 | 代理若不在有正文的请求之后复用连接，归属正确 | `EarlySafe.right_late` |
+| 源站对已答复、正文还没有读完的请求，可能再给出内容 | 代理若不在有正文的请求之后复用连接，归属正确 | `EarlySafe.right_bare`、`EarlySafe.right_late` |
 | 对后一类源站，这条复用规则能不能放宽 | 不能。对会使用到达内容的守序代理：与这类源站的**每一个**组合都正确，当且仅当每次执行都遵守它 | `EarlyExact.exact_weak` |
 | 源站再给一次之后立即关闭连接，够不够 | 不够。即使多出的内容至多一次、之后只关闭，结论相同 | `EarlyExact.reuse_wrong` |
 | Node.js 属于哪一类 | 默认配置是后一类，前提是连接上的第一个请求及时到达；程序若对 `clientError` 只关闭、不写响应，就属于前一类 | `NodeSource.node_weak`、`NodeSource.node_quiet_once` |
@@ -23,6 +23,8 @@
 - 源站随后会关闭连接。
 
 以上都是模型之间的定理，全部封闭，没有公理。没有运行过真实软件。
+
+用户评审（2026-12-31，提交 `97bb70d`）：第一阶段 A，接受组合安全定理与限定范围内的充要性结论。整改 DELTA-F32、F33、F34 见第三、四节。
 
 ## 二、一条连接上的两份历史
 
@@ -62,27 +64,62 @@
 | `once` | 一个请求的最终响应结束之后，不再为它产生任何内容 | RFC 9110 §15、RFC 9112 §9.2：每个请求只有一个最终响应 |
 | `late` | `once` 的较弱形式：只有正文还没有读完时，才可能再为它产生内容 | — |
 
-这些条件只要求在请求依次到来时成立（`spaced`）。这一点由代理的保证推出，不是另外的假设。
+这些条件只要求在请求依次到来时成立（`spaced`）。`spaced` 不是另外的假设，但也**不能由 `orderly` 单独推出**。它是在联合执行上与归属一起归纳建立的，用到双方的条件（DELTA-F34）：
+
+| 证明 | 建立 `spaced` 所用的条件 |
+| --- | --- |
+| `EarlySafe.once_run` | 代理 `orderly`；源站 `begun`、`once` |
+| `EarlySafe.late_run` | 代理 `orderly`；源站 `begun`、`late`；执行都遵守复用规则（`bare_on`） |
+| `EarlyExact.right_spaced` | 代理 `orderly`；这个组合的归属总是正确（只用在 `exact_weak` 的一个方向） |
 
 **为什么不是把结论写进假设。** `begun` 说“为某个读过的请求”，没有说是哪一个；`by_order` 说代理按次序数，没有说数得对。两者一致是定理。源站的历史里没有代理，代理的历史里没有来源。
 
-**充分与必要。** `right_once` 与 `right_late` 是充分条件。`exact_weak` 的“当且仅当”只对以下范围成立：源站取遍满足 `begun` 与 `late` 的所有源站，代理守序，并且会使用到达的内容（`eager`）。它不说：
+**充分与必要（DELTA-F32）。** 复用规则有两种形式：`bare` 是对代理自己的历史说的；`bare_on` 是对联合执行中某一段代理历史说的。三个结论的地位不同：
+
+| 条件 | 数学地位 | 定理 |
+| --- | --- | --- |
+| 代理满足 `bare` | 代理一侧独立的充分条件，可以只看代理来验证 | `EarlySafe.right_bare`；经 `EarlySafe.bare_runs` 推出下一行 |
+| 与较弱源站的所有可达联合执行都满足 `bare_on` | `exact_weak` 中的充要条件 | `EarlySafe.right_late`、`EarlyExact.exact_weak` |
+| 某个具体源站与代理的组合必须满足 `bare` | **没有证明** | — |
+
+`exact_weak` 的量词是对整个源站类别的：源站取遍满足 `begun` 与 `late` 的所有源站，代理守序且满足 `eager`。它不说：
 
 - 每个安全的源站都必须满足 `once`；
 - 某个具体源站之下，代理不能更宽；
 - 能辨认出多余响应的代理也受此限制。
+
+`eager` 说的是代理**能够**做的事：写出请求的一段之后，允许它收下到来的内容，允许它把下一个单位当作响应取用。它不说代理最终一定会取用，不是活性保证。
+
+**关闭之后（DELTA-F34）。** `joint` 与 `EarlyPool.pool` 允许一方在 `Leave` 或 `Shut` 之后继续产生事件，执行比真实连接多。对充分条件，这只会使结论更强。对必要性与见证，需要确认它们不依赖这些多出的执行，`EarlyStops` 证明了这一点：
+
+| 定理 | 内容 |
+| --- | --- |
+| `EarlyStops.halt_orderly`、`EarlyStops.halt_eager`、`EarlyStops.halt_bare`、`EarlyStops.halt_gives` | 只保留关闭是最后一步的历史，双方的保证都不变，所以充分条件的定理照常适用 |
+| `EarlyStops.exact_halts`、`EarlyStops.exact_halts_both` | 源站只取关闭后不再有事件的那些，充要性仍成立；代理也这样限制时同样成立 |
+| `EarlyStops.reuse_halts` | `reuse_wrong` 同上，包括“多给一次之后只关闭”的源站 |
+| `EarlyStops.node_wrong_halts` | Node.js 的错误归属执行中，双方都在关闭后停止 |
 
 ## 四、三个性质分别研究
 
 | 性质 | 形式 | 由什么保证 |
 | --- | --- | --- |
 | 最终响应唯一性 | `EarlyCases.unique` | `begun` 与 `once`，加守序的代理：`EarlySafe.one_final` |
-| 消息生命周期一致性 | `EarlyCases.settled`：为已答复的请求再给出内容之后，源站不再读任何请求 | Node.js 的机制：`NodeSource.node_closes` |
+| 额外响应后的读取终止 | `EarlyCases.settled`：为已答复的请求再给出内容之后，源站不再读任何请求 | Node.js 的机制：`NodeSource.node_closes` |
 | 事务归属正确性 | `right` | 第一节 |
 
-前两个合起来也不能推出第三个，第三个也不能推出前两个中的任何一个。每一行都是可达的执行：
+第二个性质是“消息生命周期一致性”中的一个部分，不是全部。它不说请求处理、响应完成与连接结束之间的其他关系；完整的性质还没有定义。
 
-| 执行 | 唯一 | 生命周期一致 | 归属正确 |
+其中任何两个都推不出第三个（DELTA-F33）：
+
+| 定理 | 内容 |
+| --- | --- |
+| `EarlyCases.two_not_right` | 唯一与读取终止，推不出归属正确 |
+| `EarlyCases.two_not_settled` | 唯一与归属正确，推不出读取终止 |
+| `EarlyCases.two_not_unique` | 读取终止与归属正确，推不出唯一 |
+
+所用的可达执行：
+
+| 执行 | 唯一 | 读取终止 | 归属正确 |
 | --- | --- | --- | --- |
 | `idle_run`：连接空闲时源站写出一个不为任何请求产生的响应 | 是 | 是 | 否 |
 | `node_run`：Node.js 默认配置，正文未读完时出错 | 否 | 是 | 否 |
@@ -95,7 +132,14 @@
 <a id="node"></a>
 ## 五、Node.js
 
-依据是 26.15.1 的源码阅读。26.15.0 与它在这里用到的部分相同：`llhttp` 与 `node_http_parser.cc` 完全相同，`server.js` 只差选项检查。行号见 `NodeSource.v` 开头。**这些是建模依据，对应关系没有证明，请按待核实看待。**
+依据是 26.15.1 的源码阅读。26.15.0 与它在这里用到的部分相同：`llhttp` 与 `node_http_parser.cc` 完全相同，`server.js` 只差选项检查。行号见 `NodeSource.v` 开头。**这些是建模依据，请按待核实看待。** 证据的强度不同：
+
+| 主张 | 证据 |
+| --- | --- |
+| `NodeSource` 满足下面的行为保证 | 机器证明 |
+| Node.js 26.15.1 的行为可由它描述 | 源码阅读支持 |
+| 所有相关的 Node.js 执行都被它覆盖 | 没有证明 |
+| 真实的 nginx 与 Node.js 组合满足相应结论 | 没有证明 |
 
 | 机制 | 依据 |
 | --- | --- |
@@ -111,6 +155,7 @@
 | `NodeSource.node_item` | 每个响应单位，或者为已开始读的请求产生并满足 `late`，或者是新连接上第一个请求迟迟不来时写出的超时响应 |
 | `NodeSource.node_right` | 默认配置，第一个请求及时到达：与每个守序且遵守 `bare` 的代理组合，归属正确 |
 | `NodeSource.node_quiet_right` | `clientError` 监听器只关闭连接：与每个守序的代理组合，归属正确，不需要 `bare`，也不需要第一个请求及时 |
+| `NodeSource.node_closes` | 请求依次到来时（`spaced`），多给之后不再读任何请求 |
 | `NodeSource.node_wrong` | 默认配置，代理在请求写完、响应用完、没有剩余字节时复用（不看是否有正文）：存在归属错误的可达执行 |
 
 `node_wrong` 要求源站在正文读完之前遇到错误或超时，而代理已经把请求全部写出并开始了下一个。模型允许它，没有说它在现实中多常见。`requestTimeout` 默认 300 秒，正文须持续而缓慢地到达；响应结束后停顿约 6 秒的连接会被另一个计时器静默关闭。
@@ -138,9 +183,9 @@
 
 | 需要 | 使用 |
 | --- | --- |
-| 新的代理 | 证明 `orderly`。若能证明 `bare`，对两类源站都可用；否则只对满足 `once` 的源站可用 |
+| 新的代理 | 证明 `orderly`，就可与满足 `once` 的源站组合（`right_once`）。再证明 `bare`，就可与两类源站组合（`right_bare`）。没有 `bare` 不等于不安全：对某个具体的较弱源站，可以改为证明联合执行都满足 `bare_on`（`right_late`），或另找依据 |
 | 新的源站 | 证明 `begun` 与 `once`，或者 `begun` 与 `late` |
 | 多客户端（选题 A） | 把（客户端连接，请求）对应到（上游连接，次序）；每条上游连接上用第一节的定理。见 [`iv-xxii.md`](iv-xxii.md)（待评审） |
-| 判断某种复用规则够不够 | `EarlyExact.reuse_wrong` |
+| 判断某种复用规则能否应付**所有**较弱源站 | `EarlyExact.reuse_wrong` |
 
-阅读次序：`EarlyConn`、`EarlySafe`、`EarlyExact`，然后是 `NodeSource` 与 `EarlyCases`。检查脚本是 `scripts/check-delta-i.sh`。
+阅读次序：`EarlyConn`、`EarlySafe`、`EarlyExact`，然后是 `NodeSource`、`EarlyCases` 与 `EarlyStops`。检查脚本是 `scripts/check-delta-i.sh`。

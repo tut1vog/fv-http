@@ -9,6 +9,7 @@
     - [right_late]: the source may give more for an answered request, until
       its body is read.  Then the proxy is right if no request follows, on
       the same connection, one that had a body ([bare_on], [bare_runs]).
+    - [right_bare]: the same, with the rule of the proxy alone ([bare]).
     - [one_final]: under the first, a request has at most one final response.
 
     These are sufficient conditions.  EarlyExact says what is lost without
@@ -146,4 +147,9 @@ Proof.
   intros B ph sh J n p Q N I. pose proof (proj1 (joint_said _ _ _ _ J)) as H. destruct (put_cut _ _ _ O H Q) as (a & b & -> & A). apply (B _ _ _ A N). rewrite puts_app in I. apply in_app_or in I as [I|[I|I]]; [exact I|subst p; cbn in N; lia|].
   pose proof (or_all _ _ O H) as R. rewrite puts_app in R. pose proof (row_up _ _ _ _ R I) as L. cbn in L. lia.
 Qed.
+(** The same with a rule of the proxy alone as the premise.  This is the form
+    to use for a given proxy; it is sufficient, and nothing says that it is
+    necessary for a given source. *)
+Corollary right_bare ph sh : bare P -> gives begun S -> gives late S -> joint P S ph sh -> right ph sh.
+Proof. intros B Sb Sl. exact (right_late Sb Sl (bare_runs B) ph sh). Qed.
 End SAFE.

@@ -49,7 +49,7 @@
 | 实现差分语义库 DELTA-III-C2（DELTA71–DELTA80） | 完成，结果 A：响应方向、事务结算、因果链、通信事实与到 SD 2.0 的映射接到分块正文的执行域；DELTA-O39 关闭；原执行域的定理成为推论。余下的条件是原有的 DELTA-O13、O14、O37、O38、O9、O35 | `implementations/models/`、[`delta-iii-c2.md`](delta-iii-c2.md) |
 
 <!-- entry roadmap-done 2079 -->
-| 实现差分语义库 DELTA-IV-B1（选题 B 第一阶段） | 待评审：跨实现的组合安全定理，两种源站保证与各自足够的代理规则，较弱一类的准确界线；Node.js 作为第一个源站接入；三个性质相互独立的见证。余下的部分登记为 DELTA-O43 至 DELTA-O47；下一个源站是 Tomcat | `implementations/models/source/`、[`delta-iv-b1.md`](delta-iv-b1.md) |
+| 实现差分语义库 DELTA-IV-B1（选题 B 第一阶段） | 用户裁决 A：跨实现的组合安全定理，两种源站保证与各自足够的代理规则，较弱一类的准确界线；Node.js 作为第一个源站接入；三个性质任何两个推不出第三个。余下的部分登记为 DELTA-O43 至 DELTA-O47。下一步是到 SD 2.1 的对应（DELTA-IV-B2） | `implementations/models/source/`、[`delta-iv-b1.md`](delta-iv-b1.md) |
 
 <!-- entry roadmap-done 2075 -->
 | 实现差分语义库 DELTA-II-C（DELTA31–DELTA40） | 完成，结果 A：在已建模的角色与执行域内，通信事实接口、带时刻的联合历史、消息身份与因果、字节与定界的时刻、中止与关闭、状态中的消息与字节都有事实、到 SD 2.0 的映射与非空见证。下游的客户端与安全证明由 IV-XV 在限定域内完成（DELTA-O23） | `implementations/models/`、[`delta-ii-c.md`](delta-ii-c.md) |
@@ -335,10 +335,12 @@
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
 | `EarlySafe.right_once`、`EarlySafe.one_final` | 归属正确；一个请求至多一个最终响应 | 代理 `orderly`；源站 `begun`、`once` |
-| `EarlySafe.right_late`、`EarlySafe.bare_runs` | 归属正确 | 代理 `orderly`、不在有正文的请求之后复用；源站 `begun`、`late` |
+| `EarlySafe.right_late`、`EarlySafe.right_bare`、`EarlySafe.bare_runs` | 归属正确 | 代理 `orderly`、不在有正文的请求之后复用；源站 `begun`、`late` |
 | `EarlyExact.reuse_wrong` | 与 `wrun` 组合时归属总是正确的代理，从不在有正文的请求之后复用；源站多给之后只关闭时也一样 | 代理 `orderly`、`eager` |
 | `EarlyExact.exact_weak` | 与每个较弱源站的归属都正确，当且仅当与每个较弱源站的执行都遵守复用规则 | 代理 `orderly`、`eager` |
 | `NodeSource.node_item`、`NodeSource.node_weak`、`NodeSource.node_quiet_once`、`NodeSource.node_closes` | Node.js 给出的每个响应单位属于哪一类；多给之后不再读 | Node.js 的机制（源码阅读）；`node_weak` 另需第一个请求及时，或监听器只关闭 |
 | `NodeSource.node_right`、`NodeSource.node_quiet_right` | 与守序的代理组合，归属正确 | 前者另需复用规则与第一个请求及时 |
-| `NodeSource.node_wrong`、`EarlyCases.first_run`、`EarlyCases.idle_run`、`EarlyCases.spare_run`、`EarlyCases.on_run`、`EarlyCases.good_run` | 归属错误与正确的可达执行；三个性质相互独立 | 具体执行 |
+| `NodeSource.node_wrong`、`EarlyCases.first_run`、`EarlyCases.idle_run`、`EarlyCases.spare_run`、`EarlyCases.on_run`、`EarlyCases.good_run` | 归属错误与正确的可达执行 | 具体执行 |
+| `EarlyCases.two_not_right`、`EarlyCases.two_not_settled`、`EarlyCases.two_not_unique` | 响应唯一、额外响应后的读取终止、归属正确，任何两个推不出第三个 | 代理 `orderly`，任意源站 |
+| `EarlyStops.exact_halts`、`EarlyStops.exact_halts_both`、`EarlyStops.node_wrong_halts` | 关闭之后不再有事件时，充要性与错误归属的见证仍成立 | 同 `EarlyExact.exact_weak`；最后一条为具体执行 |
 

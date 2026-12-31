@@ -37,8 +37,9 @@ Inductive wrun (tight : bool) : source :=
 | WEmit h i : wrun tight h -> going tight h -> begun h i -> late h i -> wrun tight (h ++ [Emit i])
 | WShut h : wrun tight h -> wrun tight (h ++ [Shut]).
 
-(** After it has put a piece of a request, the proxy takes what comes, and
-    uses the next item that it has as a part of the response. *)
+(** After it has put a piece of a request, the proxy may take what comes, and
+    may use the next item that it has as a part of the response.  It is what
+    the proxy can do, not that it does so in the end. *)
 Record eager (P : proxy) : Prop := mkEager {
   ea_come : forall h p k, P (h ++ [Put p]) -> P ((h ++ [Put p]) ++ [Come k]);
   ea_use : forall h p r k, P ((h ++ [Put p]) ++ r) -> r = [] \/ (exists k', r = [Come k']) -> p_no p = fins (gots h) -> nth_error (comes ((h ++ [Put p]) ++ r)) (length (gots h)) = Some k -> P (((h ++ [Put p]) ++ r) ++ [Got (p_no p) k]) }.
