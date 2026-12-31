@@ -146,7 +146,7 @@ uses PoolNginx "$hap|HFClientConn|HFClientRead|HFXRun|HFConn|ClientRun" 'PoolVie
 uses PoolSteps "TRCommon|TRDesync|TRUnits|TRTwice|TRRelay|TRLink|TRMany|PoolRight|PoolRule|PoolNgx|PoolJoin" 'PoolView\.Alone' "From IVPair Require PoolWorld." IVPair.PoolWorld.phist_w
 uses PoolEntries "PoolView" 'NgxProxy\.u_open' "From IVPair Require PoolLoans." IVPair.PoolLoans.deals IVPair.PoolLoans.loans
 uses PoolPut "$roles|$bridge|PoolView|PoolLoans" 'TRMany\.Sent_for|TRLink\.Rec_of' "From IVPair Require PoolLink." IVPair.PoolLink.multi_run IVPair.PoolLink.multi_rec IVPair.PoolLink.multi_sent
-uses PoolWhole "$hap" 'PoolWorld\.pstep_w' "From IVPair Require PoolGive PoolOne PoolTwo." \
+uses PoolWhole "$hap" 'PoolWorld\.phist_w' "From IVPair Require PoolGive PoolOne PoolTwo." \
   IVPair.PoolGive.given IVPair.PoolGive.handed IVPair.PoolOne.one_client IVPair.PoolTwo.two_clients
 
 finish_checks
