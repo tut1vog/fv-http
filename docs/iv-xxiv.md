@@ -1,6 +1,6 @@
 # IV-XXIV：两个 nginx 的拒绝执行迁移到 SD 2.1（评审编号 IV-XX-C）
 
-**裁决：B，登记层通过。真实来源的补证（IV-F609、IV-F610、IV-F611）已经证明，待评审，申请升为 A**，见[下文](#open)。只涉及函数模型；C 程序一层仍由 IV-O606 承接。
+**裁决：A，限函数模型层**（2026-12-31）。登记层先按 B 通过；真实来源的补证 IV-F609、IV-F610、IV-F611 证明后关闭，见[下文](#open)，本阶段由 B 升为 A。C 程序一层仍由 IV-O606 承接；评审不要求继续做错误页对应的 C 级证明。
 
 > 在指定配置、严格客户端和当前 HTTP/1.1 函数模型执行域内，即使 nginx 代理与 nginx 源站均允许拒绝请求，满足连接保持条件的历史在任意时刻都对应 SD 2.1 的一个 `TRLink.JRun` 执行；它登记齐全，实际取材都在登记之内，既没有 SD 2.1 失步，也没有实际来源上的失步（`¬Real_desync`）。
 
@@ -45,9 +45,9 @@
 
 | 编号 | 要求 | 状态 |
 | --- | --- | --- |
-| IV-F609 | 自产错误页的一般来源定理：对任意域内执行证明错误页的值从哪里来，区分固定文本、动态生成的字段与实际复制的数据；不能由登记列表为空推出 | 已证，待评审：`RefusePage.ann_text`、`self_step`、`self_page` |
-| IV-F610 | 转发错误页的实际来源覆盖：复用 IV-XXI 的 `TakenFrom`、`SameHead`、`SameInstance`，证明实际取材包含于登记 | 已证，待评审：`RefuseTaken.took_taken_b`；`RefuseInstance.row_of`、`one_instance`、`row_at_origin` |
-| IV-F611 | 组合定理：同一个执行上同时有 `JRun`、`Registers`、`¬Link_desync`、`¬Real_desync`，并保留代理拒绝与源站拒绝两个见证 | 已证，待评审：`RefuseTaken.both_registers`；`RefuseTakenWit.own_page_real`、`passed_page_real` |
+| IV-F609 | 自产错误页的一般来源定理：对任意域内执行证明错误页的值从哪里来，区分固定文本、动态生成的字段与实际复制的数据；不能由登记列表为空推出 | 已证，关闭：`RefusePage.ann_text`、`self_step`、`self_page` |
+| IV-F610 | 转发错误页的实际来源覆盖：复用 IV-XXI 的 `TakenFrom`、`SameHead`、`SameInstance`，证明实际取材包含于登记 | 已证，关闭：`RefuseTaken.took_taken_b`；`RefuseInstance.row_of`、`one_instance`、`row_at_origin` |
+| IV-F611 | 组合定理：同一个执行上同时有 `JRun`、`Registers`、`¬Link_desync`、`¬Real_desync`，并保留代理拒绝与源站拒绝两个见证 | 已证，关闭：`RefuseTaken.both_registers`；`RefuseTakenWit.own_page_real`、`passed_page_real` |
 
 <a id="page"></a>
 ### 自产错误页的值从哪里来（IV-F609）
