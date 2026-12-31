@@ -2,10 +2,11 @@
 
     - [unique]: a request has at most one final response;
     - [settled]: after an item more for an answered request, the source reads
-      nothing more: the end of the response and the end of the connection;
+      nothing more.  This is one part of the life of a message, not all;
     - [right]: what the proxy uses for a request was made for it.
 
-    No one of the first two gives the third, or follows from it:
+    No two of them give the third: [two_not_right], [two_not_settled],
+    [two_not_unique].  The runs:
 
     - [idle_run]: unique, settled, not right.  The item was made for no
       request, while the connection was not in use.
@@ -13,7 +14,7 @@
     - [first_run]: Node.js by default, when the first request is slow: its
       response 408 is used for a request that it has not seen.  The proxy is
       the careful one, and has used the connection for nothing before.
-    - [spare_run]: not unique, and right: the connection is not used again.
+    - [spare_run]: settled, not unique, and right: the connection is not used again.
     - [on_run]: unique, not settled, and right.
     - [good_run]: early response, body read after it, the connection used
       again, all three.  So the theorems are not empty.
@@ -138,11 +139,11 @@ Proof.
   eexists. split; [eapply (play_run true first_t ([E' None Fin; P (whole 0)] ++ U 0 Fin ++ [inr Shut])); [exact (upto_node _ _ _ _ R)|vm_compute; reflexivity]|]. split; [apply uniqueb_ok; reflexivity|split; [reflexivity|]]. apply wrongb_wrong. vm_compute. reflexivity.
 Qed.
 (** The same source, with a proxy that does not use the connection again. *)
-Example spare_run : exists ph, joint (pool true) (node true false) ph sh1 /\ ~ unique sh1 /\ right ph sh1.
+Example spare_run : exists ph, joint (pool true) (node true false) ph sh1 /\ settled sh1 /\ ~ unique sh1 /\ right ph sh1.
 Proof.
   assert (J : exists ph, joint (pool true) (node true false) ph sh1).
   { eexists. eapply (play_run true sh1 ([P (head 0); T (head 0); E 0 Fin] ++ U 0 Fin ++ [P (whole 0); E 0 Fin; inl (Come Fin); inr Shut; inl Leave])); [exact (upto_node _ _ _ _ sh1_node)|vm_compute; reflexivity]. }
-  destruct J as (ph & J). exists ph. split; [exact J|]. split; [rewrite <- uniqueb_ok; vm_compute; discriminate|exact (pool_late _ _ _ (node_weak true false (or_intror eq_refl)) J)].
+  destruct J as (ph & J). exists ph. split; [exact J|]. split; [exact sh1_settled|]. split; [rewrite <- uniqueb_ok; vm_compute; discriminate|exact (pool_late _ _ _ (node_weak true false (or_intror eq_refl)) J)].
 Qed.
 (** A source that reads on after such an item. *)
 Definition on_t : list sev := [Take (head 0); Emit (Item (Some 0) Fin); Emit (Item (Some 0) Part); Take (whole 0)].
@@ -166,3 +167,11 @@ Proof.
   { eexists. split; [eapply (play_run false good_t ([P (head 0); T (head 0); E 0 Inter; E 0 Part; E 0 Fin] ++ U 0 Inter ++ U 0 Part ++ U 0 Fin ++ [P (whole 0); P (head 1); T (whole 0); T (head 1); E 1 Fin] ++ U 1 Fin ++ [P (whole 1); T (whole 1); inr Shut])); [exact (upto_node _ _ _ _ R)|vm_compute; reflexivity]|reflexivity]. }
   destruct J as (ph & J & C). exists ph. split; [exact J|]. split; [apply uniqueb_ok; reflexivity|]. split; [exact C|]. exact (node_quiet_right _ _ _ _ (pool_orderly _) J).
 Qed.
+
+(** ** No two of the three give the third *)
+Theorem two_not_right : ~ (forall P S ph sh, orderly P -> joint P S ph sh -> unique sh -> settled sh -> right ph sh).
+Proof. intros H. destruct idle_run as (ph & J & U & L & N). exact (N (H _ _ _ _ (pool_orderly true) J U L)). Qed.
+Theorem two_not_settled : ~ (forall P S ph sh, orderly P -> joint P S ph sh -> unique sh -> right ph sh -> settled sh).
+Proof. intros H. destruct on_run as (ph & J & U & N & R). exact (N (H _ _ _ _ (pool_orderly true) J U R)). Qed.
+Theorem two_not_unique : ~ (forall P S ph sh, orderly P -> joint P S ph sh -> settled sh -> right ph sh -> unique sh).
+Proof. intros H. destruct spare_run as (ph & J & L & N & R). exact (N (H _ _ _ _ (pool_orderly true) J L R)). Qed.

@@ -198,7 +198,7 @@ Qed.
 (** By default, if the first request comes in time: right with each orderly
     proxy that sends nothing on the connection after a request with a body. *)
 Theorem node_right P ph sh : orderly P -> bare P -> joint P (node true false) ph sh -> right ph sh.
-Proof. intros O B. destruct (node_weak true false (or_intror eq_refl)) as (X & Y). apply right_late; auto. apply bare_runs; auto. Qed.
+Proof. intros O B. destruct (node_weak true false (or_intror eq_refl)) as (X & Y). apply right_bare; auto. Qed.
 (** With the listener: right with each orderly proxy. *)
 Theorem node_quiet_right w P ph sh : orderly P -> joint P (node false w) ph sh -> right ph sh.
 Proof. intros O. apply right_once; auto; [exact (proj1 (node_weak false w (or_introl eq_refl)))|exact (node_quiet_once w)]. Qed.
