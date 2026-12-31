@@ -7,6 +7,7 @@
 # - its theorems use no constant of a model or bridge of HAProxy;
 # - the registered execution asks nothing of the connection to the origin but
 #   the domain: Kept_b, whose second half speaks of it, is not used;
+# - SK-II-A checks client use directly, without Kept_down either;
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -41,10 +42,10 @@ n=$(grep -c '^Print Assumptions' "$tmp/CheckIVWhole.v")
 [ "$n" -ge 20 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
 check_closed "one execution of nginx and nginx" "$tmp/CheckIVWhole.v" "${args[@]}"
 
-mods() { ls "$@" | sed 's!.*/!!; s!\.v$!!' | paste -sd'|'; }
+mods() { ls "$@" | sed 's!.*/!!; s!\.v$!!' | paste -sd'|' -; }
 bridge=$(mods implementations/nginx/bridge/*.v implementations/nginx/model/*.v)
 # the files of theories/ named Hap* are left out, as in check-iv-pair.sh
-hap=$(mods implementations/haproxy/bridge/*.v implementations/haproxy/model/*.v $m/haproxy/*.v | tr '|' '\n' | grep -vxF "$(echo "$bridge" | tr '|' '\n')" | paste -sd'|')
+hap=$(mods implementations/haproxy/bridge/*.v implementations/haproxy/model/*.v $m/haproxy/*.v | tr '|' '\n' | grep -vxF "$(echo "$bridge" | tr '|' '\n')" | paste -sd'|' -)
 {
   echo "From IVWhole Require OneRegister."
   for c in one_registers one_real_source; do echo "Print All Dependencies IVWhole.OneRegister.$c."; done
@@ -55,5 +56,20 @@ if grep -E "^([A-Za-z_0-9']+\.)*($hap)\.[A-Za-z_0-9'.]+ :|^([A-Za-z_0-9']+\.)*Ke
   echo "error: the theorems of $dir use these" >&2; exit 1
 fi
 echo "ok: the registered execution uses nothing of HAProxy and does not ask that the connection to the origin was kept"
+
+# The concrete refusal witness uses a persistent example. Check only
+# the universal delivery and reuse guarantees for persistence dependencies.
+{
+  echo "From IVWhole Require SKDelivery."
+  for c in configured_delivery delivery_isolation before_reuse reuse_requires_completion after_refusal refusal_last; do
+    echo "Print All Dependencies IVWhole.SKDelivery.$c."
+  done
+} > "$tmp/Delivery.v"
+rocq compile "${args[@]}" "$tmp/Delivery.v" > "$tmp/Delivery.out"
+grep -q 'real_took_b :$' "$tmp/Delivery.out" || { echo "error: no delivery dependencies read" >&2; exit 1; }
+if grep -E "^([A-Za-z_0-9']+\.)*(Kept_b|Kept_down) :" "$tmp/Delivery.out"; then
+  echo "error: SK delivery relies on a connection persistence hypothesis" >&2; exit 1
+fi
+echo "ok: SK delivery uses neither Kept_down nor Kept_b"
 
 finish_checks
