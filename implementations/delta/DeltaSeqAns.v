@@ -32,7 +32,7 @@ From IVLife Require Import NgxPartial.
 From DMJoint Require Import NgxCorr NgxReadsAs ChunkReads.
 From DMHaproxy Require Import HapProxy.
 From DMHaproxy Require HapFacts.
-From IVDelta Require Import DeltaAnyRead DeltaAnyText DeltaSeqHap DeltaSeqMsg DeltaSeqPut DeltaSeqNow DeltaSeqHead DeltaSeqNgx DeltaSeqRead DeltaSeqJoint.
+From IVDelta Require Import DeltaAnyRead DeltaAnyText DeltaSeqHap DeltaSeqMsg DeltaSeqPut DeltaSeqNow DeltaSeqHead DeltaSeqNgx DeltaSeqRead DeltaRespText DeltaSeqJoint.
 Import ListNotations.
 Local Open Scope list_scope.
 Local Open Scope nat_scope.
@@ -92,7 +92,7 @@ Proof.
 Qed.
 Lemma cnt_run x : seq_run K Kq C kf cap B x -> Cnt (h_p (hx_b K x)) (h_log (hx_b K x)).
 Proof.
-  induction 1 as [|x x' _ IH S _]; [split; cbn; auto; congruence|]. destruct S; cbn [hx_b] in *; try (eapply cnt_base; eassumption); [destruct IH as [A1 A2 A3 A4]; split; assumption| | | |].
+  induction 1 as [|x x' _ IH S _]; [split; cbn; auto; congruence|]. destruct S; cbn [hx_b] in *; try (eapply cnt_base; eassumption); [destruct IH as [A1 A2 A3 A4]; split; assumption| | | | |destruct IH as [A1 A2 A3 A4]; split; assumption].
   all: match goal with X : Writes _ _ _ |- _ => destruct X as [_ _ Cu _ _ _ _] end; destruct IH as [A1 A2 A3 A4]; (split; cbn [with_back put_in h_p h_log p_res p_back p_in p_pos b_cur b_log b_ph]; auto; [intros X _; apply A2; [exact X|congruence]|discriminate]).
 Qed.
 
@@ -152,7 +152,7 @@ Proof.
   rewrite (IH E); [destruct (D.e_final ev); reflexivity|]. intros k e' Ek. apply A. rewrite nth_error_app1 by (apply nth_error_Some; congruence). exact Ek.
 Qed.
 Lemma sq_resp s s' : sq_step cd s s' -> exists x, D.s_resp s' = D.s_resp s ++ x.
-Proof. intros [S|S|h b m r o S _ _ _ _ _ _ _ _|a b _ _ _ _ _ ->]; [destruct S|destruct S|destruct S; subst a|]; first [exists []; symmetry; apply app_nil_r|eexists; reflexivity]. Qed.
+Proof. intros [S|S|h b m r o S _ _ _ _ _ _ _ _|a b _ _ _ _ _ ->|h b m r o c S _ _ _ _ _ _ _ _]; [destruct S|destruct S|destruct S; subst a| |destruct S; subst a]; first [exists []; symmetry; apply app_nil_r|eexists; reflexivity]. Qed.
 (** Nothing of nginx is unread when the connection is idle.  So the
     condition of [HapProxy.HTake], that all that came was parsed, holds
     whenever the connection is free: it excludes no execution here. *)
@@ -164,13 +164,13 @@ Proof.
   { destruct (Nat.eq_dec (length (rds (px j))) (length (D.s_resp (ng j)))) as [Q0|Q0]; [exact Q0|exfalso]. pose proof (an_few _ _ _ An) as Fe. destruct (nth_error (D.s_resp (ng j)) (length (rds (px j)))) as [ev|] eqn:Ev; [|apply nth_error_None in Ev; lia].
     pose proof (nu_ev _ (nums_run _ _ R2) _ _ Ev) as No. rewrite <- (fins_same _ _ _ An), Fn, Ll in No. pose proof (shaped V Call Disp PCall KA IR BR CR K0 Expects IRm BRm BRi CRm _ R2) as Shp. rewrite Forall_forall in Shp. destruct (Shp ev (nth_error_In _ _ Ev)) as ((Lv & P & r & Ch & Eg & Nr) & _). rewrite No in *.
     destruct (row_front j T [] _ P R ltac:(rewrite app_nil_r; exact Eb) ltac:(rewrite Lt; symmetry; apply all_lens) eq_refl Lv Ch) as (EP & z & Ez). rewrite Eg, EP, Eb, <- app_assoc in Ez. rewrite <- (app_nil_r (zs (concat T))) in Ez at 1. apply app_inv_head in Ez. symmetry in Ez. apply app_eq_nil in Ez as (X & _). exact (Nr X). }
-  destruct (run_order K Kq C kf cap V Call Disp PCall KA IR BR CR K0 Expects Cl B LB j R) as (_ & _ & (z & Ew)). pose proof (KC.body_text _ _ (sq_body_run _ _ R2)) as Bt. pose proof (f_equal (@length _) Bt) as Lb. rewrite Ew, !length_app in Lb.
+  destruct (run_order K Kq C kf cap V Call Disp PCall KA IR BR CR K0 Expects Cl B LB j R) as (_ & _ & (z & Ew)). pose proof (sq_text _ _ R2) as Bt. pose proof (f_equal (@length _) Bt) as Lb. rewrite Ew, !length_app in Lb.
   pose proof (an_pos _ _ _ An) as Ps. rewrite Al in Ps. unfold upto in Ps. rewrite firstn_all in Ps. pose proof (cn_in _ _ Cn) as Pi. change (NgxFacts.texts (D.s_resp (ng j))) with (texts (D.s_resp (ng j))) in *. lia.
 Qed.
 Lemma answers_base (j : joint (seq_proxy K Kq C kf cap B) (sq_origin cd)) s s' w tt0 : Run j -> px j = HX K s w tt0 -> hstep K Q kf cap s s' -> Answers (g_rd (h_log s)) (p_pos (h_p s)) (D.s_resp (ng j)) -> Answers (g_rd (h_log s')) (p_pos (h_p s')) (D.s_resp (ng j)).
 Proof.
   intros R Ex S An. destruct (run_two K Kq C kf cap V Call Disp PCall KA IR BR CR K0 Expects Cl B j R) as (R1 & R2). pose proof (cnt_run _ R1) as Cn. pose proof (word_meth j) as Wm.
-  destruct (run_order K Kq C kf cap V Call Disp PCall KA IR BR CR K0 Expects Cl B LB j R) as (_ & _ & (zw & Ew)). pose proof (KC.body_text _ _ (sq_body_run _ _ R2)) as Bt.
+  destruct (run_order K Kq C kf cap V Call Disp PCall KA IR BR CR K0 Expects Cl B LB j R) as (_ & _ & (zw & Ew)). pose proof (sq_text _ _ R2) as Bt.
   pose proof (nums_run _ _ R2) as Nu. pose proof (shaped V Call Disp PCall KA IR BR CR K0 Expects IRm BRm BRi CRm _ R2) as Shp. rewrite Forall_forall in Shp. change NgxFacts.texts with texts in Bt.
   rewrite Ex in *. cbn [hx_b] in *.
   (* what stands behind the last response that was read *)
@@ -197,17 +197,15 @@ Proof.
     assert (Nm : fins (g_rd g) = no_msg bk) by (unfold no_msg; pose proof (cn_open _ _ Cn eq_refl) as X; cbn [hx_b h_p h_log p_back p_res] in X; rewrite <- X by congruence; reflexivity).
     match goal with X : reads_final _ _ _ _ _ |- _ => rename X into Rf end. pose proof Rf as Rf0. apply (HapCorr.same_reads q11 _ _ _ (HapCorr.ur r)) in Rf0.
     destruct (D.e_final ev) eqn:Fv.
-    + destruct Sh as (m & r0 & Ok & Le & Et & Wd). rewrite No, Nm in Wd. destruct (Wm sv m R ltac:(assumption) ltac:(assumption) Wd) as (-> & Nc).
-      refine (Add t ev true (no_msg bk) Ev _ _ _ Up); [congruence|congruence|]. rewrite Et in *. rewrite <- app_assoc in Tx.
-      refine (one_text q11 _ t (rest ++ y) r r0 _ Ok Le Nc _ Tx). exact (proj2 (HapCorr.same_reads q11 _ _ _ (HapCorr.ur r)) (HapRespSrc.reads1_app _ _ _ _ _ y Rf0)).
+    + destruct Sh as (m & r0 & Ok & Wt & Wd). rewrite No, Nm in Wd. destruct (Wm sv m R ltac:(assumption) ltac:(assumption) Wd) as (-> & Nc).
+      refine (Add t ev true (no_msg bk) Ev _ _ _ Up); [congruence|congruence|]. rewrite <- app_assoc in Tx.
+      refine (one_any q11 _ t (rest ++ y) r r0 _ _ Ok Wt Nc _ Tx). exact (proj2 (HapCorr.same_reads q11 _ _ _ (HapCorr.ur r)) (HapRespSrc.reads1_app _ _ _ _ _ y Rf0)).
     + exfalso. rewrite Sh in Tx. rewrite <- app_assoc in Tx. exact (HapInterim.reads100_not _ _ _ _ _ _ _ _ (HccInterim.reads_s100 _) (HapRespSrc.reads1_app _ _ _ _ _ y Rf0) (eq_sym Tx)).
   - (* a 100 *) match goal with X : reads_100 _ _ _ |- _ => rename X into Rf end. pose proof (HapInterim.reads100_some _ _ _ Rf) as Nt. destruct (Nx t rest ltac:(assumption) Nt) as (ev & y & Ev & No & (_ & Sh) & Tx & Up).
     assert (Nm : fins (g_rd g) = no_msg bk) by (unfold no_msg; pose proof (cn_open _ _ Cn eq_refl) as X; cbn [hx_b h_p h_log p_back p_res] in X; rewrite <- X by congruence; reflexivity).
     rewrite <- app_assoc in Tx. destruct (D.e_final ev) eqn:Fv.
-    + exfalso. destruct Sh as (m & r0 & Ok & Le & Et & Wd). rewrite Et in Tx. destruct (HapInterim.reads100_any _ _ _ (rest ++ y) Rf) as (v & x & s1 & P & _). rewrite Tx in P. pose proof (O.ro_code _ Ok) as Hc.
-      assert (Q0 : exists x', O.resp_text m r0 ++ texts (skipn (Datatypes.S (length (g_rd g))) (D.s_resp (ng j))) = s_HTTP11 ++ SP :: RSer.st_bytes (O.r_code r0) ++ SP :: O.r_why r0 ++ Bytes.CR :: Bytes.LF :: x')
-        by (eexists; unfold O.resp_text, msg_text; repeat (cbn [app CRLF_b]; repeat rewrite <- app_assoc); reflexivity).
-      destruct Q0 as (x' & Q0). rewrite Q0, (RespText.prun_line (O.r_code r0) (O.r_why r0) x' ltac:(lia) (O.ro_why _ Ok)) in P. injection P as _ Q1 _ _. lia.
+    + exfalso. destruct Sh as (m & r0 & Ok & Wt & Wd). destruct (HapInterim.reads100_any _ _ _ (rest ++ y) Rf) as (v & x & s1 & P & _). rewrite Tx in P. pose proof (O.ro_code _ Ok) as Hc.
+      destruct (any_line _ _ _ Wt) as (x' & Q0). rewrite Q0, (RespText.prun_line (O.r_code r0) (O.r_why r0) (x' ++ _) ltac:(lia) (O.ro_why _ Ok)) in P. injection P as _ Q1 _ _. lia.
     + refine (Add t ev false (no_msg bk) Ev _ _ _ Up); [congruence|congruence|]. rewrite Sh in *. exact (proj1 (HapInterim.reads100_same _ _ _ _ _ _ (HapInterim.reads100_any _ _ _ (rest ++ y) Rf) (HccInterim.reads_s100 _) Tx)).
 Qed.
 Theorem answers j : Run j -> Answers (rds (px j)) (p_pos (h_p (hx_b K (px j)))) (D.s_resp (ng j)).
@@ -215,7 +213,7 @@ Proof.
   induction 1 as [p o -> -> _|j j' R IH S]; [split; cbn; auto; intros [|k] e X; discriminate X|]. destruct S as [c p r o x H|c p r o p' H H1 H2|c p r o x H|c p r o o' H H1]; cbn [jo_px jo_or] in *; try exact IH.
   2: { destruct (sq_resp _ _ H) as (x & ->). apply answers_more. exact IH. }
   destruct H as [S _]. cbn in H1, H2. destruct (run_two K Kq C kf cap V Call Disp PCall KA IR BR CR K0 Expects Cl B _ R) as (R1 & _). cbn [jo_px] in R1.
-  destruct S as [s s' w t S _|s s' w t sv S _ _ _|s s' w t sv S _ _ _| | | | |]; cbn [hx_b h_log h_p] in *; try exact IH.
+  destruct S as [s s' w t S _|s s' w t sv S _ _ _|s s' w t sv S _ _ _| | | | | |]; cbn [hx_b h_log h_p] in *; try exact IH.
   all: exact (answers_base _ _ _ _ _ R eq_refl S IH).
 Qed.
 End JOINT.

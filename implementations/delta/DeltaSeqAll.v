@@ -75,7 +75,9 @@ Qed.
 Lemma few_step x x' : hxstep K Q kf cap x x' -> Few (hx_b K x) -> Few (hx_b K x').
 Proof.
   intros S F. destruct S; cbn [hx_b with_back] in *; try (eapply few_base; eassumption); destruct F as [F1 F2 F3 F4]; split; cbn [h_c h_p h_log p_got p_heap g_wr g_for c_n open_stream with_heap] in *; auto; try lia.
-  intros b0 t0 Eb. eapply upd_in; [exact F2| |exact Eb]. intros x0 [= <-]. cbn [so_no]. lia.
+  - intros b0 t0 Eb. eapply upd_in; [exact F2| |exact Eb]. intros x0 [= <-]. cbn [so_no]. lia.
+  - intros b0 t0 Eb. eapply upd_in; [exact F2| |exact Eb]. intros x0 [= <-]. cbn [so_no]. eauto.
+  - intros w0 Iw. apply in_app_or in Iw as [Iw|[<-|[]]]; [exact (F3 _ Iw)|cbn [wv_no]; lia].
 Qed.
 Theorem few_run B x : seq_run K Kq C kf cap B x -> Few (hx_b K x).
 Proof. induction 1 as [|x x' _ IH S _]; [split; cbn; [lia|discriminate|intros w []|intros q []]|exact (few_step _ _ S IH)]. Qed.
@@ -184,7 +186,7 @@ Proof.
   - assert (Lt : y < length (concat (txs (r_l (T k) c)))).
     { destruct (run_two K Kq C kf cap V Call Disp PCall KA IR BR CR K0 Expects Cl B _ (al_run k L)) as (R1 & R2). destruct c; cbn [out_s tab_s r_l] in *.
       - destruct (out_places _ _ 0 (ou_at _ _ (out_run K Kq C kf cap B LB _ R1))) as (O1 & O2 & _). rewrite O1, O2. lia.
-      - rewrite txs_up. pose proof (KC.body_text _ _ (sq_body_run _ _ R2)) as Bt. unfold NgxFacts.texts in Bt. rewrite Bt, length_app. lia. }
+      - rewrite txs_up. pose proof (sq_text _ _ R2) as Bt. unfold NgxFacts.texts in Bt. rewrite Bt, length_app. lia. }
     destruct (at_find _ _ Lt) as (p & t & Et & Rg). unfold txs in Et. rewrite nth_error_map in Et. match type of Et with option_map _ ?y = _ => destruct y as [((i & fin) & t0)|] eqn:Ex; [|discriminate Et] end. injection Et as <-.
     pose proof (gave_f k c p i fin t0 L Ex) as Gv. destruct (stands_f k c i L (number_f k c _ L (nth_error_In _ _ Ex))) as (q & Sq).
     assert (Lz : y < length (r_z (T k) c)) by (destruct c; exact Ly).

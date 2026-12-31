@@ -121,7 +121,7 @@ Qed.
 Lemma fit_sq : Fit_origin (sq_origin cd).
 Proof.
   split.
-  - intros s s' S. exact (NgxFacts.on_wire _ _ (KC.body_onward _ _ _ (sq_body _ _ _ S))).
+  - intros s s' S. exact (NgxFacts.on_wire _ _ (sq_onward _ _ _ S)).
   - intros s c x ((z & E) & L). split; [exists (z ++ D.octz x); unfold D.octz in *; rewrite map_app, E, <- app_assoc; reflexivity|rewrite length_app; lia].
   - intros s ->. split; [exists []; reflexivity|]. vm_compute. discriminate.
 Qed.
@@ -143,7 +143,7 @@ Proof.
   induction 1 as [|x x' _ IH S _]; [split; [reflexivity|auto]|].
   assert (Bs : forall s s', hstep K Q kf cap s s' -> Kept_order (p_back (h_p s)) -> Kept_order (p_back (h_p s'))).
   { intros s s' X (A1 & A2). destruct X; cbn [h_p p_back open_stream with_heap] in *; try (split; assumption); try (eapply back_order; [eassumption|split; assumption]). }
-  destruct S; cbn [hx_b] in *; try (eapply Bs; eassumption); [exact IH| | | |]; destruct IH as (A1 & A2); destruct H as [_ _ _ Er _ _ _]; (split; cbn [with_back put_in h_p p_back b_put b_sent b_lost b_buf b_err]; [rewrite A1, (A2 Er), !app_nil_l, <- app_assoc; reflexivity|intros _; exact (A2 Er)]).
+  destruct S; cbn [hx_b] in *; try (eapply Bs; eassumption); [exact IH| | | | |exact IH]; destruct IH as (A1 & A2); destruct H as [_ _ _ Er _ _ _]; (split; cbn [with_back put_in h_p p_back b_put b_sent b_lost b_buf b_err]; [rewrite A1, (A2 Er), !app_nil_l, <- app_assoc; reflexivity|intros _; exact (A2 Er)]).
 Qed.
 Record Row (x : Hx) (os : list bytes) (y : bytes) : Prop := mkRow {
   rw_ok : Forall Okt os; rw_text : concat os = b_put (bk x) ++ y; rw_len : length (hx_t K x) <= length os <= S (length (hx_t K x));
