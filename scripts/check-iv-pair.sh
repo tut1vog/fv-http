@@ -32,6 +32,11 @@
 #   no implementation named (RefuseRun); and nginx + nginx;
 # - IV-XXII (docs/iv-xxii.md): what a pool of connections has to keep is said
 #   with no implementation named (PoolRight, PoolRule, PoolSource);
+# - DELTA-V (docs/delta-v.md): the steps of many clients, a pool and its
+#   origins name no judgement of SD 2.0 or 2.1 (PoolWorld), so none is left out
+#   for being unsafe; the entries of the pool do not look at whom the model
+#   notes a request for (PoolLoans.deals); and connections are put together
+#   with no implementation named (PoolLink);
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -51,7 +56,8 @@ import glob, re, sys
 own = {"ClientRun.v": ["wstep"], "ConnSide.v": ["Conn_facts", "Conn_deeds"], "OneConn.v": ["Talk"], "WholeWit.v": ["Go"],
        "FrontRun.v": ["front_step"], "WholeBefore.v": ["wstep_before"], "RefusedFrontWit.v": ["Go"], "WideFrontWit.v": ["Go"],
        "SameHead.v": ["eats"], "TakenFrom.v": ["from", "ann_field", "ann_fields", "ann_frame", "ann_head", "eat_from", "wrote"], "RefuseTaken.v": ["wide_wrote"], "RefusePage.v": ["part"],
-       "PoolView.v": ["xstep", "xrun", "mrun"], "PoolRule.v": ["step", "run", "qstep", "qrun"], "PoolSource.v": ["wstep", "wrun"], "PoolWit.v": ["psteps"]}
+       "PoolView.v": ["xstep", "xrun", "mrun"], "PoolRule.v": ["step", "run", "qstep", "qrun"], "PoolSource.v": ["wstep", "wrun"], "PoolWit.v": ["psteps"],
+       "PoolLoans.v": ["deal", "stand", "lrun"], "PoolWorld.v": ["pstep_w"]}
 bad = []
 for f in sorted(glob.glob("implementations/pair/*.v")):
     s = open(f, encoding="utf-8").read()
@@ -139,5 +145,10 @@ uses PoolBoth "$roles|$bridge|NodeSource|EarlyPool" 'EarlyConn\.right' "From IVP
   IVPair.PoolSource.whole_right IVPair.PoolSource.whole_exact IVPair.PoolSource.once_whole IVPair.PoolSource.late_whole
 uses PoolNginx "$hap|HFClientConn|HFClientRead|HFXRun|HFConn|ClientRun" 'PoolView\.as_one' "From IVPair Require PoolNgx PoolWit." \
   IVPair.PoolView.pool_seen IVPair.PoolDraw.pool_drawn IVPair.PoolNgx.ngx_pool_exact IVPair.PoolWit.pool_two
+uses PoolSteps "TRCommon|TRDesync|TRUnits|TRTwice|TRRelay|TRLink|TRMany|PoolRight|PoolRule|PoolNgx|PoolJoin" 'PoolView\.Alone' "From IVPair Require PoolWorld." IVPair.PoolWorld.phist_w
+uses PoolEntries "PoolView" 'NgxProxy\.u_open' "From IVPair Require PoolLoans." IVPair.PoolLoans.deals IVPair.PoolLoans.loans
+uses PoolPut "$roles|$bridge|PoolView|PoolLoans" 'TRMany\.Sent_for|TRLink\.Rec_of' "From IVPair Require PoolLink." IVPair.PoolLink.multi_run IVPair.PoolLink.multi_rec IVPair.PoolLink.multi_sent
+uses PoolWhole "$hap" 'PoolWorld\.phist_w' "From IVPair Require PoolGive PoolOne PoolTwo." \
+  IVPair.PoolGive.given IVPair.PoolGive.handed IVPair.PoolOne.one_client IVPair.PoolTwo.two_clients
 
 finish_checks

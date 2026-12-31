@@ -22,10 +22,13 @@
 - IV-XXI（nginx + nginx 的实际取材都在登记之内）：在指定的 nginx 1.31.10 代理与源站函数模型、严格客户端、角色配置及连接保持条件下，包含流式响应和部分响应使用的执行满足 SD 2.1 安全性质；模型定义的数据取材来源受到登记覆盖，实际取材关系下同样没有失步。对 nginx 代理写给客户端的每个字节，不引用登记，另行定义它的值取自哪些上游字节（`TakenFrom.wrote`），包括较早读入、之后才写出的内容与短写后继续发送的内容；证明每一项都在登记里（`TakenLink.took_taken`），上游请求为谁发出从程序状态提取，并证明与登记对应；两侧的生成与使用事实复用正式执行的投影，依据是 IV-XX 的观察对应。所以满足 `TRLinkReal.Registers`，实际取材下也没有失步（`TakenLink.ngx_registers`、`TakenLink.ngx_registers_part`）。决定正文读法的头部与正文字节属于同一条上游响应（`SameInstance.same_instance`）。不包括拒绝执行、完整分块覆盖、多客户端连接池和真实 C 程序的端到端保证。见 [`iv-xxi.md`](iv-xxi.md)。
 
 <!-- entry results-proved 1484 -->
-- IV-XXII（多个客户端共用上游连接时的跨客户端事务归属；一般理论评审通过，nginx 实例仍有对应前提）：任意多个客户端、任意多条上游连接的交错执行中，若每条连接自身没有失步，给出的内容都有登记、都曾被当作某个响应读取，则整体没有 SD 2.1 失步，当且仅当代理的账目正确，即给某个请求的内容取自它为同一个请求读到的响应（`PoolRight.ledger_exact`）。借用式连接池的三条规则保证账目，少任何一条都有反例（`PoolRule.lent_right`、`PoolRule.each_counts`）；按队列分发的做法不满足这三条，同样正确（`PoolRule.queue_right`）。在单位级的抽象模型上，源站与代理各自的保证合起来推出每个客户端只得到为它产生的内容；只要有一条连接自身会出错，就有客户端得到别人的内容（`PoolSource.whole_right`、`PoolSource.whole_exact`）。nginx 代理模型的共享连接池不增加失步（`PoolNgx.ngx_pool_exact`），前提是模型执行与 SD 执行的对应 `PoolNgx.Told`，这个对应还没有构造。见 [`iv-xxii.md`](iv-xxii.md)。
+- IV-XXII（多个客户端共用上游连接时的跨客户端事务归属；一般理论评审通过，nginx 实例仍有对应前提）：任意多个客户端、任意多条上游连接的交错执行中，若每条连接自身没有失步，给出的内容都有登记、都曾被当作某个响应读取，则整体没有 SD 2.1 失步，当且仅当代理的账目正确，即给某个请求的内容取自它为同一个请求读到的响应（`PoolRight.ledger_exact`）。借用式连接池的三条规则保证账目，少任何一条都有反例（`PoolRule.lent_right`、`PoolRule.each_counts`）；按队列分发的做法不满足这三条，同样正确（`PoolRule.queue_right`）。在单位级的抽象模型上，源站与代理各自的保证合起来推出每个客户端只得到为它产生的内容；只要有一条连接自身会出错，就有客户端得到别人的内容（`PoolSource.whole_right`、`PoolSource.whole_exact`）。nginx 代理模型的共享连接池不增加失步（`PoolNgx.ngx_pool_exact`），前提是模型执行与 SD 执行的对应 `PoolNgx.Told`，DELTA-V 把它换成了逐条连接的前提。见 [`iv-xxii.md`](iv-xxii.md)。
 
 <!-- entry results-proved 1486 -->
 - IV-XXIV（两个 nginx 的拒绝执行迁移到 SD 2.1，函数模型层）：两个 nginx 都可以在任何位置拒绝请求时，满足连接保持条件的历史在任意时刻都对应正式扩展接口 `TRPart1` 上的一个 `TRLink.JRun` 执行，登记齐全，没有 SD 2.1 失步；客户端使用的每个字节，登记的来源与实际取材都由源站为同一个请求生成（`RefuseNgx.both_link`、`RefuseTaken.both_registers`），没有 `Real_desync`；自产错误页的每个字节由代理一步产生，值的种类分为固定文本、状态行、算出的长度、其他字段和正文，换成任何别的上游连接，同一步仍产生同一页（`RefusePage.self_step`、`RefusePage.self_page`），不由空登记推出；转发的每个字节，实际取材落在源站同一条响应之内，原样复制的字节与源站在那个位置写出的相同（`RefuseInstance.row_at_origin`）。一条连接上的一般定理：拒绝响应是最终响应并且是最后一个，拒绝之后不再读取，就不会错配（`RefuseConn.conn_refused`）。IV-XIX 的 SD 2.0 结论保持独立（`RefuseNgx.both_verdicts`）。两种拒绝都有见证（`RefuseWit.proxy_refuses`、`RefuseWit.origin_refuses`）。见 [`iv-xxiv.md`](iv-xxiv.md)。
+
+<!-- entry results-proved 1488 -->
+- DELTA-V（多个客户端共享上游连接的执行语义，第一阶段）：任意多个客户端、带连接池的 nginx 代理、每条连接对面的 nginx 源站，各方只通过字节相连（`PoolWorld.phist_w`）。代理自己的借出、归还与关闭记录确定每个上游请求为哪个客户端的哪个请求发出（`PoolLoans.loans_requests`）；客户端连接的关闭不改动上游连接（`PoolLoans.side_apart`）。已有的每个单客户端执行都逐个时刻嵌入新模型（`PoolOne.one_client`）；两个客户端先后使用同一条上游连接的执行中，前一个客户端的连接在复用之前已经关闭（`PoolTwo.two_clients`）。上游请求的发出对象，以及每个输出字节在写出步骤中登记的上游取材位置，可以直接交给 SD 2.1（`PoolGive.given`），真实取材的完整性仍待证明；仍需补充的是每条连接自身的执行，补上之后，整体没有失步当且仅当每条连接没有失步（`PoolGive.handed`）。没有给出整条链路的安全定理。见 [`delta-v.md`](delta-v.md)。
 
 <!-- entry roadmap-done 2076 -->
 | 具体实现验证 IV-XV（IV1200–IV1244） | 验收为 A，`WholeSafe.whole_safe` 冻结为第二个实现组合的安全定理：nginx 接 nginx 的 SD 2.0 映射覆盖与安全证明。第一步是上游连接与代理内部，第二步接上独立的客户端。验收后消除了代理与源站正文计数的条件（IV-O600、DELTA-O13）。登记的 IV-O603、IV-O604 由 IV-XVII、IV-XVI 完成，IV-O601、IV-O602 推迟 | `implementations/pair/`、[`iv-xv.md`](iv-xv.md) |
@@ -54,6 +57,9 @@
 <!-- entry roadmap-done 2086 -->
 | 具体实现验证 IV-XXIV（IV1368–IV1395） | 裁决 A，限函数模型层；真实来源补证 IV-F609、IV-F610、IV-F611 关闭。两个 nginx 都可以拒绝请求的执行接到 SD 2.1 的正式扩展接口 `TRPart1`，没有失步，实际来源满足 `Registers`，没有 `Real_desync`；SD 2.0 的结论保持独立 | `implementations/pair/`、[`iv-xxiv.md`](iv-xxiv.md) |
 
+<!-- entry roadmap-done 2088 -->
+| 多客户端与连接池语义 DELTA-V（第一阶段） | 用户裁决 A，七项验收标准通过。多客户端、共享连接池与多个源站的执行模型；借用记录确定归属；单客户端嵌入；两客户端见证；来源事实的交付边界。整体安全命题由 SK 协同确定 | `implementations/pair/`、[`delta-v.md`](delta-v.md) |
+
 <!-- entry limitations-scope 3506 -->
 | 客户端、nginx、nginx 没有失步（IV-XV） | 只在函数模型上成立，执行域与 DELTA-II-B 相同。已删除两个连接总字节数前提。旧执行域包含于新执行域，尚未证明该包含关系为严格包含。只有一个客户端、一条客户端连接（IV-O601；多个客户端见 IV-XXII）。客户端按严格文法发请求，发送任意字节的客户端不在内（DELTA-O61）；代理到源站一侧已由 DELTA-III-D 去掉这个要求。代理与源站都没有正文计数的条件；响应正文的长度小于 $2^{63}$ 是源站角色自己的规则（DELTA-O13-D，见 [`delta-ii-a.md`](delta-ii-a.md#delta-o13)）。不含分块、以关闭定界的响应、拒绝之后的错误响应（另见 IV-XVII 与 IV-XIX）与 HTTP/0.9 形式的请求。响应的来源是模型在写出时记下的，它与 C 程序实际生成过程的对应是前提（IV-O606，见 [`iv-xvi.md`](iv-xvi.md)）；以冻结的 SD 2.0 为基线。101 与隧道在模型之外，所以两个 nginx “没有离开 HTTP”是模型范围。清单见 [`iv-xv.md`](iv-xv.md) 第七节 |
 
@@ -64,10 +70,13 @@
 | 源站拒绝请求之后没有失步（IV-XVII） | IV-XVII 只到代理写给客户端的响应为止；独立的客户端与代理自己的拒绝由 IV-XIX 补上（[`iv-xix.md`](iv-xix.md)）。结论只在 SD 2.0 下，`WholeSafe.whole_safe` 与 `WholeLinks.whole_sd21` 仍不含拒绝；含拒绝的 SD 2.1 结论见 IV-XXIV。源站的错误页须带有正确的长度。拒绝之前没有登记读取事实的执行也在域内；IV-XVIII 补上了请求起点，错误响应的归属受检查，但这不说明源站是否读过那个请求（IV-O608）。拒绝规则的依据见 [`delta-iii-b.md`](delta-iii-b.md)，见 [`iv-xvii.md`](iv-xvii.md) 第四节 |
 
 <!-- entry limitations-scope 3510 -->
-| 多个客户端共用上游连接（IV-XXII） | 每条连接自身没有失步是前提；单客户端的 nginx + nginx 结论还没有推广到共用的连接上。nginx 模型的执行与 SD 2.1 执行的对应写成前提 `PoolNgx.Told`，还没有构造出满足它的多客户端 SD 执行。nginx 代理模型只含普通步骤，不含错误页、分块与升级。`PoolNode` 的代理是抽象规则，不能登记为 nginx 与 Node.js 的组合结论。`PoolNgx.Told` 只说已登记的取材有对应的步骤，没有证明实际取材全部得到登记。归属正确不包括各响应的发送事件在时间上不交错，也不包括响应最终交付。正在使用的连接不被别的请求取用（`PoolView.Alone`）是可信前提。模型与 C 程序的对应来自源码阅读。见 [`iv-xxii.md`](iv-xxii.md) 第五至七节 |
+| 多个客户端共用上游连接（IV-XXII） | 每条连接自身没有失步是前提；单客户端的 nginx + nginx 结论还没有推广到共用的连接上。nginx 模型的执行与 SD 2.1 执行的对应写成前提 `PoolNgx.Told`，DELTA-V 从模型的步骤构造多客户端 SD 执行，前提换成逐条连接的（见下一行）。nginx 代理模型只含普通步骤，不含错误页、分块与升级。`PoolNode` 的代理是抽象规则，不能登记为 nginx 与 Node.js 的组合结论。`PoolNgx.Told` 只说已登记的取材有对应的步骤，没有证明实际取材全部得到登记。归属正确不包括各响应的发送事件在时间上不交错，也不包括响应最终交付。正在使用的连接不被别的请求取用（`PoolView.Alone`）是可信前提。模型与 C 程序的对应来自源码阅读。见 [`iv-xxii.md`](iv-xxii.md) 第五至七节 |
 
 <!-- entry limitations-scope 3511 -->
 | 拒绝请求之后没有 SD 2.1 失步（IV-XXIV） | 执行域与 IV-XIX 相同，另需连接再次使用时前一次交换允许保持连接，并且代理写给源站的请求是严格的（`RefuseNgx.Kept_b`，DELTA-O63；整链结论的 `OneRegister.one_registers` 不要求上游一侧的这两条）。执行里对被拒绝的请求记为读了零个字节，只表示没有登记读取，不表示没有读过。实际取材由模型中产生字节的步骤定义，不是测量 C 程序得到的。自产错误页中其他字段与正文的取值由模型留作任意，只证明它们不来自上游，没有证明它们不含客户端请求的内容。联合执行只保证因果次序，不保持实际事件的全部先后。C 程序一层仍是前提（IV-O606）。见 [`iv-xxiv.md`](iv-xxiv.md) 第五节 |
+
+<!-- entry limitations-scope 3512 -->
+| 多个客户端共享上游连接的执行语义（DELTA-V） | 只交付语义，没有整条链路的安全定理。nginx 函数模型，HTTP/1.1，不含错误页、分块的上游请求与升级；HAProxy 没有做。`PoolView.Alone` 与 C 程序的对应来自源码阅读。接到 SD 2.1 时，每条客户端连接与上游连接自身的执行（`PoolJoin.Client_seen`、`PoolJoin.Server_seen`）是前提，没有给出满足它们的实例；实际取材是否全部登记没有证明。单客户端的嵌入是单向的，连接建立之前源站的状态不要求相同。见 [`delta-v.md`](delta-v.md) 第四节 |
 
 <!-- entry architecture-relations 7093 -->
 | 客户端、nginx 代理与 nginx 源站的执行 → 没有 SD 2.0 失步（IV-XV） | 一般定理，域内任意历史，含未完成与中止的；函数模型 | `PairLined.no_desync_lined`、`PairSafe.pair_safe`、`WholeSafe.whole_safe`、`WholeSafe.whole_right`、`WholeSafe.whole_seen`、`WholeBound.whole_apart`、`ClientTold.octet_is`；见证 `WholeWit.whole_two` | 建立在 DELTA-II-C 的事实与 HF 的客户端之上；客户端的事实不使用 nginx 模型的常量，见 [`iv-xv.md`](iv-xv.md) |
@@ -96,11 +105,17 @@
 <!-- entry architecture-relations 7103 -->
 | 客户端、nginx 代理与 nginx 源站的执行，两个 nginx 都可以拒绝 → `TRPart1` 上的 `TRLink.JRun`，没有 SD 2.1 失步，没有 `Real_desync`（IV-XXIV） | 一般定理，域内历史的每个时刻，满足连接保持条件；函数模型 | `RefuseRun.sw_quiet`、`RefuseConn.conn_refused`、`RefuseNgx.both_link`、`RefuseTaken.both_registers`；见证 `RefuseWit.proxy_refuses`、`RefuseWit.origin_refuses`、`RefuseTakenWit.own_page_real`、`RefuseTakenWit.passed_page_real` | 建立在 IV-XIX 的事实、IV-XX 的 `PartConn` 与 `PartLink` 之上；`RefuseRun` 不使用实现的常量，见 [`iv-xxiv.md`](iv-xxiv.md) |
 
+<!-- entry architecture-relations 7104 -->
+| 单客户端整条链路的执行（IV-XV）→ 多客户端执行模型 → `TRMany` 上的 `TRLink.JRun`（DELTA-V） | 前一步无前提；后一步以每条连接自身的执行为前提；函数模型 | `PoolOne.one_client`、`PoolGive.given`、`PoolGive.handed`；见证 `PoolTwo.two_clients` | 建立在 `PoolView` 与 SD 研究线的 `TRMany` 之上；`PoolLink` 不使用实现的常量，见 [`delta-v.md`](delta-v.md) |
+
 <!-- entry guide-concepts 6026 -->
 | 各自数出的归属 | [`iv-xv.md`](iv-xv.md) | 客户端只用自己的计数决定响应属于哪个请求，代理用自己的记录。两者相同是定理，不能由一方继承另一方的结果 |
 
 <!-- entry guide-concepts 6027 -->
 | 取材的登记 | [`iv-xvi.md`](iv-xvi.md) | 写出一个八位组时，从上游缓冲区实际取走了哪些八位组。登记可以是错的，登记正确是定理，不是执行的条件 |
+
+<!-- entry guide-concepts 6030 -->
+| 借用记录 | [`delta-v.md`](delta-v.md) | 从连接的借出、归还、关闭读出，不看模型旁注的归属。它确定归属是定理 |
 
 <!-- entry guide-paths 8435 -->
 - [`iv-xv.md`](iv-xv.md)：客户端、nginx 代理、nginx 源站没有 SD 2.0 失步。先读第一节的前提与第五节的覆盖表。代码先读 `implementations/pair/PairLined.v` 的 `Lined`，再读 `ClientRun.v` 的 `wstep` 与 `client_facts`，然后读 `WholeSafe.v` 开头的说明，最后读 `WholeWit.v`。
@@ -128,6 +143,9 @@
 
 <!-- entry guide-paths 8444 -->
 - [`iv-xxiv.md`](iv-xxiv.md)：两个 nginx 的拒绝执行迁移到 SD 2.1。先读第二节（规则 `refusing`）与第五节（没有说什么）。代码先读 `RefuseRun.v` 开头的说明，再读 `RefuseConn.v` 的 `conn_refused`、`RefuseNgx.v` 的 `both_link`、`RefuseTaken.v` 的 `both_registers`，最后读 `RefuseWit.v` 与 `RefuseTakenWit.v`。
+
+<!-- entry guide-paths 8445 -->
+- [`delta-v.md`](delta-v.md)：多个客户端共享上游连接的执行语义。先读第二节与第四节。代码先读 `PoolWorld.v` 的 `pstep_w`，再读 `PoolLoans.v` 的 `deals` 与 `loans_requests`，最后读 `PoolGive.v`。
 
 <!-- entry theorems-lines 3629 -->
 
@@ -307,3 +325,21 @@
 | `RefuseTaken.both_registers` | 实际来源满足 `TRLinkReal.Registers`，没有 `Real_desync` | 拒绝域；`RefuseNgx.Kept_b` |
 | `RefuseWit.proxy_refuses`、`RefuseWit.origin_refuses` | 代理拒绝与源站拒绝的见证 | 具体执行 |
 | `RefuseTakenWit.own_page_real`、`RefuseTakenWit.passed_page_real` | 两种错误页实际取材的见证 | 具体执行 |
+
+<!-- entry theorems-lines 3639 -->
+
+## 多个客户端共享上游连接的执行语义 DELTA-V
+
+见 [`delta-v.md`](delta-v.md)。nginx 代理与 nginx 源站的函数模型；机制前提 `PoolView.Alone`。没有整条链路的安全定理。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PoolWorld.basic_all` | 每个程序各自是一次合法执行；一方收到的是对方所写的前一段 | `PoolWorld.phist_w` 的每个时刻 |
+| `PoolLoans.pstep_deal`、`PoolLoans.book_right` | 代理的每一步对连接只有四类操作；每条连接上借出、归还、关闭的次序正确 | nginx 代理模型的多客户端执行 `PoolView.mrun` |
+| `PoolLoans.loans_requests`、`PoolLoans.loan_response` | 第 j 次借用确定第 j 个上游请求为谁发出；客户端得到的响应取自为它的同一请求的那次借用 | 同上 |
+| `PoolLoans.side_apart`、`PoolLoans.idle_apart` | 客户端一侧的步骤与关闭不改动上游连接；空闲上游连接的关闭不改动客户端 | 同上 |
+| `PoolOne.one_client` | 单客户端整条链路的每个执行都逐个时刻嵌入 | 无另外条件；连接建立之前源站的状态不要求相同 |
+| `PoolTwo.two_clients` | 两个客户端先后使用同一条上游连接，前一个的客户端连接在复用之前已关闭 | 具体执行 |
+| `PoolLink.multi_run`、`PoolJoin.join_run` | 逐条连接的执行合成 `TRMany` 的执行 | 取材在使用前已到达，请求在代发前已提出；后一项用于 nginx，前提是 `PoolJoin.Client_seen`、`PoolJoin.Server_seen` |
+| `PoolGive.given` | 上游请求的发出对象、每个输出字节在写出步骤中登记的取材位置与所属响应；不含真实取材的完整性 | `PoolWorld.phist_w` |
+| `PoolGive.handed` | 有一个登记齐全、账目正确的 SD 2.1 执行；没有失步当且仅当每条连接自身没有失步 | 每条连接自身的执行 `PoolJoin.Client_seen`、`PoolJoin.Server_seen` |

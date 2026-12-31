@@ -129,7 +129,7 @@
 
 | 内容 | 说明 |
 | --- | --- |
-| `PoolNgx.Told` | nginx 模型的一次执行与 SD 2.1 的一次执行之间的对应，写成了前提。各项的方向见第五节。它不说交给了正确的客户端。还没有构造出满足它的多客户端 SD 执行 |
+| `PoolNgx.Told` | nginx 模型的一次执行与 SD 2.1 的一次执行之间的对应，写成了前提。各项的方向见第五节。它不说交给了正确的客户端。[DELTA-V](delta-v.md#handover) 从模型的步骤构造多客户端 SD 执行，把它换成逐条连接的前提（`PoolJoin.join_run`） |
 | 每条连接自身没有失步 | 在 `PoolNgx` 中是前提。单客户端的 nginx + nginx 已有 `WholeSafe.whole_safe`，还没有推广到多个客户端共用的那条连接上 |
 | `PoolView.Alone` | 正在使用的连接不被别的请求取用。它与 C 程序的对应登记为可信前提 |
 | HAProxy 的连接池 | 没有做 |
@@ -151,5 +151,7 @@
 | IV1360 | `PoolWit.v` | 两个客户端的具体执行 |
 | IV1361–IV1362 | `PoolSource.v` | 源站保证与代理保证的组合 |
 | IV1363 | `PoolNode.v` | Node.js |
+
+IV1364–IV1367（`PoolLink.v`、`PoolJoin.v`）与含客户端、源站的多客户端执行模型见 [`delta-v.md`](delta-v.md)。
 
 文件都在 `implementations/pair/`，由 `scripts/check-iv-pair.sh` 检查。`PoolRight`、`PoolRule`、`PoolSource` 不使用任何实现的常量。
