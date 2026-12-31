@@ -207,7 +207,7 @@ flowchart LR
 | --- | --- | --- | --- |
 | SK-Q1 | 源站可能提前响应时，真实代理能否始终把响应交给正确的请求？对象是 nginx、HAProxy 接 Node.js、Tomcat | 选题 B、D；DELTA-IV-B1 至 DELTA-IV-B3，DELTA-IV-D，DELTA-IV-Q1 | 机制模型上已回答，见[报告](delta-iv-q1.md)；源码对应与真实部署没有结论 |
 | SK-Q2 | nginx 会转发、但严格发送方写不出的请求，两端是否仍在同一处结束它？ | 选题 G；DELTA-III-D，DELTA-O14、DELTA-O38 | nginx 接 nginx 时已回答：是，见[报告](delta-iii-d.md) |
-| SK-Q3 | 多个客户端共用上游连接时，nginx 与 HAProxy 的连接池能否保证响应不跨客户端？ | 选题 A；SD 的 A1、A2，IV 的 A3、A4；DELTA-V | P0，进行中；[第一阶段](delta-v.md)已完成，见下文 |
+| SK-Q3 | 多个客户端共用上游连接时，nginx 与 HAProxy 的连接池能否保证响应不跨客户端？ | 选题 A；SD 的 A1、A2，IV 的 A3、A4；DELTA-V | 进行中，DELTA 当前的主线；[第一阶段](delta-v.md)已完成，见下文 |
 | SK-Q4 | nginx 代理接 nginx 源站是否满足 SD 2.1？提前响应时的交付与连接复用由谁保证？ | IV-XVIII 至 IV-XXIV、DELTA-IV-B4、[SK-Q4-T1](sk-ii-a.md) | P0；单客户端、第一条上游连接的限定域内满足，见[报告](delta-iv-b4.md)；多连接部分归 SK-Q3 |
 | SK-Q5 | HAProxy 接 nginx 是否满足 SD 2.1？ | IV-XIV-D2 系列；DELTA-IV-C | 限定域内已回答：两者之间的连接满足，写给客户端的响应边界可能失步（IV-F43），见[报告](delta-iv-c.md) |
 | SK-Q6 | HTTP/2 与 HTTP/3 的双方都遵守规范时，事务归属能否保证？判断它需要哪些端点内部证据？ | HS-VI-D | SK 暂缓，[HS690](hs-vi-d-sum-v1.md) 按 K3 归档：只看连接上的报文不能判断，需要的端内事实已列出 |
