@@ -25,7 +25,7 @@
 - IV-XXII（多个客户端共用上游连接时的跨客户端事务归属；一般理论评审通过，nginx 实例仍有对应前提）：任意多个客户端、任意多条上游连接的交错执行中，若每条连接自身没有失步，给出的内容都有登记、都曾被当作某个响应读取，则整体没有 SD 2.1 失步，当且仅当代理的账目正确，即给某个请求的内容取自它为同一个请求读到的响应（`PoolRight.ledger_exact`）。借用式连接池的三条规则保证账目，少任何一条都有反例（`PoolRule.lent_right`、`PoolRule.each_counts`）；按队列分发的做法不满足这三条，同样正确（`PoolRule.queue_right`）。在单位级的抽象模型上，源站与代理各自的保证合起来推出每个客户端只得到为它产生的内容；只要有一条连接自身会出错，就有客户端得到别人的内容（`PoolSource.whole_right`、`PoolSource.whole_exact`）。nginx 代理模型的共享连接池不增加失步（`PoolNgx.ngx_pool_exact`），前提是模型执行与 SD 执行的对应 `PoolNgx.Told`，这个对应还没有构造。见 [`iv-xxii.md`](iv-xxii.md)。
 
 <!-- entry results-proved 1486 -->
-- IV-XXIV（两个 nginx 的拒绝执行迁移到 SD 2.1，登记层裁决 B，真实来源补证待评审）：两个 nginx 都可以在任何位置拒绝请求时，满足连接保持条件的历史在任意时刻都对应正式扩展接口 `TRPart1` 上的一个 `TRLink.JRun` 执行，登记齐全，没有 SD 2.1 失步；客户端使用的每个字节，登记的来源与实际取材都由源站为同一个请求生成（`RefuseNgx.both_link`、`RefuseTaken.both_registers`），没有 `Real_desync`；自产错误页的每个字节由代理一步产生，值的种类分为固定文本、状态行、算出的长度、其他字段和正文，换成任何别的上游连接，同一步仍产生同一页（`RefusePage.self_step`、`RefusePage.self_page`），不由空登记推出；转发的每个字节，实际取材落在源站同一条响应之内，原样复制的字节与源站在那个位置写出的相同（`RefuseInstance.row_at_origin`）。一条连接上的一般定理：拒绝响应是最终响应并且是最后一个，拒绝之后不再读取，就不会错配（`RefuseConn.conn_refused`）。IV-XIX 的 SD 2.0 结论保持独立（`RefuseNgx.both_verdicts`）。两种拒绝都有见证（`RefuseWit.proxy_refuses`、`RefuseWit.origin_refuses`）。见 [`iv-xxiv.md`](iv-xxiv.md)。
+- IV-XXIV（两个 nginx 的拒绝执行迁移到 SD 2.1，函数模型层）：两个 nginx 都可以在任何位置拒绝请求时，满足连接保持条件的历史在任意时刻都对应正式扩展接口 `TRPart1` 上的一个 `TRLink.JRun` 执行，登记齐全，没有 SD 2.1 失步；客户端使用的每个字节，登记的来源与实际取材都由源站为同一个请求生成（`RefuseNgx.both_link`、`RefuseTaken.both_registers`），没有 `Real_desync`；自产错误页的每个字节由代理一步产生，值的种类分为固定文本、状态行、算出的长度、其他字段和正文，换成任何别的上游连接，同一步仍产生同一页（`RefusePage.self_step`、`RefusePage.self_page`），不由空登记推出；转发的每个字节，实际取材落在源站同一条响应之内，原样复制的字节与源站在那个位置写出的相同（`RefuseInstance.row_at_origin`）。一条连接上的一般定理：拒绝响应是最终响应并且是最后一个，拒绝之后不再读取，就不会错配（`RefuseConn.conn_refused`）。IV-XIX 的 SD 2.0 结论保持独立（`RefuseNgx.both_verdicts`）。两种拒绝都有见证（`RefuseWit.proxy_refuses`、`RefuseWit.origin_refuses`）。见 [`iv-xxiv.md`](iv-xxiv.md)。
 
 <!-- entry roadmap-done 2076 -->
 | 具体实现验证 IV-XV（IV1200–IV1244） | 验收为 A，`WholeSafe.whole_safe` 冻结为第二个实现组合的安全定理：nginx 接 nginx 的 SD 2.0 映射覆盖与安全证明。第一步是上游连接与代理内部，第二步接上独立的客户端。验收后消除了代理与源站正文计数的条件（IV-O600、DELTA-O13）。登记的 IV-O603、IV-O604 由 IV-XVII、IV-XVI 完成，IV-O601、IV-O602 推迟 | `implementations/pair/`、[`iv-xv.md`](iv-xv.md) |
@@ -40,7 +40,7 @@
 | 具体实现验证 IV-XVIII（IV1268–IV1281） | 裁决 A，限定两个接口的共同可表达域。IV-O605 第一步完成：两个接口都能表达的连接上，`ConnSide.conn_side` 与 `TRLinks.pledge1` 裁决一致，nginx + nginx 中交换满足 [`Closed_out` 完成条件](iv-xviii.md#closed-out)的连接有对应的执行。IV-O608 关闭：拒绝响应的归属都受检查。IV-O605 第二步（流式执行）由 IV-XX 承接 | `implementations/pair/`、[`iv-xviii.md`](iv-xviii.md) |
 
 <!-- entry roadmap-done 2080 -->
-| 具体实现验证 IV-XIX（IV1282–IV1311） | 裁决 A，限定 SD 2.0 函数模型。IV-O607 关闭：客户端、nginx 代理、nginx 源站，两个 nginx 都可以拒绝请求时没有 SD 2.0 失步。由 IV-XXIV 迁移到 SD 2.1：登记一层裁决 B，实际取材已证明，待评审 | `implementations/pair/`、[`iv-xix.md`](iv-xix.md) |
+| 具体实现验证 IV-XIX（IV1282–IV1311） | 裁决 A，限定 SD 2.0 函数模型。IV-O607 关闭：客户端、nginx 代理、nginx 源站，两个 nginx 都可以拒绝请求时没有 SD 2.0 失步。由 IV-XXIV 迁移到 SD 2.1 并补上实际取材 | `implementations/pair/`、[`iv-xix.md`](iv-xix.md) |
 
 <!-- entry roadmap-done 2081 -->
 | 具体实现验证 IV-XX（IV1312–IV1329） | 裁决 A。IV-O605 关闭，限当前函数模型执行域内的正式接口接入义务：nginx + nginx 在任意时刻都有正式接口 `TRLinks.pledge1` 上的 `TRLink.JRun` 执行，没有 SD 2.1 失步。响应到齐之前的使用由正式扩展接口 `TRPart1` 表达 | `implementations/pair/`、[`iv-xx.md`](iv-xx.md) |
@@ -52,7 +52,7 @@
 | 具体实现验证 IV-XXII（IV1344–IV1363） | 评审通过：一般理论取 A，nginx 实例的 SD 2.1 安全证明取 B，仍以 `PoolNgx.Told` 为前提，由 A4 承接。多客户端连接池的事务归属：代理账目充分且必要；两种保持账目的机制；源站保证与代理保证的组合；nginx 代理模型与 Node.js 源站模型的实例 | `implementations/pair/`、[`iv-xxii.md`](iv-xxii.md) |
 
 <!-- entry roadmap-done 2086 -->
-| 具体实现验证 IV-XXIV（IV1368–IV1395） | 登记层裁决 B；真实来源补证 IV-F609、IV-F610、IV-F611 已证，待评审。两个 nginx 都可以拒绝请求的执行接到 SD 2.1 的正式扩展接口 `TRPart1`，没有失步，实际来源满足 `Registers`，没有 `Real_desync`；SD 2.0 的结论保持独立 | `implementations/pair/`、[`iv-xxiv.md`](iv-xxiv.md) |
+| 具体实现验证 IV-XXIV（IV1368–IV1395） | 裁决 A，限函数模型层；真实来源补证 IV-F609、IV-F610、IV-F611 关闭。两个 nginx 都可以拒绝请求的执行接到 SD 2.1 的正式扩展接口 `TRPart1`，没有失步，实际来源满足 `Registers`，没有 `Real_desync`；SD 2.0 的结论保持独立 | `implementations/pair/`、[`iv-xxiv.md`](iv-xxiv.md) |
 
 <!-- entry limitations-scope 3506 -->
 | 客户端、nginx、nginx 没有失步（IV-XV） | 只在函数模型上成立，执行域与 DELTA-II-B 相同。已删除两个连接总字节数前提。旧执行域包含于新执行域，尚未证明该包含关系为严格包含。只有一个客户端、一条客户端连接（IV-O601；多个客户端见 IV-XXII）。客户端按严格文法发请求，发送任意字节的客户端不在内（DELTA-O14）。代理与源站都没有正文计数的条件；响应正文的长度小于 $2^{63}$ 是源站角色自己的规则（DELTA-O13-D，见 [`delta-ii-a.md`](delta-ii-a.md#delta-o13)）。不含分块、以关闭定界的响应、拒绝之后的错误响应（另见 IV-XVII 与 IV-XIX）与 HTTP/0.9 形式的请求。响应的来源是模型在写出时记下的，它与 C 程序实际生成过程的对应是前提（IV-O606，见 [`iv-xvi.md`](iv-xvi.md)）；以冻结的 SD 2.0 为基线。101 与隧道在模型之外，所以两个 nginx “没有离开 HTTP”是模型范围。清单见 [`iv-xv.md`](iv-xv.md) 第七节 |
