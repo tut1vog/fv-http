@@ -42,7 +42,7 @@ a 16 GB runner has.  A module whose own closure is larger is a batch alone.
 
 Needs `dune build theories implementations/nginx/bridge implementations/haproxy/bridge
 implementations/conformance implementations/lifecycle implementations/delta
-implementations/models implementations/pair implementations/conn`;
+implementations/models implementations/pair implementations/conn implementations/whole`;
 run inside `nix develop`.
 """
 import argparse, concurrent.futures, os, re, resource, subprocess, sys, tempfile, threading, time
@@ -57,12 +57,12 @@ LIBS = [("theories", "FvHttp"), ("implementations/nginx/model", "NginxFV"),
         ("implementations/models/nginx-proxy", "DMNgxProxy"), ("implementations/models/haproxy", "DMHaproxy"),
         ("implementations/models/joint", "DMJoint"), ("implementations/models/source", "DMSource"),
         ("implementations/models/attribution", "DMAttr"), ("implementations/pair", "IVPair"),
-        ("implementations/conn", "IVConn")]
+        ("implementations/conn", "IVConn"), ("implementations/whole", "IVWhole")]
 ROOTS = ("theories", "implementations/nginx/model", "implementations/nginx/bridge",
          "implementations/haproxy/model", "implementations/haproxy/bridge", "implementations/conformance",
          "implementations/lifecycle", "implementations/delta", "implementations/models/common", "implementations/models/nginx",
          "implementations/models/nginx-proxy", "implementations/models/haproxy", "implementations/models/joint", "implementations/models/source",
-         "implementations/models/attribution", "implementations/pair", "implementations/conn")
+         "implementations/models/attribution", "implementations/pair", "implementations/conn", "implementations/whole")
 BATCH_MB = 580
 CHUNK = 200                     # constants per intermediate definition
 TERMS = {"prf", "def", "inst", "ind", "rec"}

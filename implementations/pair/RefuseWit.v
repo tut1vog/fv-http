@@ -148,6 +148,7 @@ Proof. intros (q & w & _ & [(st & C & E & Cm) _]). exists st, (req_method q), C.
 (** IV1379 *)
 Theorem proxy_refuses : exists h M qd, front_hist cw Ws Os h M /\ BDom cdw cdw hostb (h M) /\ Kept_b cdw cdw hostb h M cc cu sc su qd [] /\
   refused_b cdw cdw hostb h M Down = true /\ refused_b cdw cdw hostb h M (Up 0) = false /\
+  D.s_resp (X.p_n (jo_px (WidePassed.hj cdw cdw hostb h M))) = [D.OutEv 0 true WF.ptext D.Whole] /\ (forall p, p < len WF.ptext -> Used_c (Both_all cw cdw cdw hostb h M) Down tt p 0) /\
   let EA := V.engine_part (rule_b cdw cdw hostb h M Down sc) cc sc in let EB := V.engine_part (rule_b cdw cdw hostb h M (Up 0) su) cu su in exists t : list (TRLink.jev EA EB),
     TRLink.JRun EA EB t /\ TRLink.On_record EA EB t /\ ~ TRLink.Link_desync EA EB t /\ Refuses qd (TRLink.dn EA EB t) /\
     forall p, p < len WF.ptext -> V.Ptakes (TRLink.dn EA EB t) p 0 /\ TRLink.Rec_of EA EB t tt p (Some []).
@@ -160,11 +161,13 @@ Proof.
   assert (Ed : D.s_resp (RefuseTurn.srv cdw cdw hostb h M Down) = [D.OutEv 0 true WF.ptext D.Whole]) by (cbn [RefuseTurn.srv]; unfold WidePassed.hj; rewrite E; reflexivity).
   assert (Ke : Kept_b cdw cdw hostb h M cc cu sc su qd []).
   { split; [exact Pc|exact Pu|split; [exact Ad|exact Au]|]. split; [|apply no_keeps]. rewrite Ed. apply one_keeps. exact (engaged_most cw cdw cdw hostb Ct Ct Nh Ex h M H Do Down qd (or_introl eq_refl) Ad). }
-  split; [exact Ke|]. split; [exact R1|]. split; [exact R2|]. intros EA EB.
+  split; [exact Ke|]. split; [exact R1|]. split; [exact R2|]. split; [exact Ed|].
+  assert (Us : forall p, p < len WF.ptext -> Used_c (Both_all cw cdw cdw hostb h M) Down tt p 0).
+  { intros p Lp. exists M, 0, 0, (len WF.ptext), Complete, true. split; [|split; [lia|]]; left; (split; [apply le_n|right; rewrite E]); [left; split; [reflexivity|exists 0; reflexivity]|left; exists 0, (len WF.ptext), true; reflexivity]. }
+  split; [exact Us|]. intros EA EB.
   destruct (both_link cw cdw cdw hostb Ct Ct Nh Ex h M H Do cc cu sc su qd [] Ke) as (t & Rn & Or & Nd & _ & S1 & _ & _ & Rc & _ & Sr). exists t. split; [exact Rn|]. split; [exact Or|]. split; [exact Nd|]. pose proof S1 as S0. unfold Shown_b in S1. rewrite R1 in S1.
   assert (Z : taken_n (RefuseTurn.srv cdw cdw hostb h M Down) = 0) by (cbn [RefuseTurn.srv]; unfold WidePassed.hj; rewrite E; reflexivity). rewrite Z in S1. split; [exact (refuses_log _ _ _ _ _ _ S1)|].
-  intros p Lp. assert (U : Used_c (Both_all cw cdw cdw hostb h M) Down tt p 0).
-  { exists M, 0, 0, (len WF.ptext), Complete, true. split; [|split; [lia|]]; left; (split; [apply le_n|right; rewrite E]); [left; split; [reflexivity|exists 0; reflexivity]|left; exists 0, (len WF.ptext), true; reflexivity]. }
+  intros p Lp. pose proof (Us p Lp) as U.
   split; [exact (proj2 (shown_used _ _ _ _ _ _ _ _ _ _ _ _ _ S0) U)|]. destruct (Sr p 0 U) as (l & Rl & _ & Hl).
   assert (l = []) as ->. { destruct l as [|(u & y & q) l]; [reflexivity|exfalso]. destruct (Hl u y q (or_introl eq_refl)) as (_ & q' & j & _ & _ & _ & Sb). unfold sent_b, WidePassed.hj in Sb. rewrite E in Sb. discriminate Sb. }
   exact Rl.
@@ -191,6 +194,7 @@ Qed.
 (** IV1380 *)
 Theorem origin_refuses : exists h M qd qu, front_hist cw Ws Os h M /\ BDom cdw cdw hostb (h M) /\ Kept_b cdw cdw hostb h M cc cu sc su qd qu /\
   refused_b cdw cdw hostb h M Down = false /\ refused_b cdw cdw hostb h M (Up 0) = true /\ Both_all cw cdw cdw hostb h M M (Source 0 0 0) /\
+  D.s_resp (X.p_n (jo_px (WidePassed.hj cdw cdw hostb h M))) = [D.OutEv 0 true RR.ptext D.Whole] /\ (forall p, p < len RR.ptext -> Used_c (Both_all cw cdw cdw hostb h M) Down tt p 0) /\
   let EA := V.engine_part (rule_b cdw cdw hostb h M Down sc) cc sc in let EB := V.engine_part (rule_b cdw cdw hostb h M (Up 0) su) cu su in exists t : list (TRLink.jev EA EB),
     TRLink.JRun EA EB t /\ TRLink.On_record EA EB t /\ ~ TRLink.Link_desync EA EB t /\ Refuses qu (TRLink.ups EA EB 0 t) /\
     (forall p, p < len RR.ptext -> V.Ptakes (TRLink.dn EA EB t) p 0 /\ exists l, TRLink.Rec_of EA EB t tt p (Some l) /\ forall u y q, In (u, (y, q)) l -> u = 0 /\ exists q' j,
@@ -215,13 +219,15 @@ Proof.
     - change (D.s_resp (RefuseTurn.srv cdw cdw hostb h M (Up 0))) with (D.s_resp (jo_or (f_j (h0 M)))). rewrite P1. apply one_keeps. exact (engaged_most cw cdw cdw hostb Ct Ct Nh Ex h M H Do (Up 0) qu (or_intror eq_refl) Au). }
   exists h, M, qd, qu. split; [exact H|]. split; [exact Do|]. split; [exact Ke|]. split; [exact R1|]. split; [exact R2|]. split.
   { apply (lift_f cw cdw cdw hostb h M H). split; [apply le_n|]. change (In (0, Some (0, 0)) (X.p_src (jo_px (f_j (h0 M))))). rewrite E3. left. reflexivity. }
+  split; [exact E1|]. assert (Us : forall p, p < len RR.ptext -> Used_c (Both_all cw cdw cdw hostb h M) Down tt p 0).
+  { intros p Lp. exists M, 0, 0, (len RR.ptext), Complete, true. split; [|split; [lia|]]; left; (split; [apply le_n|right; cbn [h widen f_t f_k]; rewrite Et, Ek]); [left; split; [reflexivity|exists 0; reflexivity]|left; exists 0, (len RR.ptext), true; reflexivity]. }
+  split; [exact Us|].
   intros EA EB. destruct (both_link cw cdw cdw hostb Ct Ct Nh Ex h M H Do cc cu sc su qd qu Ke) as (t & Rn & Or & Nd & _ & S1 & S2 & _ & Rc & Sn & Sr). exists t. split; [exact Rn|]. split; [exact Or|]. split; [exact Nd|]. unfold Shown_b in S2. rewrite R2 in S2.
   assert (Z : taken_n (RefuseTurn.srv cdw cdw hostb h M (Up 0)) = 0) by (change (taken_n (jo_or (f_j (h0 M))) = 0); unfold taken_n, in_hand; rewrite Lv, Eo, Ho; reflexivity). rewrite Z in S2. split; [exact (refuses_log _ _ _ _ _ _ S2)|]. split.
   2:{ destruct (first_sourced cw cdw cdw hostb Ct Ct Nh Ex h0 M H0 D0 H Do 0 (D.OutEv 0 true RR.ptext D.Whole)) as (l & q & El & I); [rewrite E3; left; reflexivity|rewrite E1; reflexivity|reflexivity|].
     exists l, q. split; [|exact I]. assert (Lt : 0 < len RR.ptext) by (vm_compute; lia). destruct (Sr 0 0) as (l' & Rl & El' & _); [|assert (Some l' = Some l) as [= ->] by exact (eq_trans (eq_sym El') El); exact Rl].
     exists M, 0, 0, (len RR.ptext), Complete, true. split; [|split; [vm_compute; lia|]]; left; (split; [apply le_n|right; cbn [h widen f_t f_k]; rewrite Et, Ek]); [left; split; [reflexivity|exists 0; reflexivity]|left; exists 0, (len RR.ptext), true; reflexivity]. }
-  intros p Lp. assert (U : Used_c (Both_all cw cdw cdw hostb h M) Down tt p 0).
-  { exists M, 0, 0, (len RR.ptext), Complete, true. split; [|split; [lia|]]; left; (split; [apply le_n|right; cbn [h widen f_t f_k]; rewrite Et, Ek]); [left; split; [reflexivity|exists 0; reflexivity]|left; exists 0, (len RR.ptext), true; reflexivity]. }
+  intros p Lp. pose proof (Us p Lp) as U.
   pose proof (proj2 (shown_used _ _ _ _ _ _ _ _ _ _ _ _ _ S1) U) as Tk. split; [exact Tk|].
   destruct (Sr p 0 U) as (l & Rl & _ & Hl). exists l. split; [exact Rl|]. intros u0 y q I. destruct (Hl _ _ _ I) as (-> & q' & j & X1 & X2 & X3 & _). split; [reflexivity|]. exists q', j. auto.
 Qed.
