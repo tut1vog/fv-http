@@ -21,6 +21,7 @@ From DMNgxProxy Require NgxProxy NgxProxyFacts NgxProxyLife.
 From IVLife Require Import LifeHS NgxLife NgxReuse NgxEntry NgxInit NgxHand NgxBody NgxExit NgxTwo NgxLate HapToNgx HapFwdObs.
 From IVLife Require Import NgxRespGen NgxRespText CloseRules NgxClose NgxJoint NgxInterim RespEvents NgxPartial NgxLateRun NgxLateNext NgxEarly NgxFate NgxEarlyNext NgxPlace HccWhose NgxSpans NgxOctets.
 From DMJoint Require Import NgxCorr NgxReadsAs PxReads ReqAgree PartRead PairFacts.
+From DMJoint Require BodyFacts.
 From IVLife Require BodyCount.
 From IVPair Require Import PairPlace FrontReads.
 Import ListNotations.
@@ -73,13 +74,16 @@ Lemma req_taken cd n i a z : req_at cd n i = Some (a, z, Complete, true) \/ req_
 Proof.
   unfold taken_n, in_hand. intros [G|G]; [unfold req_at in G|unfold req_end in G]; (destruct (nth_error (D.s_lives n) i) eqn:El; [assert (i < len (D.s_lives n)) by (apply nth_error_Some; congruence); lia|]); (destruct (Nat.eqb_spec i (len (D.s_lives n))) as [->|]; [|discriminate G]).
   - destruct (half n) as [(b, e)|]; discriminate G.
-  - destruct (D.s_cur n) as [o|] eqn:Eo; [|discriminate G]. destruct (half n) as [(b, e)|] eqn:Hf; [|discriminate G]. destruct (D.o_hand o) eqn:Ho; [|discriminate G]. unfold half in Hf. rewrite Eo in Hf. destruct (D.o_left o); [cbn; lia|discriminate Hf].
+  - destruct (D.s_cur n) as [o|] eqn:Eo; [|discriminate G]. destruct (half n) as [(b, e)|] eqn:Hf; [|discriminate G]. destruct (D.o_hand o) eqn:Ho; [|discriminate G]. destruct (BodyFacts.foreseen (D.o_c o)); [|discriminate G]. unfold half in Hf. rewrite Eo in Hf. destruct (D.o_left o); [cbn; lia|discriminate Hf].
 Qed.
-Lemma taken_req cd n i : (forall o, D.s_cur n = Some o -> D.o_left o = true -> D.o_hand o = true -> half n <> None) -> i < taken_n n -> exists a z, req_at cd n i = Some (a, z, Complete, true) \/ req_end cd n i = Some (a, z).
+(** No body here comes in chunks, so a handler knows the end. *)
+Lemma hand_foresees n o : Phases n -> D.s_cur n = Some o -> D.o_hand o = true -> BodyFacts.foreseen (D.o_c o) = true.
+Proof. intros Ph Eo Ho. pose proof (proj2 (Ph _ Eo) Ho) as By. unfold D.by_length in By. unfold BodyFacts.foreseen. destruct (c_ph (D.o_c o)); auto. Qed.
+Lemma taken_req cd n i : Phases n -> (forall o, D.s_cur n = Some o -> D.o_left o = true -> D.o_hand o = true -> half n <> None) -> i < taken_n n -> exists a z, req_at cd n i = Some (a, z, Complete, true) \/ req_end cd n i = Some (a, z).
 Proof.
-  intros Hh. unfold taken_n, in_hand. intros Li. unfold req_at, req_end. destruct (nth_error (D.s_lives n) i) as [l|] eqn:El; [do 2 eexists; left; reflexivity|]. apply nth_error_None in El.
+  intros Ph Hh. unfold taken_n, in_hand. intros Li. unfold req_at, req_end. destruct (nth_error (D.s_lives n) i) as [l|] eqn:El; [do 2 eexists; left; reflexivity|]. apply nth_error_None in El.
   destruct (D.s_cur n) as [o|] eqn:Eo; [|lia]. destruct (D.o_hand o) eqn:Ho; [|cbn in Li; lia]. destruct (D.o_left o) eqn:Lo; [|cbn in Li; lia]. cbn in Li. assert (i = len (D.s_lives n)) as -> by lia. rewrite Nat.eqb_refl.
-  destruct (half n) as [(b, e)|] eqn:Hf; [do 2 eexists; right; reflexivity|]. destruct (Hh o eq_refl Lo Ho eq_refl).
+  destruct (half n) as [(b, e)|] eqn:Hf; [rewrite (hand_foresees n o Ph Eo Ho); do 2 eexists; right; reflexivity|]. destruct (Hh o eq_refl Lo Ho eq_refl).
 Qed.
 Section OF.
 Variables (on : S.guard -> bool) (V : list Z -> bool -> Prop) (Call : S.CallR) (Disp : S.DispR) (PCall : P.prh_in -> P.prh_out -> Prop) (KR : IVNgxCaller.K.ka_in -> Z -> Prop).

@@ -8,7 +8,7 @@ IV-XVI 的同一结论登记在专用接口 `ConnSide.conn_side` 上；IV-XVIII 
 
 结论的条件是：两条连接再次使用时，前一个请求与响应允许持久连接（`PartText.Keeps_part`）。
 
-**依赖的新接口。** 客户端在响应读完之前就使用其中的内容，这件事在 `pledge1` 里没有对应的写法（IV1312、IV1313 证明了这一点）。SD 研究线为此增加了接口 `TRPart1`。它不改变失步的定义，没有部分读取时与 `pledge1` 相同，但**尚未经用户评审**。`ngx_link` 的陈述只提到正式接口 `pledge1`，但它的证明经过 `TRPart1` 上的中间引理；`ngx_link_part` 的陈述就在 `TRPart1` 上。
+**依赖的新接口。** 客户端在响应读完之前就使用其中的内容，这件事在 `pledge1` 里没有对应的写法（IV1312、IV1313 证明了这一点）。SD 研究线为此增加了接口 `TRPart1`。它不改变失步的定义，没有部分读取时与 `pledge1` 相同，并已批准为 SD 2.1 在 HTTP/1.1 上的正式扩展接口。流式响应优先使用它。`ngx_link` 的陈述只提到正式接口 `pledge1`，但它的证明经过 `TRPart1` 上的中间引理；`ngx_link_part` 的陈述就在 `TRPart1` 上。
 
 ## 一、四个问题
 
@@ -57,7 +57,6 @@ IV-XVI 的同一结论登记在专用接口 `ConnSide.conn_side` 上；IV-XVIII 
 
 | 内容 | 说明 |
 | --- | --- |
-| `TRPart1` 未经评审 | 若接口改动，`ngx_link_part` 的陈述与两个定理的证明都要重新检查；`ngx_link` 的陈述不涉及它 |
 | 不满足 `Keeps_part` 的执行 | 例如客户端在声明 `Connection: close` 之后又发出请求。SD 2.1 的结论仍只在 `conn_side` 上 |
 | 第一条以外的上游连接 | 模型里它们没有源站，代理没有从那里收到过任何字节（`PairInst.later_empty`）；代理在那里写出的请求不在合成的执行里 |
 | 含拒绝的执行 | 没有迁移到 SD 2.1（IV-XIX 的结论在 SD 2.0 下） |

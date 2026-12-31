@@ -23,7 +23,7 @@ From FvHttp Require Import Bytes Abnf Grammar Spec Response RRole HFContext HFOc
 From FvNgxBridge Require ReqLineStep.
 From DMCommon Require Import MsgText Facts Compose Hist CommFacts.
 From DMNginx Require NgxSide NgxFacts NgxOrigin.
-From DMNgxProxy Require NgxProxy NgxProxyFacts NgxProxyLife NgxProxyOctets.
+From DMNgxProxy Require NgxProxy NgxProxyFacts NgxProxyLife NgxProxyOctets NgxProxyChunk.
 From DMJoint Require Import NgxCorr NgxReadsAs ReqAgree RespAgree ReuseAgree PairFacts PairSD.
 From IVPair Require Import PairLined ClientTexts ClientRun GoodText ClientOwn WholeLined ConnRun ConnDrawn WholeConn LinkRun WholeLinks TakenFrom TakenLink SameHead.
 Import ListNotations.
@@ -54,8 +54,8 @@ Proof.
 Qed.
 Lemma lies_step p p' j u m v r hd : Prun p -> Pstep p p' -> Lies p j u m v r hd -> exists v' r', Lies p' j u m v' r' hd /\ (forall a, Holds v r a -> Holds v' r' a) /\ X.r_beg r' = X.r_beg r /\ exists x, X.u_got v' = X.u_got v ++ x.
 Proof.
-  intros R S (I & V & Er & Hd). destruct (NgxProxyOctets.step_moved _ _ _ _ R S _ _ V) as (v' & V' & M). pose proof (NgxProxyOctets.px_rows _ _ _ R _ _ V) as Rw.
-  assert (Lb : X.r_beg r <= len (X.u_got v)) by (pose proof (NgxProxyOctets.ro_beg _ Rw _ _ Er); pose proof (NgxProxyOctets.px_reach _ _ _ R _ _ V); lia).
+  intros R S (I & V & Er & Hd). destruct (NgxProxyOctets.step_moved0 _ _ _ _ (NgxProxyLife.px_runs _ _ _ R) S _ _ V) as (v' & V' & M). pose proof (NgxProxyOctets.px_rows _ _ _ (NgxProxyChunk.old_is_body _ _ _ R) _ _ V) as Rw.
+  assert (Lb : X.r_beg r <= len (X.u_got v)) by (pose proof (NgxProxyOctets.ro_beg _ Rw _ _ Er); pose proof (NgxProxyOctets.px_reach _ _ _ (NgxProxyChunk.old_is_body _ _ _ R) _ _ V); lia).
   destruct (row_moved _ _ _ _ _ M Lb Er Rw) as (r' & Er' & Be & Ho & (x & G)). exists v', r'. split; [|split; [exact Ho|split; [exact Be|exists x; exact G]]].
   split; [|split; [exact V'|split; [exact Er'|exact (head_grow _ _ _ _ _ _ Lb G Be Hd)]]]. destruct (NgxProxyFacts.pstep_onward _ _ _ _ S) as (_ & _ & (z & ->)). apply in_or_app. left. exact I.
 Qed.
@@ -85,7 +85,7 @@ Proof.
   destruct (wrote_row _ _ _ _ _ _ _ _ _ _ _ (run_at k ltac:(lia)) Sp W E I) as (j & m & v & r & hd & Is & Ir & V & Er & Ho & Hd & Bh).
   destruct (lies_later (S k) j _ u m v r hd K (conj Is (conj V (conj Er Hd))) Ir M K (le_n _)) as (v' & r' & Li & Ir' & Ho' & Be & (x & G)). exists j, m, v', r', hd. split; [exact Li|]. split; [exact Ir'|]. split; [auto|].
   cbn [Read_by]. destruct Bh as [->|(tx0 & f0 & c0 & cl0 & Et & Ph & Fb)]; [left; symmetry; exact Be|right]. exists tx0, f0, c0, cl0. split; [exact Et|]. split; [exact Ph|]. refine (framed_grow _ _ _ _ _ _ _ _ _ _ _ Hd G Be Fb).
-  pose proof (NgxProxyOctets.ro_beg _ (NgxProxyOctets.px_rows _ _ _ (run_at (S k) K) _ _ V) _ _ Er). pose proof (NgxProxyOctets.px_reach _ _ _ (run_at (S k) K) _ _ V). lia.
+  pose proof (NgxProxyOctets.ro_beg _ (NgxProxyOctets.px_rows _ _ _ (NgxProxyChunk.old_is_body _ _ _ (run_at (S k) K)) _ _ V) _ _ Er). pose proof (NgxProxyOctets.px_reach _ _ _ (NgxProxyChunk.old_is_body _ _ _ (run_at (S k) K)) _ _ V). lia.
 Qed.
 (** IV1342 *)
 Theorem same_instance j k1 p1 u1 b1 y1 f1 q1 k2 p2 u2 b2 y2 f2 q2 : In_resp (X.p_n (px (h M))) j p1 -> In_resp (X.p_n (px (h M))) j p2 ->

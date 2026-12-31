@@ -28,6 +28,7 @@ From FvNgxBridge Require Import IVNgxSemObs IVNgxCaller IVNgxCallerRun.
 From DMCommon Require Import Facts Compose Hist CommFacts.
 From DMNginx Require Import NgxSide NgxOrigin NgxFacts.
 From DMNgxProxy Require Import NgxProxy NgxProxyFacts NgxProxyLife NgxProxyOctets.
+From DMNgxProxy Require NgxProxyChunk.
 From DMJoint Require RespHead PassOn.
 From DMJoint Require Import RespAgree.
 From IVPair Require Import ConnDrawn TakenFrom.
@@ -72,7 +73,7 @@ Lemma framed_keep n n' cs t t' sr sr' j u u' x : Framed_state (P n cs t sr) -> P
 Proof.
   intros F R E G U Rd T y k f c cl v Et Ph Ev. cbn [p_tx p_cs] in *. destruct (T _ _ _ _ _ Et Ph) as (y0 & Et0 & Ph0). destruct (setn_find _ _ _ _ _ _ E Ev) as [(-> & ->)|(_ & Ev')]; [|exact (F y0 k f c cl v Et0 Ph0 Ev')].
   destruct (F y0 _ _ _ _ _ Et0 Ph0 E) as (l & r & h & Q & Op & Hd & Fb). assert (L : r_beg r <= length (u_got u)).
-  { pose proof (ro_beg _ (px_rows _ _ _ R _ _ E) (length l) r ltac:(rewrite Q; apply snoc_at)). pose proof (px_reach _ _ _ R _ _ E). lia. }
+  { pose proof (ro_beg _ (px_rows _ _ _ (NgxProxyChunk.old_is_body _ _ _ R) _ _ E) (length l) r ltac:(rewrite Q; apply snoc_at)). pose proof (px_reach _ _ _ (NgxProxyChunk.old_is_body _ _ _ R) _ _ E). lia. }
   exists l, r, h. rewrite Rd, U. split; [exact Q|]. split; [exact Op|]. split; [exact (head_grow _ _ _ _ _ _ L G eq_refl Hd)|exact (framed_grow _ _ _ _ _ _ _ _ _ _ L Hd G eq_refl Fb)].
 Qed.
 (** IV1339 *)
@@ -111,10 +112,10 @@ Proof.
   - (* the head *) destruct (setn_find _ _ _ _ _ _ H E') as [(-> & ->)|(_ & E1)]; [|rewrite E in E1; injection E1 as <-; lia]. rewrite H in E. injection E as ->. cbn [reads u_used] in *.
     exists (length (u_rd u)). eexists _, h. split; [apply snoc_at|]. cbn [r_beg]. split; [apply le_n|]. split; [unfold rd_to; cbn; destruct (over f); lia|]. split; [exact H0|]. left. reflexivity.
   - (* the body *) destruct (setn_find _ _ _ _ _ _ H E') as [(-> & ->)|(_ & E1)]; [|rewrite E in E1; injection E1 as <-; lia]. rewrite H in E. injection E as ->. cbn [reads u_used] in *.
-    destruct (Fr _ _ f c cl u eq_refl eq_refl H) as (l & r & h & Q & Op & Hd & Fb). assert (Rb : r_beg r <= u_used u) by (apply (ro_beg _ (px_rows _ _ _ R _ _ H) (length l)); rewrite Q; apply snoc_at).
+    destruct (Fr _ _ f c cl u eq_refl eq_refl H) as (l & r & h & Q & Op & Hd & Fb). assert (Rb : r_beg r <= u_used u) by (apply (ro_beg _ (px_rows _ _ _ (NgxProxyChunk.old_is_body _ _ _ R) _ _ H) (length l)); rewrite Q; apply snoc_at).
     exists (length l), (if over f' then Rd (r_beg r) (Some (u_used u + m)) (r_fin r) (r_for r) else r), h. cbn [u_rd]. split; [destruct (over f'); rewrite Q; [rewrite fin_snoc, Op; apply snoc_at|apply snoc_at]|].
     assert (Be : r_beg (if over f' then Rd (r_beg r) (Some (u_used u + m)) (r_fin r) (r_for r) else r) = r_beg r) by (destruct (over f'); reflexivity). rewrite Be. split; [exact Rb|]. split; [unfold rd_to; destruct (over f'); cbn; [lia|rewrite Op; lia]|].
-    assert (Rl : r_beg r <= length (u_got u)) by (pose proof (px_reach _ _ _ R _ _ H); lia). split; [refine (head_grow _ _ _ _ _ [] Rl _ Be Hd); symmetry; apply app_nil_r|]. right. eexists _, f, c, cl. split; [reflexivity|]. split; [reflexivity|].
+    assert (Rl : r_beg r <= length (u_got u)) by (pose proof (px_reach _ _ _ (NgxProxyChunk.old_is_body _ _ _ R) _ _ H); lia). split; [refine (head_grow _ _ _ _ _ [] Rl _ Be Hd); symmetry; apply app_nil_r|]. right. eexists _, f, c, cl. split; [reflexivity|]. split; [reflexivity|].
     refine (framed_grow _ _ _ _ _ [] _ _ _ _ Rl Hd _ Be Fb). symmetry. apply app_nil_r.
 Qed.
 (** IV1340 *)
@@ -127,7 +128,7 @@ Proof.
   destruct (wrote_good _ _ _ _ _ _ W) as [->|[(x & ->)|(u & m0 & U & -> & U' & B & _)]]; [destruct i; discriminate E|rewrite (own_at _ _ _ _ E) in I; destruct I|].
   pose proof (proj1 (Forall_forall _ _) B _ (nth_error_In _ _ E) q I) as Lq. rewrite (used_is _ _ _ Eu) in U'.
   destruct (step_row p p' k u u' R S U Eu ltac:(lia) ltac:(lia)) as (m1 & r1 & h & Er1 & L1 & L2 & Hd & Bh).
-  assert (m = m1) as -> by exact (holds_one _ _ _ _ _ _ (px_rows _ _ _ (PRS _ _ _ _ R S) _ _ Eu) Er Er1 Ho ltac:(split; lia)). rewrite Er in Er1. injection Er1 as <-. exists h. auto 9.
+  assert (m = m1) as -> by exact (holds_one _ _ _ _ _ _ (px_rows _ _ _ (NgxProxyChunk.old_is_body _ _ _ (PRS _ _ _ _ R S)) _ _ Eu) Er Er1 Ho ltac:(split; lia)). rewrite Er in Er1. injection Er1 as <-. exists h. auto 9.
 Qed.
 
 (** *** Later *)

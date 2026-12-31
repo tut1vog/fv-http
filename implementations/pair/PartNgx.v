@@ -20,7 +20,7 @@ From FvNgxBridge Require Import IVNgxCaller IVNgxCallerRun.
 From FvNgxBridge Require ReqLineStep.
 From DMCommon Require Import MsgText Facts Compose Hist CommFacts.
 From DMNginx Require NgxSide NgxFacts NgxOrigin.
-From DMNgxProxy Require NgxProxy NgxProxyFacts NgxProxyLife NgxProxyOctets.
+From DMNgxProxy Require NgxProxy NgxProxyFacts NgxProxyLife NgxProxyOctets NgxProxyChunk.
 From DMJoint Require Import NgxCorr NgxReadsAs ReqMade ReqAgree RespAgree ReuseAgree PairFacts PairSD PartRead.
 From IVDelta Require Import DeltaSerial.
 From IVPair Require Import PairLined ClientTexts ClientRun GoodText ClientOwn WholeLined ConnSide PledgeSame OneConn OverConn OverText WholeConn OverNgx PartRun PartSeen PartFull PartText PartConn PartHeld ClientTold.
@@ -97,6 +97,8 @@ Proof.
   apply (grown (fun k => taken_n (srv k u)) M). intros j K. destruct (runs j ltac:(lia)) as (R1 & R2). unfold srv. destruct (hi_step _ _ _ _ H j K) as [e k' _ _ _|j' S]; [destruct u; apply le_n|]. cbn [w_j].
   destruct S; cbn [jo_px jo_or] in *; try (destruct u; apply le_n); destruct u; try apply le_n; [eapply held_pstep; eassumption|]. apply (held_ostep cd2); [exact R2|]. apply sized_is. assumption.
 Qed.
+Lemma srv_phases u : Phases (srv M u).
+Proof. destruct (runs M (le_n M)) as (R1 & R2). destruct u; [exact (phases_proxy _ _ _ R1)|exact (phases_origin _ _ R2)]. Qed.
 Lemma srv_half u o : Near u -> D.s_cur (srv M u) = Some o -> D.o_left o = true -> D.o_hand o = true -> half (srv M u) <> None.
 Proof.
   intros [-> | ->] Eo Lo Ho.
@@ -138,7 +140,7 @@ Lemma side_so u qu m pa : Near u ->
 Proof.
   intros Nu Ask Tex Fi R1 R2 R3 R4. set (E := D.s_resp (srv M u)).
   assert (Tk : forall i, i < taken_n (srv M u) -> exists k a z, (exists fin, G k (Got (Line u ToServer) i a z Complete fin)) \/ G k (Decided (Line u ToServer) i a z)).
-  { intros i Li. destruct (taken_req (cdu u) (srv M u) i (fun o Eo Lo Ho => srv_half u o Nu Eo Lo Ho) Li) as (a & z & [Q|Q]); exists M, a, z; [left; exists true; apply (got_srv _ _ _ _ _ _ _ Nu); auto|right; apply (end_srv _ _ _ _ _ Nu); auto]. }
+  { intros i Li. destruct (taken_req (cdu u) (srv M u) i (srv_phases u) (fun o Eo Lo Ho => srv_half u o Nu Eo Lo Ho) Li) as (a & z & [Q|Q]); exists M, a, z; [left; exists true; apply (got_srv _ _ _ _ _ _ _ Nu); auto|right; apply (end_srv _ _ _ _ _ Nu); auto]. }
   assert (Pt : forall i a z g fin, says M (Put (Line u ToClient) i a z g fin) -> exists e, nth_error E i = Some e /\ a = upto E i /\ z = upto E (S i) /\ g = grade_of (D.e_upto e) /\ fin = D.e_final e).
   { intros i a z g fin P. apply (put_srv _ _ _ _ _ _ Nu) in P. unfold resp_at in P. fold E in P. destruct (nth_error E i) as [e|]; [|discriminate P]. injection P as <- <- <- <-. eauto 6. }
   constructor.
@@ -226,7 +228,7 @@ Proof.
   set (W := fun i => exists a z fin, G M (Got (Line (Up 0) ToClient) i a z Complete fin)).
   assert (Wn : forall k i a z fin, G k (Got (Line (Up 0) ToClient) i a z Complete fin) -> W i).
   { intros k i a z fin (K & [Q|[]]). exists a, z, fin. split; [apply le_n|left]. exact (stays k (Got (Line (Up 0) ToClient) i a z Complete fin) K Q eq_refl). }
-  assert (Ro : forall k u, k <= M -> nth_error (X.p_cs (jo_px (J k))) 0 = Some u -> XO.Rows u) by (intros k u K Eu; exact (XO.px_rows _ _ _ (proj1 (runs k K)) 0 u Eu)).
+  assert (Ro : forall k u, k <= M -> nth_error (X.p_cs (jo_px (J k))) 0 = Some u -> XO.Rows u) by (intros k u K Eu; exact (XO.px_rows _ _ _ (NgxProxyChunk.old_is_body _ _ _ (proj1 (runs k K))) 0 u Eu)).
   assert (Bf : forall k i j a z g fin, j < i -> G k (Got (Line (Up 0) ToClient) i a z g fin) -> W j).
   { intros k i j a z g fin Lj Gt. apply proxy_got in Gt as (K & u & r & Eu & Er & _). destruct (nth_error (X.u_rd u) j) as [r'|] eqn:Er'; [|apply nth_error_None in Er'; assert (i < len (X.u_rd u)) by (apply nth_error_Some; congruence); lia].
     destruct (XO.ro_ord _ (Ro k u K Eu) j i r' r Lj Er' Er) as (e & Ee & _). apply (Wn k j (X.r_beg r') (XO.rd_to u r') (X.r_fin r')). apply proxy_got. split; [exact K|]. exists u, r'. repeat (split; [assumption||reflexivity|]). split; [split; [congruence|reflexivity]|intros Q; destruct (Q eq_refl)]. }

@@ -16,7 +16,7 @@
 - IV-XIX（两个 nginx 都可以拒绝请求，待评审）：按 RFC 9112 自己生成请求、读取响应、计数归属的客户端，接 nginx 代理与 nginx 源站，无论哪一个 nginx 在何处拒绝请求，都没有 SD 2.0 失步（`WideWhole.both_safe`）。客户端读走的每个错误页都归给它自己发出的请求（`WideWhole.both_right`），也按那个请求的方法决定有没有正文，包括 nginx 不接受的请求行（`RefusalSeen.page_method`）；代理拒绝之后不再向源站发出请求（`WideTwin.twins`）。两种拒绝都有见证（`RefusedFrontWit.refused_front`、`WideFrontWit.refused_client`）。见 [`iv-xix.md`](iv-xix.md)。
 
 <!-- entry results-proved 1481 -->
-- IV-XX（nginx + nginx 在任意时刻的正式 SD 2.1 结论，待评审）：客户端、nginx 代理、nginx 源站的任意长执行，在任何时刻都对应正式接口 `TRLinks.pledge1` 上的一个 `TRLink.JRun` 执行，登记齐全并与逐步登记相同，没有 SD 2.1 失步（`PartWhole.ngx_link`）；响应不需要写完，连接不需要结束。读到一部分的响应与客户端对它的使用，在新增的接口 `TRPart1` 上得到同样的结论（`PartWhole.ngx_link_part`），该接口尚未评审。条件是连接再次使用时前一次交换允许保持连接。只收到第二个响应一部分的见证满足全部条件（`PartWit.part_two`）。见 [`iv-xx.md`](iv-xx.md)。
+- IV-XX（nginx + nginx 在任意时刻的正式 SD 2.1 结论，待评审）：客户端、nginx 代理、nginx 源站的任意长执行，在任何时刻都对应正式接口 `TRLinks.pledge1` 上的一个 `TRLink.JRun` 执行，登记齐全并与逐步登记相同，没有 SD 2.1 失步（`PartWhole.ngx_link`）；响应不需要写完，连接不需要结束。读到一部分的响应与客户端对它的使用，在正式扩展接口 `TRPart1` 上得到同样的结论（`PartWhole.ngx_link_part`）。条件是连接再次使用时前一次交换允许保持连接。只收到第二个响应一部分的见证满足全部条件（`PartWit.part_two`）。见 [`iv-xx.md`](iv-xx.md)。
 
 <!-- entry results-proved 1482 -->
 - IV-XXI（nginx + nginx 的实际取材都在登记之内，待评审）：对 nginx 代理写给客户端的每个字节，不引用登记，另行定义它的值取自哪些上游字节（`TakenFrom.wrote`），包括较早读入、之后才写出的内容与短写后继续发送的内容；证明每一项都在登记里（`TakenLink.took_taken`），其余登记与实际完全相同，所以满足 `TRLinkReal.Registers`，实际取材下也没有失步（`TakenLink.ngx_registers`、`TakenLink.ngx_registers_part`）。决定正文读法的头部与正文字节属于同一条上游响应（`SameInstance.same_instance`）。只在函数模型上成立。见 [`iv-xxi.md`](iv-xxi.md)。
@@ -37,7 +37,7 @@
 | 具体实现验证 IV-XIX（IV1282–IV1311） | 待评审。IV-O607：客户端、nginx 代理、nginx 源站，两个 nginx 都可以拒绝请求时没有 SD 2.0 失步。没有迁移到 SD 2.1 | `implementations/pair/`、[`iv-xix.md`](iv-xix.md) |
 
 <!-- entry roadmap-done 2081 -->
-| 具体实现验证 IV-XX（IV1312–IV1329） | 待评审。IV-O605 第二步：nginx + nginx 在任意时刻都有正式接口 `TRLinks.pledge1` 上的 `TRLink.JRun` 执行，没有 SD 2.1 失步。响应到齐之前的使用依赖新增的接口 `TRPart1`，它尚未评审 | `implementations/pair/`、[`iv-xx.md`](iv-xx.md) |
+| 具体实现验证 IV-XX（IV1312–IV1329） | 待评审。IV-O605 第二步：nginx + nginx 在任意时刻都有正式接口 `TRLinks.pledge1` 上的 `TRLink.JRun` 执行，没有 SD 2.1 失步。响应到齐之前的使用由正式扩展接口 `TRPart1` 表达 | `implementations/pair/`、[`iv-xx.md`](iv-xx.md) |
 
 <!-- entry roadmap-done 2082 -->
 | 具体实现验证 IV-XXI（IV1330–IV1343） | 待评审。模型层的来源真实性：nginx 代理的实际取材都在登记之内，满足 `TRLinkReal.Registers`；头部与正文属于同一条上游响应。C 程序一层仍由 IV-O606 承接 | `implementations/pair/`、[`iv-xxi.md`](iv-xxi.md) |
@@ -46,7 +46,7 @@
 | 客户端、nginx、nginx 没有失步（IV-XV） | 只在函数模型上成立，执行域与 DELTA-II-B 相同。已删除两个连接总字节数前提。旧执行域包含于新执行域，尚未证明该包含关系为严格包含。只有一个客户端、一条客户端连接（IV-O601）。客户端按严格文法发请求，发送任意字节的客户端不在内（DELTA-O14）。代理与源站都没有正文计数的条件；响应正文的长度小于 $2^{63}$ 是源站角色自己的规则（DELTA-O13-D，见 [`delta-ii-a.md`](delta-ii-a.md#delta-o13)）。不含分块、以关闭定界的响应、拒绝之后的错误响应（另见 IV-XVII 与 IV-XIX）与 HTTP/0.9 形式的请求。响应的来源是模型在写出时记下的，它与 C 程序实际生成过程的对应是前提（IV-O606，见 [`iv-xvi.md`](iv-xvi.md)）；以冻结的 SD 2.0 为基线。101 与隧道在模型之外，所以两个 nginx “没有离开 HTTP”是模型范围。清单见 [`iv-xv.md`](iv-xv.md) 第七节 |
 
 <!-- entry limitations-scope 3507 -->
-| nginx 接 nginx 的 SD 2.1 结论（IV-XVI） | 执行域与前提同上一行。来源登记取自模型的步骤，登记正确已证明；C 程序写出时使用的请求对象、上游缓冲区与模型的对应没有证明（IV-O606）。结论登记在流式执行的专用接口 `ConnSide.conn_side` 上。正式接口 `TRLinks.pledge1` 要求写出前已知响应全文；满足连接保持条件 `PartWhole.Kept` 的历史，在任意时刻都有正式接口上的一个 `TRLink.JRun` 执行，没有失步（IV-XX，待评审）；不满足时结论仍只在专用接口上。响应到齐之前的使用只能写在新增的接口 `TRPart1` 上，它尚未评审。取材列表以代理的一步为单位，空列表不能单独说明内容是自产的；逐字节的实际来源都在列表里，由 IV-XXI 在模型层证明，待评审。见 [`iv-xvi.md`](iv-xvi.md) 第四、六节 |
+| nginx 接 nginx 的 SD 2.1 结论（IV-XVI） | 执行域与前提同上一行。来源登记取自模型的步骤，登记正确已证明；C 程序写出时使用的请求对象、上游缓冲区与模型的对应没有证明（IV-O606）。结论登记在流式执行的专用接口 `ConnSide.conn_side` 上。正式接口 `TRLinks.pledge1` 要求写出前已知响应全文；满足连接保持条件 `PartWhole.Kept` 的历史，在任意时刻都有正式接口上的一个 `TRLink.JRun` 执行，没有失步（IV-XX，待评审）；不满足时结论仍只在专用接口上。响应到齐之前的使用写在正式扩展接口 `TRPart1` 上。取材列表以代理的一步为单位，空列表不能单独说明内容是自产的；逐字节的实际来源都在列表里，由 IV-XXI 在模型层证明，待评审。见 [`iv-xvi.md`](iv-xvi.md) 第四、六节 |
 
 <!-- entry limitations-scope 3508 -->
 | 源站拒绝请求之后没有失步（IV-XVII） | IV-XVII 只到代理写给客户端的响应为止；独立的客户端与代理自己的拒绝由 IV-XIX 补上（[`iv-xix.md`](iv-xix.md)）。结论只在 SD 2.0 下，`WholeSafe.whole_safe` 与 `WholeLinks.whole_sd21` 仍不含拒绝。源站的错误页须带有正确的长度。拒绝之前没有登记读取事实的执行也在域内；IV-XVIII 补上了请求起点，错误响应的归属受检查，但这不说明源站是否读过那个请求（IV-O608）。拒绝规则的依据见 [`delta-iii-b.md`](delta-iii-b.md)，见 [`iv-xvii.md`](iv-xvii.md) 第四节 |
@@ -210,7 +210,7 @@
 
 ## nginx + nginx 在任意时刻的正式 SD 2.1 结论 IV-XX（IV1312–IV1329）
 
-见 [`iv-xx.md`](iv-xx.md)。`TRPart1` 是新增的接口，尚未评审。
+见 [`iv-xx.md`](iv-xx.md)。`TRPart1` 是 SD 2.1 在 HTTP/1.1 上的正式扩展接口。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -227,7 +227,7 @@
 
 ## nginx + nginx 的实际取材都在登记之内 IV-XXI（IV1330–IV1343）
 
-见 [`iv-xxi.md`](iv-xxi.md)。只在函数模型上；`TRLinkReal` 与 `TRPart1` 尚未评审。
+见 [`iv-xxi.md`](iv-xxi.md)。只在函数模型上；`TRLinkReal` 在真实程序上的证明尚未完成。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
