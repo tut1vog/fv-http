@@ -187,7 +187,7 @@
 | --- | --- |
 | 新的代理 | 证明 `orderly`，就可与满足 `once` 的源站组合（`right_once`）。再证明 `bare`，就可与两类源站组合（`right_bare`）。没有 `bare` 不等于不安全：对某个具体的较弱源站，可以改为证明联合执行都满足 `bare_on`（`right_late`），或另找依据 |
 | 新的源站 | 证明 `begun` 与 `once`，或者 `begun` 与 `late` |
-| 多客户端（选题 A） | 把（客户端连接，请求）对应到（上游连接，次序）；每条上游连接上用第一节的定理 |
+| 多客户端（选题 A） | 把（客户端连接，请求）对应到（上游连接，次序）；每条上游连接上用第一节的定理。见 [`iv-xxii.md`](iv-xxii.md) |
 | 判断某种复用规则能否应付**所有**较弱源站 | `EarlyExact.reuse_wrong` |
 
 阅读次序：`EarlyConn`、`EarlySafe`、`EarlyExact`，然后是 `NodeSource`、`EarlyCases` 与 `EarlyStops`。检查脚本是 `scripts/check-delta-i.sh`。
