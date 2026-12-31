@@ -34,7 +34,7 @@ LIBS = ("theories", "implementations/nginx/bridge", "implementations/nginx/model
 # else"); a script that names one rests on what all of them Require: they load
 # each other, and which script reads which is not worth following.
 LAYERS = ("implementations/conformance", "implementations/lifecycle", "implementations/delta", "implementations/models",
-          "implementations/pair", "implementations/conn")
+          "implementations/pair", "implementations/conn", "implementations/whole", "implementations/hapconn")
 DATA = ("docs/", "evidence/", "registry/")
 WORD = re.compile(r"[A-Za-z_][A-Za-z0-9_']*")
 # a path with a wildcard or a variable in it: what comes before counts

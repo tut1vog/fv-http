@@ -69,16 +69,12 @@ GROUPS = {
     ],
     # research lines, with their freezes
     "lines-1": [("block", f"scripts/check-{x}.sh") for x in ("sd", "da", "es", "pf")],
-    "lines-2": [("block", f"scripts/{x}.sh") for x in ("check-inv", "check-il", "check-ip", "check-ps", "check-hs", "check-hf", "check-hf-viii", "check-iv", "check-iv-hf", "check-iv-life")] + [
+    "lines-2": [("block", f"scripts/{x}.sh") for x in ("check-inv", "check-il", "check-ip", "check-ps", "check-hs", "check-hf", "check-hf-viii", "check-iv", "check-iv-hf", "check-iv-life", "check-iv-xi", "check-delta-i", "check-iv-pair", "check-iv-loans", "check-iv-conn")] + [
         ("block", "scripts/check-legacy.sh"),                            # docs/legacy-proof-audit.md
         ("block", "scripts/check-e2e.sh"),                         # docs/assurance-e2e.md
         ("block", "python3 scripts/check-indep.py"),               # docs/impl-evidence.md (BK04, BP09)
         ("block", "python3 scripts/check-blind.py"),
     ],
-    # the long ones, each on its own runner in CI (checks.yml)
-    "lines-xi": [("block", "scripts/check-iv-xi.sh")],
-    "lines-delta": [("block", "scripts/check-delta-i.sh")],
-    "lines-pair": [("block", f"scripts/check-{x}.sh") for x in ("iv-pair", "iv-loans", "iv-conn")],
     # the reference implementation: proofs, extraction, loopback experiments
     # (ref/README.md); needs curl, Node.js and the QUIC transport library
     "ref": [("block", "scripts/check-ref.sh")],
@@ -120,6 +116,14 @@ GROUPS = {
     # Assumptions, rocqchk (in parts, side by side)
     "collect": [("report", "python3 scripts/ar-collect.py --check")],
 }
+
+# The long scripts of lines-2 make groups of their own, each on its own runner in
+# CI (checks.yml).  Lines register their scripts in lines-2; add a long one here.
+for g, xs in {"lines-xi": ["check-iv-xi"], "lines-delta": ["check-delta-i"],
+              "lines-pair": ["check-iv-pair", "check-iv-loans", "check-iv-conn"]}.items():
+    own = {f"scripts/{x}.sh" for x in xs}
+    GROUPS[g] = [c for c in GROUPS["lines-2"] if c[1] in own]
+    GROUPS["lines-2"] = [c for c in GROUPS["lines-2"] if c[1] not in own]
 
 # Around the groups that read the generated text of the documents: it is made
 # as main will make it after the merge, and taken back (docs/ci.md §9).
