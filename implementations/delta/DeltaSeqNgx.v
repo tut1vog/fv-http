@@ -136,7 +136,7 @@ Proof.
     assert (Q : exists P l ls0, Chained (D.s_got s) (D.s_lives s) P /\ D.s_lives s = ls0 ++ [l] /\ D.o_c o = D.l_end l).
     { destruct L as [X|x P X|o1 P [= <-] Lf' C Rd|o1 P [= <-] Lf' Hd C Rd|o1 ls0 l P [= <-] Lf' Hd K E C N]; try discriminate X; try congruence.
       - destruct Rd as (ls0 & l & K & R & q & E1 & E2 & _). exists P, l, ls0. auto.
-      - exfalso. apply N. pose proof (nu_whole _ Nu) as Wh. rewrite E in Wh. apply Forall_app in Wh as (_ & Wh). inversion Wh. assumption. }
+      - exfalso. refine (ChunkReads.headless_not _ _ _ _ _ _ _ _ N _). pose proof (nu_whole _ Nu) as Wh. rewrite E in Wh. apply Forall_app in Wh as (_ & Wh). inversion Wh. assumption. }
     destruct Q as (P & l & ls0 & C & E1 & E2). rewrite E1 in C |- *. rewrite length_app. cbn [length]. replace (pred (length ls0 + 1)) with (length ls0) by lia. rewrite firstn_app, firstn_all, Nat.sub_diag. cbn [firstn]. rewrite app_nil_r.
     destruct (chained_last _ _ _ _ C) as (P0 & K & R & q & d & W & pos & out & y & C0 & F & St & E3 & E4 & E5). exists P0, ((R ++ d) ++ y). split; [exact C0|]. split; [rewrite <- app_assoc; exact E5|]. intros B Fi. apply Forall_app in B as (B1 & B2).
     rewrite E2 in Me. destruct (method_octets V Call Disp PCall KA K R q (D.l_end l) (D.l_end l) m d F St ltac:(rewrite E3; reflexivity) (CS0 _ _ _ _ _ _ _) ltac:(rewrite E3; exact E4) B1 (firm_front _ _ Fi) Me) as (x & -> & Nsp). split; [|exact Nsp].
@@ -158,7 +158,7 @@ Proof.
     assert (Q : exists P l ls0, Chained (D.s_got s) (D.s_lives s) P /\ D.s_lives s = ls0 ++ [l]).
     { destruct L as [X|x P X|o1 P [= <-] Lf' C Rd|o1 P [= <-] Lf' Hd C Rd|o1 ls0 l P [= <-] Lf' Hd K E C N]; try discriminate X; try congruence.
       - destruct Rd as (ls0 & l & K & R & q & E1 & E2 & _). exists P, l, ls0. auto.
-      - exfalso. apply N. pose proof (nu_whole _ Nu) as Wh. rewrite E in Wh. apply Forall_app in Wh as (_ & Wh). inversion Wh. assumption. }
+      - exfalso. refine (ChunkReads.headless_not _ _ _ _ _ _ _ _ N _). pose proof (nu_whole _ Nu) as Wh. rewrite E in Wh. apply Forall_app in Wh as (_ & Wh). inversion Wh. assumption. }
     destruct Q as (P & l & ls0 & C & E1). rewrite E1 in C |- *. rewrite length_app. cbn [length]. replace (pred (length ls0 + 1)) with (length ls0) by lia. rewrite firstn_app, firstn_all, Nat.sub_diag. cbn [firstn]. rewrite app_nil_r.
     destruct (chained_last _ _ _ _ C) as (P0 & K & R & q & d & W & pos & out & y & C0 & F & St & E3 & E4 & E5). exists P0, ((R ++ d) ++ y). split; [exact C0|]. split; [rewrite <- app_assoc; exact E5|]. intros X. apply app_eq_nil in X as (X & _).
     exact (octets_some V Call Disp PCall KA K R q (D.l_end l) (D.l_end l) d F St ltac:(rewrite E3; reflexivity) (CS0 _ _ _ _ _ _ _) ltac:(rewrite E3; exact E4) X).

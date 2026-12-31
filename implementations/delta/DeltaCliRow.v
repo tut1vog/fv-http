@@ -29,6 +29,7 @@ From DMCommon Require Import MsgText Facts Compose.
 From DMNginx Require NgxSide NgxFacts NgxOrigin NgxChunk.
 From IVLife Require Import LifeHS NgxLife NgxReuse NgxEntry NgxInit NgxHand NgxBody NgxExit NgxTwo NgxLate HapToNgx HapFwdObs.
 From IVLife Require Import NgxPartial.
+From IVLife Require SentText.
 From DMJoint Require Import NgxCorr NgxReadsAs ChunkReads.
 From DMHaproxy Require Import HapProxy.
 From DMHaproxy Require HapFacts.
@@ -216,8 +217,8 @@ Proof.
   destruct (took_row K Kok Kq C kf OK QOK IO HR HM cap Hcap on V Call Disp PCall KA CS IR BR CR K0 Expects IRm BRm BRi CRm Cl B LB j R) as (os & y & qs & Rw & Sh & Os & Lh & _).
   destruct (run_order K Kq C kf cap V Call Disp PCall KA IR BR CR K0 Expects Cl B LB j R) as ((z & Ez) & _).
   assert (Ew : zs (concat os) = D.s_got (ng j) ++ (z ++ zs y)) by (rewrite (rw_text _ _ _ _ Rw), zs_app, Ez, <- app_assoc; reflexivity).
-  destruct (chained_places on V Call Disp PCall KA CS K0 os qs Os _ _ _ Ch _ Ew) as (Lo & EP & _).
-  destruct (chained_places on V Call Disp PCall KA CS K0 os qs Os _ _ _ Ch0 _ Ew) as (_ & EP0 & _).
+  destruct (chained_places on V Call Disp PCall KA CS K0 os qs (SentText.all_texts _ _ Os) _ _ _ Ch _ Ew) as (Lo & EP & _).
+  destruct (chained_places on V Call Disp PCall KA CS K0 os qs (SentText.all_texts _ _ Os) _ _ _ Ch0 _ Ew) as (_ & EP0 & _).
   rewrite length_firstn, (Nat.min_l _ _ Ln) in Lo, EP, EP0. change (P = zs (concat (firstn k os))) in EP. change (P0 = zs (concat (firstn k os))) in EP0.
   assert (r0 = r) as -> by (rewrite Eg0, EP, <- EP0 in Eg; exact (app_inv_head _ _ _ Eg)).
   assert (Er : zs (concat (skipn k os)) = r ++ z ++ zs y).
