@@ -22,6 +22,7 @@ From DMCommon Require Import MsgText Facts Compose Hist CommFacts.
 From DMNginx Require NgxSide NgxFacts NgxOrigin.
 From DMNgxProxy Require NgxProxy NgxProxyFacts NgxProxyLife NgxProxyOctets NgxProxyChunk.
 From DMJoint Require Import NgxCorr NgxReadsAs ReqMade ReqAgree RespAgree ReuseAgree PairFacts PairSD PartRead.
+From IVPair Require FrontReads.
 From IVDelta Require Import DeltaSerial.
 From IVPair Require Import PairLined ClientTexts ClientRun GoodText ClientOwn WholeLined ConnSide PledgeSame OneConn OverConn OverText WholeConn OverNgx PartRun PartSeen PartFull PartText PartConn PartHeld ClientTold.
 From IVPair Require PairInst.
@@ -95,15 +96,15 @@ Proof. intros K. destruct (runs k K) as (R1 & R2). destruct u; [exact (held_prox
 Lemma srv_grows k u : k <= M -> taken_n (srv k u) <= taken_n (srv M u).
 Proof.
   apply (grown (fun k => taken_n (srv k u)) M). intros j K. destruct (runs j ltac:(lia)) as (R1 & R2). unfold srv. destruct (hi_step _ _ _ _ H j K) as [e k' _ _ _|j' S]; [destruct u; apply le_n|]. cbn [w_j].
-  destruct S; cbn [jo_px jo_or] in *; try (destruct u; apply le_n); destruct u; try apply le_n; [eapply held_pstep; eassumption|]. apply (held_ostep cd2); [exact R2|]. apply sized_is. assumption.
+  destruct S; cbn [jo_px jo_or] in *; try (destruct u; apply le_n); destruct u; try apply le_n; [eapply held_pstep; eassumption|]. apply (held_ostep cd2); [exact R2|]. assumption.
 Qed.
 Lemma srv_phases u : Phases (srv M u).
-Proof. destruct (runs M (le_n M)) as (R1 & R2). destruct u; [exact (phases_proxy _ _ _ R1)|exact (phases_origin _ _ R2)]. Qed.
+Proof. destruct (runs M (le_n M)) as (R1 & R2). destruct u; [exact (FrontReads.phases_proxy _ _ _ R1)|exact (phases_origin _ _ R2)]. Qed.
 Lemma srv_half u o : Near u -> D.s_cur (srv M u) = Some o -> D.o_left o = true -> D.o_hand o = true -> half (srv M u) <> None.
 Proof.
   intros [-> | ->] Eo Lo Ho.
   - destruct (its_octets _ _ _ _ (jo M (le_n M)) (dom M (le_n M))) as (z0 & Oz). exact (hand_half cd1 (zs hostv) _ _ _ z0 o Ct1 (proj1 (runs M (le_n M))) (its_texts _ _ _ _ (jo M (le_n M))) Oz Eo Lo Ho).
-  - destruct (part_handed cd1 cd2 hostv Free [] Ct1 Ct2 Nh Ex (J M) o Do Eo Lo Ho) as (a & q & b & e & _ & _ & Hf & _). cbn [srv]. congruence.
+  - destruct (part_handed cd1 cd2 hostv Free [] Ct1 Ct2 Nh (J M) o Do Eo Lo Ho) as (a & q & b & e & _ & _ & Hf & _). cbn [srv]. congruence.
 Qed.
 Lemma got_srv k u i a z g fin : Near u -> G k (Got (Line u ToServer) i a z g fin) <-> k <= M /\ req_at (cdu u) (srv k u) i = Some (a, z, g, fin).
 Proof. intros [-> | ->]; (split; [intros (K & [Q|[]]); auto|intros (K & Q); split; [exact K|left; exact Q]]). Qed.
