@@ -346,6 +346,8 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - [`delta-iv-b3.md`](delta-iv-b3.md)：实现要证明什么才能使用单连接定理，以及 nginx + nginx 的实例。先读第一节与第十节。代码先读 `implementations/models/attribution/ConnDuty.v` 与 `implementations/conn/NgxBook.v` 的定理陈述。
 - [`delta-iv-b4.md`](delta-iv-b4.md)：nginx + nginx 的整链结论与上游连接结论怎样合到一个执行上。先读第一、二节。代码先读 `implementations/whole/OneRegister.v` 开头的说明与 `one_registers`。
 - [`iv-xviii.md`](iv-xviii.md)：流式接口与正式接口的对应。先读第一节的条件与第四节（没有证明的）。代码先读 `PledgeSame.v` 的 `Same_seen` 与 `same_verdict`，再读 `OverHops.v`；拒绝响应的归属读 `RefusedStood.v`。
+- [`delta-iv-d.md`](delta-iv-d.md)：Tomcat 与 Node.js 的对照。先读 [`delta-iv-b1.md`](delta-iv-b1.md)，再读第二节的机制表与第三节。代码先读 `TomcatSource.v` 开头，再读 `TwoSources.v`。
+- [`delta-iv-q1.md`](delta-iv-q1.md)：nginx、HAProxy 接 Node.js、Tomcat 时，提前响应会不会交错。先读第一节的条件与证据等级。代码先读 `implementations/models/source/NodeCause.v` 开头，再读 `implementations/conn/NodeNgx.v`。
 - [`iv-xix.md`](iv-xix.md)：两个 nginx 都可以拒绝请求。先读第一节的四个问题与第五节（没有证明的）。代码先读 `WideTwin.v` 的 `twins`，再读 `WideWhole.v` 开头的说明，最后读 `WideFrontWit.v`。
 
 23. [`hs-iv-j-v1.md`](hs-iv-j-v1.md)：HS-IV-J 报告。第 1 节是八项任务的完成情况（含两项未开始、一项部分完成的说明），**第 2 节是严格归属命题的固定、「两半强度不一样」与两处不能多读**，第 3 节是区间与客户端记录的对接、三个层次的状态表及其「要说准」，第 4 节是五个阶段的判定表，第 6 节是对 SD 1.0 与 SD-II 候选性质的影响，第 8 节是 OPEN。
@@ -615,6 +617,10 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 ### 事务归属 SK-I-B
 
 对照[两个调度](sk-i-b.md)，先看目录选择和写出顺序，再看完整 HF 历史与 SD 2.1 对应。
+
+### HTTP 组合安全 SK-II
+
+先读[验收标准](sk.md)和[代理与源站的责任](sk-ii-a.md)，再从 SKDelivery 的 delivered_for 追溯一次真实取材，沿 before_reuse 检查前一次请求和响应何时完成。
 - 想知道「HTTP/3 的响应到底凭什么算作某个请求的响应」：读 `theories/HSH3Why.v` 的 `answers_same_stream`（同一流号）、`answers_request_first`（响应开始时请求已读到一个单元）与 `answers_from_any_request`（**这就是全部前提，所以它不是生成关系**），归属与「请求已读完」的界线看 `asked_by_needs_one_unit` 与 `asked_by_without_done`，四条执行的具体事实看 `fit_answers` 一组与 `cut_no_answer_zero`，再看 [`hs-vi-c-h3why-v1.md`](hs-vi-c-h3why-v1.md) 第三节与第五节（缺口的范围与规范审查）。
 - 想知道「读方提前宣告消息完整算不算失步」：读 `theories/HSH3Early.v` 的 `part_early_desync3`（算，YES）与 `part_early_not_core`（核心不成立，NO），一般形式看 `declare_short_desync`，判定点看 `part_early_put` 与 `part_early_got`（12 个八位组对 9 个），为什么不需要等价式看 `part_early_full_frames` 一段，再看 [`hs-vi-c-h3early-v1.md`](hs-vi-c-h3early-v1.md) 第一节到第三节——**它是 SD 2.0 定义下的失步判定，不是规范违反判定**。
 - 想知道「冻结的归属提取到底能不能看出响应是为谁生成的」：读 `theories/HSH3Made.v` 的 `read_then_answers` 与 `unread_then_stray`（三种来源、同一条投影、同一个事实），未读取那一侧的执行怎么造的看 `ahead_events` 与 `ahead_is_a_run`，写出时间与生成时间的区别看 `grounded_not_from_wire`，再看 [`hs-vi-c-h3made-v1.md`](hs-vi-c-h3made-v1.md) 第四节——**哪些已证、哪些未证、为什么不改冻结定义**。

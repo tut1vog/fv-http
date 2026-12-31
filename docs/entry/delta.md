@@ -31,6 +31,12 @@
 - DELTA-III-D（客户端可以发送任意字节）：nginx 1.31.10 接 nginx 1.31.10 时，不论客户端发送什么，两端对每个请求的边界一致，第一条上游连接没有 SD 2.1 失步（`NgxAnyClient.same_ends`、`NgxAnyClient.any_client_safe`）。以前要求客户端请求能由严格发送方写出；现在由 nginx 自己的解析代码推出它会转发的范围（`NgxPassed.Passable`、`WidePass.run_passed`），HTTP/0.9 形式的请求也在内。只留下对配置的要求与分块正文累计长度小于 $2^{63}$。见证 `LooseRun.loose_run` 是一次不严格的请求被原样转发并完整读入的执行。见 [`delta-iii-d.md`](delta-iii-d.md)。
 - DELTA-IV-B4（整链与上游连接合到一个执行）：遵守 RFC 9112 的单个客户端接 nginx 1.31.10 代理与源站的函数模型，两侧都可以拒绝请求。同一个 SD 2.1 执行上，上游连接就是 DELTA-IV-B3 的历史，来源是 nginx 自己的记录，`TRLinkReal.Registers` 五项全部成立，没有登记层的失步，也没有实际取材的失步（`OneRegister.one_registers`）。对上游连接不再假设它满足保持条件。没有多连接、连接池或多客户端的结论。见 [`delta-iv-b4.md`](delta-iv-b4.md)。
 
+<!-- entry results-proved 1481 -->
+- DELTA-IV-D（Tomcat 作为第二个源站）：Tomcat 11.0.30 的非异步 servlet 提供较强的一种源站保证，对任何对端都成立（`TomcatSource.tomcat_strong`），所以在代理守序与联合执行的共同前提下，不需要额外的归属条件（`TomcatSource.tomcat_right`）。用的是与 Node.js 相同的组合定理 `EarlySafe.right_once`，两种机制不同的源站由同一组保证覆盖。归属正确不包括每个请求都得到响应（`TwoSources.cut_run`）。机制来自源码阅读。见 [`delta-iv-d.md`](delta-iv-d.md)
+
+<!-- entry results-proved 1482 -->
+- DELTA-IV-Q1（真实代理接提前响应的源站）：在 Node.js 26.15.1 默认配置的机制模型上，代理守序并允许在请求写完、响应用完之后复用时，全部联合执行的响应归属都正确，当且仅当不允许有请求在响应结束之后剩余部分才被解析器拒绝或超时（`NodeCause.node_exact_in`）。这是对执行集合的充要条件，不是对单次执行的判定。nginx 1.31.10 代理模型写出的请求在头部读完后不会再被 llhttp 拒绝（`LlhttpSent.no_refusal`、`NodeNgx.nginx_sized`），条件于是只剩超时（`NodeNgx.node_sized`）。所以在这个模型中不需要 DELTA-IV-B1 的严格复用规则。连接行为的机制来自源码阅读，超时情形没有排除，不是对真实部署的结论。见 [`delta-iv-q1.md`](delta-iv-q1.md)
+
 <!-- entry roadmap-done 2071 -->
 | 实现差分语义库 DELTA-I（DELTA01–DELTA10） | 完成，结果 B：三个角色独立加载，各有正常通信的见证；HAProxy 与 nginx 源站的组合同 IV 的模型有可达状态的双向受限对应；通信事实接口；R、D、E、G、U 差分清单与 IV-XII-A 中 D6–D8 的重审。nginx 代理余下的部分登记为 DELTA-O6 至 DELTA-O9 | `implementations/models/`、[`delta-i.md`](delta-i.md) |
 
@@ -58,6 +64,10 @@
 | 实现差分语义库 DELTA-IV-B2（选题 B 第二阶段） | 用户裁决 A：单连接归属到 SD 2.1 的映射与失步分解，两条充分性定理的提升，已有见证的判定保持，供多客户端使用的单连接定理。DELTA-O43、DELTA-O44 有了准确的统一接口；新登记 DELTA-O50 | `implementations/models/attribution/`、[`delta-iv-b2.md`](delta-iv-b2.md) |
 | 实现差分语义库 DELTA-IV-B3（选题 B 第三阶段） | 用户裁决 A：O43、O44 分解为逐项义务；从实现状态到单连接历史的一般定理；nginx + nginx 满足全部义务，它的单连接结论不再假设边界一致；较弱源站的较弱条件与反例。DELTA-O43、DELTA-O44 在 nginx + nginx 的当前单连接域内关闭，其他实现接入时仍须证明；DELTA-O50 保持开放；DELTA-O51 列为 P2，暂缓；DELTA-O52 列为 P0 | `implementations/conn/`、`implementations/models/attribution/`、[`delta-iv-b3.md`](delta-iv-b3.md) |
 | 实现差分语义库 DELTA-IV-B4（统一 nginx 实现证明） | 用户裁决 A：IV-XXIV 的执行都在 DELTA-IV-B3 的适用域内；整链执行使用 B3 的上游连接历史与 nginx 自己的来源记录；单个客户端、第一条上游连接上 `Registers` 五项成立。DELTA-O52 在当前单连接域内完成，多连接部分继续开放。`one_real_source` 单独登记，供安全知识研究引用 | `implementations/whole/`、[`delta-iv-b4.md`](delta-iv-b4.md) |
+
+<!-- entry roadmap-done 2080 -->
+| 实现差分语义库 DELTA-IV-D（选题 D） | 待评审：Tomcat 作为第二个源站接入，复用 DELTA-IV-B1 的组合定理；与 Node.js 的共同历史与分岔的见证。异步 servlet 等登记为 DELTA-O48、DELTA-O49 | `implementations/models/source/`、[`delta-iv-d.md`](delta-iv-d.md) |
+| 实现差分语义库 DELTA-IV-Q1（真实代理接提前响应的源站） | 用户裁决 B+：Node.js 机制模型上全部执行归属正确的充要条件；nginx 写出的请求排除了其中的解析错误，只剩超时；Tomcat 作对照。DELTA-F42、DELTA-F43 已处理；DELTA-O53 至 DELTA-O55 登记，暂缓 | `theories/LlhttpSent.v`、`implementations/models/source/`、`implementations/conn/`、[`delta-iv-q1.md`](delta-iv-q1.md) |
 
 <!-- entry roadmap-done 2075 -->
 | 实现差分语义库 DELTA-II-C（DELTA31–DELTA40） | 完成，结果 A：在已建模的角色与执行域内，通信事实接口、带时刻的联合历史、消息身份与因果、字节与定界的时刻、中止与关闭、状态中的消息与字节都有事实、到 SD 2.0 的映射与非空见证。下游的客户端与安全证明由 IV-XV 在限定域内完成（DELTA-O23） | `implementations/models/`、[`delta-ii-c.md`](delta-ii-c.md) |
@@ -89,6 +99,10 @@
 | 一条 nginx + nginx 连接的 SD 2.1 结论（DELTA-IV-B3） | 函数模型上的结论，限于单个客户端与第一条上游连接，执行域与前提同 DELTA-III-C2。没有连接池或多客户端的结论：各连接的共同历史仍须证明；`TRLinkReal.Registers` 的五项只对单个客户端、第一条上游连接证明过（DELTA-IV-B4，DELTA-O52）。以关闭定界的响应与转发中间响应不在内（DELTA-O46、DELTA-O50）。拒绝之后，源站看了被拒请求的多少内容没有记录，只记第一个八位组。五项义务须与执行对应（`ConnBook.runs`）一起证明才能得到结论；两者合起来充分，没有证明必要；较弱源站的最弱条件未知（DELTA-O51）。Node.js 与 Tomcat 没有接入 |
 | nginx + nginx 整链的登记与实际取材（DELTA-IV-B4） | 函数模型上的结论，执行域同 IV-XXIV：单个遵守 RFC 9112 的客户端、定长正文，客户端连接满足保持条件。对上游连接不再要求保持条件。第一条之后的上游连接在这个域内没有响应，所以没有连接池或多连接的结论（DELTA-O52）。B3 适用域中的分块正文没有进入整链结论 |
 | 任意字节的客户端（DELTA-III-D） | 只说代理到源站的第一条连接。IV-XV 的定理同时谈客户端到代理的连接，仍要求严格的客户端（DELTA-O61）。源站换成别的软件时，转发范围内不严格的字节要另外判断（DELTA-O62）。上游主机名须非空并能写进字段行；分块正文累计长度小于 $2^{63}$（DELTA-O41）。函数合同与到 C 源码的对应同 DELTA-III-C2。见 [`delta-iii-d.md`](delta-iii-d.md) 第三、六节 |
+
+<!-- entry limitations-scope 3510 -->
+| Tomcat 源站（DELTA-IV-D） | 限于 11.0.30 的 HTTP/1.1 连接器与非异步 servlet；机制是对源码的阅读，没有证明。异步 servlet 没有覆盖，可能改变结论（DELTA-O48）。其余限定同 DELTA-IV-B1。结论是归属正确，不是每个请求都得到响应 |
+| nginx、HAProxy 接 Node.js（DELTA-IV-Q1） | 限于 HTTP/1.1 的一条上游连接。Node.js 的出错路径、超时与两个代理的复用条件是对源码的阅读，没有证明。超时情形没有排除（DELTA-O53）；HAProxy 的结论以完整请求能被 llhttp 接受为前提（DELTA-O54）；不是字节级的联合执行（DELTA-O55） |
 
 <!-- entry limitations-scope 3505 -->
 | nginx 接 nginx 的通信事实（DELTA-II-C） | 执行域与 DELTA-II-B 相同。上游连接的事实是双方的，下游连接只有代理一方：客户端写了哪几条消息、怎样读取响应在本阶段都没有模型，IV-XV 只在限定域内补上（DELTA-O23）。源站拒绝或中断请求的那一步里，解析器看过多远没有记录；源站拒绝之后的错误响应、HTTP/0.9 形式的请求没有接入事实（DELTA-O32、DELTA-O34）；第二条以后的上游连接没有源站一侧的事实（DELTA-O9、DELTA-O22）。关闭的原因不区分。101 与隧道在模型之外，所以“没有离开 HTTP”是模型范围，不是已证明的性质。映射到 SD 2.0 的事实是否满足它的核心，由 IV-XV 在限定域内证明。清单见 [`delta-ii-c.md`](delta-ii-c.md) 第八节与第十节的行为覆盖表 |
@@ -122,6 +136,10 @@
 | 一条连接的两份历史 ↔ SD 2.1 的连接接口（DELTA-IV-B2） | 一般定理，两端可以各自切分的任意可达执行；代理守序 | `ConnSide.conn_desync`、`ConnEngine.conn_lawful`、`ConnSafe.once_exact`、`ConnEngine.upstream_core` |
 | 实现的状态 ↔ 一条连接的历史 ↔ SD 2.1（DELTA-IV-B3） | 一般定理，前提是五项义务，不提具体实现；nginx + nginx 的第一条上游连接是实例，逐八位组 | `ConnBook.book_run`、`ConnDuty.impl_conn`、`NgxReal.nginx_duties`、`NgxReal.nginx_real` |
 | 任意字节的客户端 ↔ nginx 代理写出的请求 ↔ nginx 源站（DELTA-III-D） | 一般定理，任意可达的联合状态，对客户端没有要求 | `WidePass.run_passed`、`WidePass.wide_domain`、`NgxAnyClient.same_ends`、`NgxAnyClient.any_client_safe`；见证 `LooseRun.loose_run` |
+
+<!-- entry architecture-relations 7097 -->
+| 守序的代理 ↔ Tomcat 源站（DELTA-IV-D） | 一般定理，任意可达的联合历史；由 `EarlySafe.right_once` 推出 | `TomcatSource.tomcat_strong`、`TomcatSource.tomcat_right` |
+| nginx 代理 ↔ Node.js 的归属（DELTA-IV-Q1） | 一般定理，对执行集合的充要条件；请求文本取自 nginx 代理模型，解析取自 llhttp 模型，两侧的连接行为是抽象历史 | `NodeCause.node_exact_in`、`LlhttpSent.no_refusal`、`NodeNgx.node_sized` |
 
 <!-- entry guide-concepts 6021 -->
 | 独立角色模型 | [`delta-i.md`](delta-i.md) | 固定版本与配置的一个程序在一个角色上的状态、初态、步骤与端口；不提对端，读到什么由组合规定。通信事实只说这个角色做了什么 |
@@ -181,6 +199,10 @@
 - [`delta-iv-b2.md`](delta-iv-b2.md)：单连接归属与 SD 2.1 的关系。先读第一、三节，再读第五节的接口与第九节的剩余假设。代码先读 `implementations/models/attribution/ConnSide.v`，再读 `ConnSafe.v` 的定理陈述。
 - [`delta-iv-b3.md`](delta-iv-b3.md)：实现要证明什么才能使用单连接定理，以及 nginx + nginx 的实例。先读第一节与第十节。代码先读 `implementations/models/attribution/ConnDuty.v` 与 `implementations/conn/NgxBook.v` 的定理陈述。
 - [`delta-iv-b4.md`](delta-iv-b4.md)：nginx + nginx 的整链结论与上游连接结论怎样合到一个执行上。先读第一、二节。代码先读 `implementations/whole/OneRegister.v` 开头的说明与 `one_registers`。
+
+<!-- entry guide-paths 8439 -->
+- [`delta-iv-d.md`](delta-iv-d.md)：Tomcat 与 Node.js 的对照。先读 [`delta-iv-b1.md`](delta-iv-b1.md)，再读第二节的机制表与第三节。代码先读 `TomcatSource.v` 开头，再读 `TwoSources.v`。
+- [`delta-iv-q1.md`](delta-iv-q1.md)：nginx、HAProxy 接 Node.js、Tomcat 时，提前响应会不会交错。先读第一节的条件与证据等级。代码先读 `implementations/models/source/NodeCause.v` 开头，再读 `implementations/conn/NodeNgx.v`。
 
 <!-- entry theorems-lines 3625 -->
 
@@ -422,3 +444,29 @@
 | `OneRegister.one_registers` | 一个执行上同时有 `JRun`、`Registers` 五项、没有 `Link_desync`、没有 `Real_desync` | 另需客户端连接满足 `Kept_down` |
 | `OneRegister.one_real_source` | 客户端用于请求 i 的八位组，实际取自上游的内容都是为代理替请求 i 发出的请求生成的 | 同上 |
 | `OneWit.passed_page_one` | 源站拒绝、代理转发错误页的执行满足全部条件，并且确有取自上游的八位组 | 见证 |
+
+<!-- entry theorems-lines 3634 -->
+
+## 实现差分语义库 DELTA-IV-D（选题 D）
+
+见 [`delta-iv-d.md`](delta-iv-d.md)。范围与 DELTA-IV-B1 相同。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TomcatSource.tomcat_strong` | Tomcat 只答已开始读的请求，最终响应之后不再给出内容 | Tomcat 的机制（源码阅读）；对端任意 |
+| `TomcatSource.tomcat_right`、`TomcatSource.tomcat_one` | 归属正确；一个请求至多一个最终响应 | 代理 `orderly` |
+| `TwoSources.same_good`、`TwoSources.apart` | 两个源站共有的一段历史；只属于 Node.js 默认配置的一段历史 | 具体执行 |
+| `TwoSources.cut_run` | 提前响应后关闭，下一个请求丢失而归属仍然正确 | 具体执行 |
+
+## 实现差分语义库 DELTA-IV-Q1（真实代理接提前响应的源站）
+
+见 [`delta-iv-q1.md`](delta-iv-q1.md)。范围与 DELTA-IV-B1 相同。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `NodeCause.node_exact_in` | 全部联合执行的归属都正确，当且仅当不允许有请求在响应结束后剩余部分被拒绝或超时；不判定单次执行 | 代理 `orderly`，且允许在请求写完、响应用完之后复用；Node.js 的机制（源码阅读） |
+| `LlhttpSent.head_whole`、`LlhttpSent.no_refusal` | 头部读完后，正文必定读完并停在末尾，没有哪一部分被拒绝 | 长度字段正确，没有 `Transfer-Encoding` 与 `Upgrade` |
+| `NodeNgx.nginx_sized`、`NodeNgx.nginx_writes_sized` | nginx 代理模型写出的请求满足上一条 | 请求在 `ReqMade.InDomain` 内（DELTA-III-D：任意执行中读完的请求都在） |
+| `NodeNgx.node_sized` | 于是只剩超时，仍是对执行集合的充要条件 | 同 `NodeCause.node_exact_in` |
+| `NodeNgx.node_whole` | 其他写法的代理同样只剩超时 | 每个完整请求都能被 llhttp 接受 |
+

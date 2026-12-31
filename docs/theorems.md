@@ -2678,6 +2678,28 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `DeltaOwnText.own_from` | 前提 `Own_ok` 由源码中的写法推出 | `Own_made`、`Same_meth`、`No_head` |
 | `DeltaOwnWit.head_refused`、`DeltaOwnText.head_rest` | 由连接直接拒绝的 `HEAD`：客户端方向的消息边界失步；剩余字节不能被读成响应 | 具体执行；后一条是一般定理 |
 
+## 客户端、HAProxy 与 nginx 按 SD 2.1：DELTA-IV-C（含 IV1106–IV1111，评审为 A−）
+
+见 [`delta-iv-c.md`](delta-iv-c.md)。都在函数模型上，一条客户端连接，一条上游连接。条件“可达”指联合执行的任意可达状态，带文中列出的可信前提。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HcUp.up_duties` | HAProxy 与 nginx 之间的连接满足 `ConnDuty.Duties` 的五项义务 | 可达 |
+| `HcUp.up_reached` | 每个可达状态都属于 `ConnBook.runs`，与五项义务分开证明 | 可达 |
+| `HcUp.up_conn` | 用程序自己的来源记录构成的 SD 2.1 连接没有失步 | 可达 |
+| `HcUp.read_is` | 完整读取与正在进行的读取合起来，是 nginx 写出内容的一个前段 | 可达 |
+| `HcHop.hop_link` | 两条连接、转发对应与来源都在一次 `TRLink.JRun` 执行的登记之内（`Registers`） | 可达；`Cut_same` |
+| `HcHop.hop_only` | 失步当且仅当客户端对响应边界的看法与 HAProxy 不同 | 同上 |
+| `HcHop.strict_safe` | 没有失步，也没有错误归属 | 同上；客户端按语法读取；`Tells` 与 `Own_ok` |
+| `HcCut.row_cut` | `Cut_same` 成立 | 客户端写出合法请求；`TlrReads` |
+| `HcCut.strict_client` | 没有失步，也没有错误归属 | 客户端读写都符合语法；`Own_row`、`TlrReads` |
+| `HcHop.head_hop` | 自产响应的正文在客户端看来不属于这条响应时：响应边界失步，请求方向没有失步，归属正确 | 可达；`Cut_same`；客户端在头部之后结束响应 |
+| `HcWit.normal_link`、`HcWit.head_link` | 正常响应与 IV-F43 各一条可达历史，模型参数全部给出 | 具体执行 |
+| `DeltaMethRow.row_tells`、`DeltaMethRow.row_env` | HAProxy 发出的方法就是客户端对应请求的方法，`Tells` 成立 | 客户端写出合法请求 |
+| `DeltaCarryNgx.through_whole` | nginx 接受的请求与客户端写出的对应请求，方法、目标、正文与双方都保留的字段相同 | 同上 |
+| `DeltaCarryNgx.through_part` | nginx 只读到一部分正文时，它是客户端正文的前段 | 同上；同一串客户端字节上，不存在 HAProxy 拒绝这个分块正文的执行 |
+| `HcThere.asked_there`、`HcThere.whole_there`、`HcThere.part_there` | HAProxy 日志中的每个编号都对应客户端写出的一个请求；上面两条因此不是空真 | 客户端写出合法请求，HAProxy 收到的不超过这些请求 |
+
 ## 实现差分语义库 DELTA-I（DELTA01–DELTA10）
 
 见 [`delta-i.md`](delta-i.md)。证明不依赖任何安全定义。
@@ -3012,6 +3034,29 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `WideWhole.both_lined`、`WideWhole.both_core`、`WideWhole.both_backed`、`WideWhole.both_safe` | 两边都可以拒绝时整条链路没有失步，核心与 `Backed` 成立 | 拒绝域 |
 | `WideWhole.both_right`、`WideWhole.both_looked`、`WideWhole.both_checked` | 归属一致；每条响应都有来源请求，把一个字节算给另一个请求就构成失步 | 拒绝域 |
 | `RefusedFrontWit.refused_front`、`WideFrontWit.refused_client` | 源站拒绝与代理拒绝的见证 | 具体执行 |
+
+## 实现差分语义库 DELTA-IV-D（选题 D）
+
+见 [`delta-iv-d.md`](delta-iv-d.md)。范围与 DELTA-IV-B1 相同。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TomcatSource.tomcat_strong` | Tomcat 只答已开始读的请求，最终响应之后不再给出内容 | Tomcat 的机制（源码阅读）；对端任意 |
+| `TomcatSource.tomcat_right`、`TomcatSource.tomcat_one` | 归属正确；一个请求至多一个最终响应 | 代理 `orderly` |
+| `TwoSources.same_good`、`TwoSources.apart` | 两个源站共有的一段历史；只属于 Node.js 默认配置的一段历史 | 具体执行 |
+| `TwoSources.cut_run` | 提前响应后关闭，下一个请求丢失而归属仍然正确 | 具体执行 |
+
+## 实现差分语义库 DELTA-IV-Q1（真实代理接提前响应的源站）
+
+见 [`delta-iv-q1.md`](delta-iv-q1.md)。范围与 DELTA-IV-B1 相同。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `NodeCause.node_exact_in` | 全部联合执行的归属都正确，当且仅当不允许有请求在响应结束后剩余部分被拒绝或超时；不判定单次执行 | 代理 `orderly`，且允许在请求写完、响应用完之后复用；Node.js 的机制（源码阅读） |
+| `LlhttpSent.head_whole`、`LlhttpSent.no_refusal` | 头部读完后，正文必定读完并停在末尾，没有哪一部分被拒绝 | 长度字段正确，没有 `Transfer-Encoding` 与 `Upgrade` |
+| `NodeNgx.nginx_sized`、`NodeNgx.nginx_writes_sized` | nginx 代理模型写出的请求满足上一条 | 请求在 `ReqMade.InDomain` 内（DELTA-III-D：任意执行中读完的请求都在） |
+| `NodeNgx.node_sized` | 于是只剩超时，仍是对执行集合的充要条件 | 同 `NodeCause.node_exact_in` |
+| `NodeNgx.node_whole` | 其他写法的代理同样只剩超时 | 每个完整请求都能被 llhttp 接受 |
 
 ## nginx + nginx 在任意时刻的正式 SD 2.1 结论 IV-XX（IV1312–IV1329）
 
@@ -5317,6 +5362,10 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ## HTTP/1.1 事务归属 SK-I-B
 
 `SKBoundary.same_messages_different_contract` 限定前一轮 Q 的解释。`SKTransaction.integrity_hidden` 与 `SKTransaction.ordered_domain` 区分两种执行域。`SKTransactionSD.complete_history` 和 `SKTransactionSD.transaction_sd` 给出 HF 可达性与 SD 双向对应。`SKTransaction.value_vs_target` 对照两种契约，`SKTransaction.ordered_settles` 与 `SKTransactionSD.sd_domain_boundary` 给出收紧执行域后的决定性。见[适用前提](sk-i-b.md)。
+
+## HTTP/1.1 提前拒绝与交付 SK-II-A
+
+`SKDelivery.configured_delivery` 证明已用字节的上游取材对应原请求，`SKDelivery.delivery_isolation` 排除拼接与分送。`SKDelivery.before_reuse` 给出追加尝试前的条件，`SKDelivery.refusal_last` 刻画拒绝响应的位置。`SKDelivery.after_refusal` 给出拒绝后不再读取的保证。见[限定域与假设](sk-ii-a.md)。
 ### `theories/HSH3Why.v`
 
 `HSH3Why.answers_same_stream`、`HSH3Why.answers_request_first`、`HSH3Why.asked_by_needs_one_unit`、`HSH3Why.answers_from_any_request`、`HSH3Why.asked_by_without_done`、`HSH3Why.stray_from_any_unread`、`HSH3Why.fit_answers`、`HSH3Why.part_answers`、`HSH3Why.mix_answers_zero`、`HSH3Why.mix_answers_four`、`HSH3Why.cut_no_answer_zero`、`HSH3Why.cut_answers_four`。
