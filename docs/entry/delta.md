@@ -32,6 +32,9 @@
 <!-- entry results-proved 1481 -->
 - DELTA-IV-D（Tomcat 作为第二个源站）：Tomcat 11.0.30 的非异步 servlet 提供较强的一种源站保证，对任何对端都成立（`TomcatSource.tomcat_strong`），所以与每个守序的代理组合，归属都正确（`TomcatSource.tomcat_right`）。用的是与 Node.js 相同的组合定理 `EarlySafe.right_once`，两种机制不同的源站由同一组保证覆盖。归属正确不包括每个请求都得到响应（`TwoSources.cut_run`）。机制来自源码阅读。见 [`delta-iv-d.md`](delta-iv-d.md)
 
+<!-- entry results-proved 1482 -->
+- DELTA-IV-Q1（真实代理接提前响应的源站）：默认配置的 Node.js 26.15.1 与复用连接的代理组合，响应归属总是正确，当且仅当没有一个请求在响应结束之后，剩余部分才被解析器拒绝或超时（`NodeCause.node_exact_in`）。nginx 1.31.10 写出的请求在头部读完后不会再被 llhttp 拒绝（`LlhttpSent.no_refusal`、`NodeNgx.nginx_sized`），所以 nginx + Node.js 只剩超时（`NodeNgx.node_sized`）。DELTA-IV-B1 的严格复用规则因此不是真实 Node.js 之后的必要规则。Node.js 的机制来自源码阅读，超时情形没有排除。见 [`delta-iv-q1.md`](delta-iv-q1.md)
+
 <!-- entry roadmap-done 2071 -->
 | 实现差分语义库 DELTA-I（DELTA01–DELTA10） | 完成，结果 B：三个角色独立加载，各有正常通信的见证；HAProxy 与 nginx 源站的组合同 IV 的模型有可达状态的双向受限对应；通信事实接口；R、D、E、G、U 差分清单与 IV-XII-A 中 D6–D8 的重审。nginx 代理余下的部分登记为 DELTA-O6 至 DELTA-O9 | `implementations/models/`、[`delta-i.md`](delta-i.md) |
 
@@ -60,6 +63,7 @@
 
 <!-- entry roadmap-done 2080 -->
 | 实现差分语义库 DELTA-IV-D（选题 D） | 待评审：Tomcat 作为第二个源站接入，复用 DELTA-IV-B1 的组合定理；与 Node.js 的共同历史与分岔的见证。异步 servlet 等登记为 DELTA-O48、DELTA-O49 | `implementations/models/source/`、[`delta-iv-d.md`](delta-iv-d.md) |
+| 实现差分语义库 DELTA-IV-Q1（真实代理接提前响应的源站） | 待评审：默认配置的 Node.js 出现归属错误的准确条件；nginx 写出的请求排除了其中的解析错误，只剩超时；Tomcat 作对照。登记为 DELTA-O53 至 DELTA-O55 | `theories/LlhttpSent.v`、`implementations/models/source/`、`implementations/conn/`、[`delta-iv-q1.md`](delta-iv-q1.md) |
 
 <!-- entry roadmap-done 2075 -->
 | 实现差分语义库 DELTA-II-C（DELTA31–DELTA40） | 完成，结果 A：在已建模的角色与执行域内，通信事实接口、带时刻的联合历史、消息身份与因果、字节与定界的时刻、中止与关闭、状态中的消息与字节都有事实、到 SD 2.0 的映射与非空见证。下游的客户端与安全证明由 IV-XV 在限定域内完成（DELTA-O23） | `implementations/models/`、[`delta-ii-c.md`](delta-ii-c.md) |
@@ -92,6 +96,7 @@
 
 <!-- entry limitations-scope 3510 -->
 | Tomcat 源站（DELTA-IV-D） | 限于 11.0.30 的 HTTP/1.1 连接器与非异步 servlet；机制是对源码的阅读，没有证明。异步 servlet 没有覆盖，可能改变结论（DELTA-O48）。其余限定同 DELTA-IV-B1。结论是归属正确，不是每个请求都得到响应 |
+| nginx、HAProxy 接 Node.js（DELTA-IV-Q1） | 限于 HTTP/1.1 的一条上游连接。Node.js 的出错路径、超时与两个代理的复用条件是对源码的阅读，没有证明。超时情形没有排除（DELTA-O53）；HAProxy 的结论以完整请求能被 llhttp 接受为前提（DELTA-O54）；不是字节级的联合执行（DELTA-O55） |
 
 <!-- entry limitations-scope 3505 -->
 | nginx 接 nginx 的通信事实（DELTA-II-C） | 执行域与 DELTA-II-B 相同。上游连接的事实是双方的，下游连接只有代理一方：客户端写了哪几条消息、怎样读取响应在本阶段都没有模型，IV-XV 只在限定域内补上（DELTA-O23）。源站拒绝或中断请求的那一步里，解析器看过多远没有记录；源站拒绝之后的错误响应、HTTP/0.9 形式的请求没有接入事实（DELTA-O32、DELTA-O34）；第二条以后的上游连接没有源站一侧的事实（DELTA-O9、DELTA-O22）。关闭的原因不区分。101 与隧道在模型之外，所以“没有离开 HTTP”是模型范围，不是已证明的性质。映射到 SD 2.0 的事实是否满足它的核心，由 IV-XV 在限定域内证明。清单见 [`delta-ii-c.md`](delta-ii-c.md) 第八节与第十节的行为覆盖表 |
@@ -127,6 +132,7 @@
 
 <!-- entry architecture-relations 7097 -->
 | 守序的代理 ↔ Tomcat 源站（DELTA-IV-D） | 一般定理，任意可达的联合历史；由 `EarlySafe.right_once` 推出 | `TomcatSource.tomcat_strong`、`TomcatSource.tomcat_right` |
+| nginx 代理 ↔ Node.js 的归属（DELTA-IV-Q1） | 一般定理，充要条件；请求文本取自 nginx 代理模型，解析取自 llhttp 模型，两侧的连接行为是抽象历史 | `NodeCause.node_exact_in`、`LlhttpSent.no_refusal`、`NodeNgx.node_sized` |
 
 <!-- entry guide-concepts 6021 -->
 | 独立角色模型 | [`delta-i.md`](delta-i.md) | 固定版本与配置的一个程序在一个角色上的状态、初态、步骤与端口；不提对端，读到什么由组合规定。通信事实只说这个角色做了什么 |
@@ -416,4 +422,16 @@
 | `TomcatSource.tomcat_right`、`TomcatSource.tomcat_one` | 归属正确；一个请求至多一个最终响应 | 代理 `orderly` |
 | `TwoSources.same_good`、`TwoSources.apart` | 两个源站共有的一段历史；只属于 Node.js 默认配置的一段历史 | 具体执行 |
 | `TwoSources.cut_run` | 提前响应后关闭，下一个请求丢失而归属仍然正确 | 具体执行 |
+
+## 实现差分语义库 DELTA-IV-Q1（真实代理接提前响应的源站）
+
+见 [`delta-iv-q1.md`](delta-iv-q1.md)。范围与 DELTA-IV-B1 相同。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `NodeCause.node_exact_in` | 默认配置的 Node.js 归属总是正确，当且仅当没有请求在响应结束后剩余部分被拒绝或超时 | 代理 `orderly`，且允许在请求写完、响应用完之后复用；Node.js 的机制（源码阅读） |
+| `LlhttpSent.head_whole`、`LlhttpSent.no_refusal` | 头部读完后，正文必定读完并停在末尾，没有哪一部分被拒绝 | 长度字段正确，没有 `Transfer-Encoding` 与 `Upgrade` |
+| `NodeNgx.nginx_sized` | nginx 代理模型写出的请求满足上一条 | 目标以 `/` 开头，`ngx_fwd_ok` |
+| `NodeNgx.node_sized` | 于是只剩超时，仍是充要条件 | 同 `NodeCause.node_exact_in` |
+| `NodeNgx.node_whole` | 其他写法的代理同样只剩超时 | 每个完整请求都能被 llhttp 接受 |
 

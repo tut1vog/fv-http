@@ -113,6 +113,7 @@
 | `theories/Llhttp.v` | llhttp 9.5.0（Node.js 26.15.0 的 HTTP 解析器）请求方向的函数模型：按 llparse 状态图逐状态转写的请求行、字段节（含 Content-Length / Transfer-Encoding / Connection / Upgrade 自动机）、chunked、一条消息 `ll_req` 与一条连接 `ll_stream`，Node.js 默认配置（不开 lenient 标志） |
 | `theories/LlhttpHeaders.v` | Node.js 的 RFC profile `node_profile`；`ll_headers_refines`：llhttp 的字段节状态机恰好是 `Fields node_profile` 再经逐字段的 `lindex_all`（头部与 trailer 都成立） |
 | `theories/LlhttpReq.v` | `ll_reqline_back`（llhttp 读完的请求行的形状）、`ll_chunked_agree`、`node_req_agree`：llhttp 与任何 profile 都接受时方法、target、版本、字段节相同，除升级提前退出外内容与边界也相同 |
+| `theories/LlhttpSent.v` | `ll_req_err`、`head_whole`、`no_refusal`：llhttp 拒绝的内容再接什么仍被拒绝；带正确长度字段的请求，头部读完后不会再被拒绝 |
 | `theories/LlhttpResp.v` | Node.js 客户端方向（llhttp 读响应）：状态行 `ll_status`、Node 回调与 `after_headers_complete` 的分帧 `ll_resp`、1xx 交换 `ll_resps`；`node_resp_agree`、`node_exchange_agree`：llhttp 与任何 response profile 都接受时读法相同（CONNECT 非 2xx、Transfer-Encoding 非纯 token 列表、意外 101 除外，各有见证） |
 | `theories/NodeReq.v` | Node.js 的十八条偏差（D1–D18）写成定理，带见证；Node.js 读循环 `node_feed`（同一串字节分几次读决定 Upgrade 之后的字节是否被丢掉）；所有见证都在 Node.js 26.15.0 上复现过（`validation/node/`） |
 | `theories/TomcatProfile.v` | Apache Tomcat 11.0.30 的 profile `tomcat_profile`（只有定义，没有定理；依据与实测见 `docs/tomcat-profile.md`），抽取后可用 `fvh_server PORT tomcat` 运行 |
@@ -1247,6 +1248,7 @@
 | `implementations/models/attribution/`、`docs/delta-iv-b2.md` | DELTA-IV-B2：单连接归属与 SD 2.1 的对应。`LineCuts` 是一条线上两端的切分，`ConnRun` 是两端可以不一致的连接，`ConnSide` 是到 SD 2.1 的映射，`ConnSafe` 是归属定理的提升与单连接定理，`ConnEngine` 接到 `TRLink`，`ConnCases` 是见证 |
 | `implementations/conn/`、`docs/delta-iv-b3.md`、`scripts/check-iv-conn.sh` | DELTA-IV-B3：实现要证明什么才能使用单连接定理。通用部分在 `implementations/models/attribution/`：`LineDuty` 是两个方向的义务，`WeakReads` 与 `WeakCases` 是较弱源站的条件与反例，`ConnBook`、`ConnUnits` 从状态到历史，`ConnReal`、`ConnDuty` 从实现记录到 SD 2.1。`implementations/conn/` 是 nginx 接 nginx 的实例：`NgxHeads`、`NgxView`、`NgxFront`、`NgxOwn` 是两个方向的对应，`NgxBook` 是单连接定理，`NgxReal` 是来源，`NgxBoth` 与 IV-XV 比较 |
 | `implementations/models/source/TomcatSource.v`、`TwoSources.v`、`docs/delta-iv-d.md` | DELTA-IV-D：Tomcat 作为第二个源站，与 Node.js 用同一条组合定理；共同的历史、分岔与丢失请求的见证 |
+| `implementations/models/source/NodeCause.v`、`implementations/conn/NodeNgx.v`、`docs/delta-iv-q1.md` | DELTA-IV-Q1：默认配置的 Node.js 多给一次响应的准确原因；nginx 写出的请求排除了其中的解析错误 |
 | `docs/iv-v8.md` | IV-II-C2-A 报告：独立语义的接口、覆盖范围与可信前提 |
 | `implementations/nginx/pc-source/keepalive-writes.tsv`、`scripts/check-keepalive-writes.py` | IV11：连接保持相关字段的全部直接赋值，与源码双向比较 |
 | `implementations/nginx/model/SpecHeadersIn.v` | IV22、IV23、IV26：nginx 头部处理函数表、单次调用与查表的程序关系、`Lines`、`dispatch_static` |
