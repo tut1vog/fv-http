@@ -94,11 +94,15 @@ Record Shows (x : Hx) (had inp pt sent out : bytes) (t : list bytes) (d : bool) 
   sh_out : h_out unit (hx_b unit x) = out; sh_t : hx_t unit x = t; sh_dead : dead (p_back (h_p (hx_b unit x))) = d }.
 Definition on_way : bytes := Eval vm_compute in firstn 76 u_part.
 Definition first_steps (x : Hx) : Prop := Goes start_ x /\ Shows x p_one [] u_part on_way [] [] false /\ b_cur (p_back (h_p (hx_b unit x))) <> None.
+(** How the client's requests were read: one that another followed, and the
+    present one, which is whole; and where the two end. *)
+Definition two_read (x : Hx) : Prop := let c := h_c (hx_b unit x) in
+  c_n c = 1 /\ d_st unit (snd (c_at c)) = MDone /\ map snd (c_upto c) = [List.length (p_one ++ e_now); List.length ((p_one ++ e_now) ++ p_two)] /\ d_data unit (snd (c_at c)) = [].
 Theorem two_ways : exists x1 x2 x3 x4 y1 y2, first_steps x1 /\
   (* it goes on: the first request whole, then its answer, and a second one *)
   Goes x1 x2 /\ Shows x2 (p_one ++ e_now) [] u_one u_one [] [u_one] false /\
   Goes x2 x3 /\ Shows x3 ((p_one ++ e_now) ++ p_two) a_one (u_one ++ u_two) (u_one ++ u_two) d_one [u_one; u_two] false /\
-  Goes x3 x4 /\ Shows x4 ((p_one ++ e_now) ++ p_two) (a_one ++ a_one) (u_one ++ u_two) (u_one ++ u_two) (d_one ++ d_one) [u_one; u_two] false /\ List.length (b_log (p_back (h_p (hx_b unit x4)))) = 2 /\
+  Goes x3 x4 /\ Shows x4 ((p_one ++ e_now) ++ p_two) (a_one ++ a_one) (u_one ++ u_two) (u_one ++ u_two) (d_one ++ d_one) [u_one; u_two] false /\ (List.length (b_log (p_back (h_p (hx_b unit x4)))) = 2 /\ two_read x4) /\
   (* or it is given up: what waits is still sent, then no more *)
   Goes x1 y1 /\ Shows y1 p_one [] u_part on_way [] [] false /\ b_cur (p_back (h_p (hx_b unit y1))) = None /\
   Goes y1 y2 /\ Shows y2 p_one [] u_part u_part [] [] true.
@@ -162,5 +166,5 @@ Proof.
   sends Q1 (skipn 76 u_part).
   base Q1 ltac:(eapply HBack with (v := EFin); [eapply BFin; reflexivity|intros []|exact Logic.I]).
   match type of Q1 with Goes _ ?s => exists s end.
-  unfold first_steps. repeat match goal with |- _ /\ _ => split end; first [assumption|split; vm_compute; reflexivity|vm_compute; reflexivity|intros X; vm_compute in X; discriminate X].
+  unfold first_steps, two_read. cbv zeta. repeat match goal with |- _ /\ _ => split end; first [assumption|split; vm_compute; reflexivity|vm_compute; reflexivity|intros X; vm_compute in X; discriminate X].
 Qed.

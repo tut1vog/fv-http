@@ -10,6 +10,8 @@
       read a part of the body.  At the last moment that request and a second
       one, by length, were read whole by nginx on the same connection, each
       where HAProxy had begun it, and both were answered;
+    - [told_new]: at the first moment, the reading in part inside the body is a
+      fact that D2-B, as it was closed, did not tell;
     - [and_given_up]: from the first moment on, HAProxy can also end the
       stream.  It still sends what waits ([Cut] is not told yet), and then no
       more: [Cut] is told at the place where it stopped sending.  nginx never
@@ -34,7 +36,8 @@ From DMNginx Require Import NgxSide NgxFacts NgxOrigin NgxRefuse NgxContent NgxC
 From DMHaproxy Require Import HapProxy.
 From DMJoint Require NgxReadsAs PairRun ChunkRun.
 From IVDelta Require Import DeltaFact DeltaFactTR DeltaLaid DeltaPend DeltaAnyStage DeltaSeqHap DeltaSeqNgx DeltaSeqJoint DeltaSeqTab DeltaSeqSafe DeltaSeqAll.
-From IVDelta Require DeltaPendWit DeltaSeqWitHap DeltaSeqWitNgx DeltaChunkRun.
+From IVDelta Require DeltaPendWit DeltaSeqWitHap DeltaSeqWitNgx DeltaChunkRun DeltaSeqBefore.
+From DMJoint Require PartRead.
 Import ListNotations.
 Local Open Scope list_scope.
 Local Open Scope nat_scope.
@@ -123,10 +126,14 @@ Proof.
 Qed.
 
 (** ** The history *)
+(** nginx is inside a chunked body: it has taken 76 octets of the message, and
+    the five octets of the first chunk. *)
+Definition Inside (s : NgxSide.st) : Prop := PartRead.half s = Some (0, 76) /\ exists o c, s_cur s = Some o /\ o_hand o = true /\ o_left o = true /\ c_ph (o_c o) = PChunk c /\ BSC.k_out c = NW.five.
 Record Under_way (h : nat -> J) (M k : nat) : Prop := mkUnderWay {
   uw_client : @jo_client SeqP ORG (h k) = p_one;                                     (* no end yet *)
   uw_waits : length (b_sent (srv (h k))) = 76 /\ length (b_put (srv (h k))) = 78;     (* octets wait in HAProxy *)
-  uw_nginx : (exists o, s_cur (ng (h k)) = Some o /\ o_hand o = true /\ o_left o = true /\ in_chunks (o_c o)) /\ s_lives (ng (h k)) = [];
+  uw_nginx : Inside (ng (h k)) /\ s_lives (ng (h k)) = [];
+  uw_part : DEED h M (TRDesync.Got line 0 76 false) /\ forall y, y < 76 -> TOOK h M line y (who DeltaFact.Back 0);   (* read in part, inside the body *)
   uw_told : FACT h M k (Under (Pend DeltaFact.Back 0 0 78 false)) /\ DEED h M (TRDesync.Put line 0 76 TRDesync.Open_) }.
 Record Both_done (h : nat -> J) (M : nat) : Prop := mkBothDone {
   bd_client : @jo_client SeqP ORG (h M) = (p_one ++ e_now) ++ HW.p_two;
@@ -145,12 +152,12 @@ Lemma u_len : length HW.u_one = 83 /\ length HW.u_two = 35 /\ length HW.u_part =
 Lemma HW_whole : HW.u_one = HW.on_way ++ skipn 76 HW.u_one. Proof. vm_compute. reflexivity. Qed.
 Theorem the_moments : exists a b1 c d,
   Run a /\ JGoes a b1 /\ JGoes b1 c /\ JGoes b1 d /\
-  (@jo_client SeqP ORG b1 = p_one /\ HW.Shows (px b1) p_one [] HW.u_part HW.on_way [] [] false /\ (exists o, s_cur (ng b1) = Some o /\ o_hand o = true /\ o_left o = true /\ in_chunks (o_c o)) /\ s_lives (ng b1) = []) /\
+  (@jo_client SeqP ORG b1 = p_one /\ HW.Shows (px b1) p_one [] HW.u_part HW.on_way [] [] false /\ Inside (ng b1) /\ s_lives (ng b1) = []) /\
   (@jo_client SeqP ORG c = (p_one ++ e_now) ++ HW.p_two /\ HW.Shows (px c) ((p_one ++ e_now) ++ HW.p_two) (HW.a_one ++ HW.a_one) (HW.u_one ++ HW.u_two) (HW.u_one ++ HW.u_two) (HW.d_one ++ HW.d_one) [HW.u_one; HW.u_two] false /\ length (b_log (srv c)) = 2 /\
     s_cur (ng c) = None /\ NgxSide.s_shut (ng c) = false /\ length (s_lives (ng c)) = 2 /\ s_wire (ng c) = HW.a_one ++ HW.a_one) /\
   (HW.Shows (px d) p_one [] HW.u_part HW.u_part [] [] true /\ s_lives (ng d) = []).
 Proof.
-  destruct HW.two_ways as (x1 & x2 & x3 & x4 & y1 & y2 & (X1 & V1 & _) & X2 & V2 & X3 & V3 & X4 & V4 & Lg & Y1 & W1 & _ & Y2 & W2).
+  destruct HW.two_ways as (x1 & x2 & x3 & x4 & y1 & y2 & (X1 & V1 & _) & X2 & V2 & X3 & V3 & X4 & V4 & (Lg & _) & Y1 & W1 & _ & Y2 & W2).
   destruct NW.part_read as (m0 & q & lh & tr & F & N1 & L1 & Ch & Sm & Mt). cbv zeta in N1. destruct (NW.one_served m0 q lh tr F L1 Ch Sm Mt) as (l & F1 & N2 & L2 & _). destruct (NW.two_served l F1 L2) as (l2 & F2 & N3 & L3 & _).
   set (nA := NW.n_one (NW.o_one m0 (PChunk NW.kc2) q lh tr true) NW.z_way NW.reads_ [] F) in *.
   set (nB := NW.one_over l F1) in *. set (nC := NW.two_over l l2 F2) in *.
@@ -174,7 +181,7 @@ Proof.
   - eapply jgoes_app; [apply (go_px _ _ y1 _ _ Y1); [rewrite (HW.sh_had _ _ _ _ _ _ _ _ W1); apply St; reflexivity|rewrite (HW.sh_in _ _ _ _ _ _ _ _ W1); apply Sn]|].
     apply (go_px _ _ y2 _ _ Y2); [rewrite (HW.sh_had _ _ _ _ _ _ _ _ W2); apply St; reflexivity|rewrite (HW.sh_in _ _ _ _ _ _ _ _ W2); apply Sn].
   - split; [|split; [|split; [exact W2|reflexivity]]].
-    + split; [reflexivity|]. split; [exact V1|]. split; [|reflexivity]. eexists. split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|eexists; reflexivity].
+    + split; [reflexivity|]. split; [exact V1|]. split; [|reflexivity]. split; [vm_compute; reflexivity|]. do 2 eexists. repeat split; reflexivity.
     + split; [reflexivity|]. split; [exact V4|]. split; [exact Lg|]. repeat split; reflexivity.
 Qed.
 Lemma under_at h M k n x (d : bool) : Wide h M -> k <= M -> hx_t unit (px (h k)) = [] -> length (b_sent (srv (h k))) = x -> 0 < x -> length (b_put (srv (h k))) = n -> dead (srv (h k)) = d ->
@@ -182,23 +189,36 @@ Lemma under_at h M k n x (d : bool) : Wide h M -> k <= M -> hx_t unit (px (h k))
 Proof.
   intros W L Et Es Lx Ep Ed. edestruct seq_under as (U & P & _); [..|exact W|exact L| |]; try facts; [rewrite Et; cbn; lia|]. rewrite Et, ?Es, ?Ep, ?Ed in *. cbn [concat length] in *. rewrite Nat.sub_0_r in U. auto.
 Qed.
+Lemma inside_at h M k : Wide h M -> k <= M -> Inside (ng (h k)) -> s_lives (ng (h k)) = [] -> DEED h M (TRDesync.Got line 0 76 false) /\ forall y, y < 76 -> TOOK h M line y (who DeltaFact.Back 0).
+Proof.
+  intros W L (Eh & _) El. edestruct seq_half as (_ & D & T); [..|exact W|exact L|exact Eh|]; try facts. rewrite El in T. split; [exact D|]. intros y Ly. apply T. lia.
+Qed.
 Theorem three_moments : exists h k M, k <= M /\ Wide h M /\ Under_way h M k /\ Both_done h M /\ ~ TRUnits.Desync_u (DEED h M) (TOOK h M) (UNSENT h M).
 Proof.
   destruct the_moments as (a & x & c & _ & R & A & C & _ & (P1 & P2 & P3 & P4) & (Q1 & Q2 & Q3 & Q4 & Q5 & Q6 & Q7) & _). destruct u_len as (U1 & U2 & U3 & U4).
   destruct (hist_two a x c R A C) as (h & k & M & L & _ & Ek & EM & W). exists h, k, M. subst x c. split; [exact L|]. split; [exact W|]. split; [|split; [|exact (no_desync h M W)]].
   - pose proof (f_equal (@length _) (HW.sh_sent _ _ _ _ _ _ _ _ P2)) as Ls. pose proof (f_equal (@length _) (HW.sh_put _ _ _ _ _ _ _ _ P2)) as Lp. rewrite U4 in Ls. rewrite U3 in Lp.
-    split; [exact P1|auto|auto|]. exact (under_at h M k 78 76 false W L (HW.sh_t _ _ _ _ _ _ _ _ P2) Ls ltac:(lia) Lp (HW.sh_dead _ _ _ _ _ _ _ _ P2)).
+    split; [exact P1|auto|auto|exact (inside_at h M k W L P3 P4)|]. exact (under_at h M k 78 76 false W L (HW.sh_t _ _ _ _ _ _ _ _ P2) Ls ltac:(lia) Lp (HW.sh_dead _ _ _ _ _ _ _ _ P2)).
   - pose proof (HW.sh_t _ _ _ _ _ _ _ _ Q2) as Et. destruct (s_lives (ng (h M))) as [|l [|l2 [|]]] eqn:El; try discriminate Q6.
     destruct (whole_at h M 0 l W ltac:(rewrite El; reflexivity)) as (t & E1 & D1 & D2 & D3 & _). destruct (whole_at h M 1 l2 W ltac:(rewrite El; reflexivity)) as (t2 & E2 & D4 & D5 & D6 & D7).
     rewrite Et in *. injection E1 as <-. injection E2 as <-. unfold behind in *. cbn [firstn concat] in *. rewrite ?app_nil_r, ?U1, ?U2 in *. cbn [length Nat.add] in *.
     split; [exact Q1|exact Et|exact (conj Q3 (HW.sh_sent _ _ _ _ _ _ _ _ Q2))|rewrite El; auto|exact (HW.sh_out _ _ _ _ _ _ _ _ Q2)|auto|auto].
+Qed.
+(** At the first moment D2-B told no reading in part; now there is one
+    ([DeltaSeqBefore], IV-F39). *)
+Theorem told_new : exists h k M, k <= M /\ Wide h M /\ DeltaSeqBefore.In_chunks unit top CM kf 1024 gHost (gCall 1001) (gDisp gT) gPrh gKeep NW.IRs NW.BRs NW.CRs [] NW.Exs p_one h M k 0 0 76 /\
+  forall i a z, ~ DeltaSeqBefore.part_b unit top CM kf 1024 gHost (gCall 1001) (gDisp gT) gPrh gKeep NW.IRs NW.BRs NW.CRs [] NW.Exs p_one h M k DeltaFact.Back HFXOctets.ToServer i a z.
+Proof.
+  destruct three_moments as (h & k & M & L & W & U & _). exists h, k, M. split; [exact L|]. split; [exact W|]. destruct (uw_nginx _ _ _ U) as ((Eh & o & c & Eo & _ & _ & Ec & _) & El).
+  split; [split; [split; [exact L|]; split; [reflexivity|]; split; [reflexivity|]; rewrite El; split; [reflexivity|exact Eh]|exists o, c; auto]|].
+  intros i a z (_ & _ & _ & Pl & _). specialize (Pl o Eo). rewrite Ec in Pl. exact Pl.
 Qed.
 Theorem and_given_up : exists h k M, k <= M /\ Wide h M /\ Under_way h M k /\ Given_up h M /\ ~ TRUnits.Desync_u (DEED h M) (TOOK h M) (UNSENT h M).
 Proof.
   destruct the_moments as (a & x & _ & d & R & A & _ & D & (P1 & P2 & P3 & P4) & _ & (Q1 & Q2)). destruct u_len as (U1 & U2 & U3 & U4).
   destruct (hist_two a x d R A D) as (h & k & M & L & _ & Ek & EM & W). exists h, k, M. subst x d. split; [exact L|]. split; [exact W|]. split; [|split; [|exact (no_desync h M W)]].
   - pose proof (f_equal (@length _) (HW.sh_sent _ _ _ _ _ _ _ _ P2)) as Ls. pose proof (f_equal (@length _) (HW.sh_put _ _ _ _ _ _ _ _ P2)) as Lp. rewrite U4 in Ls. rewrite U3 in Lp.
-    split; [exact P1|auto|auto|]. exact (under_at h M k 78 76 false W L (HW.sh_t _ _ _ _ _ _ _ _ P2) Ls ltac:(lia) Lp (HW.sh_dead _ _ _ _ _ _ _ _ P2)).
+    split; [exact P1|auto|auto|exact (inside_at h M k W L P3 P4)|]. exact (under_at h M k 78 76 false W L (HW.sh_t _ _ _ _ _ _ _ _ P2) Ls ltac:(lia) Lp (HW.sh_dead _ _ _ _ _ _ _ _ P2)).
   - pose proof (HW.sh_t _ _ _ _ _ _ _ _ Q1) as Et. pose proof (HW.sh_sent _ _ _ _ _ _ _ _ Q1) as Es. pose proof (HW.sh_dead _ _ _ _ _ _ _ _ Q1) as Ed. pose proof (f_equal (@length _) Es) as Ls. pose proof (f_equal (@length _) (HW.sh_put _ _ _ _ _ _ _ _ Q1)) as Lp. rewrite U3 in Ls, Lp.
     destruct (under_at h M M 78 78 true W (le_n M) Et Ls ltac:(lia) Lp Ed) as (F1 & F2). split; [exact (conj Es Ed)|exact (conj Q2 Et)|exact (conj F2 F1)].
 Qed.

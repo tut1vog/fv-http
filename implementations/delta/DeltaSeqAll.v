@@ -13,13 +13,16 @@
     - [seq_took]: for every number [n]: what nginx read whole as its request
       [n].  HAProxy had written its request [n] to the end, the two end at
       one place, and the next one begins there ([seq_next]);
-    - [seq_half]: what nginx has read of a request in part;
+    - [seq_half]: what nginx has read of a request in part, wherever it
+      stands: in the header section, or in a body of either form;
+    - [seq_inside]: when it stands in a chunked body, it is before the last
+      octet of the message that HAProxy writes there, and the content that it
+      has taken is a front part of the content of that message (IV-O455);
     - [seq_read]: what HAProxy read of the responses;
     - [seq_behalf]: which request of the client each one is passed on for;
     - [seq_passed]: which response of nginx a response to the client is.
 
-    Not there: what the client meant by its octets, and where nginx stands in
-    a chunked body that it has read in part (IV-O455).  No axiom. *)
+    Not there: what the client meant by its octets.  No axiom. *)
 From Stdlib Require Import List Bool Arith Lia NArith ZArith.
 From FvHttp Require Import Bytes Abnf Grammar Spec H1Ser HFOctets.
 From HapFV Require Import HapOct HapState HapInc HapDemux HapDemuxSem.
@@ -43,6 +46,7 @@ From IVDelta Require Import DeltaAnySpans DeltaAnyRead DeltaAnyText DeltaChunkOu
 From IVDelta Require Import DeltaGiveUp DeltaFactTR DeltaCore DeltaHalf DeltaReuse DeltaAnySafe DeltaAnyAll.
 From FvHttp Require TRCommon TRDesync TRUnits TRTwice TRHistMade.
 From DMJoint Require PartRead.
+From IVLife Require NgxPlace.
 Import ListNotations.
 Local Open Scope list_scope.
 Local Open Scope nat_scope.
@@ -204,14 +208,27 @@ Proof.
   - pose proof (D_put _ _ _ _ _ _ _ P0 (sent_f k Back ToServer L)) as D0. cbn [tab_s a_z] in D0. unfold done_of in D0. rewrite Nat.min_l in D0 by lia. rewrite (proj2 (Nat.leb_le _ _)) in D0 by lia. apply deed; [exact D0|intros X; discriminate X].
   - intros y Ly. split; [eapply TH_took, T_took; [exact Tf|exact Ly]|discriminate].
 Qed.
-Theorem seq_half k a z : k <= M -> Plain (ng (h k)) -> PartRead.half (ng (h k)) = Some (a, z) -> let n := length (D.s_lives (ng (h k))) in
+Theorem seq_half k a z : k <= M -> PartRead.half (ng (h k)) = Some (a, z) -> let n := length (D.s_lives (ng (h k))) in
   a = behind (asks (h k)) n /\ Deed (TRDesync.Got (Back, ToServer) a z false) /\ forall y, a <= y < z -> Take (Back, ToServer) y (who Back n).
 Proof.
-  intros L Pl Eh n. assert (P0 : s_part K Kq C kf cap V Call Disp PCall KA IR BR CR K0 Expects B h M k Back ToServer n a z) by (repeat split; assumption).
+  intros L Eh n. assert (P0 : s_part K Kq C kf cap V Call Disp PCall KA IR BR CR K0 Expects B h M k Back ToServer n a z) by (repeat split; assumption).
   split; [|split; [split; [apply DG_old, DA_did; exact (DH_got _ _ _ _ _ _ _ _ P0)|exact (fun X => X)]|intros y Ly; split; [eapply TH_half; [exact P0|exact Ly]|discriminate]]].
   destruct (s_ask K Kok Kq C kf OK QOK IO HR HM cap Hcap on V Call Disp PCall KA CS IR BR CR K0 Expects IRm BRm BRi CRm Cl B LB h M A _ _ _ _ _ P0) as (m & b & s & [F|u (_ & U)] & _).
   - destruct F as (_ & F). apply tput in F as (u & _ & E & _). exact E.
   - cbn [pn_c pn_no pn_at pn_len pn_up] in U. destruct U as (_ & E1 & E2). cbn [tab_s a_us] in E1. unfold base in E2. cbn [tab_s a_us] in E2. unfold behind. rewrite E1, firstn_all. exact E2.
+Qed.
+(** In a chunked body.  [os] are the messages that HAProxy writes, [y] what it
+    has still to write of the last one. *)
+Theorem seq_inside k a z o c : k <= M -> PartRead.half (ng (h k)) = Some (a, z) -> D.s_cur (ng (h k)) = Some o -> c_ph (D.o_c o) = PChunk c -> let n := length (D.s_lives (ng (h k))) in
+  exists os y u q, concat os = b_put (bk (h k)) ++ y /\ nth_error os n = Some u /\ (exists cl, ReqOctets strict u q cl) /\ a = behind os n /\ a < z < a + length u /\ exists r, zs (req_body q) = BSC.k_out c ++ r.
+Proof.
+  intros L Eh Eo Ec n. pose proof (al_run k L) as R. destruct (run_two K Kq C kf cap V Call Disp PCall KA IR BR CR K0 Expects Cl B _ R) as (R1 & R2). destruct (run_order K Kq C kf cap V Call Disp PCall KA IR BR CR K0 Expects Cl B LB _ R) as ((z0 & Ez) & _).
+  destruct (row K Kok Kq C kf OK QOK IO HR HM cap Hcap B LB _ R1 (run_counts _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ R)) as (os & y & Rw & Sh). destruct (reqs_of _ (rw_ok _ _ _ _ Rw)) as (qs & Os).
+  assert (Ew : zs (concat os) = D.s_got (ng (h k)) ++ (z0 ++ zs y)) by (rewrite (rw_text _ _ _ _ Rw), zs_app, Ez, <- app_assoc; reflexivity).
+  pose proof (sq_line V Call Disp PCall KA IR BR CR K0 Expects IRm BRm BRi CRm _ R2) as Ln.
+  destruct (half_reading on V Call Disp PCall KA CS K0 os qs Os Sh _ _ _ Ln Ew Eh) as (u & Eu & Ea & Lz & _). destruct (half_content on V Call Disp PCall KA CS K0 os qs Os Sh _ _ _ _ _ Ln Ew Eh Eo Ec) as (u' & q & Eu' & Eq & Le & X). fold n in Eu, Eu', Eq, Ea. cbn [fst snd] in *.
+  assert (u' = u) by congruence. subst u'. destruct (NgxPlace.os_at os qs Os n u Eu) as (q' & cl & Eq' & U). assert (q' = q) by congruence. subst q'.
+  exists os, y, u, q. split; [exact (rw_text _ _ _ _ Rw)|]. split; [exact Eu|]. split; [exists cl; exact U|]. split; [exact Ea|]. split; [lia|exact X].
 Qed.
 (** Request [n + 1] begins where request [n] ends, for nginx and for HAProxy. *)
 Theorem seq_next k k' i a e a' m b : Fs k (FTook Back i a e) -> Ask_ G k' Back (S i) a' m b -> a' = e.

@@ -56,13 +56,13 @@ Proof.
   subst W pos. rewrite blen_app. pose proof (f_equal blen EW) as L. rewrite app_assoc, blen_app, Lp in L. pose proof (blen_pos lat). lia.
 Qed.
 (** On a connection with message [u] next, it is this message. *)
-Lemma is_message K R q s W pos out D u a c y z : Q.Fresh q -> Star (start_in K R q) s -> c_ph s = PEnd (EAcc W pos out) -> W = K ++ D -> D ++ z = enc (u ++ y) -> ReqOctets strict u a c -> BodyCount.Fits (u ++ y) s ->
+Lemma is_message K R q s W pos out D u a c y z : Q.Fresh q -> Star (start_in K R q) s -> c_ph s = PEnd (EAcc W pos out) -> W = K ++ D -> D ++ z = enc (u ++ y) -> ReqOctets strict u a c ->
   pos = (blen K + Z.of_nat (length u))%Z /\ exists d, Held s d /\ NgxHF.Corresponds a d.
 Proof.
-  intros F St E EW Ed U Sh. split; [|refine (BodyCount.accepted_fit on V Call Disp PCall KA CS K R q s u a c y z U Sh F St _ _); [do 3 eexists; exact E|rewrite E; cbn [got]; rewrite EW, <- app_assoc, Ed; reflexivity]].
+  intros F St E EW Ed U. split; [|refine (BodyCount.accepted_len on V Call Disp PCall KA CS K R q s u a c y z U F St _ _); [do 3 eexists; exact E|rewrite E; cbn [got]; rewrite EW, <- app_assoc, Ed; reflexivity]].
   destruct (entry_refines _ _ _ _ _ _ _ _ _ _ F St) as (t & St' & Rl). pose proof (sr_ph _ _ _ Rl) as Pr. rewrite E in Pr. destruct (c_ph t) as [| | | | | | |et] eqn:Et; cbn [prel] in Pr; try contradiction Pr.
   destruct et as [| | | | | | |W' pos' out'|]; try discriminate Pr. injection Pr as E1 E2 E3. rewrite E1 in EW. apply app_inv_head in EW. subst W'.
-  destruct (BodyCount.whole_fit on V Call Disp PCall KA CS u a c y t D pos' out' U (BodyCount.fits_srel _ _ _ _ Rl Sh) ltac:(exists R, q; split; [exact F|]; split; [exact St'|]; exists z; rewrite Et; symmetry; exact Ed) Et) as (L & _). lia.
+  destruct (BodyCount.whole_len on V Call Disp PCall KA CS u a c y t D pos' out' U ltac:(exists R, q; split; [exact F|]; split; [exact St'|]; exists z; rewrite Et; symmetry; exact Ed) Et) as (L & _). lia.
 Qed.
 
 (** ** What keepalive hands on *)
@@ -209,27 +209,19 @@ Lemma enc_app a b : enc (a ++ b) = enc a ++ enc b. Proof. unfold ReqLineStep.zs.
 Lemma enc_len a : length (enc a) = length a. Proof. unfold ReqLineStep.zs. apply length_map. Qed.
 Variables (os : list bytes) (qs : list request).
 Hypothesis Os : Forall2 (fun o a => exists c, ReqOctets strict o a c) os qs.
-(** That request [n], read whole by a run on the octets from its first one
-    on, is not chunked or can be counted ([BodyCount.Fits]).  For the client
-    side it is asked; for the origin behind the proxy it is proved
-    ([ChunkPass]). *)
-Definition Fitted (n : nat) (l : D.life) : Prop := forall K R q W pos out d y a, Q.Fresh q -> Star (start_in K R q) (D.l_end l) -> c_ph (D.l_end l) = PEnd (EAcc W pos out) -> W = K ++ d -> d ++ y = enc (concat (skipn n os)) -> nth_error qs n = Some a ->
-  BodyCount.Fits (concat (skipn n os)) (D.l_end l).
 Definition behind (n : nat) : nat := length (concat (firstn n os)).
-Lemma front_nth {A} (x y : list A) n a : nth_error x n = Some a -> nth_error (x ++ y) n = Some a.
-Proof. intros E. rewrite nth_error_app1; [exact E|]. apply nth_error_Some. congruence. Qed.
-Lemma chained_places T ls P : Chained T ls P -> (forall n l, nth_error ls n = Some l -> Fitted n l) -> forall z, enc (concat os) = T ++ z -> length ls <= length os /\ P = enc (concat (firstn (length ls) os)) /\
+Lemma chained_places T ls P : Chained T ls P -> forall z, enc (concat os) = T ++ z -> length ls <= length os /\ P = enc (concat (firstn (length ls) os)) /\
   forall n l, nth_error ls n = Some l -> exists u a, nth_error os n = Some u /\ nth_error qs n = Some a /\ IsMessage l (behind n) u a /\ behind n + length u <= length T.
 Proof.
-  induction 1 as [|ls P l C K R q d W pos out e y Ch IH E1 F St E2 E3 E4 E5 E6 E7]; intros Ft z Ew; [split; [cbn; lia|]; split; [reflexivity|]; intros [|n] l E; discriminate E|].
-  destruct (IH (fun n l0 El => Ft n l0 (front_nth _ _ _ _ El)) z Ew) as (Ln & EP & Al). set (m := length ls) in *. pose proof (ends_in _ _ _ _ _ _ _ F St E2) as (B1 & B2).
+  induction 1 as [|ls P l C K R q d W pos out e y Ch IH E1 F St E2 E3 E4 E5 E6 E7]; intros z Ew; [split; [cbn; lia|]; split; [reflexivity|]; intros [|n] l E; discriminate E|].
+  destruct (IH z Ew) as (Ln & EP & Al). set (m := length ls) in *. pose proof (ends_in _ _ _ _ _ _ _ F St E2) as (B1 & B2).
   assert (Er : enc (concat (skipn m os)) = (R ++ d) ++ y ++ z).
   { rewrite <- (firstn_skipn m os), concat_app, enc_app, <- EP, E7 in Ew. rewrite <- !app_assoc in Ew. apply app_inv_head in Ew. rewrite Ew, <- !app_assoc. reflexivity. }
   assert (Nc : C <> []) by (intros ->; unfold PL.blen in *; cbn in E5; lia).
   destruct (nth_error os m) as [u|] eqn:Eu.
   2: { exfalso. apply nth_error_None in Eu. rewrite skipn_all2 in Er by exact Eu. rewrite E4 in Er. cbn in Er. destruct C; [congruence|discriminate Er]. }
-  destruct (os_at os qs Os m u Eu) as (a & c & Ea & U). rewrite (from_cons os m u Eu) in Er. assert (Su : BodyCount.Fits (u ++ concat (skipn (S m) os)) (D.l_end l)) by (rewrite <- (from_cons os m u Eu); refine (Ft m l _ K R q W pos out (R ++ d) (y ++ z) a F St E2 E3 _ Ea); [unfold m; rewrite nth_error_app2, Nat.sub_diag by lia; reflexivity|rewrite (from_cons os m u Eu); symmetry; exact Er]).
-  destruct (is_message K R q _ W pos out (R ++ d) u a c _ (y ++ z) F St E2 E3 (eq_sym Er) U Su) as (Ep & Hd).
+  destruct (os_at os qs Os m u Eu) as (a & c & Ea & U). rewrite (from_cons os m u Eu) in Er.
+  destruct (is_message K R q _ W pos out (R ++ d) u a c _ (y ++ z) F St E2 E3 (eq_sym Er) U) as (Ep & Hd).
   assert (Lc : length C = length u) by (unfold PL.blen in *; lia).
   assert (Ec : C = enc u).
   { rewrite E4, enc_app, <- app_assoc in Er. apply (f_equal (firstn (length C))) in Er. rewrite (firstn_app (length C) C), firstn_all, Nat.sub_diag, firstn_O, app_nil_r in Er. rewrite <- Er, firstn_app, enc_len, Lc, Nat.sub_diag, firstn_O, app_nil_r. rewrite <- (enc_len u). apply firstn_all. }
@@ -239,15 +231,15 @@ Proof.
     exists u, a. split; [exact Eu|]. split; [exact Ea|]. assert (Lp : length P = behind m) by (rewrite EP, enc_len; reflexivity). destruct (whole_stands _ _ _ _ E2) as (Sd & _).
     assert (Lt : behind m + length u <= length T) by (rewrite E7, (app_assoc R), E4, !length_app, Lp; lia). split; [|exact Lt]. split; [| |exact Hd]; unfold NgxFacts.shift; rewrite E1, E6; cbn [NgxFacts.starts_at start_in c_ph got NgxHF.SO.CL.c_w NgxHF.SO.CL.c_pos]; rewrite ?Sd; unfold PL.blen in *; rewrite !length_app; lia.
 Qed.
-Theorem places s z : KC.client_run cd s -> (forall n l, nth_error (D.s_lives s) n = Some l -> Fitted n l) -> enc (concat os) = D.s_got s ++ z ->
+Theorem places s z : KC.client_run cd s -> enc (concat os) = D.s_got s ++ z ->
   forall n l, nth_error (D.s_lives s) n = Some l -> D.whole (D.l_end l) -> exists u a, nth_error os n = Some u /\ nth_error qs n = Some a /\ IsMessage l (behind n) u a /\ behind n + length u <= length (D.s_got s).
 Proof.
-  intros R Ft Ew n l El Wh. pose proof (chain_run s R) as L. unfold Line in L. destruct L as [_ _ _ E|x P _ _ C _ _|o P _ _ C _|o P _ _ _ C _|o ls0 l0 P _ _ _ _ E C N].
+  intros R Ew n l El Wh. pose proof (chain_run s R) as L. unfold Line in L. destruct L as [_ _ _ E|x P _ _ C _ _|o P _ _ C _|o P _ _ _ C _|o ls0 l0 P _ _ _ _ E C N].
   - rewrite E in El. destruct n; discriminate El.
-  - exact (proj2 (proj2 (chained_places _ _ _ C ltac:(first [exact Ft|intros m l1 E1; apply Ft; rewrite E; apply front_nth; exact E1]) z Ew)) n l El).
-  - exact (proj2 (proj2 (chained_places _ _ _ C ltac:(first [exact Ft|intros m l1 E1; apply Ft; rewrite E; apply front_nth; exact E1]) z Ew)) n l El).
-  - exact (proj2 (proj2 (chained_places _ _ _ C ltac:(first [exact Ft|intros m l1 E1; apply Ft; rewrite E; apply front_nth; exact E1]) z Ew)) n l El).
-  - rewrite E in El. destruct (Nat.lt_ge_cases n (length ls0)) as [Lt|Ge]; [rewrite nth_error_app1 in El by exact Lt; exact (proj2 (proj2 (chained_places _ _ _ C ltac:(first [exact Ft|intros m l1 E1; apply Ft; rewrite E; apply front_nth; exact E1]) z Ew)) n l El)|].
+  - exact (proj2 (proj2 (chained_places _ _ _ C z Ew)) n l El).
+  - exact (proj2 (proj2 (chained_places _ _ _ C z Ew)) n l El).
+  - exact (proj2 (proj2 (chained_places _ _ _ C z Ew)) n l El).
+  - rewrite E in El. destruct (Nat.lt_ge_cases n (length ls0)) as [Lt|Ge]; [rewrite nth_error_app1 in El by exact Lt; exact (proj2 (proj2 (chained_places _ _ _ C z Ew)) n l El)|].
     rewrite nth_error_app2 in El by exact Ge. destruct (n - length ls0) as [|k]; [injection El as <-; contradiction|destruct k; discriminate El].
 Qed.
 End CHAIN.
