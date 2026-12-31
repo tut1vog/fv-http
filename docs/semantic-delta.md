@@ -10,6 +10,8 @@
 \text{现在：}\ \mathrm{Sem}(I)\preceq H\oplus\Delta_I
 ```
 
+**研究线的归属。** IV 已并入 DELTA 统一管理，HF 与 SD 转为维护，见[研究重点](research-goals.md#研究重点)。下文的 IV 指已有成果的编号；归属表中写 IV 的事项由 DELTA 承接，写 SD-II、SD-TR 的事项在确有需要时交给 SD 维护。
+
 $H$ 是标准语义（HF 与 HF-X）， $\Delta_I$ 是实现 $I$ 的差异。 $\oplus$ 目前只是建模思路，[下文](#要成为严格定义还缺什么)说明它离严格定义还差什么。
 
 ## 依据：现有成果依赖 Profile 吗
