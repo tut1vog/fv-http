@@ -795,6 +795,7 @@
 | `docs/hs-domain-iii-b2-v1.md`、`theories/HSDPledge.v`、`theories/HSDH1.v`、`theories/HSDEnds.v`、`theories/HSDWire.v`、`theories/HSDEndsH.v`、`theories/HSDH1Frame.v`、`theories/HSDStraight.v`、`theories/HSDHop.v`、`theories/HSDOut.v`、`theories/HSDVerdict.v`、`theories/HSDLateH1.v` | HSD-III-B 第二部分（评审通过）：H₁ 的两项义务、成帧接口的放宽与 `Ends_`、`Straight_`、`HopB`、`Out_`、边界承诺，历史限定域（H₁-生成）上 S₂ 各格 YES；作答时判定配 H₁ 与宽松客户端 NO（F18） |
 | `docs/hs-domain-iii-b3-v1.md`、`theories/HSDStrict.v`、`theories/HSDWireSem.v` | HSD-III-B 第三部分：H₁ 下 S₀、S₁ 配严格客户端 NO，整张表；HF 运行上 H₁-wire 推出 H₁-sem |
 | `docs/fs-i-a.md`、`theories/FSHead.v`、`theories/FSHead21.v`、`theories/FSWindow.v` | FS-I-A：HTTP 规范多种解释的审查、候选清单与十项裁决；HEAD 响应的生成与发送；HTTP/2 负窗口的三种读法 |
+| `docs/fs-i-b.md`、`theories/FSLocal.v`、`theories/FSInterp.v`、`theories/FSOrder.v`、`theories/FSApart.v`、`theories/FSUse.v` | FS-I-B：HTTP/1.1 的多解释合规语义；两端独立的规则、解释参数与历史对应、包含次序、分离见证、SD 2.1 接口与下游交付 |
 | `docs/fs-s10-a.md`、`docs/entry/fs-end.md`、`theories/FSEnd.v`、`theories/FSEndEx.v`、`theories/FSEnd21.v` | FS-S10-A：SD 的响应边界承诺审查；生成承诺、发送进度与最终有效边界，与冻结 SD 2.0、SD 2.1 的关系，各种改法的反例 |
 | `docs/hs-domain-iv-a-v1.md`、`theories/HSDSd21.v` | HSD-IV-A（评审通过）：HTTP/1.1 的 S₂ + H₁ 迁到 SD 2.1，SD 2.1 失步 ⇔ Astray，加上两项来源前提后为有条件的 YES |
 | `docs/qa-i.md` | QA-I 报告：现有语义能力审计，QA01–QA10 与 QA-F01–F08，Q1–Q6 的正式裁决与剩余义务 |
