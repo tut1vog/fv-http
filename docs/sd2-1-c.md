@@ -172,7 +172,7 @@ nginx 接 nginx 一线（IV-O604）要完成的转换：
 | `du_used` | `WholeSafe.whole_right` | 转换；写出时的请求对象就是生成时的对象，仍是前提 |
 | `du_drawn` | `WholeSafe.whole_right` 中的编号一致 | 上游缓冲区只装有同一条响应的字节，仍是前提 |
 
-这张表是对接要求。**实例已在 IV-XVI 转换**（[`iv-xvi.md`](iv-xvi.md)），结论只登记在流式执行的专用接口 `ConnSide.conn_side` 上，没有与 `pledge1` 统一；已经结束的连接上两者裁决一致（[`iv-xviii.md`](iv-xviii.md)），流式执行尚未证明（IV-O605）；C 程序一层的前提仍在（IV-O606）。`WholeSafe.whole_safe` 仍只是 SD 2.0 的裁决。
+这张表是对接要求。**实例已在 IV-XVI 转换**（[`iv-xvi.md`](iv-xvi.md)），结论只登记在流式执行的专用接口 `ConnSide.conn_side` 上，没有与 `pledge1` 统一；已经结束的连接上两者裁决一致（[`iv-xviii.md`](iv-xviii.md)），流式执行由 [`iv-xx.md`](iv-xx.md) 接到正式接口，待评审（IV-O605）；C 程序一层的前提仍在（IV-O606）。`WholeSafe.whole_safe` 仍只是 SD 2.0 的裁决。
 
 ## 十、最终评价（SD21-34）
 
