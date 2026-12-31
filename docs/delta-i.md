@@ -145,6 +145,7 @@ $e\notin\mathrm{Exec}(HF)$ 推不出 $e\notin\mathrm{Allowed}(RFC)$，所以 G �
 | HP8 | R | 删去 `Upgrade` 与名字含下划线的字段，`TE` 只留 `trailers` | RFC 9110 §7.8、§5.1 | `HapHtx.D` |
 | HP9 | E | 流对象、两条连接指向流的指针、模式位；每个响应取自第几次读入 | 源码 `mux_h1.c`、`stream.c`、`backend.c` | `HapProxy.prog`、`HapProxy.log` |
 | HP10 | U | 响应随到随转发；分块与以关闭定界的响应；100 以外的 1xx；多条上游连接；重试与改派；`HapProxy.so_far` 为空的请求 | — | 最后一项得到一个没有消息的流，“不在域内”与“被拒绝”没有区分 |
+| HP11 | D | 请求在流建立之前被拒绝时，错误响应总带正文，`HEAD` 也一样，然后关闭连接。经过流的错误响应按方法省略正文，不在此列（IV-F43） | RFC 9110 §9.3.2；写法来自阅读 3.5.0 源码 `h1_send_error`，未在真实软件上确认 | DELTA 的 `HapProxy` 没有拒绝步骤；IV 的 `DeltaMixHap.FRefuse` 允许它，见证是 `DeltaOwnWit.head_refused`，见 [`iv-xiv-d2c2.md`](iv-xiv-d2c2.md#f43) |
 
 ### 对 D6–D8 的重审
 

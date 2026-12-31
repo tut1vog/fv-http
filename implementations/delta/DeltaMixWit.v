@@ -77,11 +77,12 @@ Proof.
 Qed.
 Lemma sq_less a b r : sq_step NW.cds a b -> covers_down b r -> covers_down a r.
 Proof.
-  intros S C. destruct S as [S|S|h t m w o A _ _ _ _ _ _ _ _|x y _ _ _ L E ->].
+  intros S C. destruct S as [S|S|h t m w o A _ _ _ _ _ _ _ _|x y _ _ _ L E ->|h t m w o c A _ _ _ _ _ _ _ _].
   - exact (DMJoint.ChunkRun.cless _ _ _ _ (or_introl S) C).
   - exact (DMJoint.ChunkRun.cless _ _ _ _ (or_intror S) C).
   - destruct A. exact C.
   - destruct C as (C1 & C2). split; [exact C1|]. unfold read_to in *. cbn [s_got s_octs] in C2. rewrite DMJoint.PairRun.lost_app in C2. cbn in C2. lia.
+  - destruct A. exact C.
 Qed.
 Lemma go_ng c x r a b : NW.NGoes a b -> covers_down b r -> JGoes (mk c x r a) (mk c x r b).
 Proof. induction 1 as [|b d _ IH S]; intros C; [apply Jg0|]. eapply JgS; [exact (IH (sq_less _ _ _ S C))|]. exact (JoOrigin MixP ORG any_ c x r b d S C). Qed.
@@ -147,7 +148,7 @@ Theorem the_moments : exists a b c d, Run a /\ JGoes a b /\ JGoes b c /\ JGoes c
   (@jo_client MixP ORG d = In3 /\ FW.Mix_shows (px d) In3 (HW.a_one ++ HW.a_one) (HW.u_one ++ HW.u_two) ((HW.d_one ++ HW.d_one) ++ DeltaAnyWit.r400) [HW.u_one; HW.u_two] 2 2 /\ fx_tail unit (px d) = TOwn 2 DeltaAnyWit.r400 /\ p_out (h_p (xb d)) = HW.d_one ++ HW.d_one /\ length (b_log (srv d)) = 2 /\
     NgxSide.s_shut (ng d) = false /\ length (s_lives (ng d)) = 2 /\ s_wire (ng d) = HW.a_one ++ HW.a_one).
 Proof.
-  destruct FW.mix_ways as (x1 & f2 & f3 & f4 & X1 & V1 & X2 & V2 & T2 & X3 & V3 & T3 & X4 & V4 & T4 & O4 & Lg).
+  destruct FW.mix_ways as (x1 & f2 & f3 & f4 & X1 & V1 & X2 & V2 & T2 & X3 & V3 & T3 & X4 & V4 & T4 & O4 & Lg & _).
   destruct NW.part_read as (m0 & q & lh & tr & F & N1 & L1 & Ch & Sm & Mt). cbv zeta in N1. destruct (NW.one_served m0 q lh tr F L1 Ch Sm Mt) as (l & F1 & N2 & L2 & _). destruct (NW.two_served l F1 L2) as (l2 & F2 & N3 & L3 & _).
   set (nB := NW.one_over l F1) in *. set (nC := NW.two_over l l2 F2) in *.
   assert (CB : covers_down nB HW.u_one) by (apply cov; [vm_compute; reflexivity|exact L2]).
