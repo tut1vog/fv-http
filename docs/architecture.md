@@ -587,6 +587,7 @@ flowchart TD
 `theories/HSVers.v`（HS690）是 HS-VI-D 的收口：它只取别处已证的结论，自己只加 HTTP/1.1 的实例化。向下取 `theories/HSDSd21.v`（HSD-IV-A 的 `zt` 四种登记与 `zt_is`）、`theories/TRMade1.v`（`RRun`、`conn`、`Takes`），框架取 `theories/HSSeen.v`，汇总时引用 `theories/HSH2Made.v` 与 `theories/HSH3Seen.v`。它不新增任何执行、见证或假设。
 | HF-X 执行 → HEAD 响应的发送约束 | 比较生成文本与已写出字节 | `theories/FSHead.v`、`theories/FSHead21.v` | 不修改 SD 定义 |
 | SD 的 HTTP/1.1 行为 → 最终有效边界 | 分开生成承诺、发送进度与最终有效边界，并与冻结的失步比较 | `theories/FSEnd.v`、`theories/FSEndEx.v`、`theories/FSEnd21.v` | 不修改 SD 定义 |
+| HF-X 执行 → 多解释合规 → SD 2.1 | 两端各选解释，联合执行接入 `TRMade1.RRun` | `theories/FSLocal.v`、`theories/FSInterp.v`、`theories/FSOrder.v`、`theories/FSApart.v`、`theories/FSUse.v` | 不修改 SD 定义，不预设来源正确 |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分

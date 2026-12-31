@@ -640,6 +640,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - 想知道哪些行为能称为“合规”、每种规范解释依据哪条原文：读 [`fs-i-a.md`](fs-i-a.md)，先看第八节的候选清单，再看第十节的裁决。
 - 想知道 HTTP/1.1 现有的 YES 与 NO 各自适用于哪种执行：读 [`fs-i-a.md` 的三类结论](fs-i-a.md#h1-status)。
 - 想知道 SD 为什么把线路一致的 HEAD 响应判为失步、可以怎样改：读 [`fs-s10-a.md`](fs-s10-a.md)，定义在 `theories/FSEnd.v`，反例在 `theories/FSEndEx.v`。
+- 想在某种 HTTP/1.1 解释下陈述或证明安全结论，或证明某个实现合规：读 [`fs-i-b.md`](fs-i-b.md) 的参数表与第七节。
 <!-- END entry guide-paths -->
 
 
