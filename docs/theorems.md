@@ -5490,6 +5490,21 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `FSEndEx.trunc_missed`、`FSEndEx.chop_missed`、`FSEndEx.head8s_server`、`FSEndEx.promise_withdrawn` | 四种其他改法各自的反例 | 具体执行 |
 | `FSEnd21.split21`、`FSEnd21.finished21` | SD 2.1 上的对应结论 | `RRun` 的执行 |
 | `FSEnd21.head8s_calm21` | 来源与使用登记正确时，`head8s` 在有效边界下没有失步，冻结的 SD 2.1 判失步 | 具体执行 |
+## 多解释合规语义（FS-I-B）
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `FSLocal.run_ends` | HF 的运行等价于两端各自的规则加字节传递 | 单条连接 |
+| `FSInterp.old_cells`、`FSInterp.old_h1`、`FSInterp.old_late` | 历史定义与统一接口的执行集合相同 | 两级 |
+| `FSApart.conf_exact` | 一种组合的带配置执行全部属于另一种，当且仅当各参数的次序成立 | 160 种组合 |
+| `FSApart.runs_exact` | 消去配置后，各种读法之间的次序仍然精确 | 两端等级不变 |
+| `FSApart.runs_server`、`FSApart.runs_client` | 消去配置后，MUST 与 SHOULD 仍严格不同 | 客户端限 S₀、S₁ |
+| `FSApart.head_not_local` | 服务器自己的事件不能决定 H₁-发送 | 服务器遵守全部本地规则 |
+| `FSOrder.bare_made` | 方法未定时响应一律没有正文，足以保证 H₁ | 联合执行 |
+| `FSUse.all_formal`、`FSUse.all_formal21` | 全部正式解释上的命题只需在 S₀ 上证明 | D1–D7 的分类 |
+| `FSUse.formal_no` | 每种正式解释下 SD 2.0 都有反例，与 HEAD 无关 | 迟到的空闲 408 |
+| `FSUse.conf21_open` | 合规条件不隐含 SD 2.1 的结论 | 160 种组合 |
+| `FSUse.never_all21`、`FSUse.formal_no21` | “全部合法登记都没有 SD 2.1 失步”不成立 | 全部组合；正式解释 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
