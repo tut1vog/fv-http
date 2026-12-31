@@ -297,6 +297,7 @@ flowchart TD
 | 客户端、nginx 代理与 nginx 源站的执行，两个 nginx 都可以拒绝 → `TRPart1` 上的 `TRLink.JRun`，没有 SD 2.1 失步，没有 `Real_desync`（IV-XXIV） | 一般定理，域内历史的每个时刻，满足连接保持条件；函数模型 | `RefuseRun.sw_quiet`、`RefuseConn.conn_refused`、`RefuseNgx.both_link`、`RefuseTaken.both_registers`；见证 `RefuseWit.proxy_refuses`、`RefuseWit.origin_refuses`、`RefuseTakenWit.own_page_real`、`RefuseTakenWit.passed_page_real` | 建立在 IV-XIX 的事实、IV-XX 的 `PartConn` 与 `PartLink` 之上；`RefuseRun` 不使用实现的常量，见 [`iv-xxiv.md`](iv-xxiv.md) |
 
 | `HFMulti.Steady` 的沿途数量界 ⇄ 归属命题的前提（HS269–HS272） | 已证：请求级记录由 `HFMulti.conn_asked` 直接给出所需事实（`HSFree.asked_has_request`）、连接级记录的序号被钉在客户端请求数上（`HSFree.answer_has_request`）、该序号不会被检验（`HSFree.crossing_index_not_read`） | `theories/HSFree.v` | HS273：让 `HFMulti.Ahead`／`HFMulti.GI` 容纳没有请求的那个序号 |
+| 单客户端整条链路的执行（IV-XV）→ 多客户端执行模型 → `TRMany` 上的 `TRLink.JRun`（DELTA-V） | 前一步无前提；后一步以每条连接自身的执行为前提；函数模型 | `PoolOne.one_client`、`PoolGive.given`、`PoolGive.handed`；见证 `PoolTwo.two_clients` | 建立在 `PoolView` 与 SD 研究线的 `TRMany` 之上；`PoolLink` 不使用实现的常量，见 [`delta-v.md`](delta-v.md) |
 
 | `HFMulti.final_case` 的两支定界划分 ⇄ 末条响应的记录（HS260、HS261） | 已证：左支不约束客户端如何收尾，排除右支只需 `HSGot.opens`（`HSGot.sim_client_step_open`、`HSGot.steady_siminv_open`），协议切换收尾进入结论 | `theories/HSGot.v` | HS262 的运行级前提、`ByClose` 一支（HF-III-H3） |
 

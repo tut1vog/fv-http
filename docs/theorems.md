@@ -3122,6 +3122,22 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `RefuseWit.proxy_refuses`、`RefuseWit.origin_refuses` | 代理拒绝与源站拒绝的见证 | 具体执行 |
 | `RefuseTakenWit.own_page_real`、`RefuseTakenWit.passed_page_real` | 两种错误页实际取材的见证 | 具体执行 |
 
+## 多个客户端共享上游连接的执行语义 DELTA-V
+
+见 [`delta-v.md`](delta-v.md)。nginx 代理与 nginx 源站的函数模型；机制前提 `PoolView.Alone`。没有整条链路的安全定理。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PoolWorld.basic_all` | 每个程序各自是一次合法执行；一方收到的是对方所写的前一段 | `PoolWorld.phist_w` 的每个时刻 |
+| `PoolLoans.pstep_deal`、`PoolLoans.book_right` | 代理的每一步对连接只有四类操作；每条连接上借出、归还、关闭的次序正确 | nginx 代理模型的多客户端执行 `PoolView.mrun` |
+| `PoolLoans.loans_requests`、`PoolLoans.loan_response` | 第 j 次借用确定第 j 个上游请求为谁发出；客户端得到的响应取自为它的同一请求的那次借用 | 同上 |
+| `PoolLoans.side_apart`、`PoolLoans.idle_apart` | 客户端一侧的步骤与关闭不改动上游连接；空闲上游连接的关闭不改动客户端 | 同上 |
+| `PoolOne.one_client` | 单客户端整条链路的每个执行都逐个时刻嵌入 | 无另外条件；连接建立之前源站的状态不要求相同 |
+| `PoolTwo.two_clients` | 两个客户端先后使用同一条上游连接，前一个的客户端连接在复用之前已关闭 | 具体执行 |
+| `PoolLink.multi_run`、`PoolJoin.join_run` | 逐条连接的执行合成 `TRMany` 的执行 | 取材在使用前已到达，请求在代发前已提出；后一项用于 nginx，前提是 `PoolJoin.Client_seen`、`PoolJoin.Server_seen` |
+| `PoolGive.given` | 上游请求的发出对象、每个输出字节在写出步骤中登记的取材位置与所属响应；不含真实取材的完整性 | `PoolWorld.phist_w` |
+| `PoolGive.handed` | 有一个登记齐全、账目正确的 SD 2.1 执行；没有失步当且仅当每条连接自身没有失步 | 每条连接自身的执行 `PoolJoin.Client_seen`、`PoolJoin.Server_seen` |
+
 ## HTTP 标准安全性 HS-IV-F（HS171–HS180）
 
 见 [`hs-iv-f-v1.md`](hs-iv-f-v1.md)。
