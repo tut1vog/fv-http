@@ -21,7 +21,7 @@ From IVLife Require HapTaken HapLife.
 From DMCommon Require Import MsgText Facts Compose.
 From DMHaproxy Require Import HapProxy.
 From DMHaproxy Require HapFacts.
-From IVDelta Require Import DeltaAnySpans DeltaTable DeltaDuo DeltaSeqHap DeltaSeqMsg DeltaSeqPut.
+From IVDelta Require Import DeltaAnySpans DeltaTable DeltaDuo DeltaSeqHap DeltaSeqMsg DeltaSeqPut DeltaRespText.
 Import ListNotations.
 Local Open Scope list_scope.
 Local Open Scope nat_scope.
@@ -145,13 +145,14 @@ Proof.
 Qed.
 Lemma out_step x x' : hxstep K Q kf cap x x' -> Out (hx_b K x) -> Out (hx_b K x').
 Proof.
-  intros S I. destruct S; cbn [hx_b] in *; try (eapply out_base; eassumption); [split; cbn; [exact (ou_at _ I)|congruence]| | | |]; destruct I as [A E]; (split; [exact A|exact E]).
+  intros S I. destruct S; cbn [hx_b] in *; try (eapply out_base; eassumption); [split; cbn; [exact (ou_at _ I)|congruence]| | | | |]; destruct I as [A E]; [split; [exact A|exact E]..|].
+  split; cbn [h_p h_log p_out p_fend p_fcur g_wr] in *; [|intros F; specialize (E F); discriminate E]. rewrite (length_app z). apply contig_snoc; [exact A|]. rewrite length_app. pose proof (chk_some kp why r). lia.
 Qed.
 Theorem out_run x : seq_run K Kq C kf cap B x -> Out (hx_b K x).
 Proof. induction 1 as [|x x' _ IH S _]; [split; cbn; [reflexivity|discriminate]|exact (out_step _ _ S IH)]. Qed.
 Theorem out_stop x x' : seq_run K Kq C kf cap B x -> hxstep K Q kf cap x x' -> p_fend (h_p (hx_b K x)) = true -> p_out (h_p (hx_b K x')) = p_out (h_p (hx_b K x)) /\ p_fend (h_p (hx_b K x')) = true.
 Proof.
-  intros R S F. pose proof (ou_end _ (out_run _ R) F) as N. destruct S; cbn [hx_b with_back h_p p_out p_fend] in *; auto; try congruence; match goal with X : hstep _ _ _ _ _ _ |- _ => destruct X; cbn in *; auto; congruence end.
+  intros R S F. pose proof (ou_end _ (out_run _ R) F) as N. destruct S; cbn [hx_b with_back h_p p_out p_fend p_fcur] in *; auto; try congruence; match goal with X : hstep _ _ _ _ _ _ |- _ => destruct X; cbn in *; auto; congruence end.
 Qed.
 (** The pairing of [HapFacts], here too. *)
 Theorem pair_seq x : seq_run K Kq C kf cap B x -> HapFacts.Pair (h_p (hx_b K x)) (h_log (hx_b K x)).
@@ -162,6 +163,11 @@ Proof.
     - intros b Eb. destruct (P2 b Eb) as (sb & X1 & X2). exists sb. rewrite HapFacts.upd_off by congruence. auto.
     - intros b [= <-]. rewrite HapFacts.upd_at. eexists. split; reflexivity.
     - intros b sb Eb. destruct (Nat.eq_dec b a) as [->|N]; [rewrite HapFacts.upd_at in Eb; injection Eb as <-; split; [discriminate|constructor]|]. rewrite HapFacts.upd_off in Eb by exact N. exact (P4 b sb Eb). }
+  5: { match goal with X : hp _ = Some _ |- _ => rename X into Ea end. destruct (HapFacts.pa_down _ _ IH a eq_refl) as (s1 & E1 & Gn). cbn [h_p h_log p_heap p_got] in *. rewrite Ea in E1. injection E1 as <-. destruct (HapFacts.pa_heap _ _ IH a s Ea) as (S1 & S2). cbn [h_p h_log] in *.
+    eapply (HapFacts.pair_put _ _ _ _ a s _ IH); try reflexivity; cbn [h_p h_log p_heap p_bcur p_fcur p_got p_back g_for g_rd g_wr so_fin so_no so_lab]; auto.
+    - exists []. symmetry. apply app_nil_r.
+    - split; cbn [so_fin so_no so_lab]; [discriminate|exact S2].
+    - intros w0 m Iw Sw. apply in_app_or in Iw as [Iw|[<-|[]]]; [auto|]. right. cbn [wv_src wv_no wv_fin] in *. rewrite <- Gn. exact (S1 m Sw). }
   all: eapply (HapFacts.pair_same _ _ _ _ IH); try reflexivity; auto.
 Qed.
 End ANY.

@@ -40,7 +40,7 @@ From IVDelta Require Import DeltaAnySpans DeltaAnyRead DeltaAnyText DeltaChunkOu
 From IVDelta Require Import DeltaGiveUp DeltaFactTR DeltaCore DeltaHalf DeltaReuse DeltaAnySafe.
 From FvHttp Require TRCommon TRDesync TRUnits TRTwice TRHistMade.
 From DMJoint Require PartRead.
-From IVDelta Require Import DeltaSeqSafe DeltaMixHap DeltaMixJoint DeltaMixTab DeltaMixSafe DeltaMixRead DeltaCliText DeltaCliRow DeltaCliWalk DeltaCliSaid DeltaRecv.
+From IVDelta Require Import DeltaSeqSafe DeltaMixHap DeltaMixJoint DeltaMixTab DeltaMixSafe DeltaMixRead DeltaRespText DeltaCliText DeltaCliRow DeltaCliWalk DeltaCliSaid DeltaRecv.
 From IVLife Require HapRespOut RespText.
 Import ListNotations.
 Local Open Scope list_scope.
