@@ -249,8 +249,9 @@ Proof.
   exact (proj2 (isolation _ _ _ _ _ _ G _ R 0 i 0 j c m D D U A B)).
 Qed.
 
-(** Empty after return need not mean empty before return. In particular
-    the bare-response path may discard the remaining buffer. *)
+(** The rules for a return have two ways: the buffer was empty before, or
+    the bare-response path empties it. That a buffer which was not empty is
+    ever emptied so in an execution is not proved here. *)
 Theorem open_return cd host p p' c v :
   pstep cd host p p' -> tx_on (p_tx p) = Some c -> tx_on (p_tx p') = None ->
   nth_error (p_cs p') c = Some v -> u_open v = true ->
