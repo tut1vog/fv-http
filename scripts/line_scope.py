@@ -11,7 +11,9 @@ the scripts, and a file counts as an input unless there is a reason not to.
   X.v              when X is a head of the script (a name or a pattern such as
                    theories/SD*.v in the scripts), or a head Requires it,
                    directly or not, or a report or freeze the scripts name
-                   mentions it
+                   mentions it; also when it names a library of LAYERS, or has
+                   the name of a module there; and for a script that names a
+                   directory of LAYERS, when a file of any of them Requires it
   docs/, evidence/, registry/
                    when the scripts name the file, or a pattern or directory
                    that covers it
@@ -28,6 +30,11 @@ import functools, os, re, sys
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIBS = ("theories", "implementations/nginx/bridge", "implementations/nginx/model", "implementations/haproxy/model",
         "implementations/haproxy/bridge", "implementations/interfaces", "common/compcert")
+# Built on LIBS, each its own library.  A change in one always counts ("anything
+# else"); a script that names one rests on what all of them Require: they load
+# each other, and which script reads which is not worth following.
+LAYERS = ("implementations/conformance", "implementations/lifecycle", "implementations/delta", "implementations/models",
+          "implementations/pair", "implementations/conn")
 DATA = ("docs/", "evidence/", "registry/")
 WORD = re.compile(r"[A-Za-z_][A-Za-z0-9_']*")
 # a path with a wildcard or a variable in it: what comes before counts
@@ -65,8 +72,26 @@ def scripts(root, script):
 
 
 @functools.lru_cache(maxsize=None)
+def layers(root):
+    """(the .v files of LAYERS, their module names, their library names)"""
+    vs, libs = [], set()
+    for top in LAYERS:
+        for d, _, fs in os.walk(os.path.join(root, top)):
+            vs += [os.path.relpath(os.path.join(d, f), root) for f in fs if f.endswith(".v")]
+            if "dune" in fs:
+                libs |= set(re.findall(r"\(name\s+(\w+)\)", read(root, os.path.relpath(os.path.join(d, "dune"), root))))
+    return sorted(vs), {os.path.basename(f)[:-2] for f in vs}, libs
+
+
+def required(root, p):
+    """The words of its Require commands."""
+    s = re.sub(r"\(\*.*?\*\)", "", read(root, p), flags=re.S)
+    return {w for l in re.findall(r"\bRequire\b[^.]*(?:\.[A-Za-z][A-Za-z0-9_]*)*[^.]*\.", s) for w in WORD.findall(l)}
+
+
+@functools.lru_cache(maxsize=None)
 def modules(root):
-    """(path -> module, module -> paths, path -> required modules)"""
+    """(module -> paths, path -> required modules)"""
     path, deps = {}, {}
     for d in LIBS:
         top = os.path.join(root, d)
@@ -75,9 +100,14 @@ def modules(root):
                 path.setdefault(f[:-2], []).append(f"{d}/{f}")
     for ps in path.values():
         for p in ps:
-            s = re.sub(r"\(\*.*?\*\)", "", read(root, p), flags=re.S)
-            deps[p] = {w for l in re.findall(r"\bRequire\b[^.]*(?:\.[A-Za-z][A-Za-z0-9_]*)*[^.]*\.", s) for w in WORD.findall(l)} & set(path)
+            deps[p] = required(root, p) & set(path)
     return path, deps
+
+
+@functools.lru_cache(maxsize=None)
+def on_layers(root, script):
+    """Whether it names a directory of LAYERS (check-axioms.py lists all of them for every script)."""
+    return any(d in code(root, s) for s in scripts(root, script) if not s.endswith("/check-axioms.py") for d in LAYERS)
 
 
 @functools.lru_cache(maxsize=None)
@@ -93,6 +123,9 @@ def inputs(root, script):
              if f.endswith((".md", ".txt", ".tsv", ".json")) and (f in text or any(f"{d}/{f}".startswith(p) for p in prefixes))}
     for f in named:
         words |= set(WORD.findall(read(root, f)))
+    if on_layers(root, script):
+        for f in layers(root)[0]:
+            words |= required(root, f)
     path, deps = modules(root)
     heads = {p for m, ps in path.items() for p in ps
              if m in words or starts and m.startswith(starts) or any(p.startswith(x) and x.strip("/") not in LIBS for x in prefixes)}
@@ -108,6 +141,7 @@ def inputs(root, script):
 def affected(root, script, changed):
     """{file: why} for the changed files that can affect the script."""
     ss, prefixes, named, vs, text = inputs(root, script)
+    _, names, libs = layers(root)
     out = {}
     for f in changed:
         if not os.path.exists(os.path.join(root, f)):
@@ -119,6 +153,8 @@ def affected(root, script, changed):
         elif f.endswith(".v") and os.path.dirname(f) in LIBS:
             if f in vs:
                 out[f] = "a theory it rests on"
+            elif on_layers(root, script) and (os.path.basename(f)[:-2] in names or libs & set(WORD.findall(read(root, f)))):
+                out[f] = "it names a library built on the theories, or has the name of a file there"
         elif f.startswith(DATA):
             if os.path.basename(f) in text or any(f.startswith(p) for p in prefixes):
                 out[f] = "under a path it names"

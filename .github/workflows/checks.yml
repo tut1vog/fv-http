@@ -170,7 +170,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [static axioms vacuous, lines-1 lines-2, records, collect, ref]
+        group: [static axioms vacuous, lines-1 lines-2, lines-xi, lines-delta, lines-pair, records, collect, ref]
     steps:
       - uses: actions/checkout@v4
         with:
