@@ -3141,6 +3141,9 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `PoolSeen.pool_sd21`、`PoolSeen.used_source` | 有登记齐全、没有失步的联合执行；被使用的字节都有登记，登记的上游来源（可以没有）都属于同一客户端的同一请求 | 同上 |
 | `PoolTaken.taken_drawn`、`PoolTaken.pool_registers` | 实际取材都在登记之内；`TRLinkReal.Registers` 五项成立 | 同上；取材按函数模型定义 |
 | `PoolTaken.pool_real`、`PoolTaken.pool_whole` | 客户端实际使用的每个字节都有取材说明；凡取自上游的内容，其所有来源均对应同一客户端的同一请求（代理自产的字节可以没有上游来源）；没有实际失步 | 同上 |
+| `PoolWide.wide_sd21`、`PoolWide.wide_registers`、`PoolWide.wide_real`、`PoolWide.wide_whole` | 同上四行，但不要求代理写给源站的请求符合严格文法，也不要求上游的消息文本保持连接 | `PoolWorld.phist_w`；`PoolWide.Fit_any` |
+| `PoolApart.pool_apart`、`PoolApart.real_owner` | 同一份上游响应不会被两个客户端或两个请求用到；用到的内容由源站为同一客户端的同一请求产生。只说归属 | `PoolWorld.phist_w` 的每个执行；配置的上游名字能写进字段行 |
+| `PoolWideWit.odd_strict` | 严格客户端推不出严格的上游请求 | 具体执行，模型配置的上游名字不是合法的 `Host` 值 |
 | `PoolSeenWit.two_joint`、`PoolTakenWit.two_taken` | 双客户端实例满足 `Fit`，两个请求属于 `(0, 0)`、`(1, 0)`；两个客户端使用的状态码首字节都从同一条上游连接复制 | 具体执行 |
 
 ## HTTP 标准安全性 HS-IV-F（HS171–HS180）
@@ -5460,6 +5463,33 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSVers.h1_plus_not_on_use` | HTTP/1.1：投影加使用事实仍定不下 SD 2.1 判定 | 无 |
 | `HSVers.versions_table` | 三个版本的这两条并排 | 无 |
 | `HSVers.not_settles_grows` | 视角与性质不变时，不可确定性随执行域扩大自动保持（`HSSeen.settles_domain` 的逆否） | 无 |
+## 规范解释之间的关系（FS-I-A）
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `FSHead.wire_sent` | 生成文本的约束推出发送字节的约束 | 任意轨迹 |
+| `FSHead.head8s_for_good` | 见证的任何延续都不再写出正文 | HF 运行 |
+| `FSHead.sent_counter` | 只约束发送字节时，SD 2.0 判出一次失步，而两端字节一致 | 两级、全部空闲 408 与客户端解释 |
+| `FSHead21.sent21`、`FSHead21.sent21_some` | 同一次执行在 SD 2.1 下也是失步，与来源和使用的登记无关；这样的登记存在 | 登记投影为该执行 |
+| `FSHead.axes` | S₂ 与 H₁ 互不蕴含 | 两级 |
+| `FSWindow.literal_strict`、`FSWindow.literal_apart` | 只认 WINDOW_UPDATE 的读法严格窄于默认读法 | 固定活动流的一段历史 |
+| `FSWindow.literal_waits`、`FSWindow.other_update` | 受限的流在收到自己的 WINDOW_UPDATE 之前不发送 DATA，其他流与连接的更新不解除限制 | 同上 |
+| `FSWindow.others_apart` | SETTINGS 恢复窗口后，三种更新中只有同流的更新使字面读法放行 | 一段具体历史 |
+| `FSWindow.caused_literal`、`FSWindow.caused_apart` | 要求更新本身使窗口变正的读法严格窄于字面读法 | 同上 |
+| `FSWindow.three_nested` | 负窗口三种读法严格嵌套 | 同上 |
+## 响应的最终有效边界（FS-S10-A）
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `FSEnd.run_split` | 冻结的失步 ⇔ 有效边界下的失步，或 `Edge` | HTTP/1.1 单条连接，读取规则满足 `Solid`，任意完整性判断 |
+| `FSEnd.safe_kept` | 冻结定义下没有失步，有效边界下也没有 | 同上 |
+| `FSEnd.finished_same` | 自定界的响应都写完时两者相同 | 客户端不读到没有写出的内容 |
+| `FSEnd.edge_grows`、`FSEnd.edge_cut` | 再写出一个字节，或关闭而响应属于放弃时，`Edge` 成为失步 | 各见陈述 |
+| `FSEnd.unsent_silent` | 关闭之后不再写出，也读不到更多 | 同 `run_split` |
+| `FSEnd.effective_stays` | 取实际请求的方法时，失步不会撤销 | 同 `run_split` |
+| `FSEndEx.trunc_missed`、`FSEndEx.chop_missed`、`FSEndEx.head8s_server`、`FSEndEx.promise_withdrawn` | 四种其他改法各自的反例 | 具体执行 |
+| `FSEnd21.split21`、`FSEnd21.finished21` | SD 2.1 上的对应结论 | `RRun` 的执行 |
+| `FSEnd21.head8s_calm21` | 来源与使用登记正确时，`head8s` 在有效边界下没有失步，冻结的 SD 2.1 判失步 | 具体执行 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

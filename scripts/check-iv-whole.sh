@@ -8,6 +8,9 @@
 # - the registered execution asks nothing of the connection to the origin but
 #   the domain: Kept_b, whose second half speaks of it, is not used;
 # - SK-II-A checks client use directly, without Kept_down either;
+# - with many clients on shared connections (DELTA-V-C, docs/delta-v.md) nothing
+#   is asked of the requests to the origins: not the strict grammar
+#   (OverNgx.Writes), nor that they keep the connection open (PoolSeen.Fit);
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -56,6 +59,18 @@ if grep -E "^([A-Za-z_0-9']+\.)*($hap)\.[A-Za-z_0-9'.]+ :|^([A-Za-z_0-9']+\.)*Ke
   echo "error: the theorems of $dir use these" >&2; exit 1
 fi
 echo "ok: the registered execution uses nothing of HAProxy and does not ask that the connection to the origin was kept"
+
+{
+  echo "From IVWhole Require PoolWide PoolBook."
+  for c in PoolBook.pool_conn_safe PoolWide.wide_sd21 PoolWide.wide_registers PoolWide.wide_real PoolWide.wide_whole; do echo "Print All Dependencies IVWhole.$c."; done
+} > "$tmp/Pool.v"
+rocq compile "${args[@]}" "$tmp/Pool.v" > "$tmp/Pool.out"
+# a record is not listed, its fields are
+grep -q 'phist_w :' "$tmp/Pool.out" && grep -q 'fa_down :' "$tmp/Pool.out" || { echo "error: no dependencies read for many clients" >&2; exit 1; }
+if grep -E "^([A-Za-z_0-9']+\.)*($hap)\.[A-Za-z_0-9'.]+ :|^([A-Za-z_0-9']+\.)*(Writes|Up_asks|fi_up) :" "$tmp/Pool.out"; then
+  echo "error: the theorems on many clients ask something of the requests to the origins, or use HAProxy" >&2; exit 1
+fi
+echo "ok: with many clients nothing is asked of the requests to the origins"
 
 # The concrete refusal witness uses a persistent example. Check only
 # the universal delivery and reuse guarantees for persistence dependencies.

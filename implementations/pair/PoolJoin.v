@@ -27,7 +27,7 @@ From DMCommon Require Import Facts.
 From DMNginx Require Import NgxSide NgxFacts NgxOrigin.
 From DMNgxProxy Require Import NgxProxy NgxProxyFacts NgxProxyLife NgxProxyOctets.
 From DMJoint Require Import RespAgree.
-From DMJoint Require PairFacts.
+From DMJoint Require PairFacts ReuseAgree.
 From IVPair Require Import ConnDrawn PoolView PoolDraw PoolNgx PoolLink.
 From IVPair Require PoolRight PartWhole.
 Import ListNotations.
@@ -87,6 +87,10 @@ Proof.
       intros m e X. destruct (C2 _ _ X) as (e' & X' & N1 & U1). destruct (D2 _ _ X') as (e2 & X2 & N2 & U2). exists e2. split; [exact X2|]. split; [congruence|]. intros Op. destruct (U1 Op) as (-> & V1). destruct (U2 Op) as (-> & V2). split; [reflexivity|congruence].
     + intros k' j p I. specialize (D _ _ _ I). destruct (Nat.eq_dec k' k) as [->|N]; [exact (pstep_in _ _ _ _ _ _ S D)|rewrite (O _ N); exact D].
 Qed.
+Lemma used_later n n' c u : n <= n' -> n' <= M -> nth_error (m_cs (h n)) c = Some u -> exists u', nth_error (m_cs (h n')) c = Some u' /\ u_used u <= u_used u'.
+Proof.
+  intros Le K Q. induction Le as [|n' Le IH]; [eauto|]. destruct (IH ltac:(lia)) as (v & Ev & Lv). destruct (step_at n' ltac:(lia)) as (k & S & _). destruct (ReuseAgree.used_grows _ _ _ _ _ _ S Ev) as (v' & Ev' & L'). exists v'. split; [exact Ev'|lia].
+Qed.
 (** From some client on, nothing has happened. *)
 Lemma clients_end n : n <= M -> exists K, forall k, K <= k -> m_cl (h n) k = Cl s0 None [].
 Proof.
@@ -138,7 +142,7 @@ Record Server_seen (c : nat) (w : uconn) : Prop := mkServerSeen {
   ss_asked : forall j, L.Is_asked (L.g_side b (W c)) j -> j < length (u_att w);
   (* what nginx reads as its response number [r_for] is taken for that *)
   ss_reads : forall n u r q y, n <= M -> nth_error (m_cs (h n)) c = Some u -> In r (u_rd u) -> r_fin r = true -> Holds u r q -> Z_.s_takes (L.g_side b (W c)) y q (r_for r) /\ L.Is_asked (L.g_side b (W c)) (r_for r);
-  ss_came : forall q y, q < length (u_got w) -> L.g_came b (W c) y q }.
+  ss_came : forall q y, q < u_used w -> L.g_came b (W c) y q }.
 Hypothesis Cs : forall k, Client_seen k.
 Hypothesis Ss : forall c w, nth_error (m_cs (h M)) c = Some w -> Server_seen c w.
 Hypothesis Gb : L.g_good b [].
@@ -166,7 +170,7 @@ Proof.
   destruct (pool_drawn cd host _ _ _ _ _ _ _ (run_at n ltac:(lia)) S1 S2 Lp I) as (j & e & w & r & a0 & E1 & I1 & Q & Rm & Fi & Ho & Wh & At & No). cbn [as_one p_cs p_n] in E1, I1, Q.
   destruct (later (S n) M Ln (le_n _)) as [LC LW LR LI]. destruct (LC _ _ Q) as (w' & Q' & U). pose proof (Ss _ _ Q') as Se. split; [apply nth_error_Some; congruence|].
   destruct (ss_reads _ _ Se (S n) w r q yo Ln Q Rm Fi Ho) as (T1 & T2). split.
-  - apply (ss_came _ _ Se). apply in_drawn in I. cbn [as_one p_cs] in I. unfold used_at in I. rewrite Q in I. pose proof (po_fits _ _ _ (pool_all _ _ _ (run_at (S n) Ln)) _ _ Q) as F. destruct (uo_got _ _ U) as (z & ->). rewrite length_app. lia.
+  - apply (ss_came _ _ Se). apply in_drawn in I. cbn [as_one p_cs] in I. unfold used_at in I. rewrite Q in I. destruct (used_later (S n) M c w Ln (le_n _) Q) as (v2 & Q2 & Lw). assert (v2 = w') as -> by congruence. lia.
   - destruct (PairFacts.ro_each _ _ (LR k) _ _ E1) as (e' & E' & N' & _). exists j, e', (r_for r), (a_no a0). split; [exact (LI _ _ _ I1)|]. split; [exact E'|]. split; [exact T1|]. split; [exact T2|]. split; [|congruence].
     rewrite <- S3 in Wh. unfold noted. rewrite (more_nth _ _ _ _ (LW c) Wh), Q', (more_nth _ _ _ _ (uo_att _ _ U) At). reflexivity.
 Qed.
@@ -251,7 +255,7 @@ End K.
 (** IV1366 *)
 Theorem join_run : exists K t, L.JRun (Y.many a) b t /\ L.On_record (Y.many a) b t /\ L.Goods (Y.many a) b t /\
   (forall k, k < K -> Y.at_c k (L.dn (Y.many a) b t) = w1 k ++ w2 k) /\ (forall k, K <= k -> m_cl (h M) k = Cl s0 None [] /\ Y.at_c k (L.dn (Y.many a) b t) = []) /\
-  (forall c, c < N -> L.ups (Y.many a) b c t = W c) /\
+  ((forall c, c < N -> L.ups (Y.many a) b c t = W c) /\ forall c, N <= c -> L.ups (Y.many a) b c t = []) /\
   (forall k x p l, L.Rec_of (Y.many a) b t (k, x) p (Some l) -> drawn_for (L.g_X b) yo k p = Some l) /\
   (forall c j k i, Y.Sent_for a b t c j k i <-> c < N /\ L.Is_asked (L.g_side b (W c)) j /\ noted c j = Some (k, i)) /\
   PoolRight.Ledger a b t /\ (forall c j, ~ Y.Sent_own a b t c j) /\
@@ -259,7 +263,7 @@ Theorem join_run : exists K t, L.JRun (Y.many a) b t /\ L.On_record (Y.many a) b
 Proof.
   destruct (clients_end M (le_n _)) as (K & Kq). exists K, (join K). split; [exact (join_jrun K Kq)|]. split; [exact (join_record K Kq)|]. split; [exact (join_goods K)|].
   split; [intros k Lk; rewrite join_dn, (proj2 (Nat.ltb_lt _ _) Lk); reflexivity|]. split; [intros k Lk; split; [exact (Kq k Lk)|rewrite join_dn, (proj2 (Nat.ltb_ge _ _) Lk); reflexivity]|].
-  split; [intros c Lc; rewrite join_up, (proj2 (Nat.ltb_lt _ _) Lc); reflexivity|]. split; [intros k x p l R; apply (join_rec K Kq) in R as (_ & Q); symmetry; exact Q|].
+  split; [split; intros c Lc; rewrite join_up, ?(proj2 (Nat.ltb_lt _ _) Lc), ?(proj2 (Nat.ltb_ge _ _) Lc); reflexivity|]. split; [intros k x p l R; apply (join_rec K Kq) in R as (_ & Q); symmetry; exact Q|].
   split; [|split; [exact (join_ledger K Kq)|split; [|exact (join_sound K Kq)]]].
   2:{ intros c j So. apply (join_sent K Kq) in So as (_ & _ & Q). unfold sends in Q. destruct (noted c j); discriminate Q. }
   intros c j k i. unfold Y.Sent_for, L.snt_. rewrite (join_sent K Kq). unfold sends. split; intros (A & B & C); (split; [exact A|split; [exact B|]]).

@@ -796,6 +796,7 @@
 | `docs/hs-domain-iii-b3-v1.md`、`theories/HSDStrict.v`、`theories/HSDWireSem.v` | HSD-III-B 第三部分：H₁ 下 S₀、S₁ 配严格客户端 NO，整张表；HF 运行上 H₁-wire 推出 H₁-sem |
 | `docs/fs-i-a.md`、`theories/FSHead.v`、`theories/FSHead21.v`、`theories/FSWindow.v` | FS-I-A：HTTP 规范多种解释的审查、候选清单与十项裁决；HEAD 响应的生成与发送；HTTP/2 负窗口的三种读法 |
 | `docs/fs-i-b.md`、`theories/FSLocal.v`、`theories/FSInterp.v`、`theories/FSOrder.v`、`theories/FSApart.v`、`theories/FSUse.v` | FS-I-B：HTTP/1.1 的多解释合规语义；两端独立的规则、解释参数与历史对应、包含次序、分离见证、SD 2.1 接口与下游交付 |
+| `docs/fs-s10-a.md`、`docs/entry/fs-end.md`、`theories/FSEnd.v`、`theories/FSEndEx.v`、`theories/FSEnd21.v` | FS-S10-A：SD 的响应边界承诺审查；生成承诺、发送进度与最终有效边界，与冻结 SD 2.0、SD 2.1 的关系，各种改法的反例 |
 | `docs/hs-domain-iv-a-v1.md`、`theories/HSDSd21.v` | HSD-IV-A（评审通过）：HTTP/1.1 的 S₂ + H₁ 迁到 SD 2.1，SD 2.1 失步 ⇔ Astray，加上两项来源前提后为有条件的 YES |
 | `docs/qa-i.md` | QA-I 报告：现有语义能力审计，QA01–QA10 与 QA-F01–F08，Q1–Q6 的正式裁决与剩余义务 |
 | `docs/qa-ii-a.md` | QA-II-A 报告：请求读取规则的局部替换，QA11–QA20，保守性、边界偏差、结构不变量与裁决 |
@@ -1265,6 +1266,7 @@
 | `implementations/models/attribution/`、`docs/delta-iv-b2.md` | DELTA-IV-B2：单连接归属与 SD 2.1 的对应。`LineCuts` 是一条线上两端的切分，`ConnRun` 是两端可以不一致的连接，`ConnSide` 是到 SD 2.1 的映射，`ConnSafe` 是归属定理的提升与单连接定理，`ConnEngine` 接到 `TRLink`，`ConnCases` 是见证 |
 | `implementations/conn/`、`docs/delta-iv-b3.md`、`scripts/check-iv-conn.sh` | DELTA-IV-B3：实现要证明什么才能使用单连接定理。通用部分在 `implementations/models/attribution/`：`LineDuty` 是两个方向的义务，`WeakReads` 与 `WeakCases` 是较弱源站的条件与反例，`ConnBook`、`ConnUnits` 从状态到历史，`ConnReal`、`ConnDuty` 从实现记录到 SD 2.1。`implementations/conn/` 是 nginx 接 nginx 的实例：`NgxHeads`、`NgxView`、`NgxFront`、`NgxOwn` 是两个方向的对应，`NgxBook` 是单连接定理，`NgxReal` 是来源，`NgxBoth` 与 IV-XV 比较 |
 | `implementations/whole/`、`docs/delta-iv-b4.md`、`scripts/check-iv-whole.sh` | DELTA-IV-B4：nginx 接 nginx 的整链执行与 DELTA-IV-B3 的上游连接历史合到一个 SD 2.1 执行上。`OneDomain` 是两个执行域的关系，`OneConnUp` 是上游历史与整链事实的对应，`OneRegister` 是 `Registers` 五项与主定理，`OneWit` 是见证 |
+| `implementations/whole/PoolBook.v`、`PoolWide.v`、`PoolApart.v`、`PoolWideWit.v`、`implementations/conn/PoolOwn.v`、`docs/delta-v.md` | DELTA-V-C：多个客户端共享上游连接，不要求代理写给源站的请求符合严格文法。`PoolOwn` 是源站从连接上读走了什么，`PoolBook` 是每条上游连接的历史，`PoolWide` 是联合执行与 `Registers`，`PoolApart` 是跨客户端归属，`PoolWideWit` 是见证 |
 | `implementations/hapconn/`、`docs/delta-iv-c.md`、`scripts/check-iv-hapconn.sh` | DELTA-IV-C：客户端、HAProxy 与 nginx 按 SD 2.1。`HcUnits`、`HcRow`、`HcLink` 不提任何实现：按长度表示消息、允许连续发送的客户端连接、两条连接合成一条链路；`HcHap`、`HcNgx`、`HcUp` 是 HAProxy 与 nginx 之间的连接，五项义务与可达性；`HcGot`、`HcCli`、`HcHop` 是客户端连接、整条链路与 IV-F43；`HcCut` 是符合语法的客户端，`HcWit` 是两个可达见证，`HcThere` 说明 nginx 读到的请求在客户端一侧确实有对应的一个 |
 | `implementations/models/source/TomcatSource.v`、`TwoSources.v`、`docs/delta-iv-d.md` | DELTA-IV-D：Tomcat 作为第二个源站，与 Node.js 用同一条组合定理；共同的历史、分岔与丢失请求的见证 |
 | `implementations/models/source/NodeCause.v`、`implementations/conn/NodeNgx.v`、`docs/delta-iv-q1.md` | DELTA-IV-Q1：默认配置的 Node.js 多给一次响应的准确原因；nginx 写出的请求排除了其中的解析错误 |

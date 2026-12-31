@@ -243,7 +243,7 @@ nix develop --command python3 scripts/pr-check.py --full   # 同上，不跳过�
 | 只列为“reported”，在 GitHub 上同样算失败 | 资产登记表与 CI 作业证据（`ar-*.py`，EVAL 除外）、`ar-collect`、入口文档片段、文档引用的定理陈述、EV 证据记录之间的一致性、PC 证据表（`pc-accept.sh`）、证明项依赖记录（`impl-deps-term`、`ev-term-deps`），以及这些检查器自己的测试 |
 
 - 不在这份清单里的只有 VST、`nginx-e2e` 与 `validation`：前两者用另一套工具链（含非自由的 CompCert），编译以小时计；`validation` 要构建真实的 nginx。它们在合入后的 main 与手动全量运行中检查（第 10 节）。
-- 全量运行用同一份清单从头检查一遍，不复用任何结果，约 1 到 2 小时。没有定时运行，需要时由仓库所有者手动发起：Actions 页面的 `build`，分支选 main，`before` 留空；或 `gh api -X POST repos/{owner}/{repo}/actions/workflows/ci.yml/dispatches -f ref=main`。冻结条目被就地改写要与旧提交比较才看得出，所以全量运行的 EVAL 检查以三天前的 main 为基准。
+- 全量运行用同一份清单从头检查一遍，不复用任何结果，约 1 到 2 小时。没有定时运行，需要时由仓库所有者手动发起：在 Actions 页面选择 `build` 工作流、`main` 分支，并将 `before` 留空；或 `gh api -X POST repos/{owner}/{repo}/actions/workflows/ci.yml/dispatches -f ref=main`。冻结条目被就地改写要与旧提交比较才看得出，所以全量运行的 EVAL 检查以三天前的 main 为基准。
 - `scripts/build.sh` 编译全部证明：`theories/` 用全部核；nginx 桥接中加载连接模型 `PCNgxConn` 的十几个文件各要 8 到 10 GB，每 12 GB 内存一个任务；其余桥接文件最多约 5.3 GB，每 6 GB 一个任务。直接 `dune build` 在 16 GB、4 核的机器上从零编译会耗尽内存。
 - 命令逐条运行，单条最多占约 9.5 GB 内存；检查器自测只用 Python，并行运行。
 - `scripts/build.sh` 与 `pr-check.py` 都把 `DUNE_CACHE` 设为 `enabled`，与 CI 相同，避免两种设置交替使用时重新编译。

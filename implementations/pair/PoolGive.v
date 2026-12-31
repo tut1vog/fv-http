@@ -84,7 +84,7 @@ Theorem handed h M : W.phist_w cc cd1 cd2 hostv h M -> exists g N f L, run_of h 
   forall (a b : L.engine) (w1 w2 : nat -> list (L.g_ev a)) (V : nat -> list (L.g_ev b)) (yo : L.g_X b), L.Lawful a -> Y.Steady a -> L.Lawful b -> L.g_good a [] -> L.g_good b [] -> ~ Z_.Desync_on (L.g_side a []) -> ~ Z_.Desync_on (L.g_side b []) ->
   (forall k, Client_seen (zs hostv) g N a w1 w2 k) -> (forall c w, nth_error (m_cs (g N)) c = Some w -> Server_seen g N b V c w) ->
   exists K t, L.JRun (Y.many a) b t /\ L.On_record (Y.many a) b t /\ L.Goods (Y.many a) b t /\
-    (forall k, k < K -> Y.at_c k (L.dn (Y.many a) b t) = w1 k ++ w2 k) /\ (forall c, c < length (m_cs (g N)) -> L.ups (Y.many a) b c t = V c) /\
+    (forall k, k < K -> Y.at_c k (L.dn (Y.many a) b t) = w1 k ++ w2 k) /\ ((forall c, c < length (m_cs (g N)) -> L.ups (Y.many a) b c t = V c) /\ forall c, length (m_cs (g N)) <= c -> L.ups (Y.many a) b c t = []) /\
     (forall k, K <= k -> m_cl (g N) k = Cl s0 None [] /\ Y.at_c k (L.dn (Y.many a) b t) = []) /\
     (forall k x p l, L.Rec_of (Y.many a) b t (k, x) p (Some l) -> drawn_for g N (L.g_X b) yo k p = Some l) /\
     (forall c j k i, Y.Sent_for a b t c j k i <-> c < length (m_cs (g N)) /\ L.Is_asked (L.g_side b (V c)) j /\ nth_error (loans c L) j = Some (k, i)) /\

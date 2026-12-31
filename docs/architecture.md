@@ -332,7 +332,7 @@ flowchart TD
 | 客户端、nginx 代理与 nginx 源站的执行，两个 nginx 都可以拒绝 → `TRPart1` 上的 `TRLink.JRun`，没有 SD 2.1 失步，没有 `Real_desync`（IV-XXIV） | 一般定理，域内历史的每个时刻，满足连接保持条件；函数模型 | `RefuseRun.sw_quiet`、`RefuseConn.conn_refused`、`RefuseNgx.both_link`、`RefuseTaken.both_registers`；见证 `RefuseWit.proxy_refuses`、`RefuseWit.origin_refuses`、`RefuseTakenWit.own_page_real`、`RefuseTakenWit.passed_page_real` | 建立在 IV-XIX 的事实、IV-XX 的 `PartConn` 与 `PartLink` 之上；`RefuseRun` 不使用实现的常量，见 [`iv-xxiv.md`](iv-xxiv.md) |
 
 | `HFMulti.Steady` 的沿途数量界 ⇄ 归属命题的前提（HS269–HS272） | 已证：请求级记录由 `HFMulti.conn_asked` 直接给出所需事实（`HSFree.asked_has_request`）、连接级记录的序号被钉在客户端请求数上（`HSFree.answer_has_request`）、该序号不会被检验（`HSFree.crossing_index_not_read`） | `theories/HSFree.v` | HS273：让 `HFMulti.Ahead`／`HFMulti.GI` 容纳没有请求的那个序号 |
-| 单客户端整条链路的执行（IV-XV）→ 多客户端执行模型 → `TRMany` 上的 `TRLink.JRun`（DELTA-V） | 前一步无前提；后一步在 `PoolSeen.Fit` 内；函数模型 | `PoolOne.one_client`、`PoolGive.given`、`PoolSeen.pool_sd21`、`PoolTaken.pool_registers`；见证 `PoolTwo.two_clients`、`PoolTakenWit.two_taken` | 建立在 `PoolView` 与 SD 研究线的 `TRMany` 之上；`PoolLink` 不使用实现的常量，见 [`delta-v.md`](delta-v.md) |
+| 单客户端整条链路的执行（IV-XV）→ 多客户端执行模型 → `TRMany` 上的 `TRLink.JRun`（DELTA-V） | 前一步无前提；后一步在 `PoolWide.Fit_any` 内；函数模型 | `PoolOne.one_client`、`PoolGive.given`、`PoolSeen.pool_sd21`、`PoolTaken.pool_registers`、`PoolWide.wide_whole`、`PoolApart.pool_apart`；见证 `PoolTwo.two_clients`、`PoolTakenWit.two_taken` | 建立在 `PoolView` 与 SD 研究线的 `TRMany` 之上；`PoolLink` 不使用实现的常量，见 [`delta-v.md`](delta-v.md) |
 
 | `HFMulti.final_case` 的两支定界划分 ⇄ 末条响应的记录（HS260、HS261） | 已证：左支不约束客户端如何收尾，排除右支只需 `HSGot.opens`（`HSGot.sim_client_step_open`、`HSGot.steady_siminv_open`），协议切换收尾进入结论 | `theories/HSGot.v` | HS262 的运行级前提、`ByClose` 一支（HF-III-H3） |
 
@@ -585,6 +585,8 @@ flowchart TD
 `theories/HSSeen.v`（HS685）只有一个对类型通用的 `Section`，不引用 HTTP 的任何东西，是 `theories/HSH3Seen.v` 与 `theories/HSH2Seen.v` 共用的那一层。`theories/HSH2Seen.v`（HS685）从 `theories/HFXH2Wire.v` 取事件表与 `said_`、从 `theories/HFXH2Msg.v` 取 `Generated`、`Delivered`、`Whole_`、从 `theories/HFXH2Ex.v` 取驱动器与动作宏（`pass_`、`out_`）造 `one_unread`，从 `theories/HSH2One.v` 取 HS641 的交换作另一半见证，来源事实则来自 `theories/HSH2Src.v`。它不依赖 HTTP/3 的任何文件。
 `theories/HSH2Made.v`（HS688–HS689）坐在 SD-2.1-B 之上：来源登记、使用事实与判定来自 `theories/TRMade2.v`（`RMake`、`RSay`、`RTake`、`TRMade2.conn`、`Takes`、`Astray`、`Desync_plus`、`desync_is`、`same_quiet`、`Grounded2`），见证来自 `theories/TRMade2Ex.v`（`normal_fine`、`other_seen`、`two_c`、`two_ends`），框架引理来自 `theories/HSSeen.v`，与 HS685 那份较粗投影的关系经 `theories/HFXH2Into.v` 的 `shape`。它不改上游的任何定义，也不依赖 HTTP/3 的文件。
 `theories/HSVers.v`（HS690）是 HS-VI-D 的收口：它只取别处已证的结论，自己只加 HTTP/1.1 的实例化。向下取 `theories/HSDSd21.v`（HSD-IV-A 的 `zt` 四种登记与 `zt_is`）、`theories/TRMade1.v`（`RRun`、`conn`、`Takes`），框架取 `theories/HSSeen.v`，汇总时引用 `theories/HSH2Made.v` 与 `theories/HSH3Seen.v`。它不新增任何执行、见证或假设。
+| HF-X 执行 → HEAD 响应的发送约束 | 比较生成文本与已写出字节 | `theories/FSHead.v`、`theories/FSHead21.v` | 不修改 SD 定义 |
+| SD 的 HTTP/1.1 行为 → 最终有效边界 | 分开生成承诺、发送进度与最终有效边界，并与冻结的失步比较 | `theories/FSEnd.v`、`theories/FSEndEx.v`、`theories/FSEnd21.v` | 不修改 SD 定义 |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分
