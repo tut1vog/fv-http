@@ -16,10 +16,12 @@ SD 2.1 的定义没有改动，nginx 模型没有改动，没有运行过真实�
 | 由此得到什么 | 没有 `Link_desync`，也没有 `Real_desync`：登记的来源没有错配，代理实际取用的内容也没有错配 | 同上 |
 | 对单个八位组 | 客户端用于请求 i 的八位组，不论实际取自上游的哪个八位组，后者在 nginx 自己的记录中都是为代理替请求 i 发出的那个请求生成的 | `OneRegister.one_real_source` |
 
-与 IV-XXIV 的 `RefuseTaken.both_registers` 相比，有两处不同：
+与 IV-XXIV 的 `RefuseTaken.both_registers` 相比，有三处不同：
 
 1. **上游一侧的来源是 nginx 自己的记录**（`NgxReal.nginx_side`），不再是整链执行自带的事实。B3 证明的“由实现记录决定来源”因此进入了整链结论。
 2. **不再要求上游连接满足连接保持条件**。`RefuseNgx.Kept_b` 有客户端一侧和上游一侧两半，这里只剩客户端一侧（`OneRegister.Kept_down`）。B3 的历史对每个可达状态都存在，不需要另外假设上游的响应使连接得以保持。
+
+3. **不要求代理写给源站的请求是严格的。** DELTA-III-D 以后，这一条明写在 `Kept_b` 的上游一侧（`OverNgx.Writes`，DELTA-O63），`Kept_down` 不含它。客户端仍须严格，见 [DELTA-III-D 的合并回归](delta-iii-d.md#f41)。
 
 ## 二、两个执行域
 
