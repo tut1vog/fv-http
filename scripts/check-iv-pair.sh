@@ -36,7 +36,8 @@
 #   origins name no judgement of SD 2.0 or 2.1 (PoolWorld), so none is left out
 #   for being unsafe; the entries of the pool do not look at whom the model
 #   notes a request for (PoolLoans.deals); and connections are put together
-#   with no implementation named (PoolLink);
+#   with no implementation named (PoolLink); what an octet was really taken
+#   from is said without the record and without a judgement (PoolTaken.Taken);
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -57,7 +58,7 @@ own = {"ClientRun.v": ["wstep"], "ConnSide.v": ["Conn_facts", "Conn_deeds"], "On
        "FrontRun.v": ["front_step"], "WholeBefore.v": ["wstep_before"], "RefusedFrontWit.v": ["Go"], "WideFrontWit.v": ["Go"],
        "SameHead.v": ["eats"], "TakenFrom.v": ["from", "ann_field", "ann_fields", "ann_frame", "ann_head", "eat_from", "wrote"], "RefuseTaken.v": ["wide_wrote"], "RefusePage.v": ["part"],
        "PoolView.v": ["xstep", "xrun", "mrun"], "PoolRule.v": ["step", "run", "qstep", "qrun"], "PoolSource.v": ["wstep", "wrun"], "PoolWit.v": ["psteps"],
-       "PoolLoans.v": ["deal", "stand", "lrun"], "PoolWorld.v": ["pstep_w"]}
+       "PoolLoans.v": ["deal", "stand", "lrun"], "PoolWorld.v": ["pstep_w"], "OneEnd.v": ["Nginx_at"]}
 bad = []
 for f in sorted(glob.glob("implementations/pair/*.v")):
     s = open(f, encoding="utf-8").read()
@@ -150,5 +151,8 @@ uses PoolEntries "PoolView" 'NgxProxy\.u_open' "From IVPair Require PoolLoans." 
 uses PoolPut "$roles|$bridge|PoolView|PoolLoans" 'TRMany\.Sent_for|TRLink\.Rec_of' "From IVPair Require PoolLink." IVPair.PoolLink.multi_run IVPair.PoolLink.multi_rec IVPair.PoolLink.multi_sent
 uses PoolWhole "$hap" 'PoolWorld\.phist_w' "From IVPair Require PoolGive PoolOne PoolTwo." \
   IVPair.PoolGive.given IVPair.PoolGive.handed IVPair.PoolOne.one_client IVPair.PoolTwo.two_clients
+uses PoolSources "$hap|ConnDrawn|PoolDraw|PoolNgx|PoolJoin|PoolGive|PoolSeen|TRDesync|TRRelay|TRLink|HFClientConn|HFClientRead|HFXRun|HFConn" 'NgxProxy\.decide_head' "From IVPair Require PoolTaken." IVPair.PoolTaken.Taken
+uses PoolReal "$hap" 'PoolWorld\.phist_w' "From IVPair Require PoolSeenWit PoolTakenWit." \
+  IVPair.PoolSeen.pool_sd21 IVPair.PoolSeenWit.two_joint IVPair.PoolTaken.pool_real IVPair.PoolTaken.pool_whole IVPair.PoolTakenWit.two_taken
 
 finish_checks

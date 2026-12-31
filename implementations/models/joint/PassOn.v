@@ -83,6 +83,14 @@ Lemma head_given h u n n' : D.answer h [] u n n' -> exists x, D.s_resp n' = D.s_
 Proof. intros S. destruct S. subst a. eexists. split; [reflexivity|apply app_nil_r]. Qed.
 
 (** ** The transaction that gives a body *)
+(** What the proofs below need of the proxy.  A piece of a proxy has it too:
+    one client, and one connection that others have used as well. *)
+Record Flowing (p : X.pst) : Prop := mkFlowing {
+  fl_nd : NoDup (map fst (X.p_src p));
+  fl_there : forall i m, In (i, Some (0, m)) (X.p_src p) -> exists r, XL.FR (X.p_cs p) 0 m r;
+  fl_one : forall i i' q, In (i, Some q) (X.p_src p) -> In (i', Some q) (X.p_src p) -> i = i';
+  fl_body : forall k x u f c cl, X.p_tx p = Some x -> X.t_ph x = X.TBody k f c cl -> nth_error (X.p_cs p) k = Some u ->
+    exists i e l r, X.u_rd u = l ++ [r] /\ In (i, Some (k, length l)) (X.p_src p) /\ XL.FE (X.p_n p) i e /\ D.e_upto e = D.Open }.
 Lemma flowing host p k x u f c cl : W.Good host p -> X.p_tx p = Some x -> X.t_ph x = X.TBody k f c cl -> nth_error (X.p_cs p) k = Some u ->
   exists i e l r, X.u_rd u = l ++ [r] /\ In (i, Some (k, length l)) (X.p_src p) /\ XL.FE (X.p_n p) i e /\ D.e_upto e = D.Open.
 Proof.
@@ -91,6 +99,12 @@ Proof.
   exists i, e, l, r0. split; [exact Q|]. split; [|auto]. replace (length l) with m; [exact I|]. rewrite Q in G2. destruct (Nat.lt_trichotomy m (length l)) as [L|[L|L]]; [|exact L|]; exfalso.
   - rewrite nth_error_app1 in G2 by exact L. exact (El _ (nth_error_In _ _ G2) N).
   - assert (H : m < length (l ++ [r0])) by (apply nth_error_Some; congruence). rewrite length_app in H. cbn in H. lia.
+Qed.
+
+Lemma flowing_of host p : W.Good host p -> Flowing p.
+Proof.
+  intros R. pose proof (W.go_src _ _ R) as Sr. split; [exact (XL.so_nd _ _ _ Sr)| |exact (XL.so_one _ _ _ Sr)|intros k x u f c cl; exact (flowing host p k x u f c cl R)].
+  intros i m I. destruct (XL.so_of _ _ _ Sr _ _ _ I) as (_ & r & _ & Fr & _). eauto.
 Qed.
 
 (** A request in the form of HTTP/0.9 has an answer without a head. *)
@@ -137,19 +151,19 @@ Proof.
 Qed.
 
 (** The head that the proxy finds, and the method for which it reads. *)
-Lemma head_is E p k v x ca h d o m : XF.Inv host p -> Fed E p -> (forall i e, nth_error E i = Some e -> Gave hostv p i e) -> Reading E p -> nth_error (X.p_cs p) k = Some v -> X.p_tx p = Some x -> X.t_ph x = X.THead k ca -> X.read_head (X.there v) = Some h -> X.decide_head h = Some d ->
+Lemma head_is E p k v x ca h d o m : Ready hostv E p -> Fed E p -> Reading E p -> nth_error (X.p_cs p) k = Some v -> X.p_tx p = Some x -> X.t_ph x = X.THead k ca -> X.read_head (X.there v) = Some h -> X.decide_head h = Some d ->
   D.s_cur (X.p_n p) = Some o -> D.Meth (D.o_c o) m -> k = 0 /\ exists cs g a q r, X.p_cs p = v :: cs /\ nth_error E (length (X.u_rd v)) = Some g /\ nth_error (asked p) (length (X.u_rd v)) = Some a /\ MadeOf hostv p a q /\ O.resp_ok r /\ (Z.of_nat (length (O.r_body r)) < 2 ^ 63)%Z /\
     D.e_text g = O.resp_text (req_method q) r /\ h = RH.seen r /\ m = req_method q /\ X.u_used v = upto E (length (X.u_rd v)) /\
     exists l, nth_error (D.s_lives (X.p_n p)) (D.now (X.p_n p)) = Some l /\ D.l_end l = D.o_c o /\ D.o_hand o = true.
 Proof.
-  intros Iv F G P H Et Ph H0 H3 H4 H5. assert (Al : forall i e, nth_error E i = Some e -> exists m r, O.resp_ok r /\ D.e_text e = O.resp_text m r) by (intros i e Q; destruct (G i e Q) as (_ & _ & _ & a & q & r & _ & _ & Ok & _ & Tx); eauto).
+  intros [Hl La Al _ G] F P H Et Ph H0 H3 H4 H5.
   unfold Fed, Reading in *. destruct (X.p_cs p) as [|v0 cs] eqn:Ec; [destruct k; discriminate H|]. destruct F as ((z & F) & Fo). destruct k as [|k].
   2:{ exfalso. rewrite Forall_forall in Fo. pose proof (Fo _ (nth_error_In cs k H)) as Z0. rewrite (there_nil _ Z0) in H0. discriminate H0. }
-  split; [reflexivity|]. injection H as ->. destruct P as [A P U]. unfold Place in P. rewrite Et in P. unfold X.tx_on in P. rewrite Ph in P. destruct P as (P1 & P2). destruct (next_head _ _ _ _ _ F U P2 H0 Al) as (e & Ee & Hh). destruct (G _ _ Ee) as (_ & _ & _ & a & q & r & Ea & Mq & Ok & Bd & Tx). pose proof (Hh _ _ Ok Tx) as Eh.
+  split; [reflexivity|]. injection H as ->. destruct P as [A P U]. unfold Place in P. rewrite Et in P. unfold X.tx_on in P. rewrite Ph in P. destruct P as (P1 & P2). destruct (next_head _ _ _ _ _ F U P2 H0 Al) as (e & Ee & Hh). destruct (G _ _ _ _ _ eq_refl Et Ph Ee) as (_ & _ & _ & a & q & r & Ea & Mq & Ok & Bd & Tx). pose proof (Hh _ _ Ok Tx) as Eh.
   exists cs, e, a, q, r. split; [reflexivity|]. do 7 (split; [assumption|]). enough (Hq : m = req_method q /\ exists l, nth_error (D.s_lives (X.p_n p)) (D.now (X.p_n p)) = Some l /\ D.l_end l = D.o_c o /\ D.o_hand o = true) by (destruct Hq; auto).
-  destruct (XF.iv_conn _ _ Iv 0 v) as ((l1 & a1 & k1 & (S1 & _) & B1 & _) & _); [rewrite Ec; reflexivity|]. rewrite Et in B1. destruct (B1 _ eq_refl) as (_ & N1 & _); [unfold X.tx_on; rewrite Ph; reflexivity|]. unfold asked in Ea. rewrite Ec, S1 in Ea. rewrite S1, length_app, Nat.add_comm in P1. cbn [length Nat.add] in P1. injection P1 as P1.
-  rewrite nth_error_app2 in Ea by lia. replace (length (X.u_rd v) - length l1) with 0 in Ea by lia. injection Ea as <-. destruct (XF.iv_tx _ _ Iv _ Et) as (_ & _ & _ & W). rewrite Ph in W. destruct W as (o1 & Eo1 & Lf & _ & Ho & Nw). rewrite Eo1 in H4. injection H4 as <-.
-  destruct (XF.iv_held _ _ Iv _ Eo1) as (_ & X1). destruct (X1 Ho Lf) as (l2 & lv & Es & Ec1 & _). assert (Nl : D.now (X.p_n p) = length l2) by (unfold D.now; rewrite Eo1, Lf, Es, length_app, Nat.add_comm; reflexivity).
+  destruct (La _ _ _ _ eq_refl Et Ph) as (W & l1 & a1 & S1 & N1). unfold asked in Ea. rewrite Ec, S1 in Ea. rewrite S1, length_app, Nat.add_comm in P1. cbn [length Nat.add] in P1. injection P1 as P1.
+  rewrite nth_error_app2 in Ea by lia. replace (length (X.u_rd v) - length l1) with 0 in Ea by lia. injection Ea as <-. destruct W as (o1 & Eo1 & Lf & _ & Ho & Nw). rewrite Eo1 in H4. injection H4 as <-.
+  destruct (Hl _ Eo1) as (_ & X1). destruct (X1 Ho Lf) as (l2 & lv & Es & Ec1 & _). assert (Nl : D.now (X.p_n p) = length l2) by (unfold D.now; rewrite Eo1, Lf, Es, length_app, Nat.add_comm; reflexivity).
   split; [|exists lv; rewrite Nl, Es, nth_error_app2, Nat.sub_diag by lia; auto]. rewrite Nl in Nw.
   destruct Mq as [(l' & m' & t & fs & lo & El & Ln & Lm & _ & _ & Eq) _]. rewrite N1, <- Nw, Es, nth_error_app2, Nat.sub_diag in El by lia. injection El as <-. destruct H5 as (lo' & Ln' & ->). rewrite Ec1 in Ln. rewrite (shown_one _ _ _ Ln Ln'), Lm, zoct_zs. cbv zeta in Eq. rewrite Eq. reflexivity.
 Qed.
@@ -184,19 +198,18 @@ Lemma pass_head E n n' cs sr no x p k ca u h d o m l pre mid post fr c mk y : le
   let p0 := X.P n cs (Some (X.Tx no x p (X.THead k ca))) sr in
   let p1 := X.P n' (X.setn k (X.reads u (X.uh_len h) (X.u_rd u ++ [X.Rd (X.u_used u) (if X.over f then Some (X.u_used u + X.uh_len h) else None) true (pred (length (X.u_att u)))])) cs)
     (Some (X.Tx no x p (if X.over f then X.TDone k (X.de_close d) else X.TBody k f c (X.de_close d)))) (sr ++ [(length (D.s_resp n), Some (k, length (X.u_rd u)))]) in
-  W.Good host p0 -> More (D.s_lives (X.p_n p0)) (D.s_lives (X.p_n p1)) -> More (asked p0) (asked p1) -> Fed E p0 -> (forall i e, nth_error E i = Some e -> Gave hostv p0 i e) -> Reading E p0 -> AllPassed p0 E ->
+  Ready hostv E p0 -> Flowing p0 -> More (D.s_lives (X.p_n p0)) (D.s_lives (X.p_n p1)) -> More (asked p0) (asked p1) -> Fed E p0 -> Reading E p0 -> AllPassed p0 E ->
   nth_error cs k = Some u -> X.read_head (X.there u) = Some h -> X.decide_head h = Some d -> D.s_cur n = Some o -> D.Meth (D.o_c o) m -> X.uh_code h <> 101%Z -> X.down_code (X.is_head m) (X.uh_code h) (lo_version l) d = (c, fr, mk) -> Forall (X.relayed (X.uh_fs h)) (pre ++ mid ++ post) ->
   D.s_resp n' = D.s_resp n ++ [D.OutEv (D.now n) true y (if negb (X.over f) then D.Open else D.Whole)] ->
   (forall r, h = RH.seen r -> (nine_end (D.o_c o) = false -> (Z.of_nat (length (O.r_body r)) < 2 ^ 63)%Z -> fr = relayed_len r -> y = RH.resp_head (down_of r pre mid post (D.o_keep o))) /\ (nine_end (D.o_c o) = true -> y = [])) ->
   (forall i k m q r r', In (i, Some (k, m)) (X.p_src p0) -> Passed p0 E i m q r r' -> Passed p1 E i m q r r') /\ AllPassed p1 E.
 Proof.
-  intros f p0 p1 R M1 M2 F G P Al H H0 H3 H4 H5 H2 H7 H9 Er Hy. pose proof (W.go_src _ _ R) as Sr. unfold p0, p1 in *. clear p0 p1.
-  destruct (head_is E _ k u _ ca h d o m (W.go_inv _ _ R) F G P H eq_refl eq_refl H0 H3 H4 H5) as (-> & cs0 & g & a & q & r & Ec & Eg & Ea & Mq & Ok & Bd & Tx & -> & -> & Us & lv & Lv1 & Lv2 & Lv3). cbn [X.p_cs] in Ec. subst cs. clear H.
+  intros f p0 p1 G R M1 M2 F P Al H H0 H3 H4 H5 H2 H7 H9 Er Hy. unfold p0, p1 in *. clear p0 p1.
+  destruct (head_is E _ k u _ ca h d o m G F P H eq_refl eq_refl H0 H3 H4 H5) as (-> & cs0 & g & a & q & r & Ec & Eg & Ea & Mq & Ok & Bd & Tx & -> & -> & Us & lv & Lv1 & Lv2 & Lv3). cbn [X.p_cs] in Ec. subst cs. clear H.
   assert (Fr : f = X.FLen (RH.zlen (O.resp_body (req_method q) r))) by exact (RH.frame_len _ _ _ Ok Bd H3). clearbody f. subst f. destruct (RH.head_len r Ok Bd) as (c1 & Hd). rewrite Hd in H3. injection H3 as <-. rewrite down_code_of in H7. injection H7 as <- <- <-.
   destruct (Hy r eq_refl) as (Y1 & Y2). pose proof (XL.fe_app _ _ _ Er) as Fe. eapply two_passed; [exact Al|reflexivity| |].
   + intros i k m q0 r0 r' I. same_by M1 M2; [intros e X1; apply Fe; left; exact X1|]. intros t St u' cs' x' f0 c0 cl0 E1 _ _ L. exfalso. cbn [X.p_cs] in E1. rewrite set_head in E1. injection E1 as <- <-. cbn [X.reads X.u_rd] in L. rewrite length_app in L. cbn in L.
-    destruct (XL.so_of _ _ _ Sr _ _ _ I) as (_ & x1 & _ & ((w & W1 & W2) & _) & _). destruct k as [|k]; [injection W1 as <-; assert (m < length (X.u_rd u)) by (apply nth_error_Some; congruence); lia|].
-    destruct (Al _ _ _ I) as (K & _). discriminate K.
+    destruct (Al _ _ _ I) as (-> & _). destruct (fl_there _ R _ _ I) as (x1 & (w & W1 & W2) & _). injection W1 as <-. assert (m < length (X.u_rd u)) by (apply nth_error_Some; congruence). lia.
   + intros i k m [[= <- <- <-]|[]]. split; [reflexivity|]. exists q, r, (down_of r pre mid post (D.o_keep o)). eexists. exists 0. set (b := O.resp_body (req_method q) r) in *. unfold X.over in *. split.
     * apply Fe. right. split; [reflexivity|]. split; reflexivity.
     * eauto.
@@ -209,10 +222,10 @@ Proof.
     * intros u' cs' x' f0 c0 cl0 E1 [= <-] E3 L. cbn [X.p_cs] in E1. rewrite set_head in E1. injection E1 as <- <-. cbn [X.t_ph] in E3. destruct (_ <=? 0)%Z; [discriminate E3|]. injection E3 as <- <- <-. split; [reflexivity|]. split; [|f_equal; unfold RH.zlen; fold b; lia].
       rewrite Nat.add_0_r. exact (f_equal (fun a => a + length (RH.resp_head r)) Us).
 Qed.
-Lemma pass_step E p p' : W.Good host p -> XL.Turns (X.p_n p) -> X.pstep cd host p p' -> (W.ServesNine (X.p_n p) -> ~ W.Headed (X.p_n p) (X.p_n p')) -> Fed E p -> (forall i e, nth_error E i = Some e -> Gave hostv p i e) -> Reading E p -> AllPassed p E ->
+Lemma pass_ready E p p' : Ready hostv E p -> Flowing p -> XL.Turns (X.p_n p) -> X.pstep cd host p p' -> (W.ServesNine (X.p_n p) -> ~ W.Headed (X.p_n p) (X.p_n p')) -> Fed E p -> Reading E p -> AllPassed p E ->
   (forall i k m q r r', In (i, Some (k, m)) (X.p_src p) -> Passed p E i m q r r' -> Passed p' E i m q r r') /\ AllPassed p' E.
 Proof.
-  intros R T S No9 F G P Al. destruct (asked_step _ _ _ _ S) as (M1 & M2). pose proof (W.go_src _ _ R) as Sr.
+  intros G R T S No9 F P Al. destruct (asked_step _ _ _ _ S) as (M1 & M2).
   assert (Ask : forall m a q, nth_error (asked p) m = Some a -> MadeOf hostv p a q -> exists a, nth_error (asked p') m = Some a /\ MadeOf hostv p' a q) by (intros m a q Q1 Q2; exists a; split; [exact (more_nth _ _ _ _ M2 Q1)|exact (made_more _ _ _ _ _ M1 Q2)]).
   assert (Two : forall (new : list (nat * option (nat * nat))), X.p_src p' = X.p_src p ++ new -> (forall i k m q r r', In (i, Some (k, m)) (X.p_src p) -> Passed p E i m q r r' -> Passed p' E i m q r r') ->
      (forall i k m, In (i, Some (k, m)) new -> k = 0 /\ exists q r r', Passed p' E i m q r r') -> (forall i k m q r r', In (i, Some (k, m)) (X.p_src p) -> Passed p E i m q r r' -> Passed p' E i m q r r') /\ AllPassed p' E).
@@ -232,8 +245,8 @@ Proof.
   - apply Still; [reflexivity|auto|]. intros u' cs' x' f c cl E1 E2 E3. destruct cs as [|v cs]; [destruct k; discriminate H0|]. rewrite set_head in E1. destruct k as [|k]; injection E1 as <- <-; [injection H0 as ->|]; do 3 eexists; repeat split; cbn; eauto.
   - apply Still; [reflexivity|auto|]. intros u' cs' x' f c cl _ [= <-] E3. discriminate E3.
   - (* PHead *) destruct (head_given _ _ _ _ H10) as (y & Er & Ty). subst y. eapply (pass_head E n n' cs sr no x p k ca u h d o m l pre mid post fr c mk); try eassumption. intros r ->. assert (N9 : ~ W.ServesNine n) by (intros Q; apply (No9 Q); do 3 eexists; exact H10).
-    destruct (nine_end (D.o_c o)) eqn:Q9; [|split; [|discriminate]; intros _ Bd ->; exact (down_text _ _ _ _ _ Bd)]. exfalso. apply nine_is in Q9 as (v9 & Q9). destruct (XF.iv_tx _ _ (W.go_inv _ _ R) _ eq_refl) as (_ & _ & _ & (o1 & Eo1 & _ & _ & Ho & _)). cbn [X.p_n] in Eo1. apply N9. exists o, v9. replace o with o1 by congruence. repeat split; congruence.
-  - (* PData *) destruct (flowing _ _ _ _ u _ _ _ R eq_refl eq_refl H) as (i0 & e0 & l & r1 & Ql & I0 & Fe0 & U0). cbn [X.p_src X.p_n] in *. destruct (Al _ _ _ I0) as (-> & q & r & r' & Pq). destruct cs as [|v cs]; [discriminate H|]. injection H as ->.
+    destruct (nine_end (D.o_c o)) eqn:Q9; [|split; [|discriminate]; intros _ Bd ->; exact (down_text _ _ _ _ _ Bd)]. exfalso. apply nine_is in Q9 as (v9 & Q9). assert (Ez : k = 0) by exact (proj1 (head_is E _ k u _ ca _ d o m G F P H eq_refl eq_refl H0 H3 H4 H5)). destruct cs as [|v0 cs]; [destruct k; discriminate H|]. subst k. destruct (rn_last _ _ _ G _ _ _ _ eq_refl eq_refl eq_refl) as ((o1 & Eo1 & _ & _ & Ho & _) & _). cbn [X.p_n] in Eo1. apply N9. exists o, v9. replace o with o1 by congruence. repeat split; congruence.
+  - (* PData *) destruct (fl_body _ R _ _ u _ _ _ eq_refl eq_refl H) as (i0 & e0 & l & r1 & Ql & I0 & Fe0 & U0). cbn [X.p_src X.p_n] in *. destruct (Al _ _ _ I0) as (-> & q & r & r' & Pq). destruct cs as [|v cs]; [discriminate H|]. injection H as ->.
     assert (Bs : forall q r r', Passed (X.P n (u :: cs) (Some (X.Tx no x p (X.TBody 0 f c cl))) sr) E i0 (length l) q r r' -> exists t x0 y0, c = X.Plain /\ f = X.FLen (Z.of_nat (length (O.resp_body (req_method q) r)) - Z.of_nat t) /\ X.there u = x0 ++ y0 /\ x0 <> [] /\ m = length x0 /\ y = D.zoct x0 /\ t + length x0 <= length (O.resp_body (req_method q) r) /\
         f' = X.FLen (Z.of_nat (length (O.resp_body (req_method q) r)) - Z.of_nat (t + length x0)) /\ PassAs (X.P n (u :: cs) (Some (X.Tx no x p (X.TBody 0 f c cl))) sr) E i0 (length l) q r r' e0 t).
     { clear q r r' Pq. intros q r r' (e & t & Pa). pose proof (pa_event _ _ _ _ _ _ _ _ _ Pa) as Fe1. assert (e = e0) as -> by (destruct Fe0, Fe1; cbn [X.p_n] in *; congruence). destruct (pa_stands _ _ _ _ _ _ _ _ _ Pa u cs _ f c cl eq_refl eq_refl eq_refl) as (Pc & _ & Pf); [rewrite Ql, length_app; cbn; lia|].
@@ -242,7 +255,7 @@ Proof.
     { destruct (Bs _ _ _ Pq) as (t & x0 & y0 & -> & _ & _ & Nx & _ & -> & _). cbn [X.dress X.closing] in H1. cbn zeta in H1. destruct (X.over f'); rewrite app_nil_r in H1; [eauto|]. destruct H1 as [(Z0 & _)|(_ & Pc)]; [|eauto]. destruct x0; [congruence|discriminate Z0]. }
     destruct Pc as (u1 & Pc & Eu1). destruct (XL.piece_fe _ _ _ _ _ _ Pc T Fe0 U0) as (e1 & V1 & V2 & V3 & V4). apply (Two []); [rewrite app_nil_r; reflexivity| |intros i k m0 []].
     intros i k m0 q0 r0 r0' I Pq0. destruct (Nat.eq_dec i i0) as [->|Ni].
-    + assert (Em : m0 = length l) by (pose proof (XL.fst_unique _ _ _ _ (XL.so_nd _ _ _ Sr) I I0) as Q; congruence). subst m0. destruct (Bs _ _ _ Pq0) as (t & x0 & y0 & -> & -> & Th & Nx & -> & -> & Lt & -> & [B1 (g & B2 & B2') (a & B3 & B3') B5 B6 (l0 & B0) B7 B8 B9]). exists e1, (t + length x0).
+    + assert (Em : m0 = length l) by (pose proof (XL.fst_unique _ _ _ _ (fl_nd _ R) I I0) as Q; congruence). subst m0. destruct (Bs _ _ _ Pq0) as (t & x0 & y0 & -> & -> & Th & Nx & -> & -> & Lt & -> & [B1 (g & B2 & B2') (a & B3 & B3') B5 B6 (l0 & B0) B7 B8 B9]). exists e1, (t + length x0).
       destruct (B9 u cs _ _ _ _ eq_refl eq_refl eq_refl) as (_ & Us & _); [rewrite Ql, length_app; cbn; lia|]. destruct F as ((z & Ez) & _). split.
       * apply V4. right. auto.
       * eauto.
@@ -254,10 +267,10 @@ Proof.
       * split; [exact Lt|]. rewrite V1, Eu1. unfold X.over. destruct (Z.leb_spec (Z.of_nat (length (O.resp_body (req_method q0) r0)) - Z.of_nat (t + length x0)) 0); [intros _; lia|discriminate].
       * intros u' cs' x' f0 c0 cl0 E1 [= <-] E3 L. rewrite set_head in E1. injection E1 as <- <-. cbn [X.t_ph] in E3. cbn [X.t_ph X.over] in E3; match type of E3 with context [Z.leb ?z0 ?z1] => destruct (Z.leb z0 z1) end; [discriminate E3|]. injection E3 as <- <- <-. split; [reflexivity|]. split; [|reflexivity]. cbn [X.reads X.u_used]. rewrite Us. lia.
     + revert Pq0. same_by M1 M2; [intros e X1; apply V4; left; auto|]. intros t St u' cs' x' f0 c0 cl0 E1 _ _ L. exfalso. cbn [X.p_cs] in E1. rewrite set_head in E1. injection E1 as <- <-. cbn [X.reads X.u_rd] in L.
-      assert (Ll : length (if X.over f' then X.fin_at (X.u_rd u) (X.u_used u + m) else X.u_rd u) = S (length l)) by (destruct (X.over f'); [rewrite fin_len|]; rewrite Ql, length_app; cbn; lia). rewrite Ll in L. injection L as ->. destruct (Al _ _ _ I) as (-> & _). apply Ni. exact (XL.so_one _ _ _ Sr _ _ _ I I0).
-  - (* PEof *) exfalso. destruct (flowing _ _ _ _ u _ _ _ R eq_refl eq_refl H) as (i0 & e0 & l & r1 & Ql & I0 & _ & _). cbn [X.p_src] in I0. destruct (Al _ _ _ I0) as (-> & q & r & r' & e & t & Pa). destruct cs as [|v cs]; [discriminate H|]. injection H as ->.
+      assert (Ll : length (if X.over f' then X.fin_at (X.u_rd u) (X.u_used u + m) else X.u_rd u) = S (length l)) by (destruct (X.over f'); [rewrite fin_len|]; rewrite Ql, length_app; cbn; lia). rewrite Ll in L. injection L as ->. destruct (Al _ _ _ I) as (-> & _). apply Ni. exact (fl_one _ R _ _ _ I I0).
+  - (* PEof *) exfalso. destruct (fl_body _ R _ _ u _ _ _ eq_refl eq_refl H) as (i0 & e0 & l & r1 & Ql & I0 & _ & _). cbn [X.p_src] in I0. destruct (Al _ _ _ I0) as (-> & q & r & r' & e & t & Pa). destruct cs as [|v cs]; [discriminate H|]. injection H as ->.
     destruct (pa_stands _ _ _ _ _ _ _ _ _ Pa u cs _ _ _ _ eq_refl eq_refl eq_refl) as (_ & _ & Pf); [rewrite Ql, length_app; cbn; lia|discriminate Pf].
-  - (* PCut *) destruct (flowing _ _ _ _ u _ _ _ R eq_refl eq_refl H) as (i0 & e0 & l & r1 & Ql & I0 & Fe0 & U0). cbn [X.p_src X.p_n] in *. destruct (XL.piece_fe _ _ _ _ _ _ H0 T Fe0 U0) as (e1 & V1 & V2 & V3 & V4). apply (Two []); [rewrite app_nil_r; reflexivity| |intros i k0 m0 []].
+  - (* PCut *) destruct (fl_body _ R _ _ u _ _ _ eq_refl eq_refl H) as (i0 & e0 & l & r1 & Ql & I0 & Fe0 & U0). cbn [X.p_src X.p_n] in *. destruct (XL.piece_fe _ _ _ _ _ _ H0 T Fe0 U0) as (e1 & V1 & V2 & V3 & V4). apply (Two []); [rewrite app_nil_r; reflexivity| |intros i k0 m0 []].
     intros i k0 m0 q0 r0 r0' I (e & t & [B1 B2 (a & B3 & B3') B5 B6 (l0 & B0) B7 B8 B9]). cbn [X.p_n] in *. destruct (Nat.eq_dec i i0) as [->|Ni].
     + assert (e = e0) as -> by (destruct Fe0, B1; congruence). exists e1, t. split; auto; [apply V4; right; auto|exact (Ask _ _ _ B3 B3')|rewrite V2; exists l0; exact (more_nth _ _ _ _ M1 B0)|rewrite V2, V3, app_nil_r, B7; f_equal; symmetry; exact (head_more _ _ _ _ _ M1 B0)|split; [exact (proj1 B8)|rewrite V1; discriminate]|]. intros u' cs' x' f0 c0 cl0 _ E2. discriminate E2.
     + exists e, t. split; auto; [apply V4; left; auto|exact (Ask _ _ _ B3 B3')|exists l0; exact (more_nth _ _ _ _ M1 B0)|rewrite B7; f_equal; symmetry; exact (head_more _ _ _ _ _ M1 B0)|]. intros u' cs' x' f0 c0 cl0 _ E2. discriminate E2.
@@ -272,6 +285,9 @@ Proof.
   - apply Still; [reflexivity|auto|]. intros u' cs' x' f c cl E1 E2 E3. destruct cs as [|v cs]; [destruct k; discriminate H1|]. rewrite set_head in E1. destruct k as [|k]; injection E1 as <- <-; [injection H1 as ->|]; do 3 eexists; repeat split; cbn; eauto.
 Unshelve. all: congruence.
 Qed.
+Lemma pass_step E p p' : W.Good host p -> XL.Turns (X.p_n p) -> X.pstep cd host p p' -> (W.ServesNine (X.p_n p) -> ~ W.Headed (X.p_n p) (X.p_n p')) -> Fed E p -> (forall i e, nth_error E i = Some e -> Gave hostv p i e) -> Reading E p -> AllPassed p E ->
+  (forall i k m q r r', In (i, Some (k, m)) (X.p_src p) -> Passed p E i m q r r' -> Passed p' E i m q r r') /\ AllPassed p' E.
+Proof. intros R T S N F G. exact (pass_ready E p p' (ready_of hostv E p (W.go_inv _ _ R) G) (flowing_of host p R) T S N F). Qed.
 (** *** All steps *)
 Lemma more_nil {T : Type} (l : list T) : l = l ++ []. Proof. symmetry. apply app_nil_r. Qed.
 (** The client side and the requests to the origin go on at every step. *)
@@ -297,7 +313,7 @@ Proof.
   - refine (pass_quiet _ _ _ [] Al M1 M2 (more_nil _) ltac:(intros i o []) _ (or_introl eq_refl)). auto.
   - destruct (W.nines_facts _ _ _ N) as (_ & _ & l & _ & _ & _ & Er & _). refine (pass_quiet _ _ _ [] Al M1 M2 (more_nil _) ltac:(intros i o []) _ (or_introl eq_refl)). intros i e. cbn [X.p_n]. unfold XL.FE. rewrite Er. auto.
   - assert (Er : D.s_resp n' = D.s_resp n ++ [D.OutEv (D.now n) true [] (if negb (X.over f) then D.Open else D.Whole)]) by (destruct A; reflexivity).
-    eapply (pass_head E n n' cs sr no x pp k ca u h d o m l [] [] [] fr c mk); try eassumption; [constructor|]. intros r _. split; [|reflexivity]. intros Q9. exfalso. destruct N as (o1 & v & E1 & _ & Pv). assert (nine_end (D.o_c o) = true) by (apply nine_is; exists v; congruence). congruence.
+    eapply (pass_head E n n' cs sr no x pp k ca u h d o m l [] [] [] fr c mk); try eassumption; [exact (ready_of hostv E _ (W.go_inv _ _ R) G)|exact (flowing_of host _ R)|constructor|]. intros r _. split; [|reflexivity]. intros Q9. exfalso. destruct N as (o1 & v & E1 & _ & Pv). assert (nine_end (D.o_c o) = true) by (apply nine_is; exists v; congruence). congruence.
   - assert (Er : exists y, D.s_resp n' = D.s_resp n ++ [y]) by (destruct A; eexists; reflexivity). destruct Er as (y & Er). refine (pass_quiet _ _ _ _ Al M1 M2 eq_refl (fun i o => One i o _) _ (or_introl eq_refl)). intros i e X1. apply (XL.fe_app _ _ _ Er). left. exact X1.
   - assert (Er : exists y, D.s_resp n' = D.s_resp n ++ [y]) by (destruct A; eexists; reflexivity). destruct Er as (y & Er). refine (pass_quiet _ _ _ _ Al M1 M2 eq_refl (fun i o => One i o _) _ (or_introl eq_refl)). intros i e X1. apply (XL.fe_app _ _ _ Er). left. exact X1.
   - assert (Er : exists y, D.s_resp n' = D.s_resp n ++ [y]) by (destruct A; eexists; reflexivity). destruct Er as (y & Er). refine (pass_quiet _ _ _ _ Al M1 M2 eq_refl (fun i o => One i o _) _ (or_introl eq_refl)). intros i e X1. apply (XL.fe_app _ _ _ Er). left. exact X1.

@@ -254,13 +254,15 @@ Theorem join_run : exists K t, L.JRun (Y.many a) b t /\ L.On_record (Y.many a) b
   (forall c, c < N -> L.ups (Y.many a) b c t = W c) /\
   (forall k x p l, L.Rec_of (Y.many a) b t (k, x) p (Some l) -> drawn_for (L.g_X b) yo k p = Some l) /\
   (forall c j k i, Y.Sent_for a b t c j k i <-> c < N /\ L.Is_asked (L.g_side b (W c)) j /\ noted c j = Some (k, i)) /\
-  PoolRight.Ledger a b t /\
+  PoolRight.Ledger a b t /\ (forall c j, ~ Y.Sent_own a b t c j) /\
   (~ L.Link_desync (Y.many a) b t <-> (forall k, k < K -> ~ Z_.Desync_on (L.g_side a (w1 k ++ w2 k))) /\ forall c, c < N -> ~ Z_.Desync_on (L.g_side b (W c))).
 Proof.
   destruct (clients_end M (le_n _)) as (K & Kq). exists K, (join K). split; [exact (join_jrun K Kq)|]. split; [exact (join_record K Kq)|]. split; [exact (join_goods K)|].
   split; [intros k Lk; rewrite join_dn, (proj2 (Nat.ltb_lt _ _) Lk); reflexivity|]. split; [intros k Lk; split; [exact (Kq k Lk)|rewrite join_dn, (proj2 (Nat.ltb_ge _ _) Lk); reflexivity]|].
   split; [intros c Lc; rewrite join_up, (proj2 (Nat.ltb_lt _ _) Lc); reflexivity|]. split; [intros k x p l R; apply (join_rec K Kq) in R as (_ & Q); symmetry; exact Q|].
-  split; [|split; [exact (join_ledger K Kq)|exact (join_sound K Kq)]]. intros c j k i. unfold Y.Sent_for, L.snt_. rewrite (join_sent K Kq). unfold sends. split; intros (A & B & C); (split; [exact A|split; [exact B|]]).
+  split; [|split; [exact (join_ledger K Kq)|split; [|exact (join_sound K Kq)]]].
+  2:{ intros c j So. apply (join_sent K Kq) in So as (_ & _ & Q). unfold sends in Q. destruct (noted c j); discriminate Q. }
+  intros c j k i. unfold Y.Sent_for, L.snt_. rewrite (join_sent K Kq). unfold sends. split; intros (A & B & C); (split; [exact A|split; [exact B|]]).
   - destruct (noted c j) as [(k' & i')|]; [|discriminate C]. injection C as C. apply Y.code_one in C as [<- <-]. reflexivity.
   - rewrite C. reflexivity.
 Qed.
