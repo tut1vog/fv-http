@@ -365,7 +365,7 @@ F365 也在本轮：`HSH3Made.grounded_not_from_wire` 说「生成之前读过�
 <!-- entry results-main 2004 -->
 ### HS688–HS689：HTTP/2 的判定也落在归属一项上
 
-见 [`hs-vi-d-h2made-v1.md`](hs-vi-d-h2made-v1.md)。在 SD-2.1-B 的 HTTP/2 执行层（`TRMade2.RRun`）上，`HSH2Made.plus_split2` 把判定拆成只看形式化连接投影的 `HSH2Made.Wire_part2` 与归属 `TRMade2.Astray`；归属与判定都不被投影加客户端使用事实决定（`HSH2Made.astray_not_on_use2`、`plus_not_on_use2`，先证于 `TRMade2.Grounded2` 子域）。见证是 SD-2.1-B 的 `TRMade2Ex.normal_fine` 与 `TRMade2Ex.other_seen`：同一条连接 `TRMade2Ex.two_c`、同一组 `RTake`、两张来源表、相反判定，而投影那一块对两条都不成立（`HSH2Made.two_part_free`），所以差别全在归属。HS685 的较粗投影是这份投影的函数（`HSH2Made.shape_wire`），所以结论不是扔掉读取事件换来的。**HTTP/2 与 HTTP/3 至此落在同一处，各有自己的见证。**
+见 [`hs-vi-d-h2made-v1.md`](hs-vi-d-h2made-v1.md)。在 SD-2.1-B 的 HTTP/2 执行层（`TRMade2.RRun`）上，`HSH2Made.plus_split2` 把判定拆成只看形式化连接投影的 `HSH2Made.Wire_part2` 与归属 `TRMade2.Astray`；归属与判定都不被投影加客户端使用事实决定（`HSH2Made.astray_not_on_use2`、`plus_not_on_use2`，先证于 `TRMade2.Grounded2` 子域）。见证是 SD-2.1-B 的 `TRMade2Ex.normal_fine` 与 `TRMade2Ex.other_seen`：同一条连接 `TRMade2Ex.two_c`、同一组 `RTake`、两张来源表、相反判定，而投影那一块对两条都不成立（`HSH2Made.two_part_free`），所以差别全在归属。HS685 的较粗投影经 `HFXH2Into.shape` 映射后是这份投影的函数（`HSH2Made.shape_wire`），所以结论不是扔掉读取事件换来的——但这不等于 `conn` 能还原原始事件表，`shape` 丢掉的部分本轮不证可逆。第二层的另一半也已证：同一条连接、同一张来源表、两种使用（`HSH2Made.take_not_on_conn`、`take_not_on_conn_g`）。**HTTP/2 与 HTTP/3 至此落在同一处，各有自己的见证。**
 
 <!-- entry results-main 1992 -->
 ### HS685：HTTP/2 上生成在线路上，交付不在
@@ -2210,7 +2210,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - HS681（HS-VI-C）：在形式化合规域内建出「请求已全部到达、服务器未读就作答」的执行（`HSH3Blind.blind_is_a_pair`、`blind_request_arrived`、`blind_order`），据此登记两条关于 `HSH3Fit.H3Fit` 的 NO——推不出 `TRConn3.In_turn`、推不出无冻结 SD 2.0 失步——完整 RFC 合规域与 SD 2.1 维持 OPEN。
 
 <!-- entry roadmap-done 2792 -->
-- HS688–HS689（HS-VI-D）：HF 线核对后确认 HS686、HS687 要的四项 SD-2.1-B 的 `theories/TRMade2.v` 已全部提供（`RMake`、`RSay`、`RTake`、`TRMade2.lift_run`、`TRMade2.Grounded2`），本轮不改 HF，直接在那一层实例化：`theories/HSH2Made.v` 的 `plus_split2`、`turn_on_conn`、`part_on_conn`、`take_on_use2`、`astray_not_on_use2(_g)`、`plus_not_on_use2(_g)`、`two_part_free`、`shape_wire`，汇总 `h2_levels`。`two_c` 以外的一般存在定理未做。
+- HS688–HS689（HS-VI-D）：HF 线核对后确认 HS686、HS687 要的四项 SD-2.1-B 的 `theories/TRMade2.v` 已全部提供（`RMake`、`RSay`、`RTake`、`TRMade2.lift_run`、`TRMade2.Grounded2`），本轮不改 HF，直接在那一层实例化：`theories/HSH2Made.v` 的 `plus_split2`、`turn_on_conn`、`part_on_conn`、`take_on_use2`、`astray_not_on_use2(_g)`、`plus_not_on_use2(_g)`、`two_part_free`、`take_not_on_conn(_g)`、`shape_wire`，汇总 `h2_levels`。`two_c` 以外的一般存在定理未做。
 
 <!-- entry roadmap-done 2780 -->
 - HS685（HS-VI-D）：判定框架拆为 `theories/HSSeen.v`，并在 HTTP/2 的 HF-X 联合层上实例化（`theories/HSH2Seen.v`）：`HSH2Seen.generated_on_wire` 与 `HSH2Seen.delivery_not_on_wire`，见证 `HSH2Seen.one_unread`；现有来源事实收在 `HSH2Seen.h2_origin_facts`。HTTP/2 的 SD 2.1 判定（HS689）仍缺来源登记与使用事实两件接口，已写成对 HF 的需求。

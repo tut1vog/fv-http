@@ -8,7 +8,7 @@
 
 HTTP/2 与 HTTP/3 落在同一处，而且各有自己的见证：SD 2.1 的失步判定分成「只看形式化连接投影的部分」与「归属」两块（`HSH2Made.plus_split2`），后者不被投影决定，**连客户端的使用事实也补不上**（`HSH2Made.plus_not_on_use2`、`astray_not_on_use2`）。见证是 SD-2.1-B 的 `TRMade2Ex.normal_fine` 与 `other_seen`：同一条连接（HS642 两流交换的投影 `two_c`）、同一组 `RTake` 使用事实、两张来源表、相反判定，两条都满足 `TRMade2.Grounded2`（`HSH2Made.two_part_free` 还说明这对执行上投影那一块本来就不成立，所以差别全在归属）。
 
-第二件：HS685 用的较粗投影 `HSH2Seen.wire_of` 是这份投影的函数（`HSH2Made.shape_wire`）。所以 HTTP/2 的否定结论不是「把读取事件扔掉」换来的——知道 `TRMade2.conn` 的人也就知道 `wire_of`。
+第二件：HS685 用的较粗投影 `HSH2Seen.wire_of`，**经 `HFXH2Into.shape` 映射之后**，是这份投影的函数（`HSH2Made.shape_wire`）。所以 HTTP/2 的否定结论不是「把读取事件扔掉」换来的。要说清楚的是（F385）：这**不**等于「知道 `TRMade2.conn` 就能还原 `HFXH2Wire.wev` 的事件表」——`shape` 丢掉了每个 `WSay`、`WRead` 的一部分（位置、帧自身的八位组、表的选择），本轮没有、也不打算证明它可逆。
 
 **二、这个结论适用于哪些现实软件、版本、配置和行为？**
 
@@ -37,8 +37,10 @@ SD-2.1-B 的 HTTP/2 执行层（`TRMade2.RRun`，建在 `HFXH2Free.IRun` 上）�
 | 层 | 性质 | 定理 |
 |---|---|---|
 | 一、投影就决定 | `TRFreeRun.In_turn2`、判定的投影那一块 `HSH2Made.Wire_part2` | `turn_on_conn`、`part_on_conn`（都经 `conn_of`） |
-| 二、投影＋使用事实才决定 | 客户端取了哪个八位组（`TRMade2.Takes`） | `take_on_use2` |
+| 二、投影＋使用事实才决定 | 客户端取了哪个八位组（`TRMade2.Takes`） | `take_on_use2`，而 `take_not_on_conn`、`take_not_on_conn_g` 说只有投影不够（F386） |
 | 三、两者都不决定 | 归属 `TRMade2.Astray`、判定 `TRMade2.Desync_plus` | `astray_not_on_use2(_g)`、`plus_not_on_use2(_g)` |
+
+第二层的两半都已证（F386）：加上使用事实就能定（`take_on_use2`），只有投影则不能——`TRMade2Ex.normal` 与 `TRMade2Ex.swapped` 是同一条连接 `two_c`、同一张来源表（`[Some 3; Some 1]`）、都满足 `Grounded2` 的两条执行，差别只在客户端用了哪些八位组，于是 `Takes t 0 3` 在一条上成立、在另一条上不成立（`HSH2Made.take_not_on_conn_g`，一般域的版本 `take_not_on_conn` 由 `HSSeen.settles_domain` 推出）。注意这与 PR 1070 的 `HSH2Seen.delivery_not_on_wire` 不是一回事：那条说的是另一层（`HFXH2Wire.WRun`）上的另一个性质（`HFXH2Msg.Delivered`）。
 
 `HSH2Made.use2_is_finer` 与 `HSSeen.settles_domain` 把方向写明：投影能决定的，加上使用事实、或缩小到 `Grounded2` 子域都还能决定；定不下来的要在各自的域上给见证——本轮的四条否定结论都是先在 `Grounded2` 子域上证的。
 
@@ -58,7 +60,9 @@ Desync_plus t  ⟺  Wire_part2 (conn t) ∨ Astray t
 
 ## 三、两份投影的关系
 
-`HSH2Made.shape_wire`：`map shape (wire_of h) = filter on_iwire (map shape h)`，逐事件由 `HSH2Made.on_iwire_shape`（`on_iwire (shape e) = on_wire e`）。读法是：HS685 那份只留「把字节放上连接」的投影，是 `TRMade2.conn` 这份更细的投影的函数。因此 HTTP/2 的三层结论不依赖于「扔掉读取事件」这一步；反过来，`wire_of` 能定的事 `conn` 也能定，这个方向没有新内容。
+`HSH2Made.shape_wire`：`map shape (wire_of h) = filter on_iwire (map shape h)`，逐事件由 `HSH2Made.on_iwire_shape`（`on_iwire (shape e) = on_wire e`）。
+
+读法要严格按定理的字面（F385）：HS685 那份只留「把字节放上连接」的投影，**在 `shape` 映射之下**是 `TRMade2.conn` 的函数。因此 HTTP/2 的三层结论不依赖于「扔掉读取事件」这一步。它没有说 `conn` 能还原原始的 `wev` 事件表：`HFXH2Into.shape` 把 `WSay`、`WRead` 的位置、帧自身的八位组与表选择都丢掉了，本轮不证它可逆，也不需要——HS689 的否定结论用不到这一步。
 
 ## 四、本轮没有做什么
 
@@ -66,4 +70,4 @@ Desync_plus t  ⟺  Wire_part2 (conn t) ∨ Astray t
 - 没有在 `two_c` 以外的连接上造这对见证，也没有证 HTTP/2 版的一般存在定理（`HXMade3Put.grounded_lanes` 的对应）；需要时请 HF 或 SD 线补。
 - 没有证明形式化连接投影等于实际网络观测（F382 的同一条限定，HTTP/2 同样适用）。
 - 没有动 HTTP/3 的结论与 HS685 的文件。
-<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBlind HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDBound HSDClose HSDEnds HSDEndsH HSDH1 HSDH1Frame HSDHead HSDHead2 HSDHop HSDIdle HSDIdle2 HSDInterp HSDLate HSDLateH1 HSDOne HSDOut HSDPledge HSDSd21 HSDSent HSDStraight HSDStrict HSDTwo HSDUnasked HSDVerdict HSDWire HSDWireSem HSDZero HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSH2Both HSH2Bound HSH2Cond HSH2Core HSH2Cut HSH2Face HSH2Layer HSH2Line HSH2Made HSH2One HSH2Origin HSH2Pair HSH2Proj HSH2Seen HSH2Src HSH2Stop HSH2Two HSH2Weave HSH3Blind HSH3Blk HSH3Byte HSH3Core HSH3Cut HSH3Dom HSH3Early HSH3Fin HSH3Fit HSH3Hold HSH3Inst HSH3Keep HSH3Lanes HSH3Live HSH3Made HSH3Mix HSH3Msg HSH3Once HSH3One HSH3Part HSH3Read HSH3Safe HSH3Same HSH3Seen HSH3Src HSH3Turn HSH3Two HSH3Why HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSeen HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXBegun HSXConv HSXFirst HSXHead HSXIdx HSXJoin HSXLife HSXMixed HSXNormal HSXObs HSXPin HSXPipe HSXSem HSXTile HSXViews = 3657 -->
+<!-- hs-count: HSAfter HSAhead HSAlign HSAnswer HSAsm HSAttrib HSBlind HSBody HSBoth HSBridge HSBrief HSCases HSChain HSClient HSClose HSCond HSConn HSCons HSConverge HSCover HSDBound HSDClose HSDEnds HSDEndsH HSDH1 HSDH1Frame HSDHead HSDHead2 HSDHop HSDIdle HSDIdle2 HSDInterp HSDLate HSDLateH1 HSDOne HSDOut HSDPledge HSDSd21 HSDSent HSDStraight HSDStrict HSDTwo HSDUnasked HSDVerdict HSDWire HSDWireSem HSDZero HSDomRun HSDomain HSDomains HSDrift HSEnd HSEvent HSExec HSFiled HSFinal HSFixed HSFramed HSFree HSFull HSGap HSGot HSGroups HSH2Both HSH2Bound HSH2Cond HSH2Core HSH2Cut HSH2Face HSH2Layer HSH2Line HSH2Made HSH2One HSH2Origin HSH2Pair HSH2Proj HSH2Seen HSH2Src HSH2Stop HSH2Two HSH2Weave HSH3Blind HSH3Blk HSH3Byte HSH3Core HSH3Cut HSH3Dom HSH3Early HSH3Fin HSH3Fit HSH3Hold HSH3Inst HSH3Keep HSH3Lanes HSH3Live HSH3Made HSH3Mix HSH3Msg HSH3Once HSH3One HSH3Part HSH3Read HSH3Safe HSH3Same HSH3Seen HSH3Src HSH3Turn HSH3Two HSH3Why HSHcc1 HSHccFix HSHead HSHeadTail HSIdle HSIdleAnswer HSIdleFrozen HSIdleHead HSIdlePre HSInduct HSJoint HSJudge HSKeep HSKeepBut HSKeepStrict HSLayers HSLayout HSLife HSLimit HSLocal HSLow HSMain HSMinv HSNeed HSNeeded HSNoViol HSObl HSObs HSOct HSOnce HSOne HSOneRun HSPair HSParse HSPartial HSPath HSPipe HSPlace HSPre HSPrefix HSProjConn HSProjDiff HSProjEx HSProjFix HSProjIc HSProjIg HSProjJoin HSProjMeet HSProjNone HSProjOut HSProjRead HSProjReq HSProjResp HSProjSeq HSProjWf HSProto HSQrun HSQstart HSQview HSRHead HSRange HSRead HSRecv HSRefuse HSRegress HSRel HSResolve HSResp HSRok HSRview HSSafe1 HSSafe2 HSSafe3 HSSafe4 HSSafe5 HSSafe6 HSSeam HSSeen HSSend HSShould HSSides HSSpan HSSpec HSSplit HSStart HSStatus HSStrong HSTail HSTimeout HSTrack HSTrip HSVtab HSXBegun HSXConv HSXFirst HSXHead HSXIdx HSXJoin HSXLife HSXMixed HSXNormal HSXObs HSXPin HSXPipe HSXSem HSXTile HSXViews = 3667 -->

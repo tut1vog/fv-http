@@ -21,9 +21,13 @@
       [TRMade2Ex.normal_fine] and [TRMade2Ex.other_seen]: one connection
       ([TRMade2Ex.two_c], the projection of HS642's two-stream exchange),
       the same [RTake] facts, two source tables, opposite verdicts;
-    - [shape_wire]: HS685's coarser projection [HSH2Seen.wire_of] is a
-      function of this one, so the negative results are not an artefact of
-      dropping the reads: whoever knows [TRMade2.conn] knows [wire_of] too.
+    - [shape_wire]: HS685's coarser projection [HSH2Seen.wire_of], *as
+      mapped by [HFXH2Into.shape]*, is a function of this one.  So the
+      negative results are not an artefact of dropping the read events.
+      It does not say that [TRMade2.conn] gives back the [HFXH2Wire.wev]
+      list itself: [shape] drops part of each [WSay] and [WRead] (the
+      place, the frame's own octets, the table choice), and nothing here
+      recovers them (HS-F385).
 
     HTTP/2 therefore lands where HTTP/3 landed, on the same four-way
     split, and by witnesses of its own. *)
@@ -84,6 +88,12 @@ Proof. exact (conn_of Wire_part2). Qed.
 Theorem take_on_use2 p n : On_use2 (fun t => Takes t p n).
 Proof. intros t1 t2 _ _ (_ & E). exact (E p n). Qed.
 
+(** ** HS-F386: the use facts are not on the projection either
+
+    The other half of the second level: [TRMade2Ex.none_] and
+    [TRMade2Ex.unused] are two runs of the same connection, with the same
+    source table, that differ only in what the client used. *)
+
 (** ** HS689: the verdict splits, and the second half is not on the record *)
 
 Theorem plus_split2 t s : RRun t s ->
@@ -112,8 +122,82 @@ Proof.
                     |right; exact (proj2 IH I)].
 Qed.
 
+(** These stay structural on purpose: unfolding [TRMade2Ex.put_next] is
+    enough, and no [vm_compute] of the connection is needed. *)
+
+Lemma takes_of2_app a b : takes_of2 (a ++ b) = takes_of2 a ++ takes_of2 b.
+Proof. apply flat_map_app. Qed.
+
+Lemma takes_of2_label g c l : takes_of2 (label g c l) = [].
+Proof.
+  revert c. induction l as [|e r IH]; intros c; [reflexivity|].
+  cbn [label]. unfold takes_of2 in *. cbn [flat_map].
+  destruct (carries2 e); cbn [app]; apply IH.
+Qed.
+
+Lemma takes_of2_makes srcs : takes_of2 (map RMake srcs) = [].
+Proof.
+  induction srcs as [|a r IH]; [reflexivity|].
+  unfold takes_of2 in *. cbn [map flat_map app]. exact IH.
+Qed.
+
+Lemma takes_of2_put c at_ g srcs uses :
+  takes_of2 (put_next c at_ g srcs uses) = takes_of2 uses.
+Proof.
+  unfold put_next. now rewrite !takes_of2_app, !takes_of2_label, takes_of2_makes.
+Qed.
+
+Lemma takes_of2_use a z n :
+  takes_of2 (use a z n) = map (fun p => (p, n)) (seq a (z - a)).
+Proof.
+  unfold use, takes_of2. induction (seq a (z - a)) as [|p l IH];
+    cbn [map flat_map app]; [reflexivity|now rewrite IH].
+Qed.
+
+Lemma normal_takes_03 : Takes normal 0 3.
+Proof.
+  apply (proj1 (takes_of2_in normal 0 3)). unfold normal, two_, both_used.
+  rewrite takes_of2_put, takes_of2_app, takes_of2_use.
+  apply in_or_app. left. apply in_map_iff. exists 0.
+  split; [reflexivity|apply in_seq; lia].
+Qed.
+
+Lemma swapped_takes :
+  takes_of2 swapped = map (fun p => (p, 1)) (seq 0 (21 - 0))
+                      ++ map (fun p => (p, 1)) (seq 21 (42 - 21)).
+Proof. unfold swapped, two_. now rewrite takes_of2_put, takes_of2_app, !takes_of2_use. Qed.
+
+Lemma swapped_no_take_03 : ~ Takes swapped 0 3.
+Proof.
+  intros T.
+  assert (I : In (0, 3) (map (fun p => (p, 1)) (seq 0 (21 - 0))
+                         ++ map (fun p => (p, 1)) (seq 21 (42 - 21))))
+    by (rewrite <- swapped_takes; exact (proj2 (takes_of2_in _ _ _) T)).
+  apply in_app_iff in I as [J|J]; apply in_map_iff in J as (p & E & _); discriminate E.
+Qed.
+
+(** One connection, one source table, two different uses:
+    [TRMade2Ex.normal] has the client use the first response for stream 3,
+    [TRMade2Ex.swapped] for stream 1, and both are [TRMade2.Grounded2] by
+    SD-2.1-B's own theorems. *)
+Theorem take_not_on_conn_g : ~ On_conn_g (fun t => Takes t 0 3).
+Proof.
+  intros S.
+  destruct normal_fine as (((s1 & W1) & E1 & _) & G1).
+  destruct swapped_seen as (((s2 & W2) & E2 & _) & G2).
+  refine (swapped_no_take_03 (proj1 (S normal swapped (ex_intro _ s1 (conj W1 G1))
+                                       (ex_intro _ s2 (conj W2 G2)) _) normal_takes_03)).
+  unfold Same_conn. now rewrite E1, E2.
+Qed.
+
+Theorem take_not_on_conn : ~ On_conn (fun t => Takes t 0 3).
+Proof.
+  intros S. exact (take_not_on_conn_g
+    (settles_domain R2Ran R2Ran_g Same_conn _ g_in_r2 S)).
+Qed.
+
 Lemma normal_other_takes : takes_of2 normal = takes_of2 other.
-Proof. vm_compute. reflexivity. Qed.
+Proof. unfold normal, other, two_. now rewrite !takes_of2_put. Qed.
 
 Lemma normal_other_use : Same_use2 normal other.
 Proof.
@@ -193,12 +277,14 @@ Theorem h2_levels :
   On_conn (fun t => In_turn2 (conn t))
   /\ On_conn (fun t => Wire_part2 (conn t))
   /\ (forall p n, On_use2 (fun t => Takes t p n))
+  /\ ~ On_conn (fun t => Takes t 0 3) /\ ~ On_conn_g (fun t => Takes t 0 3)
   /\ ~ On_use2_g Astray /\ ~ On_use2_g Desync_plus
   /\ ~ On_use2 Astray /\ ~ On_use2 Desync_plus
   /\ (forall t s, RRun t s -> (Desync_plus t <-> Wire_part2 (conn t) \/ Astray t)).
 Proof.
   split; [exact turn_on_conn|]. split; [exact part_on_conn|].
-  split; [exact take_on_use2|]. split; [exact astray_not_on_use2_g|].
+  split; [exact take_on_use2|]. split; [exact take_not_on_conn|].
+  split; [exact take_not_on_conn_g|]. split; [exact astray_not_on_use2_g|].
   split; [exact plus_not_on_use2_g|]. split; [exact astray_not_on_use2|].
   split; [exact plus_not_on_use2|exact plus_split2].
 Qed.
