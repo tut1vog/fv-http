@@ -301,8 +301,9 @@ Proof.
   - intros k _. destruct (Dn k) as [[_ _ _ _ X _ _ _ _ _]|(-> & -> & _)]; [exact X|exact Ea].
   - intros c Lc. destruct (nth_error (m_cs (W.w_px (h M))) c) as [u|] eqn:Eu; [|apply nth_error_None in Eu; lia]. destruct (Upc c u Eu) as (v1 & v2 & -> & (qu & _ & [_ _ _ _ X _ _ _ _ _])). exact X.
 Qed.
-(** An octet that client [k] uses for its request [i]: its source is on
-    record, and was made for a request that was sent for request [i] of [k]. *)
+(** An octet that client [k] uses for its request [i]: it is on record
+    what it was taken from, which may be nothing, and all of that was made for
+    a request that was sent for request [i] of [k]. *)
 Theorem used_source h M g N Ls w1 w2 Ws K t k x p i : Joint_sd h M g N Ls w1 w2 Ws K t -> FvHttp.TRRelay.s_takes (L.g_side A (Y.at_c k (L.dn (Y.many A) B t))) x p i ->
   exists l, L.Rec_of (Y.many A) B t (k, x) p (Some l) /\ forall c y q, In (c, (y, q)) l -> exists q' j,
     FvHttp.TRRelay.s_for (L.g_side B (L.ups (Y.many A) B c t)) y q q' /\ FvHttp.TRRelay.s_deeds (L.g_side B (L.ups (Y.many A) B c t)) (FvHttp.TRDesync.Asked q' j) /\ nth_error (loans c Ls) j = Some (k, i).
