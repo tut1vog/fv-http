@@ -362,6 +362,11 @@ F365 也在本轮：`HSH3Made.grounded_not_from_wire` 说「生成之前读过�
 
 见 [`hs-vi-c-h3blind-v1.md`](hs-vi-c-h3blind-v1.md)。HS675 把域内违反 `TRConn3.In_turn` 的形状收窄成「服务器没读也没解码这条请求就作答」，本轮把这样一条执行建了出来：`HSH3Blind.blind_events` 是 HS660 的字节表，**一个字节没改**，只把服务器读请求、交付请求字段与段确认的写出**作为一整块**移到写完响应之后（`HSH3Blind.blind_order` 逐下标核对，段确认仍在解码之后）。`HSH3Blind.blind_is_a_pair` 证明它在形式化合规域里（`HSH3Fit.H3Fit`，两侧义务逐条补齐），`HSH3Blind.blind_request_arrived` 证明响应开始写出时请求的八个八位组**已经全部到达**、客户端也已 `XFin`，只是服务器还没读。于是 `HSH3Blind.blind_not_in_turn`（`H3Fit` 推不出 `In_turn`）、`HSH3Blind.blind_stray`（提取记为 `Stray`）、`HSH3Blind.blind_desync3`（客户端取用那 12 个八位组，`DA_none` 归属失步）；`HSH3Blind.blind_settled` 又证明它满足 HS675 的 `HSH3Turn.Settled`，所以准确的结论是 `CRun` ＋ `H3Fit` ＋ `Settled` 推不出无失步。作答时刻的状态由 `HSH3Blind.blind_state_at_answer` 逐项读出（已写 8、已到达 8、已取走 0、`x_fin` 真、该请求流 `heard` 为空，而编码器流上的 4 条指令已读），`HSH3Blind.blind_no_delivery_yet` 另证此前没有这条请求字段段的解码交付。**登记为两条关于 `H3Fit` 的 NO（待机检验收）**：`H3Fit ⟹ In_turn` 与 `H3Fit ⟹ 无冻结 SD 2.0 失步`。完整 RFC 合规域与 SD 2.1 **维持 OPEN**：用户已裁决暂不接受它作为完整 RFC 合规域的 NO 见证，带正文的 200 响应要解释服务器如何确定请求方法、目标资源与「成功处理」的语义（RFC 9110 §5.3、§15.3.1）。
 
+<!-- entry results-main 2004 -->
+### HS688–HS689：HTTP/2 的判定也落在归属一项上
+
+见 [`hs-vi-d-h2made-v1.md`](hs-vi-d-h2made-v1.md)。在 SD-2.1-B 的 HTTP/2 执行层（`TRMade2.RRun`）上，`HSH2Made.plus_split2` 把判定拆成只看形式化连接投影的 `HSH2Made.Wire_part2` 与归属 `TRMade2.Astray`；归属与判定都不被投影加客户端使用事实决定（`HSH2Made.astray_not_on_use2`、`plus_not_on_use2`，先证于 `TRMade2.Grounded2` 子域）。见证是 SD-2.1-B 的 `TRMade2Ex.normal_fine` 与 `TRMade2Ex.other_seen`：同一条连接 `TRMade2Ex.two_c`、同一组 `RTake`、两张来源表、相反判定，而投影那一块对两条都不成立（`HSH2Made.two_part_free`），所以差别全在归属。HS685 的较粗投影是这份投影的函数（`HSH2Made.shape_wire`），所以结论不是扔掉读取事件换来的。**HTTP/2 与 HTTP/3 至此落在同一处，各有自己的见证。**
+
 <!-- entry results-main 1992 -->
 ### HS685：HTTP/2 上生成在线路上，交付不在
 
@@ -2204,6 +2209,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry roadmap-done 2744 -->
 - HS681（HS-VI-C）：在形式化合规域内建出「请求已全部到达、服务器未读就作答」的执行（`HSH3Blind.blind_is_a_pair`、`blind_request_arrived`、`blind_order`），据此登记两条关于 `HSH3Fit.H3Fit` 的 NO——推不出 `TRConn3.In_turn`、推不出无冻结 SD 2.0 失步——完整 RFC 合规域与 SD 2.1 维持 OPEN。
 
+<!-- entry roadmap-done 2792 -->
+- HS688–HS689（HS-VI-D）：HF 线核对后确认 HS686、HS687 要的四项 SD-2.1-B 的 `theories/TRMade2.v` 已全部提供（`RMake`、`RSay`、`RTake`、`TRMade2.lift_run`、`TRMade2.Grounded2`），本轮不改 HF，直接在那一层实例化：`theories/HSH2Made.v` 的 `plus_split2`、`turn_on_conn`、`part_on_conn`、`take_on_use2`、`astray_not_on_use2(_g)`、`plus_not_on_use2(_g)`、`two_part_free`、`shape_wire`，汇总 `h2_levels`。`two_c` 以外的一般存在定理未做。
+
 <!-- entry roadmap-done 2780 -->
 - HS685（HS-VI-D）：判定框架拆为 `theories/HSSeen.v`，并在 HTTP/2 的 HF-X 联合层上实例化（`theories/HSH2Seen.v`）：`HSH2Seen.generated_on_wire` 与 `HSH2Seen.delivery_not_on_wire`，见证 `HSH2Seen.one_unread`；现有来源事实收在 `HSH2Seen.h2_origin_facts`。HTTP/2 的 SD 2.1 判定（HS689）仍缺来源登记与使用事实两件接口，已写成对 HF 的需求。
 
@@ -2751,6 +2759,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - `HSH3Blind.blind_c` 在 SD 2.1 下的判定**未证明**：2.1 按生成时登记的来源判，同形状的执行在 SD 线已证，本执行的实例化留给 HS679。
 - **HF 不分开表达「写方已执行 FIN」与「读方已获知最终流长度」**（HS681）：`x_fin` 是 lane 上的一个位，由写方的 `XFin` 置真，读方获知最终长度没有独立事件，也没有独立字段。
 - **200 的生成依据在形式化域里没有义务**（HS681，F377）：作答时请求方法与目标资源都定不下来（字段段未解码），「成功处理」与「表示对应于目标资源」HF 不表达，`HFH3Examples.answer` 也没有 Date（RFC 9110 §6.6.1 对有时钟的源站要求它）。规范解释登记两种：R₀（完整编码字段段到达传输端）与 R₁（HTTP 层已取得完整可解释的请求字段），**完整 RFC 合规域暂以 R₁ 为主要解释，R₀ 为平行候选**。
+
+<!-- entry limitations-scope 4182 -->
+- **HTTP/2 的见证只在一条连接上**（HS689）：`HSH2Made` 的否定结论用的是 `TRMade2Ex.two_c`（HS642 两流交换的投影）；HTTP/2 没有 `HXMade3Put.grounded_lanes` 那样的一般构造，所以「任意连接上都能造出判定相反的一对」未证。这不影响已登记的 NO，只影响覆盖面。
 
 <!-- entry limitations-scope 4170 -->
 - **HTTP/2 层没有生成来源的登记**（HS685）：`HFXH2Wire.wev` 的事件带端、位置、流号与条目，没有 `MMake` 那样的事件，所以 HTTP/3 的「同一投影、两种来源登记」见证在这一层造不出来——这是 `HSH2Src` 的 P3c 自 HS644 起 OPEN 的原因。要的接口有四件（来源登记事件、加登记后的保守性、`HXMade3.Grounded` 的同形条件、客户端使用事实的事件），属 HF 的执行语义。
@@ -3452,6 +3463,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 <!-- entry architecture-relations 7774 -->
 `theories/HSH3Blind.v`（HS681）是 `theories/HSH3Turn.v` 的反面：HS675 说域内的 `TRConn3.In_turn` 违反只能长成「没读也没解码就作答」，本文件就按那个形状建执行。它复用 `theories/HSH3Fit.v` 的事件表与全部义务策略（`fow`、`fir`、`HSH3Fit.fit_settings_sent`、`fit_settings_applied`、`fit_view`、`early_s_t`、`early_c_t`），用 `HSH3Core.lift_ends` 变成连接，用 HS671 的 `TRConn3.Conn3` 规则取 `Stray`，用 HS672 的 `HSH3Early.decodes_dlv` 取客户端的解码，最后经 `TRDesyncThree.deeds3` 的 `T_put`、`T_unasked`、`T_used` 与 `TRDesync.D_attribution` 的 `DA_none` 得出失步。
 
+<!-- entry architecture-relations 7822 -->
+`theories/HSH2Made.v`（HS688–HS689）坐在 SD-2.1-B 之上：来源登记、使用事实与判定来自 `theories/TRMade2.v`（`RMake`、`RSay`、`RTake`、`TRMade2.conn`、`Takes`、`Astray`、`Desync_plus`、`desync_is`、`same_quiet`、`Grounded2`），见证来自 `theories/TRMade2Ex.v`（`normal_fine`、`other_seen`、`two_c`、`two_ends`），框架引理来自 `theories/HSSeen.v`，与 HS685 那份较粗投影的关系经 `theories/HFXH2Into.v` 的 `shape`。它不改上游的任何定义，也不依赖 HTTP/3 的文件。
+
 <!-- entry architecture-relations 7810 -->
 `theories/HSSeen.v`（HS685）只有一个对类型通用的 `Section`，不引用 HTTP 的任何东西，是 `theories/HSH3Seen.v` 与 `theories/HSH2Seen.v` 共用的那一层。`theories/HSH2Seen.v`（HS685）从 `theories/HFXH2Wire.v` 取事件表与 `said_`、从 `theories/HFXH2Msg.v` 取 `Generated`、`Delivered`、`Whole_`、从 `theories/HFXH2Ex.v` 取驱动器与动作宏（`pass_`、`out_`）造 `one_unread`，从 `theories/HSH2One.v` 取 HS641 的交换作另一半见证，来源事实则来自 `theories/HSH2Src.v`。它不依赖 HTTP/3 的任何文件。
 
@@ -3866,6 +3880,9 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 
 <!-- entry guide-paths 9189 -->
 想看「`In_turn` 为什么去不掉」，读 `theories/HSH3Blind.v`：先 `HSH3Blind.blind_order` 与 `HSH3Blind.blind_request_arrived`（这条执行把什么换了位置、响应写出时请求到了没有、读了没有），再 `HSH3Blind.blind_is_a_pair`（它在域里），然后 `HSH3Blind.blind_not_in_turn` 与 `HSH3Blind.blind_desync3`（去掉前提之后的后果）。要看这一项前提的另一面，回到 `theories/HSH3Turn.v`。
+
+<!-- entry guide-paths 9237 -->
+想看「HTTP/2 的 SD 2.1 判定落在哪一层」，读 `theories/HSH2Made.v`：先 `HSH2Made.plus_split2`（判定拆成投影一块与归属一块），再 `HSH2Made.two_part_free`（那对见证上投影一块不成立，差别全在归属），最后 `HSH2Made.h2_levels` 与 `HSH2Made.shape_wire`。它与 HTTP/3 的 `theories/HSH3Seen.v` 是同一套语言，可以对照着读。
 
 <!-- entry guide-paths 9225 -->
 想看「HTTP/2 上线路决定什么」，读 `theories/HSH2Seen.v`：先 `HSH2Seen.wire_of` 与 `HSH2Seen.said_wire`（什么留在投影里，为什么说过的话是它的函数），再 `HSH2Seen.one_unread` 与 `HSH2Seen.one_same_wire`（同样的字节，少一次读），最后 `HSH2Seen.h2_table`。要的接口写在报告第三节。
@@ -5071,6 +5088,16 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 | `HSH3Blind.blind_desync3` | 同一条执行上有冻结 SD 2.0 的归属失步 | 无 |
 | `HSH3Blind.blind_settled` | 同一条执行满足 HS675 的 `HSH3Turn.Settled` | 无 |
 | `HSH3Blind.blind_state_at_answer` | 作答时刻 lane `(AtClient, 0)` 的实际状态与两处 `heard` | 无 |
+
+<!-- entry theorems-lines 4502 -->
+| `HSH2Made.plus_split2` | HTTP/2 的 SD 2.1 判定 ＝ 投影上的 `HSH2Made.Wire_part2` ∨ 归属 | 无 |
+| `HSH2Made.turn_on_conn`、`HSH2Made.part_on_conn` | `TRFreeRun.In_turn2` 与那一块由形式化连接投影决定 | 无 |
+| `HSH2Made.take_on_use2` | 客户端取了哪个八位组由投影加使用事实决定 | 无 |
+| `HSH2Made.astray_not_on_use2_g`、`HSH2Made.plus_not_on_use2_g` | 归属与判定在 `TRMade2.Grounded2` 子域上就已经定不下来 | 无 |
+| `HSH2Made.astray_not_on_use2`、`HSH2Made.plus_not_on_use2` | 一般域的同一结论（经 `HSSeen.settles_domain`） | 无 |
+| `HSH2Made.two_part_free` | 那对见证上投影一块不成立，差别全在归属 | 无 |
+| `HSH2Made.shape_wire`、`HSH2Made.on_iwire_shape` | HS685 的较粗投影是 `TRMade2.conn` 的函数 | 无 |
+| `HSH2Made.h2_levels` | HTTP/2 三层分类的汇总 | 无 |
 
 <!-- entry theorems-lines 4490 -->
 | `HSSeen.Settles`、`HSSeen.view_settles`、`HSSeen.settles_read` | 一种视角决定一个性质，等价于存在只看该视角的判据（与协议无关） | 无 |
