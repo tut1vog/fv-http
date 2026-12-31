@@ -585,6 +585,8 @@ flowchart TD
 `theories/HSSeen.v`（HS685）只有一个对类型通用的 `Section`，不引用 HTTP 的任何东西，是 `theories/HSH3Seen.v` 与 `theories/HSH2Seen.v` 共用的那一层。`theories/HSH2Seen.v`（HS685）从 `theories/HFXH2Wire.v` 取事件表与 `said_`、从 `theories/HFXH2Msg.v` 取 `Generated`、`Delivered`、`Whole_`、从 `theories/HFXH2Ex.v` 取驱动器与动作宏（`pass_`、`out_`）造 `one_unread`，从 `theories/HSH2One.v` 取 HS641 的交换作另一半见证，来源事实则来自 `theories/HSH2Src.v`。它不依赖 HTTP/3 的任何文件。
 `theories/HSH2Made.v`（HS688–HS689）坐在 SD-2.1-B 之上：来源登记、使用事实与判定来自 `theories/TRMade2.v`（`RMake`、`RSay`、`RTake`、`TRMade2.conn`、`Takes`、`Astray`、`Desync_plus`、`desync_is`、`same_quiet`、`Grounded2`），见证来自 `theories/TRMade2Ex.v`（`normal_fine`、`other_seen`、`two_c`、`two_ends`），框架引理来自 `theories/HSSeen.v`，与 HS685 那份较粗投影的关系经 `theories/HFXH2Into.v` 的 `shape`。它不改上游的任何定义，也不依赖 HTTP/3 的文件。
 `theories/HSVers.v`（HS690）是 HS-VI-D 的收口：它只取别处已证的结论，自己只加 HTTP/1.1 的实例化。向下取 `theories/HSDSd21.v`（HSD-IV-A 的 `zt` 四种登记与 `zt_is`）、`theories/TRMade1.v`（`RRun`、`conn`、`Takes`），框架取 `theories/HSSeen.v`，汇总时引用 `theories/HSH2Made.v` 与 `theories/HSH3Seen.v`。它不新增任何执行、见证或假设。
+| HF-X 执行 → HEAD 响应的发送约束 | 比较生成文本与已写出字节 | `theories/FSHead.v`、`theories/FSHead21.v` | 不修改 SD 定义 |
+| SD 的 HTTP/1.1 行为 → 最终有效边界 | 分开生成承诺、发送进度与最终有效边界，并与冻结的失步比较 | `theories/FSEnd.v`、`theories/FSEndEx.v`、`theories/FSEnd21.v` | 不修改 SD 定义 |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分

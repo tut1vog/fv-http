@@ -490,6 +490,8 @@
 - HS685（HS-VI-D）：判定框架拆为 `theories/HSSeen.v`，并在 HTTP/2 的 HF-X 联合层上实例化（`theories/HSH2Seen.v`）：`HSH2Seen.generated_on_wire` 与 `HSH2Seen.delivery_not_on_wire`，见证 `HSH2Seen.one_unread`；现有来源事实收在 `HSH2Seen.h2_origin_facts`。HTTP/2 的 SD 2.1 判定（HS689）仍缺来源登记与使用事实两件接口，已写成对 HF 的需求。
 - HS688–HS689（HS-VI-D）：HF 线核对后确认 HS686、HS687 要的四项 SD-2.1-B 的 `theories/TRMade2.v` 已全部提供（`RMake`、`RSay`、`RTake`、`TRMade2.lift_run`、`TRMade2.Grounded2`），本轮不改 HF，直接在那一层实例化：`theories/HSH2Made.v` 的 `plus_split2`、`turn_on_conn`、`part_on_conn`、`take_on_use2`、`astray_not_on_use2(_g)`、`plus_not_on_use2(_g)`、`two_part_free`、`take_not_on_conn(_g)`、`shape_wire`，汇总 `h2_levels`。`two_c` 以外的一般存在定理未做。
 - HS690（HS-VI-D 收尾）：HTTP/1.1 进入同一个判定框架（`theories/HSVers.v`，`HSVers.h1_take_not_on_conn`、`HSVers.h1_plus_not_on_use`），三个版本的否定结论合成 `HSVers.versions_table`；报告 [`hs-vi-d-sum-v1.md`](hs-vi-d-sum-v1.md) 按四件事分开登记：协议给出的消息身份与关联保证、判定事务来源还需要的语义事实、SD 2.1 无失步的充分条件（前提写全）、真实实现尚未完成的来源忠实性义务。HS-VI-D 结束，**HS 支线收尾，不再单独启动 HS-VII**，原有定理、证明与未决问题全部保留；遗留问题移交：HS-F382 归 SK（按需重启）、HS-F387 归 FS、来源登记对实现内部处理过程的忠实性归 DELTA、独立事务安全性质及其可观察性归 SK-I-B、SD 2.1 来源语义是否调整归 FS（等 SK-I-B）、协议设计风险归因归 SK 后续阶段。
+| FS-I-A：规范多种解释的审查 | 盘点、七组候选的条文依据与正式分类、解释间关系的证明、十项已生效的裁决；下一步是 FS-I-B | [报告](fs-i-a.md) |
+| FS-S10-A：响应边界承诺审查 | 原始设计理由、三层表达、保守性定理与四种其他改法的反例；是否开新版本待用户裁决 | [报告](fs-s10-a.md) |
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度

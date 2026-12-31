@@ -608,7 +608,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - 想知道「HS 的执行怎么接到冻结的 SD 2.0 上、哪些事实是白拿的」：读 `theories/HSH3Core.v` 的 `lift_ends`（执行加声明即连接）、`one_way_in`／`one_way_pair`（`One_way` 来自读方义务）、`full_frames_of`、`can_end_is_read_complete`（声明要的是读方读完），四条执行的等价式看 `fit_core_iff`／`part_core_iff`／`mix_core_iff`／`cut_core_iff`，逐项登记看 [`hs-vi-c-h3core-v1.md`](hs-vi-c-h3core-v1.md) 第五节。
 - 想知道 HS 的某个结论覆盖了 HTTP 标准的哪一部分、离最终目标还差什么：读 [`hs-domain-audit-v1.md`](hs-domain-audit-v1.md)（HSD-I）。先读第一、二节的三种执行域与限制标准，再读第四节的总表，最后按版本读第五至七节。
 - 想知道 HTTP/1.1 的 HS 判定现在是什么、靠什么解释：先读 [`hs-domain-ii-v1.md`](hs-domain-ii-v1.md) 第二节（空闲 408 的 NO），再读 [`hs-domain-iii-a-v1.md`](hs-domain-iii-a-v1.md) 的两张准入表，最后读 [`hs-domain-iii-b-v1.md`](hs-domain-iii-b-v1.md) 开头的结论与第二节（III-A 执行域下方法未知时的拒绝使每一格都是 NO，以及 §9.3.2 的裁决怎样把形式化域与完整 RFC 合规域分开）。
-- 想知道 S₂ 在完整 RFC 合规域上为什么是 YES、这个 YES 依赖哪些前提：读 [`hs-domain-iii-b2-v1.md`](hs-domain-iii-b2-v1.md)。先读开头的结论与第一节的前提表，再按第三至六节读四项核心事实。
+- 想知道以决定时刻判断的 S₂ 为什么在历史限定域（H₁-生成）上是 YES、这个 YES 依赖哪些前提：读 [`hs-domain-iii-b2-v1.md`](hs-domain-iii-b2-v1.md)。先读开头的结论与第一节的前提表，再按第三至六节读四项核心事实。
 - 想知道「已经形成的消息实例会不会消失、什么时候当前的事件表不再是消息」：读 `theories/HSH3Keep.v` 的 `old_reading_not_monotone`（旧读法会丢）、`pend_keeps`（新读法保住）、`formed_mono`（形成过就一直成立）与 `pend2_breaks`（消息结束后再读到帧则当前事件表失效），结构与语义合法的分界看 `upto_is_shape`、`accepted_is_more` 与 `pend3_malformed`，再看 [`hs-vi-c-h3keep-v1.md`](hs-vi-c-h3keep-v1.md) 第一节到第三节。
 - 想知道「HTTP/3 的这几条执行到底安不安全」：读 `theories/HSH3Safe.v` 的 `fit_verdict`、`part_verdict`、`mix_verdict`、`cut_verdict`（四条都是 `Core` YES、`Desync3` NO），判定怎么拼出来的看 `verdict_from_domain`，一般结果看 `no_unsourced`（没有无来源消费）与 `sound3_from_fit`，提前声明为什么判不了看 `part_early_not_prompted` 与 `part_early_not_done_then`，再看 [`hs-vi-c-h3safe-v1.md`](hs-vi-c-h3safe-v1.md) 第一节到第四节——**尤其是它属于哪一层执行域**。
 
@@ -637,6 +637,9 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 想看「HTTP/2 上线路决定什么」，读 `theories/HSH2Seen.v`：先 `HSH2Seen.wire_of` 与 `HSH2Seen.said_wire`（什么留在投影里，为什么说过的话是它的函数），再 `HSH2Seen.one_unread` 与 `HSH2Seen.one_same_wire`（同样的字节，少一次读），最后 `HSH2Seen.h2_table`。要的接口写在报告第三节。
 想看「HTTP/2 的 SD 2.1 判定落在哪一层」，读 `theories/HSH2Made.v`：先 `HSH2Made.plus_split2`（判定拆成投影一块与归属一块），再 `HSH2Made.two_part_free`（那对见证上投影一块不成立，差别全在归属），最后 `HSH2Made.h2_levels` 与 `HSH2Made.shape_wire`。它与 HTTP/3 的 `theories/HSH3Seen.v` 是同一套语言，可以对照着读。
 想看「三个 HTTP 版本在这个问题上的异同」，读 `theories/HSVers.v`：先 `HSVers.versions_table`（六条否定并排），再回到报告 [`hs-vi-d-sum-v1.md`](hs-vi-d-sum-v1.md) 的四张表——协议给出的关联保证、还需要的端内部事实、无失步的充分条件、尚未完成的义务。想看 HTTP/1.1 这一侧怎么来的，读 `HSDSd21.zt_is`（同一条线路上四种登记的判定）再读 `HSVers.h1_plus_not_on_use`。想知道这些否定结论在换执行域时怎么继承，读 `HSVers.not_settles_grows` 与 `HSSeen.settles_domain`。
+- 想知道哪些行为能称为“合规”、每种规范解释依据哪条原文：读 [`fs-i-a.md`](fs-i-a.md)，先看第八节的候选清单，再看第十节的裁决。
+- 想知道 HTTP/1.1 现有的 YES 与 NO 各自适用于哪种执行：读 [`fs-i-a.md` 的三类结论](fs-i-a.md#h1-status)。
+- 想知道 SD 为什么把线路一致的 HEAD 响应判为失步、可以怎样改：读 [`fs-s10-a.md`](fs-s10-a.md)，定义在 `theories/FSEnd.v`，反例在 `theories/FSEndEx.v`。
 <!-- END entry guide-paths -->
 
 
