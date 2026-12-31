@@ -90,7 +90,7 @@ IV-XIII 证明的是其中一个子集 $\mathcal E_0$。安全结论不预设一
 | --- | --- | --- | --- | --- |
 | COV-01 | 客户端写出的是事先给定的合法请求序列 `qs` 的前缀 | 显式：`sc_writes`、`Plain` 的 `ser_ok` | 是 | PROOF |
 | COV-02 | 只有 HTTP/1.1，没有 HTTP/1.0 | 显式：`ser_ok`；隐式：`HapHtx.in_dom` 对其他版本给出 `DOutside` | 是 | MODEL |
-| COV-03 | 没有分块正文与 trailer | 显式：`Plain`；隐式：`HapHtx.in_dom`，以及 `NgxFate.XHandler` 的 `by_length` | 是 | MODEL：请求方向的转发、后续请求与响应归属见 [D2-A](iv-xiv-d2.md)、[D2-B](iv-xiv-d2b.md)；响应方向没有 |
+| COV-03 | 没有分块正文与 trailer | 显式：`Plain`；隐式：`HapHtx.in_dom`，以及 `NgxFate.XHandler` 的 `by_length` | 是 | MODEL：请求方向的转发、后续请求与响应归属见 [D2-A](iv-xiv-d2.md)、[D2-B](iv-xiv-d2b.md)、[D2-B2](iv-xiv-d2b2.md)；响应方向没有 |
 | COV-04 | 没有 `CONNECT` | 显式：`Plain`；隐式：`in_dom` | 是 | MODEL |
 | COV-05 | 没有带 `Upgrade` 的请求 | 显式：`dom_name`；隐式：`in_dom` | 是 | MODEL |
 | COV-06 | 目标只有 origin-form：absolute-form 不在转发模型中 | 隐式：`HapHtx.plain_target` | 是 | MODEL |
