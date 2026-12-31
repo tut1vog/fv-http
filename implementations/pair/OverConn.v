@@ -8,9 +8,11 @@
     - [over_expressed] (IV1272): so such an execution of [TRMade1.RRun] is
       there, both interfaces give the same verdict of it, and by neither is
       there a desync;
-    - [Closed_out F c]: each request was read whole and has a last response, and
-      each response was read whole.  This is what "over" means; it says nothing
-      of whom a response is for;
+    - [Closed_out F c]: each request was read whole, or its reader has decided
+      where it ends and may still have octets of it to read; each request has a
+      last response; and each response was read whole.  It is about the
+      exchanges: the connection need not be closed, and nothing is said of
+      whom a response is for;
     - [closed_over]: from that, and from knowing which exchanges were put there,
       [All_over].
 

@@ -17,6 +17,19 @@ IV-XVI、IV-XX 的登记以代理的一步为单位：这一步从缓冲区取�
 | 哪些是证明，哪些不是 | 函数模型上的结论是数学证明，不使用公理。模型的解析与写出规则对应 C 程序，来自已有的函数证明与源码审查，是前提（IV-O606） |
 | 没有证明的假设会不会改变结论 | 会。C 程序如果从模型没有记下的位置取值，例如另一条响应的缓冲区，本结论不适用。`TRPart1`、`TRLinkReal` 若改动，相应定理要重新检查 |
 
+<a id="review-a"></a>
+### 评审所定 IV-XX-A 的三个问题
+
+PR 1072 的评审给下一阶段定的 IV-XX-A（真实来源义务）就是本阶段的内容，编号仍用 IV-XXI；与 B、C 两项的对应见 [IV-XX](iv-xx.md#review-b)。
+
+| 问题 | 回答 | 依据 |
+| --- | --- | --- |
+| 步骤级取材列表是否覆盖真实来源要求的全部数据依赖 | 覆盖，限函数模型。数据依赖指决定字节值的来源；只决定读多少的字节不算在内，它们与正文属于同一条上游响应，单独证明 | `TakenFrom.wrote_in`、`TakenLink.took_taken`；`SameHead.px_framed`、`SameInstance.same_instance` |
+| 先前步骤缓存在代理内部的数据能否获得持续的来源记录 | 能。来源可以在之前任何一步读入；字节生成之后不论何时才写到连接上，来源不变 | `TakenLink.real_before`、`TakenLink.real_later` |
+| 能否由现有函数模型证明 `registered_safe` 所需的前提 | 能，条件是 `Domain_w` 与 `Kept` | `TakenLink.ngx_registers`、`TakenLink.ngx_registers_part` |
+
+仍未完成的是 C 程序一层：真实程序的取材是否就是模型的取材，没有证明（IV-O606）。
+
 ## 二、来源的定义
 
 `TakenFrom.wrote` 给出代理一步写出的文本，每个字节带一项说明：

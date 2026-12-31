@@ -1,10 +1,10 @@
 # IV-XX：nginx + nginx 在任意时刻的正式 SD 2.1 结论（IV-O605 第二步）
 
-**裁决：待评审。** 建议关闭 IV-O605，余下的限制见[第五节](#rest)。
+**裁决：待评审。** IV-O605 第二步是否关闭由评审决定：裁决一致与 `JRun` 执行的存在分别是什么状态，见[下文](#review-b)；余下的限制见[第五节](#rest)。
 
 > 在指定的函数模型及执行域内，客户端、nginx 代理、nginx 源站的任意长执行，在任何时刻都对应正式接口 `TRLinks.pledge1` 上的一个 `TRLink.JRun` 执行，登记齐全，没有 SD 2.1 的失步。响应不需要写完，连接不需要结束。
 
-IV-XVI 的同一结论登记在专用接口 `ConnSide.conn_side` 上；IV-XVIII 只在已经结束的连接上接到 `pledge1`。本阶段去掉“已经结束”这个限制，并把两条连接合成一个执行。
+IV-XVI 的同一结论登记在专用接口 `ConnSide.conn_side` 上；IV-XVIII 只在交换满足 [`Closed_out` 完成条件](iv-xviii.md#closed-out)的连接上接到 `pledge1`。本阶段去掉这个条件，并把两条连接合成一个执行。IV-XVIII 的双向裁决等价要求没有不属于任何消息的到达字节（[`ss_loose`](iv-xviii.md#loose)），这个限制不变。
 
 结论的条件是：两条连接再次使用时，前一个请求与响应允许持久连接（`PartText.Keeps_part`）。
 
@@ -18,6 +18,33 @@ IV-XVI 的同一结论登记在专用接口 `ConnSide.conn_side` 上；IV-XVIII 
 | 适用于什么 | nginx 1.31.10 作代理与源站，`docs/delta-i.md` 的最小角色配置；按 RFC 9112 生成请求、读取响应的客户端，一条连接；响应可以未写完、被截断、只被读到一部分。执行域是 `ClientRun.Domain_w`，没有拒绝 |
 | 哪些是证明，哪些不是 | 函数模型上的结论是数学证明，不使用公理。模型与 C 程序的对应来自源码审查，是前提（IV-O606） |
 | 没有证明的假设会不会改变结论 | 会改变结论的是取材登记的真实性：登记取自模型中代理每一步从上游缓冲区取走的内容（模型层的真实性见 [IV-XXI](iv-xxi.md)），C 程序如果取用了别的内容，结论不再适用。连接保持条件 `Keeps_part` 只决定执行能否写成 `pledge1` 的形式；不满足时没有得出“有失步”，也没有得出“没有失步”，那时仍只有 `conn_side` 上的结论 |
+
+<a id="review-b"></a>
+### 与 PR 1072 评审所定“IV-XX-A、B、C”的对应
+
+2026-12-31 对 IV-XVIII、IV-XIX 的评审给下一阶段定了三项，编号为 IV-XX-A、B、C。那时本报告与 [IV-XXI](iv-xxi.md) 已经写完，编号沿用原来的，与评审的编号不是一回事：
+
+| 评审的编号 | 内容 | 在哪里 | 状态 |
+| --- | --- | --- | --- |
+| IV-XX-A | 真实来源义务 | [IV-XXI](iv-xxi.md#review-a) | 函数模型层已证明，待评审；C 程序一层没有证明（IV-O606） |
+| IV-XX-B | IV-O605 第二步 | 本报告 IV-XX | 见下表，待评审 |
+| IV-XX-C | 拒绝执行迁移到 SD 2.1 | 没有 | **未完成**，由 IV 线下一阶段承接；IV-XIX 的结论仍只在 SD 2.0 下 |
+
+评审要求把 IV-XX-B 的两件事分开验收：
+
+| 事项 | 已证明 | 没有证明 |
+| --- | --- | --- |
+| 裁决一致 | 没有结束的连接写成 `pledge1` 的执行后没有失步（`PartSeen.part_quiet`）。`conn_side` 上也没有失步（IV-XVI），所以域内的 nginx 历史两边结论相同 | 没有 `PledgeSame.same_verdict` 那样包含失步情形的双向等价。`PledgePart.part_blind` 说明，响应到齐之前的错误使用在 `pledge1` 上没有对应的执行，所以 `pledge1` 上不可能有完整的等价；`conn_side` 与 `TRPart1.part_side` 的双向等价也没有证明 |
+| `JRun` 执行的存在 | `PartWhole.ngx_link`（`pledge1`）与 `PartWhole.ngx_link_part`（`TRPart1`），条件 `Domain_w` 与 `Kept` | 不满足 `Kept` 的历史 |
+
+评审列出的四种情形：
+
+| 情形 | 处理 |
+| --- | --- |
+| 正在传输的响应 | 在两个定理之内（`PartConn.Seen_so` 的 `so_open`） |
+| 客户端已经使用部分内容的响应 | 使用事件只在 `ngx_link_part` 的执行里 |
+| 中途停止与连接关闭 | 在内（`PartSeen.Part_seen` 的 `ps_shut`）；以关闭定界的响应不在模型里 |
+| 多条连接的共同事件顺序 | 客户端连接与第一条上游连接合成一个执行。次序是满足因果条件的一种，不是实际先后，见[第四节](#order) |
 
 ## 二、结论
 
@@ -50,6 +77,7 @@ IV-XVI 的同一结论登记在专用接口 `ConnSide.conn_side` 上；IV-XVIII 
 2. **合成**。登记的内容由历史决定：每个字节取自它被写出的那一步，每个上游请求取自它开始的那一步（`PartWhole.same_taken`、`PartWhole.same_sent`）。排列的次序是：客户端的请求，上游连接的全部事件，再是代理给客户端的响应与客户端的读取。
 3. **裁决**。用冻结的 `TRLink.link_is` 把失步分为单条连接的失步与取材错误，逐项排除。
 
+<a id="order"></a>
 **关于排列。** 这是一个满足全部因果条件的次序，不声称是事件实际发生的先后。各连接内部的次序、每条连接所见的内容与每一项登记都与历史相同；SD 2.1 的裁决只取决于这些。
 
 <a id="rest"></a>
