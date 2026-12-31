@@ -306,6 +306,20 @@ Proof.
   - rewrite (own_at _ _ _ _ E) in I. destruct I.
   - destruct i; discriminate E.
 Qed.
+(** The write is local to the step that adds the source. This also
+    applies when the connections in p belong to a shared pool. *)
+Lemma fresh_head p p' j u m : Pstep p p' ->
+  ~ In (j, Some (u,m)) (p_src p) -> In (j, Some (u,m)) (p_src p') ->
+  j = length (s_resp (p_n p)) /\
+  exists b t, wrote p p' u b t /\ ((exists y q, nth_error t 9 = Some (y, Copy q)) \/ nth_error t 9 = Some (x0d, Own)).
+Proof.
+  intros S Old Is.
+  destruct S; cbn [p_src p_n p_cs] in *; try (destruct (Old Is)); try (apply in_app_or in Is as [Is|[Is|[]]]; [destruct (Old Is)|try discriminate Is]).
+  injection Is as Q1 Q2 Q3. split; [congruence|]. subst k. destruct (head_at_ok _ _ H0) as (pl & Pl & El & _ & Ef & _). destruct (ann_head_all (there u0) h pl _ _ _ _ _ _ pre mid post (o_keep o) Ef H3 H7 H9) as (t & T).
+  exists (u_used u0), t. split; [eapply WHead; try eassumption; rewrite (plain_head _ _ _ _ _ _ _ _ _ _ El T); exact H10|].
+  destruct T as [t1 t2 t3 t4 _ _ _ _]. rewrite nth_error_app2 by (rewrite own_len; cbn; lia). rewrite own_len. cbn [length Nat.sub]. destruct (cut_ (there u0) (pl_a pl) (pl_n pl)) as [|x1 r1] eqn:C; [right; reflexivity|left]. cbn.
+  assert (Ix : In x1 (cut_ (there u0) (pl_a pl) (pl_n pl))) by (rewrite C; left; reflexivity). apply in_map_iff in Ix as (q & <- & _). eauto.
+Qed.
 (** Where a response begins that was made from one upstream, the first octet
     of its status line has a source.  So [wrote] is not about nothing.  (The
     other case is a status line with nothing behind the version, where a CR
@@ -314,11 +328,7 @@ Lemma head_sourced p p' j e u m : Prun p -> Pstep p p' -> nth_error (s_resp (p_n
   exists b t, wrote p p' u b t /\ ((exists y q, nth_error t 9 = Some (y, Copy q)) \/ nth_error t 9 = Some (x0d, Own)).
 Proof.
   intros R S N I Is. assert (Old : ~ In (j, Some (u, m)) (p_src p)) by (intros X; destruct (NgxProxyLife.so_of _ _ _ (proj1 (NgxProxyLife.px_src _ _ _ R)) _ _ _ X) as (e0 & _ & (E0 & _) & _); congruence).
-  destruct S; cbn [p_src p_n p_cs] in *; try (destruct (Old Is)); try (apply in_app_or in Is as [Is|[Is|[]]]; [destruct (Old Is)|try discriminate Is]).
-  injection Is as Q1 Q2 Q3. subst k. destruct (head_at_ok _ _ H0) as (pl & Pl & El & _ & Ef & _). destruct (ann_head_all (there u0) h pl _ _ _ _ _ _ pre mid post (o_keep o) Ef H3 H7 H9) as (t & T).
-  exists (u_used u0), t. split; [eapply WHead; try eassumption; rewrite (plain_head _ _ _ _ _ _ _ _ _ _ El T); exact H10|].
-  destruct T as [t1 t2 t3 t4 _ _ _ _]. rewrite nth_error_app2 by (rewrite own_len; cbn; lia). rewrite own_len. cbn [length Nat.sub]. destruct (cut_ (there u0) (pl_a pl) (pl_n pl)) as [|x1 r1] eqn:C; [right; reflexivity|left]. cbn.
-  assert (Ix : In x1 (cut_ (there u0) (pl_a pl) (pl_n pl))) by (rewrite C; left; reflexivity). apply in_map_iff in Ix as (q & <- & _). eauto.
+  exact (proj2 (fresh_head _ _ _ _ _ S Old Is)).
 Qed.
 (** IV1334 *)
 Theorem body_copied c t i y : nth_error (ann_dress c t) i = Some (y, Own) -> (exists f a m f', eat_from f a m t f') -> c = Chunks /\ ~ (length (zoct (hex_aux 16 (Z.of_nat (length t)) []) ++ [x0d; x0a]) <= i < length (zoct (hex_aux 16 (Z.of_nat (length t)) []) ++ [x0d; x0a]) + length t).

@@ -53,11 +53,11 @@
 
 `SKDelivery.configured_delivery` 证明已用字节的上游取材对应原请求，`SKDelivery.delivery_isolation` 排除拼接与分送。`SKDelivery.before_reuse` 给出追加尝试前的条件，`SKDelivery.refusal_last` 刻画拒绝响应的位置。`SKDelivery.after_refusal` 给出拒绝后不再读取的保证。见[限定域与假设](sk-ii-a.md)。
 <!-- entry results-main 1900 -->
-- **[共享连接交付 SK-II-B](sk-ii-b.md)**　两跳分别对齐响应边界与请求归属时，先后借用同一上游连接的不同客户端不会分到同一份响应，前一客户端断开后仍成立。
+- **[共享连接交付 SK-II-B](sk-ii-b.md)**　两跳分别对齐响应边界与请求归属时，先后借用同一上游连接的不同客户端不会分到同一份响应，前一客户端断开后仍成立。[SK-II-B2](sk-ii-b2.md) 在同一执行上验证了 HEAD 和 POST 两份响应各自的取材和交付。
 <!-- entry roadmap-done 2704 -->
-| SK-II-B 共享连接（P0） | 交付隔离条件定理与双客户端读取见证，K2。逐连接对应待证 | [交接与断开](sk-ii-b.md) |
+| SK-II-B 共享连接（P0） | 交付隔离条件定理和[双客户端交付实例](sk-ii-b2.md)，K2。任意执行的逐连接对应待证 | [交接与断开](sk-ii-b.md) |
 <!-- entry limitations-scope 4204 -->
-- **[SK-II-B](sk-ii-b.md)**　尚未从配置推出两跳的局部条件。取材限于本次写出注解，复用见证没有实例化全部交付前提。
+- **[SK-II-B](sk-ii-b.md)**　尚未从配置推出两跳的局部条件。取材限于本次写出注解。[SK-II-B2](sk-ii-b2.md) 已在一条具体执行上实例化全部交付前提。
 <!-- entry architecture-relations 7718 -->
 | SK-II-B 共享连接交付 | 客户端读取、代理写出注解和 DELTA-V 借用记录 | `implementations/whole/SKPool.v` | 逐连接响应解释与实际程序对应 |
 <!-- entry theorems-lines 4398 -->
@@ -65,3 +65,5 @@
 ## HTTP/1.1 共享连接交付 SK-II-B
 
 `SKPool.delivered_for` 从本次写出取材追到具体事务，`SKPool.across_close` 在不同历史截点证明交付隔离。`SKPool.open_return` 和 `SKPool.reloan` 分别刻画归还与再次借出。见[条件与见证](sk-ii-b.md)。
+
+`SKPoolInstance.shared_delivery` 在同一条历史上给出两份实际取材及跨关闭的隔离证明。`up_from_end` 将上游一致性检查化为观察终点的记录核对。见[双客户端交付实例](sk-ii-b2.md)。

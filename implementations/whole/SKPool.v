@@ -210,8 +210,8 @@ Qed.
 
 (** Both clients actually read a nonempty final response. This witnesses
     reuse, separately from the universal conditional theorem. *)
-Theorem two_reads ro lv : exists h M n L,
-  phist_w (fun _ => WholeWit.cw ro lv) cdp cdr PairRun.hostb h M /\
+Theorem two_reads_detailed ro lv : exists h M n L,
+  phist_w (fun _ => WholeWit.cw ro lv) cdp cdr PairRun.hostb h M /\ PoolTwo.snapshots h M n /\
   n <= M /\ w_ev (h n) 1 = [] /\ s_shut (q_n (m_cl (w_px (h n)) 0)) = true /\
   m_cs (w_px (h n)) = [PoolTwo.first_] /\ u_open PoolTwo.first_ = true /\
   PoolTwo.Twice_used (h M) PoolTwo.tB /\
@@ -219,7 +219,7 @@ Theorem two_reads ro lv : exists h M n L,
   loans 0 L = [(0,0);(1,0)] /\
   Used (WholeWit.cw ro lv) (h M) 0 0 9 /\ Used (WholeWit.cw ro lv) (h M) 1 0 9.
 Proof.
-  destruct (PoolTwo.two_clients ro lv) as (h & M & n & L & H & T0 & B & E & Shut & Cs & Op & R & Loans).
+  destruct (PoolTwo.two_snapshots ro lv) as (h & M & n & L & H & Snap & T0 & B & E & Shut & Cs & Op & R & Loans).
   exists h,M,n,L. repeat (split; [assumption|]).
   destruct T0 as [_ _ (_ & _ & A) (_ & _ & B') _ _].
   split.
@@ -229,6 +229,19 @@ Proof.
   - exists 0,0,n2,Complete,true. split.
     + left. split; [reflexivity|exists 0; rewrite B'; reflexivity].
     + split; [vm_compute; lia|]. left. exists 0,n2,true. rewrite B'. reflexivity.
+Qed.
+
+Theorem two_reads ro lv : exists h M n L,
+  phist_w (fun _ => WholeWit.cw ro lv) cdp cdr PairRun.hostb h M /\
+  n <= M /\ w_ev (h n) 1 = [] /\ s_shut (q_n (m_cl (w_px (h n)) 0)) = true /\
+  m_cs (w_px (h n)) = [PoolTwo.first_] /\ u_open PoolTwo.first_ = true /\
+  PoolTwo.Twice_used (h M) PoolTwo.tB /\
+  lrun cdp (ReqLineStep.zs PairRun.hostb) (w_px (h M)) L /\
+  loans 0 L = [(0,0);(1,0)] /\
+  Used (WholeWit.cw ro lv) (h M) 0 0 9 /\ Used (WholeWit.cw ro lv) (h M) 1 0 9.
+Proof.
+  destruct (two_reads_detailed ro lv) as (h & M & n & L & H & _ & T0).
+  exists h,M,n,L. auto.
 Qed.
 
 (** Single active client. Projection of the conditional theorem, for the

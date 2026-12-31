@@ -72,4 +72,16 @@ if grep -E "^([A-Za-z_0-9']+\.)*(Kept_b|Kept_down) :" "$tmp/Delivery.out"; then
 fi
 echo "ok: SK delivery uses neither Kept_down nor Kept_b"
 
+# SK-II-B2 must still use the DELTA-V witness, real write annotations and
+# all three composition results, including the pre-close observation.
+{
+  echo "From IVWhole Require SKPoolInstance."
+  echo "Print All Dependencies IVWhole.SKPoolInstance.shared_delivery."
+} > "$tmp/Shared.v"
+rocq compile "${args[@]}" "$tmp/Shared.v" > "$tmp/Shared.out"
+for c in two_snapshots two_reads_detailed fresh_head wrote_in delivered_for isolation across_close; do
+  grep -q "\\.$c :$" "$tmp/Shared.out" || { echo "error: shared_delivery no longer uses $c" >&2; exit 1; }
+done
+echo "ok: two actual pool deliveries use the conditional theorems on one history"
+
 finish_checks
