@@ -49,7 +49,7 @@
 | 实现差分语义库 DELTA-III-C2（DELTA71–DELTA80） | 完成，结果 A：响应方向、事务结算、因果链、通信事实与到 SD 2.0 的映射接到分块正文的执行域；DELTA-O39 关闭；原执行域的定理成为推论。余下的条件是原有的 DELTA-O13、O14、O37、O38、O9、O35 | `implementations/models/`、[`delta-iii-c2.md`](delta-iii-c2.md) |
 
 <!-- entry roadmap-done 2079 -->
-| 实现差分语义库 DELTA-IV-B1（选题 B 第一阶段） | 待评审：跨实现的组合安全定理，两种源站保证与各自足够的代理规则，较弱一类的准确界线；Node.js 作为第一个源站接入；三个性质相互独立的见证。余下的部分登记为 DELTA-O41 至 DELTA-O45；下一个源站是 Tomcat | `implementations/models/source/`、[`delta-iv-b1.md`](delta-iv-b1.md) |
+| 实现差分语义库 DELTA-IV-B1（选题 B 第一阶段） | 待评审：跨实现的组合安全定理，两种源站保证与各自足够的代理规则，较弱一类的准确界线；Node.js 作为第一个源站接入；三个性质相互独立的见证。余下的部分登记为 DELTA-O43 至 DELTA-O47；下一个源站是 Tomcat | `implementations/models/source/`、[`delta-iv-b1.md`](delta-iv-b1.md) |
 
 <!-- entry roadmap-done 2075 -->
 | 实现差分语义库 DELTA-II-C（DELTA31–DELTA40） | 完成，结果 A：在已建模的角色与执行域内，通信事实接口、带时刻的联合历史、消息身份与因果、字节与定界的时刻、中止与关闭、状态中的消息与字节都有事实、到 SD 2.0 的映射与非空见证。下游的客户端与安全证明由 IV-XV 在限定域内完成（DELTA-O23） | `implementations/models/`、[`delta-ii-c.md`](delta-ii-c.md) |
@@ -76,7 +76,7 @@
 | 分块正文执行域上的联合结论（DELTA-III-C2） | 限于 nginx 接 nginx、HTTP/1、第一条上游连接。送往上游的请求须带版本（DELTA-O38），头部须能由严格的发送方写出（DELTA-O14）；来自分块的请求正文，长度有上限（DELTA-O13）；响应正文的长度小于 $2^{63}$ 是源站角色的规则，连接的总字节数没有上限。响应属于哪个请求依据角色模型，没有对 C 程序的证明；事实与行为互相一致不说明来源忠实。映射按消息说，不含正文的哪些字节是内容；源站没有取用任何字节就拒绝时，映射中没有这条回答，通信事实中有。没有证明正文会读完或响应会给出。见 [`delta-iii-c2.md`](delta-iii-c2.md) 第七、八节 |
 
 <!-- entry limitations-scope 3509 -->
-| 提前响应的组合安全（DELTA-IV-B1） | 限于 HTTP/1.1 的一条上游连接、不使用流水线的代理。双方对请求边界与响应定界的一致是假设（DELTA-O41、DELTA-O42）；以关闭定界或截断的响应没有研究。Node.js 的机制是对源码的阅读，没有证明；默认配置的结论以第一个请求及时到达为前提。还没有接到 SD 2.1 与字节级的 nginx 角色（DELTA-O44）。`EarlyExact.exact_weak` 的必要性只对它写明的一类源站与代理成立 |
+| 提前响应的组合安全（DELTA-IV-B1） | 限于 HTTP/1.1 的一条上游连接、不使用流水线的代理。双方对请求边界与响应定界的一致是假设（DELTA-O43、DELTA-O44）；以关闭定界或截断的响应没有研究。Node.js 的机制是对源码的阅读，没有证明；默认配置的结论以第一个请求及时到达为前提。还没有接到 SD 2.1 与字节级的 nginx 角色（DELTA-O46）。`EarlyExact.exact_weak` 的必要性只对它写明的一类源站与代理成立 |
 
 <!-- entry limitations-scope 3505 -->
 | nginx 接 nginx 的通信事实（DELTA-II-C） | 执行域与 DELTA-II-B 相同。上游连接的事实是双方的，下游连接只有代理一方：客户端写了哪几条消息、怎样读取响应在本阶段都没有模型，IV-XV 只在限定域内补上（DELTA-O23）。源站拒绝或中断请求的那一步里，解析器看过多远没有记录；源站拒绝之后的错误响应、HTTP/0.9 形式的请求没有接入事实（DELTA-O32、DELTA-O34）；第二条以后的上游连接没有源站一侧的事实（DELTA-O9、DELTA-O22）。关闭的原因不区分。101 与隧道在模型之外，所以“没有离开 HTTP”是模型范围，不是已证明的性质。映射到 SD 2.0 的事实是否满足它的核心，由 IV-XV 在限定域内证明。清单见 [`delta-ii-c.md`](delta-ii-c.md) 第八节与第十节的行为覆盖表 |
