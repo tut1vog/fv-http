@@ -83,6 +83,14 @@ Lemma settles_finer {T} (run : T -> Prop) (same fine : T -> T -> Prop) (P : T ->
   (forall t1 t2, fine t1 t2 -> same t1 t2) -> Settles run same P -> Settles run fine P.
 Proof. intros Le S t1 t2 R1 R2 F. exact (S t1 t2 R1 R2 (Le _ _ F)). Qed.
 
+(** A property settled on a set of runs is settled on any smaller set.
+    This is the one-way street of HS-F383: what a view settles carries
+    down to every sub-domain, while what it leaves open has to be left
+    open by a witness of the sub-domain itself. *)
+Lemma settles_domain {T} (run run' : T -> Prop) (same : T -> T -> Prop) (P : T -> Prop) :
+  (forall t, run' t -> run t) -> Settles run same P -> Settles run' same P.
+Proof. intros Le S t1 t2 R1 R2 E. exact (S t1 t2 (Le _ R1) (Le _ R2) E). Qed.
+
 (** ** The two views of an SD 2.1 execution
 
     The record is the connection projection [TRMade3.conn]: the events on
@@ -100,6 +108,16 @@ Definition Same_use (t1 t2 : list wev) : Prop :=
 
 Definition On_record (P : list wev -> Prop) : Prop := Settles Ran Same_record P.
 Definition On_use (P : list wev -> Prop) : Prop := Settles Ran Same_use P.
+
+(** The sub-domain HS678's witnesses live in: runs whose every source
+    was heard of before it was registered. *)
+Definition Ran_g (t : list wev) : Prop := exists s, WRun t s /\ Grounded (inner t).
+
+Definition On_record_g (P : list wev -> Prop) : Prop := Settles Ran_g Same_record P.
+Definition On_use_g (P : list wev -> Prop) : Prop := Settles Ran_g Same_use P.
+
+Lemma g_in_ran t : Ran_g t -> Ran t.
+Proof. intros (s & W & _). exists s. exact W. Qed.
 
 Lemma use_is_finer (P : list wev -> Prop) : On_record P -> On_use P.
 Proof.
@@ -167,26 +185,34 @@ Proof. intros t1 t2 _ _ (_ & E). exact (E i p n). Qed.
     The witnesses are HS678's: one connection, two executions of it. *)
 
 (** Lifting a run of the projection gives an execution with no use facts. *)
-Lemma mix_lift : exists t s, WRun t s /\ conn t = mix_c /\ takes_of t = [].
+Lemma mix_lift : exists t s,
+  WRun t s /\ Grounded (inner t) /\ conn t = mix_c /\ takes_of t = [].
 Proof.
   destruct mix_live as (s & R & _).
-  destruct (blank_run _ _ R) as (m & M & U & _).
+  destruct (blank_run _ _ R) as (m & M & U & G).
   destruct (mrun_w _ _ M) as (W & I).
-  exists (map WOf m), s. split; [exact W|].
+  exists (map WOf m), s. split; [exact W|]. split; [rewrite I; exact G|].
   split; [unfold conn; now rewrite I, U|exact (takes_of_lift m)].
 Qed.
 
 (** The use facts are not on the record: the same connection runs with
     the client having taken the response and with it having taken
     nothing. *)
-Theorem take_not_on_record : ~ On_record (fun t => Takes t 0 0 0).
+Theorem take_not_on_record_g : ~ On_record_g (fun t => Takes t 0 0 0).
 Proof.
-  intros S. destruct mix_two_verdicts as (t1 & t2 & s & W1 & _ & C1 & _ & _ & _ & T1 & _).
-  destruct mix_lift as (t0 & s0 & W0 & C0 & Z).
+  intros S. destruct mix_two_verdicts
+    as (t1 & t2 & s & W1 & _ & C1 & _ & G1 & _ & T1 & _).
+  destruct mix_lift as (t0 & s0 & W0 & G0 & C0 & Z).
   assert (T0 : Takes t0 0 0 0).
-  { refine (proj1 (S t1 t0 (ex_intro _ s W1) (ex_intro _ s0 W0) _) T1).
+  { refine (proj1 (S t1 t0 (ex_intro _ s (conj W1 G1)) (ex_intro _ s0 (conj W0 G0)) _) T1).
     unfold Same_record. now rewrite C1, C0. }
   apply (proj2 (takes_of_in t0 0 0 0)) in T0. rewrite Z in T0. exact T0.
+Qed.
+
+Theorem take_not_on_record : ~ On_record (fun t => Takes t 0 0 0).
+Proof.
+  intros S. exact (take_not_on_record_g
+    (settles_domain Ran Ran_g Same_record _ g_in_ran S)).
 Qed.
 
 (** SD 2.1's verdict splits into what the record has and what it has not:
@@ -201,10 +227,11 @@ Proof. intros W. rewrite (desync_is _ _ W). unfold Wire_part. tauto. Qed.
 
 Lemma mix_part_free : exists t1 t2 s,
   WRun t1 s /\ WRun t2 s /\ conn t1 = mix_c /\ conn t2 = mix_c
+  /\ Grounded (inner t1) /\ Grounded (inner t2)
   /\ Same_use t1 t2 /\ ~ Wire_part mix_c /\ ~ Astray t1 /\ Astray t2.
 Proof.
   destruct mix_two_verdicts
-    as (t1 & t2 & s & W1 & W2 & C1 & C2 & _ & _ & _ & Tk & N1 & D2).
+    as (t1 & t2 & s & W1 & W2 & C1 & C2 & G1 & G2 & _ & Tk & N1 & D2).
   assert (NP : ~ (Wire_part (conn t1) \/ Astray t1))
     by (intros H; exact (N1 (proj2 (plus_split t1 s W1) H))).
   assert (NW : ~ Wire_part mix_c) by (rewrite <- C1; intros H; apply NP; now left).
@@ -212,37 +239,65 @@ Proof.
   { destruct (proj1 (plus_split t2 s W2) D2) as [H|H]; [|exact H].
     rewrite C2 in H. destruct (NW H). }
   exists t1, t2, s. split; [exact W1|]. split; [exact W2|]. split; [exact C1|].
-  split; [exact C2|]. split; [split; [now rewrite C1, C2|exact Tk]|].
+  split; [exact C2|]. split; [exact G1|]. split; [exact G2|].
+  split; [split; [now rewrite C1, C2|exact Tk]|].
   split; [exact NW|]. split; [intros H; apply NP; now right|exact A2].
 Qed.
 
 (** ** HS684: three properties the record and the use facts leave open *)
 
+(** Each of the three is proved on the [Grounded] sub-domain, which is the
+    smaller claim, and the general one follows by [settles_domain]. *)
+
+Theorem astray_not_on_use_g : ~ On_use_g Astray.
+Proof.
+  intros S. destruct mix_part_free
+    as (t1 & t2 & s & W1 & W2 & _ & _ & G1 & G2 & U & _ & NA & A2).
+  exact (NA (proj2 (S t1 t2 (ex_intro _ s (conj W1 G1)) (ex_intro _ s (conj W2 G2)) U) A2)).
+Qed.
+
 Theorem astray_not_on_use : ~ On_use Astray.
 Proof.
-  intros S. destruct mix_part_free as (t1 & t2 & s & W1 & W2 & _ & _ & U & _ & NA & A2).
-  exact (NA (proj2 (S t1 t2 (ex_intro _ s W1) (ex_intro _ s W2) U) A2)).
+  intros S. exact (astray_not_on_use_g (settles_domain Ran Ran_g Same_use _ g_in_ran S)).
+Qed.
+
+Theorem plus_not_on_use_g : ~ On_use_g Desync_plus.
+Proof.
+  intros S. destruct mix_part_free
+    as (t1 & t2 & s & W1 & W2 & C1 & _ & G1 & G2 & U & NW & NA & A2).
+  assert (D2 : Desync_plus t2)
+    by (apply (proj2 (plus_split t2 s W2)); right; exact A2).
+  assert (D1 : Desync_plus t1)
+    by exact (proj2 (S t1 t2 (ex_intro _ s (conj W1 G1))
+                       (ex_intro _ s (conj W2 G2)) U) D2).
+  destruct (proj1 (plus_split t1 s W1) D1) as [H|H].
+  - rewrite C1 in H. exact (NW H).
+  - exact (NA H).
 Qed.
 
 Theorem plus_not_on_use : ~ On_use Desync_plus.
 Proof.
-  intros S. destruct mix_two_verdicts
-    as (t1 & t2 & s & W1 & W2 & C1 & C2 & _ & _ & _ & Tk & N1 & D2).
-  refine (N1 (proj2 (S t1 t2 (ex_intro _ s W1) (ex_intro _ s W2) _) D2)).
-  split; [now rewrite C1, C2|exact Tk].
+  intros S. exact (plus_not_on_use_g (settles_domain Ran Ran_g Same_use _ g_in_ran S)).
 Qed.
 
-Theorem own_not_on_use : ~ On_use (fun t => Own_stream (inner t)).
+Theorem own_not_on_use_g : ~ On_use_g (fun t => Own_stream (inner t)).
 Proof.
   intros S. destruct mix_two_sources
-    as (m1 & m2 & s & M1 & U1 & _ & _ & _ & O1 & M2 & U2 & _ & _ & _ & N2).
+    as (m1 & m2 & s & M1 & U1 & G1 & _ & _ & O1 & M2 & U2 & G2 & _ & _ & N2).
   destruct (mrun_w _ _ M1) as (W1 & I1). destruct (mrun_w _ _ M2) as (W2 & I2).
+  assert (R1 : Ran_g (map WOf m1)) by (exists s; split; [exact W1|rewrite I1; exact G1]).
+  assert (R2 : Ran_g (map WOf m2)) by (exists s; split; [exact W2|rewrite I2; exact G2]).
   apply N2. rewrite <- I2.
-  refine (proj1 (S (map WOf m1) (map WOf m2) (ex_intro _ s W1) (ex_intro _ s W2) _) _).
+  refine (proj1 (S (map WOf m1) (map WOf m2) R1 R2 _) _).
   - split; [unfold conn; now rewrite I1, I2, U1, U2|].
     intros i p n. unfold Takes. split; intros I; apply in_map_iff in I as (x & E & _);
       discriminate E.
   - rewrite I1. exact O1.
+Qed.
+
+Theorem own_not_on_use : ~ On_use (fun t => Own_stream (inner t)).
+Proof.
+  intros S. exact (own_not_on_use_g (settles_domain Ran Ran_g Same_use _ g_in_ran S)).
 Qed.
 
 (** ** The table HS683 and HS684 make
@@ -263,4 +318,26 @@ Proof.
   split; [exact (take_on_use 0 0 0)|]. split; [exact take_not_on_record|].
   split; [exact astray_not_on_use|]. split; [exact plus_not_on_use|].
   split; [exact own_not_on_use|]. exact plus_split.
+Qed.
+
+(** ** HS-F383: the same table on the [Grounded] sub-domain
+
+    What the record settles it settles there too, by [settles_domain];
+    what it leaves open is left open by witnesses of that sub-domain, so
+    the three negative results hold there as well.  Narrowing the domain
+    further, to the executions a real program can produce, is a separate
+    question: a negative result does not carry down with the domain. *)
+
+Theorem grounded_table :
+  On_record_g (fun t => In_turn (conn t))
+  /\ On_record_g (fun t => Wire_part (conn t))
+  /\ ~ On_record_g (fun t => Takes t 0 0 0)
+  /\ ~ On_use_g Astray /\ ~ On_use_g Desync_plus
+  /\ ~ On_use_g (fun t => Own_stream (inner t)).
+Proof.
+  split; [exact (settles_domain Ran Ran_g Same_record _ g_in_ran turn_on_record)|].
+  split; [exact (settles_domain Ran Ran_g Same_record _ g_in_ran part_on_record)|].
+  split; [exact take_not_on_record_g|].
+  split; [exact astray_not_on_use_g|]. split; [exact plus_not_on_use_g|].
+  exact own_not_on_use_g.
 Qed.

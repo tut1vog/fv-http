@@ -365,7 +365,7 @@ F365 也在本轮：`HSH3Made.grounded_not_from_wire` 说「生成之前读过�
 <!-- entry results-main 1980 -->
 ### HS682–HS684：连接记录决定判定的哪一部分
 
-见 [`hs-vi-d-h3seen-v1.md`](hs-vi-d-h3seen-v1.md)。`HSH3Seen.plus_split` 把 SD 2.1 的失步判定按「看得见／看不见」重新分组：`TRMade3.desync_is` 的前三项都只看连接投影（`HSH3Seen.Wire_part`），第四项归属（`TRMade3.Astray`）不是。于是性质分成三层，并且严格可分（`HSH3Seen.seen_table`）：**记录就决定**的（`TRConn3.In_turn`、前三项）、**要记录加客户端使用事实**才决定的（`TRMade3.Takes`）、**两者都不决定**的（归属、`TRMade3.Desync_plus`、`HXMade3.Own_stream`）。HS678 那对判定相反的执行上前三项都不成立（`HSH3Seen.mix_part_free`），所以两个判定之间的**全部**差别就是归属一项。换句话说，「响应是为哪个请求生成的」不是模型记少了，而是任何基于记录的判据都填不上的缺口；补上它要端点自己的证据（`TRMade3.own_fine`）。
+见 [`hs-vi-d-h3seen-v1.md`](hs-vi-d-h3seen-v1.md)。`HSH3Seen.plus_split` 把 SD 2.1 的失步判定按「看得见／看不见」重新分组：`TRMade3.desync_is` 的前三项都只看**形式化连接投影**（`HSH3Seen.Wire_part`），第四项归属（`TRMade3.Astray`）不是。于是性质分成三层，并且严格可分（`HSH3Seen.seen_table`）：**投影就决定**的（`TRConn3.In_turn`、前三项）、**要投影加客户端使用事实**才决定的（`TRMade3.Takes`）、**两者都不决定**的（归属、`TRMade3.Desync_plus`、`HXMade3.Own_stream`）。HS678 那对判定相反的执行上前三项都不成立（`HSH3Seen.mix_part_free`），所以两个判定之间的**全部**差别就是归属一项。换句话说，「响应是为哪个请求生成的」不是模型记少了，而是任何只看这份投影的判据都填不上的缺口；补上它要端点自己的证据，完整前提见 `TRMade3.own_fine`（`WRun` ∧ `Sound3` ∧ `Grounded` ∧ `Own_stream` ∧ `By_stream`）。三条否定结论在 `HXMade3.Grounded` 子域上单独成立（`HSH3Seen.grounded_table`）；否定结论不随执行域自动缩小，肯定结论随（`HSH3Seen.settles_domain`）。
 
 <!-- entry results-main 1968 -->
 ### HS678–HS679：`Grounded` 定不下响应来源，盲答执行上 `Own_stream` 不可达
@@ -1476,7 +1476,7 @@ HTTP/3 的无失步判定此前要 `HFXH3End.Prompted`，那是连接层的记�
 <!-- entry results-proved 2118 -->
 ### 一种视角决定一个性质：`HSH3Seen.Settles`、`HSH3Seen.settles_read`
 
-`HSH3Seen.Settles run same P` 说 `same` 等同的两条运行在 `P` 上一致；`HSH3Seen.settles_read` 说这与「存在一个只看视角的判据，在所有运行上与 `P` 同真假」等价（`same` 自反、对称、传递时），`HSH3Seen.view_settles` 是另一个方向，`HSH3Seen.settles_finer` 说粗视角决定的细视角也决定。这三条与 HTTP 无关，任何「有运行、有等价关系」的层都能用，HTTP/2 的层也在内。HTTP/3 上的两种视角是 `HSH3Seen.Same_record`（连接投影相同）与 `HSH3Seen.Same_use`（投影与 `TRMade3.Takes` 的集合都相同）。
+`HSH3Seen.Settles run same P` 说 `same` 等同的两条运行在 `P` 上一致；`HSH3Seen.settles_read` 说这与「存在一个只看视角的判据，在所有运行上与 `P` 同真假」等价（`same` 自反、对称、传递时），`HSH3Seen.view_settles` 是另一个方向，`HSH3Seen.settles_finer` 说粗视角决定的细视角也决定。这三条与 HTTP 无关，任何「有运行、有等价关系」的层都能用，HTTP/2 的层也在内。HTTP/3 上的两种视角是 `HSH3Seen.Same_record`（形式化连接投影 `TRMade3.conn` 相同）与 `HSH3Seen.Same_use`（投影与 `TRMade3.Takes` 的集合都相同）。形式化连接投影不等于实际网络观测：它含 `CEnd`、`CDone` 这类模型事件，没有证明都能从抓包恢复；关系是单向的，实际观测若是该投影的函数，投影定不下来的性质它也定不下来（`HSH3Seen.settles_finer` 的逆否）。`HSH3Seen.settles_domain` 是另一条单向：被决定的性质随执行域缩小而保持，定不下来的不随。
 
 <!-- entry results-proved 2106 -->
 ### 来源登记不被线路决定：`HSH3Lanes.mix_two_sources`、`HSH3Lanes.blind_no_own`
@@ -2195,7 +2195,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - HS681（HS-VI-C）：在形式化合规域内建出「请求已全部到达、服务器未读就作答」的执行（`HSH3Blind.blind_is_a_pair`、`blind_request_arrived`、`blind_order`），据此登记两条关于 `HSH3Fit.H3Fit` 的 NO——推不出 `TRConn3.In_turn`、推不出无冻结 SD 2.0 失步——完整 RFC 合规域与 SD 2.1 维持 OPEN。
 
 <!-- entry roadmap-done 2768 -->
-- HS682–HS684（HS-VI-D）：把 HS678–HS679 的单个反例变成关于性质的分层（`HSH3Seen.Settles` 及三条一般引理），证明 SD 2.1 判定的四项拆分（`HSH3Seen.plus_split`）、三层严格可分（`HSH3Seen.seen_table`：`take_on_use` 与 `take_not_on_record`、`astray_not_on_use`、`plus_not_on_use`、`own_not_on_use`），并定位 HS678 那对执行的差别全在归属一项（`HSH3Seen.mix_part_free`）。HTTP/2 的实例化未做，缺的是该层上的生成来源登记。
+- HS682–HS684（HS-VI-D）：把 HS678–HS679 的单个反例变成关于性质的分层（`HSH3Seen.Settles` 及三条一般引理），证明 SD 2.1 判定的四项拆分（`HSH3Seen.plus_split`）、三层严格可分（`HSH3Seen.seen_table`：`take_on_use` 与 `take_not_on_record`、`astray_not_on_use`、`plus_not_on_use`、`own_not_on_use`），并定位 HS678 那对执行的差别全在归属一项（`HSH3Seen.mix_part_free`）。三条否定结论都先在 `HXMade3.Grounded` 子域上证（`HSH3Seen.grounded_table`），一般域的版本由 `HSH3Seen.settles_domain` 推出。HTTP/2 的实例化未做，缺的是该层上的生成来源登记。
 
 <!-- entry roadmap-done 2756 -->
 - HS678–HS679（HS-VI-C）：用 `HXMade3Put.grounded_lanes` 在 HS663 连接上造出两条来源不同、投影相同、都 `HXMade3.Grounded` 的执行（`HSH3Lanes.mix_two_sources`），并按三种来源模型（任意登记／`Grounded`／`Grounded` ∧ `HXMade3.Own_stream`）逐一登记在 `mix_c` 与 `HSH3Blind.blind_c` 上的可达性与判定；盲答执行上第三种不可达（`HSH3Lanes.blind_no_own`、`blind_w_no_own`）；并按评审整改补出 SD 2.1 的执行层判定：`HSH3Lanes.message_plus` 与 `part_early_plus`（消息边界失步与登记无关）、`HSH3Lanes.mix_two_verdicts`（同一使用事实下两种判定）、`HSH3Lanes.blank_w`（经 `TRMade3.mrun_w` 提升）。
@@ -2743,6 +2743,8 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 - **HTTP/2 上还没有这条界线**（HS684）：`HSH3Seen` 的一般引理与协议无关，但 HTTP/2 的联合层没有生成来源的登记（没有 `HXMade3` 的 `MMake` 那样的事件），所以「同一投影、两种来源登记」这对见证在 HTTP/2 上无法构造，`HSH2Src` 自 HS644 登记的 P3c 仍只是「模型不记这种事实」，不是「记录定不下来」。
 - **`HXMade3.Grounded` 自己落在哪一层未知**（HS684）：`HSH3Seen` 证了 `HXMade3.Own_stream` 不被记录与使用事实决定，`Grounded` 还没有——`HSH3Blind.blind_c` 上缺一条明确**不** `Grounded` 的执行，`HSH3Lanes.blind_answer_elsewhere` 只给了「来源不是流 0 自己」。
 - **使用事实取的是 `TRMade3.Takes` 的集合**（HS683）：`HSH3Seen.Same_use` 不要求 `WTake` 列表逐项相同（见证执行实际上相同），也没有建立完整客户端使用历史的忠实性定理。
+- **「定不下来」只对已给出见证的执行域成立**（HS684，F383）：已证的是当前 `TRMade3.WRun` 模型与 `HXMade3.Grounded` 子域（`HSH3Seen.plus_not_on_use`、`plus_not_on_use_g`）。特定真实实现的执行域是 **OPEN**——那对见证是否在该域内未证；已证明来源不变量的实现域要单独证明。`HSH3Seen.settles_domain` 只把**肯定**结论搬进子域。
+- **形式化连接投影不等于实际网络观测**（HS683，F382）：`TRMade3.conn` 含 `CEnd`、`CDone` 等模型事件，本项目没有证明它们都能从实际抓包恢复。本轮的否定结论对「实际观测是该投影的函数」这一侧有利，反方向（实际观测能定的事投影也能定）没有证。
 
 <!-- entry limitations-scope 4146 -->
 - **`HXMade3.Grounded` 不足以确定响应来源**（HS678）：`HSH3Lanes.mix_two_sources` 的两条执行投影相同、都 `Grounded`，来源登记却不同。要得到确定的判定，模型必须额外要求登记满足更强的条件，例如 `HXMade3.Own_stream`。
@@ -3846,7 +3848,7 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 想看「`In_turn` 为什么去不掉」，读 `theories/HSH3Blind.v`：先 `HSH3Blind.blind_order` 与 `HSH3Blind.blind_request_arrived`（这条执行把什么换了位置、响应写出时请求到了没有、读了没有），再 `HSH3Blind.blind_is_a_pair`（它在域里），然后 `HSH3Blind.blind_not_in_turn` 与 `HSH3Blind.blind_desync3`（去掉前提之后的后果）。要看这一项前提的另一面，回到 `theories/HSH3Turn.v`。
 
 <!-- entry guide-paths 9213 -->
-想看「哪些安全性质要端点内部证据」，读 `theories/HSH3Seen.v`：先 `HSH3Seen.plus_split`（SD 2.1 判定的四项拆成记录的三项与归属一项），再 `HSH3Seen.mix_part_free`（HS678 那对执行上前三项都不成立，差别全在归属），最后 `HSH3Seen.seen_table`（三层的汇总与严格可分）。一般部分只看 `HSH3Seen.Settles` 与 `HSH3Seen.settles_read` 两条即可，它们不涉及 HTTP。
+想看「哪些安全性质要端点内部证据」，读 `theories/HSH3Seen.v`：先 `HSH3Seen.plus_split`（SD 2.1 判定的四项拆成记录的三项与归属一项），再 `HSH3Seen.mix_part_free`（HS678 那对执行上前三项都不成立，差别全在归属），最后 `HSH3Seen.seen_table`（三层的汇总与严格可分）。一般部分只看 `HSH3Seen.Settles` 与 `HSH3Seen.settles_read` 两条即可，它们不涉及 HTTP；要知道结论能不能搬到别的执行域，看 `HSH3Seen.settles_domain` 与 `HSH3Seen.grounded_table`。
 
 <!-- entry guide-paths 9201 -->
 想看「来源登记能不能由线路决定」，读 `theories/HSH3Lanes.v`：先 `HSH3Lanes.mix_two_sources`（同一投影两种来源，只有一种是 `HXMade3.Own_stream`），再 `HSH3Lanes.blind_no_own` 与 `HSH3Lanes.blind_answer_elsewhere`（盲答执行上这一种不可达，来源必然是别的流），最后 `HSH3Lanes.mix_two_verdicts`（同一连接、同一种使用，两种 SD 2.1 判定）与 `HSH3Lanes.message_plus`（哪一类失步与登记无关）。要看构造器本身，回到 `theories/HXMade3Put.v`；要看盲答执行怎么建的，回到 `theories/HSH3Blind.v`。
@@ -5056,7 +5058,10 @@ HCC-X 的 H1 投影要求每一行读取记录由读方自己的证据证成。`
 | `HSH3Seen.astray_not_on_use`、`HSH3Seen.plus_not_on_use`、`HSH3Seen.own_not_on_use` | 归属、SD 2.1 判定、`HXMade3.Own_stream` 都不被记录加使用事实决定 | 无 |
 | `HSH3Seen.mix_part_free` | HS678 那对执行上 `Wire_part` 不成立，差别全在归属 | 无 |
 | `HSH3Seen.seen_table` | 三层分类的汇总，并给出严格可分的见证 | 无 |
-| `HSH3Seen.mix_lift` | `mix_c` 上有一条不含 `WTake` 的 SD 2.1 运行 | 无 |
+| `HSH3Seen.mix_lift` | `mix_c` 上有一条不含 `WTake`、满足 `HXMade3.Grounded` 的 SD 2.1 运行 | 无 |
+| `HSH3Seen.settles_domain` | 被一种视角决定的性质，在任何更小的执行域上仍被它决定 | 无 |
+| `HSH3Seen.take_not_on_record_g`、`HSH3Seen.astray_not_on_use_g`、`HSH3Seen.plus_not_on_use_g`、`HSH3Seen.own_not_on_use_g` | 四条否定结论在 `HXMade3.Grounded` 子域上成立 | 无 |
+| `HSH3Seen.grounded_table` | 三层分类在 `HXMade3.Grounded` 子域上的整张表 | 无 |
 
 <!-- entry theorems-lines 4466 -->
 | `HSH3Lanes.mix_two_sources` | 同一投影上两条 `HXMade3.Grounded` 的执行，来源登记不同，只有一条是 `HXMade3.Own_stream` | 无 |
