@@ -18,6 +18,11 @@
 #   ([JobNo.jobs]) uses nothing of the client;
 # - IV-XVII (docs/iv-xvii.md): the same for an origin that may refuse; it uses
 #   no constant of HAProxy or of the client;
+# - IV-XVIII (docs/iv-xviii.md): that the two interfaces of SD 2.1 agree is
+#   shown with no implementation named (PledgeSame, OneConn, OverConn, OverLink);
+#   where a refused request began is measured at the origin alone (stood);
+# - IV-XIX (docs/iv-xix.md): the same where both nginx may refuse, with the
+#   client before them;
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -34,7 +39,8 @@ if grep -rnwE 'IVPair' --include='*.v' --include=dune theories implementations c
 fi
 python3 - <<'PY'
 import glob, re, sys
-own = {"ClientRun.v": ["wstep"], "ConnSide.v": ["Conn_facts", "Conn_deeds"], "WholeWit.v": ["Go"], "WholeBefore.v": ["wstep_before"]}
+own = {"ClientRun.v": ["wstep"], "ConnSide.v": ["Conn_facts", "Conn_deeds"], "OneConn.v": ["Talk"], "WholeWit.v": ["Go"],
+       "FrontRun.v": ["front_step"], "WholeBefore.v": ["wstep_before"], "RefusedFrontWit.v": ["Go"], "WideFrontWit.v": ["Go"]}
 bad = []
 for f in sorted(glob.glob("implementations/pair/*.v")):
     s = open(f, encoding="utf-8").read()
@@ -53,7 +59,7 @@ b=_build/default
 m=implementations/models
 args=(-R $b/theories FvHttp -R $b/implementations/nginx/model NginxFV -R $b/common/compcert compcert.lib
   -R $b/implementations/nginx/bridge FvNgxBridge -R $b/implementations/haproxy/model HapFV -R $b/implementations/haproxy/bridge FvHapBridge
-  -R $b/implementations/conformance IVHF -R $b/implementations/lifecycle IVLife
+  -R $b/implementations/conformance IVHF -R $b/implementations/lifecycle IVLife -R $b/implementations/delta IVDelta
   -R $b/$m/common DMCommon -R $b/$m/nginx DMNginx -R $b/$m/nginx-proxy DMNgxProxy -R $b/$m/haproxy DMHaproxy -R $b/$m/joint DMJoint -R $b/$dir IVPair)
 {
   echo "From IVPair Require $(for f in $dir/*.v; do basename "${f%.v}"; done | tr '\n' ' ')."
@@ -93,5 +99,15 @@ uses LinkProof "$hap" 'ClientRun\.Kstep' "From IVPair Require WholeLinks JobNo L
   IVPair.WholeLinks.source_first IVPair.JobNo.job_answer IVPair.JobNo.job_sent IVPair.LinkWit.link_two IVPair.LinkWit.link_wrong
 uses Refusal "$hap|HFClientConn|HFClientRead|HFXRun|HFConn|ClientRun" 'Refused\.refusing_origin' "From IVPair Require RefusedWit." \
   IVPair.RefusedLined.refused_core IVPair.RefusedLined.refused_backed IVPair.RefusedLined.refused_safe IVPair.RefusedWit.refused_told IVPair.RefusedWit.refused_sharp
+uses Agree "$(echo "$roles|$bridge" | tr '|' '\n' | grep -vxE 'PairSD|BodySD' | paste -sd'|')" 'TRLinks\.pledge1' "From IVPair Require OverConn OverLink." \
+  IVPair.PledgeSame.same_verdict IVPair.PledgeSame.lined_pledge IVPair.OneConn.talk_spoken IVPair.OverConn.over_expressed IVPair.OverLink.same_relay
+uses Expressed "$hap" 'TRLinks\.pledge1' "From IVPair Require OverHops." \
+  IVPair.OverNgx.ngx_expressed IVPair.OverWit.over_two IVPair.OverHops.ngx_hops IVPair.OverHops.hops_two
+uses Stood "NgxProxy|NgxProxyFacts|HFClientConn|HFClientRead|HFXRun|HFConn|ClientRun" '[A-Za-z.]+\.s_lives' "From IVPair Require RefusedStood." IVPair.RefusedStood.stood
+uses Pages "$hap|HFClientConn|HFClientRead|HFXRun|HFConn|ClientRun" 'Refused\.refusing_origin' "From IVPair Require RefusedStood." \
+  IVPair.RefusedStood.all_safe IVPair.RefusedStood.page_made IVPair.RefusedStood.page_checked IVPair.RefusedStood.stood_adds
+uses Both "$hap" 'BothRefuse\.wide_proxy' "From IVPair Require WideWhole WideFrontWit." \
+  IVPair.WideWhole.both_safe IVPair.WideWhole.both_right IVPair.WideWhole.both_looked IVPair.WideWhole.both_checked IVPair.WideFrontWit.refused_client
+uses Origin "$hap" 'Refused\.refusing_origin' "From IVPair Require RefusedFrontWit." IVPair.RefusedWhole.front_safe IVPair.RefusedFrontWit.refused_front
 
 finish_checks
