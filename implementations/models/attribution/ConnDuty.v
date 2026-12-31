@@ -25,8 +25,8 @@
     - that each state it speaks of has a run ([ConnBook.runs]): it is reached
       from a state that shows nothing, by steps that stay among the states
       spoken of.  No field of [Duties] says this, and for a [reach] that is a
-      condition on states, and not made by steps, it can fail.  For nginx +
-      nginx it is [NgxBook.dom_runs].
+      condition on states, and not made by steps, it can fail.  For nginx + nginx it
+      is proved in implementations/conn/.
     With both, no reachable state has a desync on the connection.
     These are enough; that each is needed is not said.  No axiom. *)
 From Stdlib Require Import List Bool Arith Lia.
