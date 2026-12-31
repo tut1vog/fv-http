@@ -2643,6 +2643,22 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `DeltaMixWide.every_no_desync`、`DeltaMixWide.every_embeds`、`DeltaMixWide.every_same` | 与 D2-A 的域的并集没有失步，按当前的提取，原有历史的行为相同 | 并集 |
 | `DeltaMixWit.three_moments` | 分块请求的响应传到一半，之后第二个请求得到响应，再之后 HAProxy 拒绝后续字节 | 具体执行 |
 
+## 客户端实际接收 IV-XIV-D2-C1（IV1085–IV1095）
+
+见 [`iv-xiv-d2c1.md`](iv-xiv-d2c1.md)。条件“域内”指 `DeltaRecv.Rwide`：上一节的执行，加上写出、到达、确认与两端的结束。都在函数模型上。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `DeltaRecv.r_laid`、`DeltaRecv.recv_no_desync` | 事实满足 `Laid_g`；已覆盖的后端通信及代理转发归属没有 SD 2.0 失步 | 域内；不限制客户端发送的字节；客户端的请求方向与客户端对响应的使用不作结论 |
+| `DeltaRecv.recv_embeds`、`DeltaRecv.recv_deeds` | 上一节的执行是“全部立即送达”的一种，行为相同 | `DeltaMixSafe.Mwide` |
+| `DeltaCliText.text_strict`、`DeltaCliRow.kept` | HAProxy 为 nginx 的响应写出的每条文本，按严格语法恰好是一条响应 | 联合执行；方法是 nginx 读到的方法 |
+| `DeltaCliRow.read_sent` | nginx 读到的方法就是 HAProxy 写出的方法 | 联合执行 |
+| `DeltaCliWalk.walk_row`、`DeltaCliWalk.half_row` | 客户端用自己的解析器走到的位置是某一条文本的开头，手里的部分属于这一条 | 每条文本对客户端的方法是一条严格合法的响应 |
+| `DeltaCliRead.cli_part`、`DeltaCliRead.cli_no_desync`、`DeltaCliRead.cli_split` | 登记客户端的部分读取之后仍没有失步；多出的行为恰好是这些读取 | 域内；前提 `Tells` 与 `Own_ok` |
+| `DeltaCliEnv.env_last` | 两个前提只需在最后一个状态成立 | 域内 |
+| `DeltaRecvWide.each_no_desync`、`DeltaRecvWide.each_embeds`、`DeltaRecvWide.each_same` | 与 D2-A 的域的并集没有失步，原有历史的行为相同 | 并集 |
+| `DeltaRecvWit.stops_half_way`、`DeltaCliReadWit.reads_in_part` | 第一条响应完整送达，第二条生成 40、写出 27、到达 7 字节后停止；两个前提都成立 | 具体执行 |
+
 ## 实现差分语义库 DELTA-I（DELTA01–DELTA10）
 
 见 [`delta-i.md`](delta-i.md)。证明不依赖任何安全定义。
@@ -2802,7 +2818,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 
 ## nginx 接 nginx 的 SD 2.1 结论 IV-XVI（IV1245–IV1261）
 
-见 [`iv-xvi.md`](iv-xvi.md)。执行域与前提同 IV-XV；`WholeSafe.whole_safe` 仍是 SD 2.0 的裁决。这里的 SD 2.1 结论只在流式执行的专用接口 `ConnSide.conn_side` 上成立，没有与 `TRLinks.pledge1` 统一（IV-O605）。
+见 [`iv-xvi.md`](iv-xvi.md)。执行域与前提同 IV-XV；`WholeSafe.whole_safe` 仍是 SD 2.0 的裁决。这里的 SD 2.1 结论登记在流式执行的专用接口 `ConnSide.conn_side` 上，与 `TRLinks.pledge1` 的对应见 IV-XVIII。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -2868,6 +2884,22 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `BodySD.facts_d_kept`、`BodySD.deeds_d_kept`、`BodySD.none_unsent`、`BodySD.exchange_told` | 到 SD 2.0 的映射随历史延长保持；没有来源不明的字节；完整的交换每一环都在 | 前两条无另外条件；后两条为执行域 |
 | `MixedRun.mixed_run`、`MixedRun.mixed_fit`、`MixedRun.mixed_told`、`MixedRun.mixed_octets` | 同一连接上先分块、后定长的两个事务，以及上面各定理在其上的结论 | 具体执行 |
 
+## 两个 SD 2.1 接口的对应，与拒绝响应的归属 IV-XVIII（IV1268–IV1281）
+
+见 [`iv-xviii.md`](iv-xviii.md)。只涉及两个接口都能表达的连接：nginx + nginx 的实例要求交换满足 [`Closed_out` 完成条件](iv-xviii.md#closed-out)，它允许请求的结尾已经确定而字节还没有读完，也不要求连接关闭。还没有写完的执行见 IV-XX；有字节不属于任何消息的执行[不在内](iv-xviii.md#loose)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PledgeSame.same_verdict`、`PledgeSame.lined_pledge` | `conn_side` 有失步当且仅当 `pledge1` 有失步；满足 `Lined` 与 `Firm` 时 `pledge1` 没有失步 | `PledgeSame.Same_seen`：两边所见相同，响应都已写完，没有不属于任何消息的到达字节（`ss_loose`） |
+| `OneConn.talk_spoken`、`OverConn.over_expressed` | 一串已完成的交换是 `TRMade1.RRun` 的执行，与连接的事实所见相同 | `OneConn.Talk`、`OverConn.All_over`；不使用实现的常量 |
+| `OverLink.same_relay` | 隔着代理时两个接口裁决相同，对任何来源登记成立 | 每条连接都满足 `Same_seen`，包括 `ss_loose` |
+| `OverText.answered_exch`、`OverNgx.ngx_expressed` | nginx 写出的响应分为一串交换；客户端一侧与上游一侧的连接都有 `pledge1` 的执行 | 域内；`OverConn.Closed_out`、`OverText.Keeps` |
+| `OverHops.ngx_hops` | nginx + nginx 的两跳，两个接口裁决相同，且没有失步 | 同上，两条连接的交换都满足 `Closed_out` 完成条件 |
+| `OverWit.over_two`、`OverHops.hops_two` | 两次交换满足全部条件；来源登记错误时 `pledge1` 也判为失步 | 具体执行 |
+| `RefusedStood.stood_put`、`RefusedStood.page_made` | 源站从自身状态得到的请求起点，就是代理写出它的位置；源站的每条响应都有来源请求 | 拒绝域 |
+| `RefusedStood.all_lined`、`RefusedStood.all_core`、`RefusedStood.all_backed`、`RefusedStood.all_safe`、`RefusedStood.stood_adds` | 补上起点之后核心与 `Backed` 仍成立，没有 SD 2.0 失步；只增加响应的来源 | 拒绝域 |
+| `RefusedStood.page_checked` | 把响应的一个字节算给另一个请求就构成失步 | 拒绝域；那个请求已写出至少一个字节 |
+
 ## 实现差分语义库 DELTA-IV-B1（选题 B 第一阶段）
 
 见 [`delta-iv-b1.md`](delta-iv-b1.md)。范围是一条上游连接；双方对消息边界的一致是假设。
@@ -2883,6 +2915,84 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `NodeSource.node_wrong`、`EarlyCases.first_run`、`EarlyCases.idle_run`、`EarlyCases.spare_run`、`EarlyCases.on_run`、`EarlyCases.good_run` | 归属错误与正确的可达执行 | 具体执行 |
 | `EarlyCases.two_not_right`、`EarlyCases.two_not_settled`、`EarlyCases.two_not_unique` | 响应唯一、额外响应后的读取终止、归属正确，任何两个推不出第三个 | 代理 `orderly`，任意源站 |
 | `EarlyStops.exact_halts`、`EarlyStops.exact_halts_both`、`EarlyStops.node_wrong_halts` | 关闭之后不再有事件时，充要性与错误归属的见证仍成立 | 同 `EarlyExact.exact_weak`；最后一条为具体执行 |
+
+## 实现差分语义库 DELTA-IV-B2（选题 B 第二阶段）
+
+见 [`delta-iv-b2.md`](delta-iv-b2.md)。范围是一条上游连接，代理 `orderly`；除注明外，两端可以各自切分消息。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `LineCuts.line_exact`、`LineCuts.fit_is` | 一条线上，断言互不矛盾、没有消息失步、切分相合三者等价 | 读到的不多于写出的 |
+| `ConnSide.conn_desync`、`ConnSide.conn_safe_is` | SD 2.1 在这条连接上的失步，分解为两个方向的消息失步、来源缺失、来源错误 | 任意可达执行 |
+| `ConnSafe.attributed_right` | 来源正确等于 `right` 加上源站写出时已读到该请求 | 请求边界相合 |
+| `ConnSafe.once_safe`、`ConnSafe.once_exact` | 失步当且仅当某个方向的消息失步 | 源站 `begun`、`once` |
+| `ConnSafe.late_safe`、`ConnSafe.late_exact` | 没有失步；复用规则对这一类源站是准确的界线 | 源站 `begun`、`late`；两端读法逐段相同（`Same_words`，充分条件）；前一条另需复用规则，后一条另需 `eager` |
+| `ConnSafe.single_exact`、`ConnSafe.single_once`、`ConnSafe.single_late` | 单连接上，失步当且仅当 `right` 不成立；两种保证各自足够 | `joint` 的执行，源站 `begun` |
+| `ConnSafe.part_taken`、`ConnSafe.cut_not_whole` | 已取用的每个单位都有正确来源；被放弃的响应不当作完整 | 没有失步 |
+| `ConnEngine.conn_lawful`、`ConnEngine.upstream_core`、`ConnEngine.upstream_source` | 可以作为 SD 2.1 中间方的上游连接；整体结论的分解与来源 | 客户端一侧满足 `TRLink.Lawful` |
+| `ConnCases.right_not_sd`、`ConnCases.lines_not_enough` | `right` 不足以推出没有失步；较弱源站之下，消息边界相合也不足以推出 | 反例 |
+
+## 两个 nginx 都可以拒绝请求 IV-XIX（IV1282–IV1311）
+
+见 [`iv-xix.md`](iv-xix.md)。“拒绝域”指 `RefusedPassed.FDom`（只有源站可以拒绝）或 `WideWhole.BDom`（两边都可以）；另有两个 nginx 的函数合同。结论登记在 SD 2.0 下。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `JoinLined.join_lined`、`FrontRun.front_joint` | 客户端的事实与两个服务器的事实合在一起仍满足 `Lined`；代理与源站的步骤可以是任意的 | 客户端逐条读到代理写出的响应 |
+| `RefusedPassed.r_all_passed`、`RefusedPassed.r_reads_all` | 代理转发的错误页就是源站给那个请求的响应；客户端逐条读取，计数等于代理的编号 | 拒绝域 |
+| `RefusedWhole.front_lined`、`RefusedWhole.front_safe`、`RefusedWhole.front_right`、`RefusedWhole.front_looked`、`RefusedWhole.front_checked` | 源站可以拒绝时整条链路没有失步，归属一致，每条响应都受检查 | 拒绝域 |
+| `LineSeen.method_seen`、`LineSeen.never_nine` | nginx 的请求行解析在任何停下的地方都知道方法是不是 `HEAD`；带 `HTTP/` 版本的行不会读成 HTTP/0.9 | 请求行的形状 |
+| `RefusalSeen.page_method`、`RefusalSeen.not_nine` | 代理的错误页按客户端写出的方法决定有没有正文；客户端的请求不会读成 HTTP/0.9 | 严格文法的请求 |
+| `PageAfter.refuse_or`、`PageAfter.after_stays`、`PageAfter.wide_shows` | 代理的拒绝只增加一条完整的响应，之后没有新的请求与响应 | 代理的步骤 |
+| `WideTwin.twins` | 每个代理可能拒绝的执行旁边，有一个代理不拒绝的执行，客户端、网络、源站相同 | 代理没有把请求读成 HTTP/0.9 |
+| `WideLined.wide_lined`、`WideLined.wide_safe` | 上游连接与代理内部没有失步 | 同上，`WideLined.WDom` |
+| `WidePassed.wide_reads` | 两边都可以拒绝时，客户端逐条读取，计数等于代理的编号 | 拒绝域 |
+| `WideWhole.both_lined`、`WideWhole.both_core`、`WideWhole.both_backed`、`WideWhole.both_safe` | 两边都可以拒绝时整条链路没有失步，核心与 `Backed` 成立 | 拒绝域 |
+| `WideWhole.both_right`、`WideWhole.both_looked`、`WideWhole.both_checked` | 归属一致；每条响应都有来源请求，把一个字节算给另一个请求就构成失步 | 拒绝域 |
+| `RefusedFrontWit.refused_front`、`WideFrontWit.refused_client` | 源站拒绝与代理拒绝的见证 | 具体执行 |
+
+## nginx + nginx 在任意时刻的正式 SD 2.1 结论 IV-XX（IV1312–IV1329）
+
+见 [`iv-xx.md`](iv-xx.md)。`TRPart1` 是 SD 2.1 在 HTTP/1.1 上的正式扩展接口。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PledgePart.part_blind` | 响应到齐之前的错误使用，`conn_side` 判为失步，但没有 `pledge1` 的执行与它所见相同 | 具体事实 |
+| `PartRun.partly_run`、`PartSeen.part_quiet`、`PartFull.full_quiet` | 没有结束的连接是接口的执行；所见与事实相同时没有失步 | `PairLined.Lined`、`ConnSide.Firm`；不使用实现的常量 |
+| `PartConn.conn_part` | 一条连接在任意时刻都有这样的执行，含读到一部分的响应 | 同上，`PartText.Keeps_part` |
+| `PartNgx.near_so`、`PartNgx.ngx_part` | nginx + nginx 的两条连接都满足上一行 | 域内；`PartText.Keeps_part` |
+| `PartLink.one_run`、`PartLink.one_record`、`PartLink.one_quiet`、`PartLink.one_source` | 两条连接合成一个 `TRLink.JRun`，登记齐全，没有失步，使用的字节都有正确来源 | `PartLink.Rightly`：中间一方取材与转发正确 |
+| `PartWhole.ngx_rightly` | nginx 代理满足 `Rightly` | 域内 |
+| `PartWhole.ngx_link`、`PartWhole.ngx_link_part` | 整条链路在任意时刻没有 SD 2.1 失步；前者在 `pledge1` 上，后者在 `TRPart1` 上 | 域内；`PartWhole.Kept` |
+| `PartWit.part_two` | 第二个响应只到了一部分，客户端已在使用 | 具体执行 |
+
+## nginx + nginx 的实际取材都在登记之内 IV-XXI（IV1330–IV1343）
+
+见 [`iv-xxi.md`](iv-xxi.md)。只在函数模型上；`TRLinkReal` 在真实程序上的证明尚未完成。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TakenFrom.wrote_all`、`TakenFrom.wrote_text` | 代理的每一步写出的每个字节都有来源说明，说明的文本就是写出的文本 | 代理的任意一步 |
+| `TakenFrom.wrote_copy`、`TakenFrom.wrote_in` | 复制的字节与上游相同；每个来源都在这一步的登记里 | 同上 |
+| `TakenLink.accounted`、`TakenLink.took_taken`、`TakenLink.real_before`、`TakenLink.real_later` | 整段执行里每个字节都有说明，来源都已登记；较早读入、较晚写出的也一样 | 任意历史 |
+| `TakenLink.ngx_registers`、`TakenLink.ngx_registers_part` | 满足 `TRLinkReal.Registers`，实际取材下没有 SD 2.1 失步；前者在 `pledge1` 上，后者在 `TRPart1` 上 | 域内；`PartWhole.Kept` |
+| `SameHead.px_framed`、`SameHead.wrote_row` | 正文的读法由同一条上游响应自己的头部得出 | 代理的任意执行 |
+| `SameInstance.account_row`、`SameInstance.same_instance` | 客户端一条响应的任意两个字节，来源在同一条上游响应里，对应同一个头部 | 任意历史 |
+| `TakenWit.taken_two` | 第二个响应的状态码确实取自源站为第二个请求生成的字节 | 具体执行 |
+
+## 两个 nginx 的拒绝执行迁移到 SD 2.1 IV-XXIV（IV1368–IV1380）
+
+见 [`iv-xxiv.md`](iv-xxiv.md)。使用正式扩展接口 `TRPart1`；“拒绝域”指 `WideWhole.BDom`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `RefuseRun.refusing_solid` | 允许拒绝的读取规则满足接口的条件 | 原来的规则满足 |
+| `RefuseRun.sw_prun`、`RefuseRun.got_so`、`RefuseRun.sw_quiet` | 把读完最后一个请求换成中途拒绝，仍是执行，没有失步的仍没有失步 | 响应是最终响应，之后没有读取 |
+| `RefuseConn.conn_refused` | 含一次拒绝的连接是 `TRPart1.PRun` 的执行 | `PairLined.Lined`、`ConnSide.Firm`；除响应记录的格式外不提实现 |
+| `RefuseTurn.near_turn`、`RefuseFirm.both_firm`、`RefuseSeen.near_seen` | nginx + nginx 的两条连接满足上一行 | 拒绝域 |
+| `RefuseNgx.both_rightly` | 代理的逐步登记是正确的 | 拒绝域 |
+| `RefuseNgx.both_link`、`RefuseNgx.both_verdicts` | 在登记的来源下，整条链路没有 SD 2.1 失步；与 SD 2.0 的裁决并列 | 拒绝域；`RefuseNgx.Kept_b` |
+| `RefuseWit.proxy_refuses`、`RefuseWit.origin_refuses` | 代理拒绝与源站拒绝的见证 | 具体执行 |
 
 ## HTTP 标准安全性 HS-IV-F（HS171–HS180）
 
@@ -4713,6 +4823,8 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 - `TRLinkReal.registered_safe`、`TRLinkReal.registered_source`：真实取材都已登记、其他事实准确对应时，登记没有失步推出真实没有失步，见 [`sd2-1-source.md`](sd2-1-source.md)。
 - `TRLinkReal.registered_back`、`TRLinkReal.nine_registers`：反方向还缺哪一项取材；多登记只误报，漏登记与未知会漏报。
 - `TRPart1.part_lawful`、`TRPart1.none_verdict`、`TRPart1Ex.used_told`、`TRPart1Ex.broken_told`：HTTP/1.1 响应未收完就被使用时的正式扩展接口，见 [`sd2-1-part.md`](sd2-1-part.md)。
+- `TRMany.many_lawful`、`TRMany.many_views`、`TRMany.many_links`：任意多个客户端共享上游连接时，五项核心不变；没有失步当且仅当每个客户端的视角没有失步；代理的充分条件（待评审），见 [`sd2-1-many.md`](sd2-1-many.md)。
+- `TRMany.alone_same`、`TRMany.alone_all`、`TRManyEx.nine_cross`：单客户端时与 SD 2.1 裁决相同；请求身份不含客户端时会漏判。
 - `TRLinkOldEx.nine_met`：九种组合上满足上述条件的执行，正确交付时两个版本都没有失步，交叉交付时都判为失步。
 - `TRLinkHist.past_stands`、`TRLinkHist.foreign`、`TRLinkHist.controls_stand`、`TRLinkHist.view_stands`、`TRLinkFree.past_linked`：历史失步与对照。
 - `TRLinkNeed.each_needed_on`、`TRLinkNeed.none_spared_on`：五项核心缺一不可。
