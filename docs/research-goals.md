@@ -144,7 +144,7 @@ fv-http 研究两类请求走私成因。
 
 | 优先级 | 任务 | 完成时要交付的证据 |
 | --- | --- | --- |
-| P0 | 拒绝执行迁移到 SD 2.1，承接 IV-XIX | 接入 `TRPart1` 与包含独立客户端的 `JRun` 由 [IV-XXIV](iv-xxiv.md#review) 证明，裁决 B，登记层通过。余下 [IV-F609、IV-F610、IV-F611](iv-xxiv.md#open)：自产错误页的一般来源定理，转发错误页的实际取材在登记之内，`Registers` 与没有 `Real_desync`。IV-O605 已在[限定范围](iv-xx.md#o605)内关闭 |
+| P0 | 拒绝执行迁移到 SD 2.1，承接 IV-XIX | 接入 `TRPart1` 与包含独立客户端的 `JRun` 由 [IV-XXIV](iv-xxiv.md#review) 证明，裁决 B，登记层通过。[IV-F609、IV-F610、IV-F611](iv-xxiv.md#open) 已证，待评审：自产错误页的一般来源定理，转发错误页的实际取材在登记之内，`Registers` 与没有 `Real_desync`。IV-O605 已在[限定范围](iv-xx.md#o605)内关闭 |
 | P0 | DELTA：扩大差分语义覆盖的现实执行行为 | 新增行为的见证，以及组合安全证明对它的实际使用 |
 | P0 | HTTP/3 未读取请求就作答的执行 | 在 SD 2.1 下重新裁决；合规性、来源、判定分别回答 |
 | P1 | HAProxy 到 nginx 的组合安全 | 继续消除剩余限制 |

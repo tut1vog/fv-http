@@ -28,7 +28,7 @@ IV-XVI 的同一结论登记在专用接口 `ConnSide.conn_side` 上；IV-XVIII 
 | --- | --- | --- | --- |
 | IV-XX-A | 真实来源义务 | [IV-XXI](iv-xxi.md#review-a) | 函数模型层已证明，裁决 A；C 程序一层没有证明（IV-O606） |
 | IV-XX-B | IV-O605 第二步 | 本报告 IV-XX | 裁决 A，IV-O605 关闭，范围见下 |
-| IV-XX-C | 拒绝执行迁移到 SD 2.1 | [IV-XXIV](iv-xxiv.md) | 裁决 B：登记一层已证明，实际取材没有证明（IV-F609–IV-F611 开放）；IV-XIX 的 SD 2.0 结论保持独立 |
+| IV-XX-C | 拒绝执行迁移到 SD 2.1 | [IV-XXIV](iv-xxiv.md) | 登记一层裁决 B；实际取材（IV-F609–IV-F611）已证明，待评审；IV-XIX 的 SD 2.0 结论保持独立 |
 
 评审要求把 IV-XX-B 的两件事分开验收：
 
