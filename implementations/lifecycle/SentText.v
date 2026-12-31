@@ -2,7 +2,7 @@
       were written
 
     The theorems on where the requests of nginx lie on a connection
-    ([BodyCount], [DMJoint.NgxReadsAs]) asked for texts of the strict grammar.
+    ([BodyCount], and [NgxReadsAs] of the joint models) asked for texts of the strict grammar.
     They need less.  [Text u a c]: the octets [u] are the request [a], either
     by the strict grammar or as nginx passes a request on
     ([FvHttp.NgxPassed.Passable]).  The second kind has requests that no
