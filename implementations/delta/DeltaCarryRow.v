@@ -165,8 +165,9 @@ Proof.
 Qed.
 
 (** ** The two predicates *)
-(** In some state of the run HAProxy had refused request [i] behind its
-    header section. *)
+(** In some state [x] of the program that can be reached on octets of the
+    row, HAProxy had refused request [i] behind its header section.  [x] need
+    not be a state of the run that a theorem speaks of. *)
 Definition Bad_body (i : nat) : Prop := exists x, seq x /\ Got x /\ c_n (h_c (hx_b K x)) = i /\ Broke (cur (h_c (hx_b K x))).
 Definition P_row (i : nat) (h : htx) : Prop := forall q, nth_error qs i = Some q -> View q h.
 Definition Pc_row (i : nat) (r : hrec) (d : bytes) (t : list field) (s : xst) : Prop := forall q, nth_error qs i = Some q -> Cview (Bad_body i) q r d t s.

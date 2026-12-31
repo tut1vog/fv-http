@@ -120,30 +120,38 @@ Local Abbreviation resps j := (own_rsps (ng j)).
 Local Abbreviation lens j := (own_lens K0 (ng j)).
 Local Abbreviation lives j := (D.s_lives (ng j)).
 Local Abbreviation wrs j := (g_wr (xg j)).
+(** Of HAProxy alone: it ends each request where the client did, and no more
+    of them than the client wrote. *)
+Theorem seq_cut x us qs : seq_run K Kq C kf cap B x -> Forall2 Cmsg us qs -> starts (c_had (h_c (hx_b K x))) (concat us) ->
+  length (reqs K x) <= length us /\ len (reqs K x) = firstn (length (reqs K x)) (len us).
+Proof.
+  intros R1 F (z & Ez). destruct one_msg as (u0 & q0 & M0).
+  set (n := S (c_n (h_c (hx_b K x)))). set (us' := us ++ repeat u0 n). set (qs' := qs ++ repeat q0 n).
+  assert (RW : Row (concat us') us' qs') by (split; [apply row_more; assumption|exists []; symmetry; apply app_nil_r]).
+  assert (Gt : Row_got K (concat us') x). { exists (z ++ concat (repeat u0 n)). unfold us'. rewrite concat_app, Ez, <- app_assoc. reflexivity. }
+  assert (Lu : length us' = length us + n) by (unfold us'; rewrite length_app, repeat_length; reflexivity).
+  pose proof (row_ends K Kok Kq C kf OK QOK IO HR HT cap Hcap B LB _ us' qs' RW x R1 Gt ltac:(fold n; lia)) as Ee. pose proof (ends_run K Kok Kq C kf OK QOK IO cap B LB _ R1) as Asc_.
+  assert (Lh : length (c_had (h_c (hx_b K x))) <= total (len us)). { rewrite total_len, Ez, length_app. unfold octs, bytes in *. lia. }
+  assert (Po' : Forall (le 2) (len us')) by (apply Forall_map; destruct RW as [F' _]; clear - F'; induction F'; constructor; eauto using cmsg_two).
+  assert (Po : Forall (le 2) (len us)) by (unfold us' in Po'; rewrite map_app in Po'; apply Forall_app in Po'; apply Po').
+  assert (Le : length (ends K x) <= length us).
+  { destruct (Nat.le_gt_cases (length (ends K x)) (length us)) as [L|L]; [exact L|exfalso]. destruct (nth_error (ends K x) (length us)) as [e|] eqn:E; [|apply nth_error_None in E; lia].
+    pose proof (asc_in _ _ _ _ Asc_ (nth_error_In _ _ E)) as Q. rewrite Ee in E. apply nth_bounds in E as (_ & ->). unfold us', n in Q. rewrite map_app, firstn_app, firstn_all2, length_map in Q by (rewrite length_map; lia). replace (S (length us) - length us) with 1 in Q by lia.
+    cbn [repeat map firstn] in Q. rewrite total_app in Q. unfold total at 2 in Q. cbn in Q. pose proof (cmsg_two _ _ M0). unfold octs, bytes in *. lia. }
+  assert (Ec : len (reqs K x) = firstn (length (ends K x)) (len us)).
+  { unfold reqs. apply cuts_len; [exact Asc_|rewrite length_map; exact Le|]. intros k e E. assert (Lk : k < length us) by (apply nth_low in E; lia). rewrite Ee in E. apply nth_bounds in E as (_ & ->). unfold us'. rewrite map_app. cbn [Nat.add]. apply total_low. rewrite length_map. exact Lk. }
+  assert (Lr : length (reqs K x) = length (ends K x)) by (unfold reqs; apply DeltaSeqCut.cuts_length).
+  rewrite Lr. split; [exact Le|exact Ec].
+Qed.
 Theorem row_cut j us qs v : Run j -> Row (@jo_client MixP (sq_origin cd) j ++ v) us qs -> length (@jo_client MixP (sq_origin cd) j) <= length (concat us) ->
   Cut_same K Kq C kf cap V Call Disp PCall KA IR BR CR K0 Expects B (len us) j.
 Proof.
   intros R [F (w & Ew)] Lc. destruct (low_of K Kok Kq C kf OK QOK IO HR HM cap Hcap V Call Disp PCall KA IR BR CR K0 Expects Cl B LB _ R) as (R0 & _).
-  pose proof (low_seq K Kok Kq C kf OK QOK IO HR HM cap Hcap V Call Disp PCall KA IR BR CR K0 Expects Cl B LB _ R) as R1. destruct one_msg as (u0 & q0 & M0).
-  set (n := S (c_n (h_c (hx_b K (hx j))))). set (us' := us ++ repeat u0 n). set (qs' := qs ++ repeat q0 n).
-  assert (RW : Row (concat us') us' qs') by (split; [apply row_more; assumption|exists []; symmetry; apply app_nil_r]).
-  assert (Pre : starts (@jo_client MixP (sq_origin cd) j) (concat us)).
-  { exact (short_front _ _ _ _ Ew Lc). }
+  pose proof (low_seq K Kok Kq C kf OK QOK IO HR HM cap Hcap V Call Disp PCall KA IR BR CR K0 Expects Cl B LB _ R) as R1. destruct (short_front _ _ _ _ Ew Lc) as (y & Ey).
   destruct (joint_got K Kq C kf cap B cd Any_client _ R0 []) as (z & Ez). cbn [low jo_client jo_px] in Ez. rewrite app_nil_r in Ez.
-  assert (Gt : Row_got K (concat us') (hx j)). { destruct Pre as (y & Ey). exists (z ++ y ++ concat (repeat u0 n)). unfold us'. rewrite concat_app, Ey, <- !app_assoc, app_assoc. f_equal. exact Ez. }
-  assert (Lu : length us' = length us + n) by (unfold us'; rewrite length_app, repeat_length; reflexivity).
-  pose proof (row_ends K Kok Kq C kf OK QOK IO HR HT cap Hcap B LB _ us' qs' RW (hx j) R1 Gt ltac:(fold n; lia)) as Ee. pose proof (ends_run K Kok Kq C kf OK QOK IO cap B LB _ R1) as Asc_.
-  assert (Lh : length (c_had (h_c (hx_b K (hx j)))) <= total (len us)). { rewrite total_len. apply (f_equal (@length _)) in Ez. rewrite length_app in Ez. unfold octs, bytes in *. lia. }
-  assert (Po' : Forall (le 2) (len us')) by (apply Forall_map; destruct RW as [F' _]; clear - F'; induction F'; constructor; eauto using cmsg_two).
-  assert (Po : Forall (le 2) (len us)) by (unfold us' in Po'; rewrite map_app in Po'; apply Forall_app in Po'; apply Po').
-  assert (Le : length (ends K (hx j)) <= length us).
-  { destruct (Nat.le_gt_cases (length (ends K (hx j))) (length us)) as [L|L]; [exact L|exfalso]. destruct (nth_error (ends K (hx j)) (length us)) as [e|] eqn:E; [|apply nth_error_None in E; lia].
-    pose proof (asc_in _ _ _ _ Asc_ (nth_error_In _ _ E)) as Q. rewrite Ee in E. apply nth_bounds in E as (_ & ->). unfold us', n in Q. rewrite map_app, firstn_app, firstn_all2, length_map in Q by (rewrite length_map; lia). replace (S (length us) - length us) with 1 in Q by lia.
-    cbn [repeat map firstn] in Q. rewrite total_app in Q. unfold total at 2 in Q. cbn in Q. pose proof (cmsg_two _ _ M0). unfold octs, bytes in *. lia. }
-  assert (Ec : len (reqs K (hx j)) = firstn (length (ends K (hx j))) (len us)).
-  { unfold reqs. apply cuts_len; [exact Asc_|rewrite length_map; exact Le|]. intros k e E. assert (Lk : k < length us) by (apply nth_low in E; lia). rewrite Ee in E. apply nth_bounds in E as (_ & ->). unfold us'. rewrite map_app. cbn [Nat.add]. apply total_low. rewrite length_map. exact Lk. }
-  assert (Lr : length (reqs K (hx j)) = length (ends K (hx j))) by (unfold reqs; apply DeltaSeqCut.cuts_length).
-  split; [eapply Forall_impl; [|exact Po]; cbn; lia|]. rewrite Lr. split; [exact Ec|]. intros u E. apply nth_error_In in E. rewrite Forall_forall in Po. exact (Po _ E).
+  assert (Pre : starts (c_had (h_c (hx_b K (hx j)))) (concat us)) by (exists (z ++ y); rewrite Ey, app_assoc; f_equal; symmetry; exact Ez).
+  destruct (seq_cut _ us qs R1 F Pre) as (_ & Ec). assert (Po : Forall (le 2) (len us)) by (apply Forall_map; clear - F; induction F; constructor; eauto using cmsg_two).
+  split; [eapply Forall_impl; [|exact Po]; cbn; lia|]. split; [exact Ec|]. intros u E. apply nth_error_In in E. rewrite Forall_forall in Po. exact (Po _ E).
 Qed.
 End UP.
 Section ALL.

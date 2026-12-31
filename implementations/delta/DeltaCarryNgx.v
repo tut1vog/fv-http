@@ -12,9 +12,11 @@
       name that HAProxy and nginx both keep;
     - [through_part]: in the middle of a body, in either form, the content
       that nginx has taken is a front part of the content of the client's
-      request [i].  One case is apart: HAProxy refused the chunked body of
-      request [i] ([Bad_body]); the model of that call does not say what the
-      message then holds.
+      request [i].  One case is apart: some run of HAProxy on octets of the same
+      row refused the chunked body of request [i] ([Bad_body]); the model of
+      that call does not say what the message then holds.  The run at hand
+      need not be that one, and then there is no conclusion either.
+    That there is a request [i] is [asked_there] of implementations/hapconn/.
     Domain: that of [DeltaMixSafe].  No axiom. *)
 From Stdlib Require Import List Bool Arith Lia NArith ZArith.
 From FvHttp Require Import Bytes Abnf Grammar Spec Response H1Ser HFOctets.
