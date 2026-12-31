@@ -134,12 +134,12 @@ Proof.
   - (* more *) apply (keep _ _ n (given n (waits_in (h_p (hx_b K x))) k)); cbn [jo_px fx_tail]; auto. intros F. exfalso. apply (ended_is _ _ Gk) in F. unfold Ended in F. unfold Got_ok in Gk. rewrite H0 in *. destruct (H4 : fits _ _ _) as (_ & Fk). rewrite F in Fk. lia.
   - (* read *) apply (keep _ _ n (took n c0 w d q)); cbn [jo_px fx_tail]; auto; unfold ended, fill_with; cbn [took n_c cp_q]; rewrite H0; auto; congruence.
   - (* write *) apply (keep _ _ n (gave n c0 o0 d q)); cbn [jo_px fx_tail]; auto. intros F. exfalso. apply (ended_is _ _ Gk) in F. unfold Ended in F. rewrite H0 in F. match goal with X : cstep _ _ _ _ _ |- _ => rewrite F in X; inversion X end.
-  - (* the run below *) apply (keep _ _ n n); cbn [jo_px fx_tail]; auto; [|congruence]. match goal with X : Same_out _ _ |- _ => exact (Sm _ _ eq_refl eq_refl ltac:(eassumption) (sm_out _ _ X)) end.
-  - (* over *) constructor; [|unfold fin_of; cbn [jo_px fx_tail]; discriminate]. intros F g G. right. rewrite (go_m _ n eq_refl) in G. injection G as <-. cbn [jo_px fx_x hx_b go_nth]. unfold item_of. cbn [go_no go_fin go_text].
+  - (* the run below *) apply (keep _ _ n n); cbn [jo_px fx_tail]; auto; try congruence. match goal with X : Same_out _ _ |- _ => exact (Sm _ _ eq_refl eq_refl ltac:(eassumption) (sm_out _ _ X)) end.
+  - (* over *) constructor; [|unfold fin_of; cbn [jo_px fx_tail]; discriminate]. intros F g G. right. match type of G with r_go (tab_ ?j0) = _ => rewrite (go_m j0 n eq_refl) in G end. injection G as <-. cbn [jo_px fx_x hx_b go_nth]. unfold item_of. cbn [go_no go_fin go_text].
     destruct (finishes K Q kf cap s w t n s0 T0 H H0 H3) as (_ & _ & Fo & Fw & _). pose proof (out_run K Kq C kf cap B LB _ R1) as Ou. cbn [hx_b] in Ou. rewrite rl_now by (intros; discriminate). cbn [jo_px fx_x hx_b]. rewrite Fo, Fw, map_app, nth_error_app2 by (rewrite length_map; apply le_n). rewrite length_map, Nat.sub_diag. cbn [map nth_error].
-    destruct (nk_live _ _ _ T0 H) as (_ & _ & _ & _ & _ & Nf). unfold down_item. cbn [wv_no wv_fin wv_at]. rewrite Nf. f_equal. f_equal. apply slice_place. exists (p_out (h_p s)), []. rewrite app_nil_r. auto.
+    destruct (nk_live _ _ _ T0 H) as (_ & _ & _ & _ & _ & Nf). unfold down_item. cbn [wv_no wv_fin wv_at]. rewrite Nf. f_equal. f_equal. apply (slice_place cap Any_client B LB). exists (p_out (h_p s)), []. rewrite app_nil_r. auto.
   - (* stop *) apply (keep _ _ n (stopped n)); cbn [jo_px fx_tail]; auto. destruct (nk_live _ _ _ T0 H) as (Rd & _). exact (Sm _ _ eq_refl eq_refl H0 (end_out K Q kf cap _ _ H0 (proj2 (proj2 (rd_front _ _ _ Rd))) H3)).
-  - (* after *) apply (keep _ _ n n); cbn [jo_px fx_tail]; auto; [|congruence]. exact (Sm _ _ eq_refl eq_refl H0 (proj1 (out_stop K Kq C kf cap B LB _ _ R1 H0 (nk_up _ _ _ T0 H)))).
+  - (* after *) apply (keep _ _ n n); cbn [jo_px fx_tail]; auto; try congruence. exact (Sm _ _ eq_refl eq_refl H0 (proj1 (out_stop K Kq C kf cap B LB _ _ R1 H0 (nk_up _ _ _ T0 H)))).
 Qed.
 
 (** ** The table in which it is over *)
@@ -164,7 +164,7 @@ Local Abbreviation r_sound := (rw_sound K Kok Kq C kf OK QOK IO HR HM cap Hcap o
 Lemma e_on k k' : k <= k' -> k' <= M -> On_w (tab_e (h k)) (wayr (h k)) (tab_e (h k')) (wayr (h k')).
 Proof.
   intros L. induction L as [|k' L IH]; intros Lk; [apply on_w_refl|]. eapply on_w_trans; [apply IH; lia|]. apply on_close_w; [apply r_sound; lia|apply r_sound; exact Lk|exact (rw_on K Kok Kq C kf OK QOK IO HR HM cap Hcap V Call Disp PCall KA IR BR CR K0 Expects Cl B LB h M A k' (Datatypes.S k') (Nat.le_succ_diag_r _) Lk)|].
-  apply close_r. destruct (at_run k' ltac:(lia)) as (R & _). destruct (jpart_mix _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (proj1 (rq_steps _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ A k' Lk))) as [->|S]; [apply close_refl|exact (close_step _ _ R S)].
+  apply close_r. destruct (at_run k' ltac:(lia)) as (R & _). destruct (jpart_mix _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (proj1 (rq_steps _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ A k' Lk))) as [->|S]; [apply close_refl|exact (close_step _ _ R S)].
 Qed.
 Theorem w_laid : Laid_g E M.
 Proof.
@@ -179,6 +179,9 @@ Proof.
   intros Lk F (_ & Gg). apply tgoing in Gg. split; [exact Lk|]. apply tgave. unfold tab_e. rewrite F. unfold close. rewrite Gg. cbn [r_l]. pose proof (sw_t _ _ (r_sound k Lk)) as So. destruct (so_go _ So g Gg) as (G1 & G2 & _). cbn [trim r_l] in G1, G2.
   rewrite G1. split; [rewrite nth_error_app2, Nat.sub_diag by apply le_n; reflexivity|]. unfold txs in *. rewrite map_app, at_us_old by (rewrite length_map; apply le_n). rewrite G2. unfold DeltaFact.at_us. rewrite firstn_all2 by (rewrite length_map; apply le_n). reflexivity.
 Qed.
+Lemma view_but c v v' f : ViewFact c v f -> (forall p i a t fin, f <> FGave c p i a t fin) -> v_ask v' = v_ask v -> v_asked v' = v_asked v -> v_rsp v' = v_rsp v -> v_got v' = v_got v -> v_put v' = v_put v -> v_took v' = v_took v ->
+  v_read v' = v_read v -> v_shut v' = v_shut v -> v_end v' = v_end v -> v_left v' = v_left v -> ViewFact c v' f.
+Proof. intros F N E1 E2 E3 E4 E5 E6 E7 E8 E9 E10. destruct F; try (rewrite <- ?E1, <- ?E2, <- ?E3, <- ?E4; constructor; congruence). destruct (N _ _ _ _ _ eq_refl). Qed.
 Lemma fact_on k f : old G k f -> (forall g, f <> FGoing g) -> old E k f.
 Proof.
   intros (Lk & X) N. split; [exact Lk|]. destruct (tab_e_is k) as [Eq|(g & F & Eg & Eq)]; [cbv beta; change (tab_e (h k)) with (tab_e (h k)) in *; destruct X as [c f V0|g Gg|p c D0 Lc|i j Nf|f Ef]; [apply (TF_view _ _ _ c); cbv beta; rewrite Eq; exact V0|destruct (N g eq_refl)|apply TF_from; assumption|apply TF_fwd; cbv beta; rewrite Eq; exact Nf|apply (TF_framed _ _ _ f); cbv beta; rewrite Eq; exact Ef]|].
@@ -187,7 +190,8 @@ Proof.
   assert (Gv : forall p i a t fin, f = FGave Front p i a t fin -> TabFact (fun k0 => tab_e (h k0)) (m_dec K Kq C kf cap V Call Disp PCall KA IR BR CR K0 Expects B (fun k0 => jof (h k0)) M) k f).
   { intros p i a t fin ->. assert (V1 : TabFact (fun k0 => tabr (h k0)) (m_dec K Kq C kf cap V Call Disp PCall KA IR BR CR K0 Expects B (fun k0 => jof (h k0)) M) k (FGave Front p i a t fin)) by exact (TF_view _ _ _ Front _ V0).
     apply tgave in V1 as (E1 & ->). apply tgave. rewrite Eq. unfold close. rewrite Eg. cbn [r_l]. split; [exact (nth_more _ _ _ _ E1)|]. unfold txs. rewrite map_app, at_us_old; [reflexivity|]. rewrite length_map. apply Nat.lt_le_incl. exact (nth_lt _ _ _ E1). }
-  destruct V0; try (eapply Gv; reflexivity); apply (TF_view _ _ _ Front); cbv beta; rewrite Eq; unfold close; rewrite Eg; constructor; assumption.
+  assert (Dg : (exists p i a t fin, f = FGave Front p i a t fin) \/ forall p i a t fin, f <> FGave Front p i a t fin) by (destruct V0; first [left; do 5 eexists; reflexivity|right; intros; discriminate]).
+  destruct Dg as [(p & i & a & t & fin & Ef)|Ng]; [exact (Gv _ _ _ _ _ Ef)|]. apply (TF_view _ _ _ Front). apply (view_but _ _ _ _ V0 Ng); cbv beta; rewrite Eq; unfold close; rewrite Eg; reflexivity.
 Qed.
 Lemma sent_back k c w z : old E k (FSent c w z) -> old G k (FSent c w z).
 Proof.
@@ -249,7 +253,7 @@ Proof.
     assert (Fe : ended n = true) by (unfold ended; apply Nat.eqb_eq; rewrite <- Ett in Lc; unfold fill in Lc; rewrite length_app in Lc; lia).
     assert (Ff : fin_r (h k) = true) by (unfold fin_of; fold j; rewrite Et; exact Fe).
     assert (Gg : old G k (FGoing (Going_ (length (wrs j)) (n_for n) (length (p_out (xp j))) (n_t n) true (n_up n)))) by (split; [exact Lk|]; apply tgoing; exact (go_m j n Et)).
-    pose proof (over_there k _ Lk Ff Gg) as X. cbn [go_nth go_no go_at go_text go_fin] in X. rewrite Ei, <- Eb, <- (proj1 (ended_fill n) Fe), Ett in X. replace e with (length (wrs j)) by (rewrite <- (length_map (down_item (p_out (xp j))) (wrs j)); fold bs; lia). rewrite Ef, <- Ev. exact X.
+    pose proof (over_there k _ Lk Ff Gg) as X. cbn [go_nth go_no go_at go_text go_fin] in X. rewrite Ei, <- Eb, <- (proj1 (ended_fill n) Fe), Ett in X. replace e with (length (wrs j)) by (rewrite <- (length_map (down_item (p_out (xp j))) (wrs j)); fold bs; lia). assert (Ft : f = true) by (rewrite Ef; symmetry; exact Ev). rewrite Ft. exact X.
 Qed.
 
 (** ** What the programs and the client did, and no desync *)

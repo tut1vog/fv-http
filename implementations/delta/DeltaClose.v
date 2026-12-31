@@ -35,18 +35,18 @@ Lemma close_us f T : a_us (close f T) = a_us T. Proof. unfold close. destruct f,
 Lemma close_z f T : a_z (close f T) = a_z T. Proof. unfold close. destruct f, (r_go T); reflexivity. Qed.
 Lemma close_c f T : a_c (close f T) = a_c T. Proof. unfold close. destruct f, (r_go T); reflexivity. Qed.
 Lemma close_trim f T : trim (close f T) = close f (trim T).
-Proof. unfold close, trim, base. destruct f; [|reflexivity]. cbn. destruct (r_go T); reflexivity. Qed.
+Proof. unfold close, trim, base. destruct f; [|reflexivity]. cbn. destruct (r_go T) eqn:E; cbn; rewrite ?E; reflexivity. Qed.
 
 Theorem sound_close f T : Sound_t T -> Sound_t (close f T).
 Proof.
   intros S. unfold close. destruct f; [|exact S]. destruct (r_go T) as [g|] eqn:G; [|exact S]. destruct S as [S1 S2 S3 S4 S5 S6 S7 S8 S9 S10]. destruct (S7 g G) as (G1 & G2 & G3). rewrite G in S6.
   constructor; cbn [a_us a_z a_c a_n r_l r_z r_c r_n r_shut r_go r_fr t_fw t_src]; auto.
   - intros [|] x I; [|exact (S4 Back x I)]. apply in_app_or in I as [I|[<-|[]]]; [exact (S4 Front x I)|exact G3].
-  - destruct S6 as (X & Y). split; [exact X|]. unfold txs in *. rewrite map_app, concat_app, length_app. cbn. rewrite app_nil_r. lia.
+  - destruct S6 as (X & Y). split; [exact X|]. unfold txs in *. cbn in Y |- *. rewrite map_app, concat_app, length_app. unfold item_of. cbn. rewrite app_nil_r, Nat.add_0_r. exact Y.
   - discriminate.
   - intros p m i j b x Es Eu [(b' & x' & Hi)|(g0 & Q & _)]; [|discriminate Q]. apply (S10 p m i j b x Es Eu). destruct (Nat.lt_ge_cases p (length (r_l T Front))) as [L|L].
     + rewrite nth_error_app1 in Hi by exact L. left. eauto.
-    + rewrite nth_error_app2 in Hi by exact L. destruct (p - length (r_l T Front)) as [|q] eqn:Q; [|destruct q; discriminate Hi]. injection Hi as E1 _ _. right. exists g. split; [reflexivity|]. split; [lia|exact E1].
+    + rewrite nth_error_app2 in Hi by exact L. destruct (p - length (r_l T Front)) as [|q] eqn:Q; [|destruct q; discriminate Hi]. injection Hi as E1 _ _. right. exists g. split; [exact G|]. split; [lia|exact E1].
 Qed.
 (** What was closed stays so; and nothing that was given up is closed later. *)
 Record Close_on (f : bool) (T : tab) (f' : bool) (T' : tab) : Prop := mkCloseOn {
@@ -125,10 +125,10 @@ Proof. intros D N N'. destruct (w_less d D) as [X|(k & i & a & z & f & _ & [(X &
 Lemma put_there k i a z f : Wh k i a z f -> forall z' e, E0 (TRDesync.Put rspF a z' e) -> a < z' -> z' <= z /\ e <> TRDesync.Cut.
 Proof.
   intros W z' e D La. destruct (Whl _ _ _ _ _ W) as (p & t & s & Gv & S & -> & Ls). inversion D as [d0 D1 Q| | |]; subst. inversion D1 as [d1 D2 Q|]; subst. inversion D2 as [d2 D3 Q| |]; subst.
-  inversion D3 as [| | |k1 c p1 i1 a1 t1 fin1 z1 G1 S1 L1|k1 c p1 i1 a1 t1 fin1 z1 G1 S1 Sh L1 L2|k1 g z1 G1 S1 L1| | | | | | | | | | | |]; subst.
+  inversion D3 as [| | |k1 c p1 i1 a1 t1 fin1 z1 G1 S1 L1|k1 c p1 i1 a1 t1 fin1 z1 G1 S1 Sh L1 L2|k1 g z1 G1 S1 L1| | | | | | | | | | | | |]; subst.
   - destruct (lg_rsp _ _ L _ _ _ _ _ _ _ _ _ _ _ _ _ Gv G1) as (N & [(_ & _ & _ & <- & _)|O]); [|unfold Order in O; lia]. split; [lia|]. unfold done_of. destruct (_ <=? _); discriminate.
   - destruct (lg_rsp _ _ L _ _ _ _ _ _ _ _ _ _ _ _ _ Gv G1) as (N & [(_ & _ & _ & <- & _)|O]); [|unfold Order in O; lia]. exfalso. pose proof (lg_shut _ _ L _ _ _ _ _ Sh S1 S). lia.
-  - destruct (lg_way _ _ L _ _ _ _ _ _ _ _ G1 Gv) as (N & [(_ & _ & _ & _ & Lt & Up)|O]); [|unfold Order in O; lia]. rewrite Up. split; [lia|discriminate].
+  - destruct (lg_rsp _ _ L _ _ _ _ _ _ _ _ _ _ _ _ _ Gv Gv) as (N0 & _). destruct (lg_way _ _ L _ _ _ _ _ _ _ _ G1 Gv) as (N & [(_ & _ & _ & _ & Lt & Up)|O]); [|unfold Order in O; lia]. rewrite Up. split; [lia|discriminate].
 Qed.
 Lemma then_there k i a z f : Wh k i a z f -> forall x, E0 (TRDesync.Then_ false (rspF, a) x) -> x = if f then TRDesync.Ends_ else TRDesync.Goes_on.
 Proof.

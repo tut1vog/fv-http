@@ -18,6 +18,7 @@
     So the steps for chunks can be reached, and a chunk of HAProxy is not one
     of nginx.  That these histories were not there before: [DeltaRespWide].
     Runs of function models: no octet was sent to a real program.  No axiom. *)
+From Stdlib Require String.
 From Stdlib Require Import ZArith List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec Response H1Ser RSer HFXOctets.
 From FvHttp Require TRCommon TRDesync TRUnits.
@@ -38,7 +39,7 @@ From IVLife Require Import RplyPart.
 From IVDelta Require DeltaAnySafe DeltaHalf DeltaGiveUp.
 From IVDelta Require Import DeltaChunkOut DeltaRespText DeltaRespPart DeltaMixWit DeltaMixAll DeltaCover.
 From IVDelta Require DeltaRespWitHap DeltaMixTab.
-Import ListNotations.
+Import ListNotations String.StringSyntax.
 Local Open Scope list_scope.
 Local Open Scope nat_scope.
 Set Default Goal Selector "!".
@@ -71,8 +72,8 @@ Local Ltac facts := first [eassumption|exact cm_ok|exact cm_quiet|exact cm_init|
 Lemma five_resp m : m = wpost -> Chk_resp m wresp CW.o_five.
 Proof. intros ->. constructor; [vm_compute; discriminate|reflexivity|exact CW.five_run]. Qed.
 Definition ev_chk : out_ev := OutEv 0 true CW.a_chk Whole.
-Definition chk_over (l : life) (F : list oct_ev) : st := N None (Some NW.first_kept) [] false NW.z_one CW.a_chk false c0 [l] [ev_chk] F.
-Lemma answers_chk s bg m0 tb nx g ls F : whole s -> Meth s wpost ->
+Definition chk_over (l : life) (F : list oct_ev) := N None (Some NW.first_kept) [] false NW.z_one CW.a_chk false c0 [l] [ev_chk] F.
+Lemma answers_chk s bg m0 tb nx g ls F : NgxSide.whole s -> NgxSide.Meth s wpost ->
   NW.NGoes (N (Some (Obj s true false false [] false true bg (Some m0) tb)) nx [] false g [] false NW.done_ ls [] F)
         (N (Some (Obj s true false true [] false true bg (Some m0) tb)) nx [] false g CW.a_chk false (final NW.done_ false (k_open NW.done_)) ls [OutEv (pred (List.length ls)) true CW.a_chk Whole] F).
 Proof.

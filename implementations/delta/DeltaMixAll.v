@@ -298,7 +298,7 @@ Proof.
   - destruct (fx_tail K (px (h M))) as [|n|i e] eqn:E; cbn [tail_src] in Es; destruct (p - _) as [|y] eqn:Ep; try discriminate Es; try (destruct y; discriminate Es). injection Es as En.
     cbn [tab_s t_src low jo_px] in Lp, Ep. rewrite length_map in Lp, Ep. assert (Pn : p = length (g_wr (xg (h M)))) by lia.
     pose proof (going_m M n (le_n _) E) as Go. destruct (stands_m M _ (le_n _) (now_no M n (le_n _) E)) as (q & Sq).
-    pose proof (mix_ngx K Kok Kq C kf OK QOK IO HR HM cap Hcap on V Call Disp PCall KA CS IR BR CR K0 Expects IRm BRm BRi CRm Cl B LB _ R) as N. unfold Tail_ngx in N. rewrite E in N. destruct N as [(ev & b & N1 & N2 & N3 & _) _].
+    pose proof (mix_ngx K Kok Kq C kf OK QOK IO HR HM cap Hcap on V Call Disp PCall KA CS IR BR CR K0 Expects IRm BRm BRi CRm Cl B LB _ R) as N. unfold Tail_ngx in N. rewrite E in N. destruct N as [(ev & N1 & N2 & N3 & _) _].
     unfold Tail_ok in To. pose proof (gave_m M Back (n_rd n) (D.e_no ev) (D.e_final ev) _ (le_n _) (map_nth_error up_item _ _ N1)) as Gb. rewrite Pn, <- En in Ff.
     pose proof (D_passed_on Fs _ _ _ (Going_ (length (g_wr (xg (h M)))) (n_for n) (length (p_out (xp (h M)))) (n_t n) true (n_up n)) _ _ _ _ _ _ _ _ Ff Go Gb Sq) as D0. unfold tab_m in D0. cbn [ext tab_s r_l low jo_or go_at] in D0. rewrite at_up in D0.
     exists q, (length (p_out (xp (h M)))). rewrite <- En. split; [apply new_deed; [exact D0|exact (fun X => X)]|]. split.
