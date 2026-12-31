@@ -4713,6 +4713,8 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 - `TRLinkReal.registered_safe`、`TRLinkReal.registered_source`：真实取材都已登记、其他事实准确对应时，登记没有失步推出真实没有失步，见 [`sd2-1-source.md`](sd2-1-source.md)。
 - `TRLinkReal.registered_back`、`TRLinkReal.nine_registers`：反方向还缺哪一项取材；多登记只误报，漏登记与未知会漏报。
 - `TRPart1.part_lawful`、`TRPart1.none_verdict`、`TRPart1Ex.used_told`、`TRPart1Ex.broken_told`：HTTP/1.1 响应未收完就被使用时的正式扩展接口，见 [`sd2-1-part.md`](sd2-1-part.md)。
+- `TRMany.many_lawful`、`TRMany.many_views`、`TRMany.many_links`：任意多个客户端共享上游连接时，五项核心不变；没有失步当且仅当每个客户端的视角没有失步；代理的充分条件（待评审），见 [`sd2-1-many.md`](sd2-1-many.md)。
+- `TRMany.alone_same`、`TRMany.alone_all`、`TRManyEx.nine_cross`：单客户端时与 SD 2.1 裁决相同；请求身份不含客户端时会漏判。
 - `TRLinkOldEx.nine_met`：九种组合上满足上述条件的执行，正确交付时两个版本都没有失步，交叉交付时都判为失步。
 - `TRLinkHist.past_stands`、`TRLinkHist.foreign`、`TRLinkHist.controls_stand`、`TRLinkHist.view_stands`、`TRLinkFree.past_linked`：历史失步与对照。
 - `TRLinkNeed.each_needed_on`、`TRLinkNeed.none_spared_on`：五项核心缺一不可。
