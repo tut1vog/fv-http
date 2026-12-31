@@ -35,3 +35,37 @@
 <!-- entry guide-paths 9253 -->
 - 想知道哪些行为能称为“合规”、每种规范解释依据哪条原文：读 [`fs-i-a.md`](fs-i-a.md)，先看第八节的候选清单，再看第十节的裁决。
 - 想知道 HTTP/1.1 现有的 YES 与 NO 各自适用于哪种执行：读 [`fs-i-a.md` 的三类结论](fs-i-a.md#h1-status)。
+
+<!-- entry results-main 2025 -->
+- **HTTP/1.1 的多解释合规语义（FS-I-B）。** 客户端、服务器、字节传递和联合的 HEAD 义务分开定义，合起来与 HF 的执行恰好相同（`FSLocal.run_ends`）。160 种解释组合都有完整的交换，它们之间的包含关系已完全确定（`FSApart.conf_exact`）。历史 24 格与 S₂-生成是其中的特例。“对实际的 HEAD 请求没有发送内容”不能只由服务器自己的事件判断（`FSApart.head_not_local`）。见[报告](fs-i-b.md)。
+
+<!-- entry results-proved 2147 -->
+### 多解释合规：`FSInterp.conf_run`、`FSApart.conf_exact`、`FSUse.all_formal`
+
+每一端各自选择解释。S₂ 的三个时刻严格嵌套：决定 ⊂ 生成 ⊂ 发送。一个性质对全部正式解释成立，当且仅当它在 S₀ 配 H₁-发送上成立。
+
+<!-- entry theorems-lines 4519 -->
+## 多解释合规语义（FS-I-B）
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `FSLocal.run_ends` | HF 的运行等价于两端各自的规则加字节传递 | 单条连接 |
+| `FSInterp.old_cells`、`FSInterp.old_h1`、`FSInterp.old_late` | 历史定义与统一接口的执行集合相同 | 两级 |
+| `FSApart.conf_exact` | 一种组合的执行全部属于另一种，当且仅当各参数的次序成立 | 160 种组合 |
+| `FSApart.head_not_local` | 服务器自己的事件不能决定 H₁-发送 | 服务器遵守全部本地规则 |
+| `FSOrder.bare_made` | 方法未定时响应一律没有正文，足以保证 H₁ | 联合执行 |
+| `FSUse.all_formal`、`FSUse.all_formal21` | 全部正式解释上的命题只需在 S₀ 上证明 | D1–D7 的分类 |
+| `FSUse.formal_no` | 每种正式解释下 SD 2.0 都有反例，与 HEAD 无关 | 迟到的空闲 408 |
+| `FSUse.conf21_open` | 合规条件不隐含 SD 2.1 的结论 | 160 种组合 |
+
+<!-- entry limitations-scope 4206 -->
+- **多解释合规语义（FS-I-B）**：范围是单条 HTTP/1.1 连接。参数的分类是用户裁决，条文与谓词的对应是人工审查。R-语义没有形式化，§9.5 的优雅关闭没有单独的谓词。S₂ 各时刻下，客户端的 MUST 与 SHOULD 在行为上是否有差别没有判定。正式解释下的 SD 2.1 裁决尚未给出。见 [`fs-i-b.md`](fs-i-b.md#九证据边界)。
+
+<!-- entry roadmap-done 2809 -->
+| FS-I-B：HTTP/1.1 多解释合规语义 | 两端独立的合规谓词、联合执行、历史对应、包含与分离、SD 2.1 接口；正式解释下的裁决交给 SK | [报告](fs-i-b.md) |
+
+<!-- entry architecture-relations 7839 -->
+| HF-X 执行 → 多解释合规 → SD 2.1 | 两端各选解释，联合执行接入 `TRMade1.RRun` | `theories/FSLocal.v`、`theories/FSInterp.v`、`theories/FSOrder.v`、`theories/FSApart.v`、`theories/FSUse.v` | 不修改 SD 定义，不预设来源正确 |
+
+<!-- entry guide-paths 9254 -->
+- 想在某种 HTTP/1.1 解释下陈述或证明安全结论，或证明某个实现合规：读 [`fs-i-b.md`](fs-i-b.md) 的参数表与第七节。
