@@ -38,7 +38,6 @@ From DMCommon Require Hist.
 From DMNginx Require NgxSide NgxFacts NgxOrigin.
 From DMNgxProxy Require NgxProxy NgxProxyFacts NgxProxyLife NgxProxyOctets.
 From DMJoint Require Import NgxCorr NgxReadsAs PxReads ReqMade ReqAgree RespAgree ReuseAgree PartRead PairFacts PairSD.
-From IVDelta Require Import DeltaPath DeltaSerial.
 From IVPair Require Import PairLined ClientTexts ClientRun GoodText PageAfter ConnSide ConnDrawn PartRun PartSeen PartFull PartText PartHeld PartConn PartLink PartWhole WideLined.
 From IVPair Require Import PoolView PoolMade PoolLoans PoolNgx PoolJoin PoolGive PoolLinked OneLine OneEnd OneRead PoolDown PoolUp.
 From IVPair Require PoolWorld PoolRight.
