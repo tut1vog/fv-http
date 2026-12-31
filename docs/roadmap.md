@@ -245,6 +245,7 @@
 - **HS-IV-Q 第六批（HS364、HS366，按 F165–F169 修订）**：408 在域上是日志的最后一条；`DomKeep400` 与 `NoIdleHead` 之下判定二值，`DomKeep400` 上情形三分（`keep400_cases`）。第一版放宽了的说法已逐条收回：冻结域上仍有四类未覆盖情形，「日志不再增长」不等于「不再写出响应」，分帧局部化要取转换前序号且不闭合目标，不变量自身仍要求按客户端方法的合法写出，客户端那一侧还欠两项。见 [`hs-iv-q-timeout-v1.md`](hs-iv-q-timeout-v1.md)。
 | 多客户端与连接池语义 DELTA-V（第一阶段） | 用户裁决 A，七项验收标准通过。多客户端、共享连接池与多个源站的执行模型；借用记录确定归属；单客户端嵌入；两客户端见证；来源事实的交付边界。整体安全命题由 SK 协同确定 | `implementations/pair/`、[`delta-v.md`](delta-v.md) |
 | 多客户端联合执行与实际取材 DELTA-V-B | 执行域内每个执行的联合 SD 执行，没有失步；双客户端实例满足前提；实际取材与 `Registers` 五项；给 SK 的接口。nginx 连接池方向此后由 SK 的具体问题驱动 | `implementations/pair/`、[`delta-v.md`](delta-v.md#handover) |
+| 去掉上游请求的严格文法前提 DELTA-V-C | DELTA-O52 剩余义务的一部分：多客户端的无失步、`Registers` 与实际来源不再要求代理写出的请求严格，也不要求上游的消息文本保持连接；SK-II-B 的两项逐连接条件已证，跨客户端归属对模型的每个执行成立 | `implementations/whole/`、[`delta-v.md`](delta-v.md#v-c) |
 - **HS-IV-R 第一批（HS369–HS371）**：分帧条件对不变量与严格归属都不必要（`HSNeed.need_not_framings`）；性质只用到 `GotInv`；`GotInv` 的破坏面缩到归档步骤与答复步骤。见 [`hs-iv-r-need-v1.md`](hs-iv-r-need-v1.md)。
 - **HS-IV-R 第二批（HS372–HS374）**：`GotInv` 按序号拆分与合回；末尾序号无记录且未被走过时该条款为空；超时项正是这个形状。见 [`hs-iv-r-tail-v1.md`](hs-iv-r-tail-v1.md)。
 - **HS-IV-R 第三批**：判定「存在满足 `StrictAttrib` 却不满足完整 `MInvC` 的可达运行」为**是**（`HSStrong.strict_without_minvc`），并否定「运行上 `GotInv` 蕴涵 `MInvC`」（`gotinv_not_minvc`）；同时修正 HS-F170、HS-F171。见 [`hs-iv-r-strong-v1.md`](hs-iv-r-strong-v1.md)。
@@ -479,7 +480,7 @@
 | SK-I-A 事务来源（K3 归档） | L2a、L2b 不可观察，L2c 可确定，L3-Service 不可决定。L2d、L3-RFC、L3-Transaction 与 L4、L5 在该轮开放 | [研究裁决](sk-i-a.md) |
 | SK-I-B 事务归属（K3 归档） | 已对齐两次 GET 的完整 HF 历史与 SD 2.1 裁决。交叉交付的 RFC 合规性与独立安全影响仍开放 | [证明范围](sk-i-b.md) |
 | SK-II-A HTTP 组合安全（P0） | nginx 双端已用响应内容的交付隔离与复用前提，K2。SK-I-C 暂停 | [验收标准与优先级](sk.md)、[条件与边界](sk-ii-a.md) |
-| SK-II-B 共享连接（P0） | 交付隔离的条件定理、归还与再次借出、断开后的归属保持，K2。逐连接条件由 DELTA-O52 承接 | [交接与断开](sk-ii-b.md) |
+| SK-II-B 共享连接（P0） | 交付隔离的条件定理、归还与再次借出、断开后的归属保持，K2。逐连接条件已由 DELTA-V-C 证明 | [交接与断开](sk-ii-b.md) |
 - HS672（提前声明的直接判定，F362；`One_way` 的消除，F363 第一项）：`HSH3Early.decodes_dlv`、`HSH3Early.declare_short_desync`、`HSH3Early.part_early_put`、`HSH3Early.part_early_got`、`HSH3Early.part_early_message`、`HSH3Early.part_early_desync`、`HSH3Early.part_early_desync3`、`HSH3Early.part_early_full_frames`、`HSH3Early.part_early_not_core`、`HSH3Early.part_early_verdict`、`HSH3Early.cut_zero_no_span`、`HSH3Early.cut_no_stray_zero`、`HSH3Early.one_way_from_fit`。
 - HS673（提取与生成来源的对照，F365、F366）：`HSH3Made.ahead_is_a_run`、`HSH3Made.ahead_split`、`HSH3Made.ahead_starts`、`HSH3Made.ahead_unread`、`HSH3Made.ahead_stray`、`HSH3Made.any_source_over`、`HSH3Made.read_then_answers`、`HSH3Made.unread_then_stray`、`HSH3Made.grounded_not_from_wire`、`HSH3Made.no_desync_from_domain`（F363 的简化路线）、`HSH3Made.ahead_not_in_domain`（F370）、`HSH3Made.fit_split`、`HSH3Made.mix_split`、`HSH3Made.mix_other_request`（F371）。
 - HS675（HS-VI-C）：消除 YES 判定的两项剩余前提——`HFXH3End.Prompted` 换成协议义务 `HSH3Turn.Settled` 并重证判定（`HSH3Turn.settled_no_desync`）；`TRConn3.In_turn` 的内容证清为「读取而非到达」，域内违反收窄为「未解码即作答」（`HSH3Turn.unasked_undelivered`），该项仍 OPEN。

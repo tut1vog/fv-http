@@ -3141,6 +3141,9 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `PoolSeen.pool_sd21`、`PoolSeen.used_source` | 有登记齐全、没有失步的联合执行；被使用的字节都有登记，登记的上游来源（可以没有）都属于同一客户端的同一请求 | 同上 |
 | `PoolTaken.taken_drawn`、`PoolTaken.pool_registers` | 实际取材都在登记之内；`TRLinkReal.Registers` 五项成立 | 同上；取材按函数模型定义 |
 | `PoolTaken.pool_real`、`PoolTaken.pool_whole` | 客户端实际使用的每个字节都有取材说明；凡取自上游的内容，其所有来源均对应同一客户端的同一请求（代理自产的字节可以没有上游来源）；没有实际失步 | 同上 |
+| `PoolWide.wide_sd21`、`PoolWide.wide_registers`、`PoolWide.wide_real`、`PoolWide.wide_whole` | 同上四行，但不要求代理写给源站的请求符合严格文法，也不要求上游的消息文本保持连接 | `PoolWorld.phist_w`；`PoolWide.Fit_any` |
+| `PoolApart.pool_apart`、`PoolApart.real_owner` | 同一份上游响应不会被两个客户端或两个请求用到；用到的内容由源站为同一客户端的同一请求产生。只说归属 | `PoolWorld.phist_w` 的每个执行；配置的上游名字能写进字段行 |
+| `PoolWideWit.odd_strict` | 严格客户端推不出严格的上游请求 | 具体执行，模型配置的上游名字不是合法的 `Host` 值 |
 | `PoolSeenWit.two_joint`、`PoolTakenWit.two_taken` | 双客户端实例满足 `Fit`，两个请求属于 `(0, 0)`、`(1, 0)`；两个客户端使用的状态码首字节都从同一条上游连接复制 | 具体执行 |
 
 ## HTTP 标准安全性 HS-IV-F（HS171–HS180）
