@@ -2968,6 +2968,19 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `NgxReal.nginx_duties`、`NgxReal.nginx_real`、`NgxReal.nginx_source` | 满足全部义务；结论用 nginx 自己的来源记录陈述 | 同上 |
 | `NgxBoth.nginx_both`、`NgxBoth.nginx_told` | IV-XV 的每个状态上新旧结论同时成立，旧的消息事实都在新的里 | IV-XV 上游连接定理的执行域 |
 
+## 实现差分语义库 DELTA-IV-B4（统一 nginx 实现证明）
+
+见 [`delta-iv-b4.md`](delta-iv-b4.md)。执行域是 IV-XXIV 的 `FrontRun.front_hist` 与 `BDom`，前提是函数合同、主机名不为空与 `Expecting`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `OneDomain.body_at` | 整链历史的每个时刻，两个 nginx 都在 `BodyPair.BodyDomain` 内 | 上述执行域与前提 |
+| `PartLink.fits_near`、`PartLink.join_run`、`PartLink.join_quiet` | 上游连接的历史只要不超出整链的事实，就能与客户端连接合成一个 `TRLink.JRun`，没有登记层的失步 | `Within`，登记满足 `Rightly` |
+| `OneConnUp.up_near`、`OneConnUp.up_same` | DELTA-IV-B3 的历史满足 `Within`，并与 nginx 自己的记录一致 | 上述执行域与前提 |
+| `OneRegister.one_registers` | 一个执行上同时有 `JRun`、`Registers` 五项、没有 `Link_desync`、没有 `Real_desync` | 另需客户端连接满足 `Kept_down` |
+| `OneRegister.one_real_source` | 客户端用于请求 i 的八位组，实际取自上游的内容都是为代理替请求 i 发出的请求生成的 | 同上 |
+| `OneWit.passed_page_one` | 源站拒绝、代理转发错误页的执行满足全部条件，并且确有取自上游的八位组 | 见证 |
+
 ## 两个 nginx 都可以拒绝请求 IV-XIX（IV1282–IV1311）
 
 见 [`iv-xix.md`](iv-xix.md)。“拒绝域”指 `RefusedPassed.FDom`（只有源站可以拒绝）或 `WideWhole.BDom`（两边都可以）；另有两个 nginx 的函数合同。结论登记在 SD 2.0 下。
@@ -3031,7 +3044,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `PoolNode.node_pool_quiet`、`PoolNode.node_pool_bare`、`PoolNode.node_pool_wrong` | Node.js 源站模型的两个正面结论与一个反面执行 | 源站机制来自源码阅读 |
 | `PoolWit.pool_two` | 两个客户端先后使用同一条连接，内容相同，各自归给自己的请求 | 具体执行 |
 
-## 两个 nginx 的拒绝执行迁移到 SD 2.1 IV-XXIV（IV1368–IV1380）
+## 两个 nginx 的拒绝执行迁移到 SD 2.1 IV-XXIV（IV1368–IV1395）
 
 见 [`iv-xxiv.md`](iv-xxiv.md)。使用正式扩展接口 `TRPart1`；“拒绝域”指 `WideWhole.BDom`。
 
@@ -3042,8 +3055,14 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `RefuseConn.conn_refused` | 含一次拒绝的连接是 `TRPart1.PRun` 的执行 | `PairLined.Lined`、`ConnSide.Firm`；除响应记录的格式外不提实现 |
 | `RefuseTurn.near_turn`、`RefuseFirm.both_firm`、`RefuseSeen.near_seen` | nginx + nginx 的两条连接满足上一行 | 拒绝域 |
 | `RefuseNgx.both_rightly` | 代理的逐步登记是正确的 | 拒绝域 |
-| `RefuseNgx.both_link`、`RefuseNgx.both_verdicts` | 在登记的来源下，整条链路没有 SD 2.1 失步；与 SD 2.0 的裁决并列 | 拒绝域；`RefuseNgx.Kept_b` |
+| `RefuseNgx.both_link`、`RefuseNgx.both_verdicts` | 整条链路没有 SD 2.1 失步；与 SD 2.0 的裁决并列 | 拒绝域；`RefuseNgx.Kept_b` |
+| `RefuseTaken.own_page`、`RefuseTaken.passed_page` | 自产错误页没有上游来源；由源站响应生成的响应确实取自源站的字节 | 拒绝域的历史 |
+| `RefusePage.ann_text`、`RefusePage.self_step`、`RefusePage.self_page` | 自产响应逐字节的值来源；产生它的那一步与上游连接无关 | 拒绝域的历史 |
+| `RefuseInstance.row_of`、`RefuseInstance.one_instance` | 实际取材落在登记的那一条上游响应里；一个响应的头部与正文出自同一条 | 拒绝域的历史 |
+| `RefuseInstance.row_at_origin` | 那一条就是源站的一个响应；复制的字节与源站写出的相同 | 拒绝域 `BDom` |
+| `RefuseTaken.both_registers` | 实际来源满足 `TRLinkReal.Registers`，没有 `Real_desync` | 拒绝域；`RefuseNgx.Kept_b` |
 | `RefuseWit.proxy_refuses`、`RefuseWit.origin_refuses` | 代理拒绝与源站拒绝的见证 | 具体执行 |
+| `RefuseTakenWit.own_page_real`、`RefuseTakenWit.passed_page_real` | 两种错误页实际取材的见证 | 具体执行 |
 
 ## HTTP 标准安全性 HS-IV-F（HS171–HS180）
 
@@ -5346,6 +5365,10 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSH2Made.two_part_free` | 那对见证上投影一块不成立，差别全在归属 | 无 |
 | `HSH2Made.shape_wire`、`HSH2Made.on_iwire_shape` | HS685 的较粗投影**经 `HFXH2Into.shape` 映射之后**是 `TRMade2.conn` 的函数（不含原始事件表，HS-F385） | 无 |
 | `HSH2Made.h2_levels` | HTTP/2 三层分类的汇总 | 无 |
+| `HSVers.h1_take_not_on_conn` | HTTP/1.1：投影定不下客户端把八位组用在哪条请求上 | 无 |
+| `HSVers.h1_plus_not_on_use` | HTTP/1.1：投影加使用事实仍定不下 SD 2.1 判定 | 无 |
+| `HSVers.versions_table` | 三个版本的这两条并排 | 无 |
+| `HSVers.not_settles_grows` | 视角与性质不变时，不可确定性随执行域扩大自动保持（`HSSeen.settles_domain` 的逆否） | 无 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
