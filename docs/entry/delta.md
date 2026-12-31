@@ -24,6 +24,9 @@
 <!-- entry results-proved 1478 -->
 - DELTA-III-C2（分块正文执行域上的一般证明）：定长与分块的请求正文、双方的拒绝在同一个执行域里，DELTA-II-B、II-C 的一般结论在其上全部成立：源站的每个响应对应代理的同序号请求（`BodyAgree.body_gave`、`BodyAgree.body_response_agree`），复用连接时前一个事务已结算且字节分开（`BodyAgree.body_settled`），写给客户端的响应各有完整的因果链（`BodyAgree.body_passed_on`），通信事实与到 SD 2.0 的映射使用同一个接口（`BodyFacts.says`、`BodySD.exchange_told`）。正文的每个位置在连接上都有对应的字节，它们全部被取用，没有丢弃，恰好是内容或编码之一（`BodyBytes.body_all`）。原来的执行域包含在内（`BodyAgree.old_domain_body`）；双方都可以拒绝的联合执行，每个可达状态在新的联合执行中可达（`BodyAgree.both_is_body`）。`MixedRun.mixed_run` 是同一连接上先分块、后定长的见证。都是函数模型上的结论，不是 SD 2.0 的安全结论。见 [`delta-iii-c2.md`](delta-iii-c2.md)。
 
+<!-- entry results-proved 1479 -->
+- DELTA-IV-B1（源站提前响应时的组合安全）：源站保证与代理保证各自只说自己一侧的历史，归属由两者推出，不依赖具体实现。源站只答已开始读的请求、最终响应之后不再给出内容，则与每个守序的代理组合，归属都正确（`EarlySafe.right_once`）；源站在正文读完之前可能再给一次，则代理不在有正文的请求之后复用连接时正确（`EarlySafe.right_late`），而且对这一类源站，这条复用规则是准确的界线（`EarlyExact.exact_weak`）：请求已写完、缓冲区为空、源站随后关闭，都不能代替它。Node.js 26.15.1 的默认配置属于后一类，前提是第一个请求及时到达；`clientError` 监听器只关闭时属于前一类（`NodeSource.node_weak`、`NodeSource.node_quiet_once`）。Node.js 的机制来自源码阅读，双方对消息边界的一致是假设。见 [`delta-iv-b1.md`](delta-iv-b1.md)
+
 <!-- entry roadmap-done 2071 -->
 | 实现差分语义库 DELTA-I（DELTA01–DELTA10） | 完成，结果 B：三个角色独立加载，各有正常通信的见证；HAProxy 与 nginx 源站的组合同 IV 的模型有可达状态的双向受限对应；通信事实接口；R、D、E、G、U 差分清单与 IV-XII-A 中 D6–D8 的重审。nginx 代理余下的部分登记为 DELTA-O6 至 DELTA-O9 | `implementations/models/`、[`delta-i.md`](delta-i.md) |
 
@@ -44,6 +47,9 @@
 
 <!-- entry roadmap-done 2078 -->
 | 实现差分语义库 DELTA-III-C2（DELTA71–DELTA80） | 完成，结果 A：响应方向、事务结算、因果链、通信事实与到 SD 2.0 的映射接到分块正文的执行域；DELTA-O39 关闭；原执行域的定理成为推论。余下的条件是原有的 DELTA-O13、O14、O37、O38、O9、O35 | `implementations/models/`、[`delta-iii-c2.md`](delta-iii-c2.md) |
+
+<!-- entry roadmap-done 2079 -->
+| 实现差分语义库 DELTA-IV-B1（选题 B 第一阶段） | 待评审：跨实现的组合安全定理，两种源站保证与各自足够的代理规则，较弱一类的准确界线；Node.js 作为第一个源站接入；三个性质相互独立的见证。余下的部分登记为 DELTA-O41 至 DELTA-O45；下一个源站是 Tomcat | `implementations/models/source/`、[`delta-iv-b1.md`](delta-iv-b1.md) |
 
 <!-- entry roadmap-done 2075 -->
 | 实现差分语义库 DELTA-II-C（DELTA31–DELTA40） | 完成，结果 A：在已建模的角色与执行域内，通信事实接口、带时刻的联合历史、消息身份与因果、字节与定界的时刻、中止与关闭、状态中的消息与字节都有事实、到 SD 2.0 的映射与非空见证。下游的客户端与安全证明由 IV-XV 在限定域内完成（DELTA-O23） | `implementations/models/`、[`delta-ii-c.md`](delta-ii-c.md) |
@@ -68,6 +74,9 @@
 
 <!-- entry limitations-scope 3508 -->
 | 分块正文执行域上的联合结论（DELTA-III-C2） | 限于 nginx 接 nginx、HTTP/1、第一条上游连接。送往上游的请求须带版本（DELTA-O38），头部须能由严格的发送方写出（DELTA-O14）；来自分块的请求正文，长度有上限（DELTA-O13）；响应正文的长度小于 $2^{63}$ 是源站角色的规则，连接的总字节数没有上限。响应属于哪个请求依据角色模型，没有对 C 程序的证明；事实与行为互相一致不说明来源忠实。映射按消息说，不含正文的哪些字节是内容；源站没有取用任何字节就拒绝时，映射中没有这条回答，通信事实中有。没有证明正文会读完或响应会给出。见 [`delta-iii-c2.md`](delta-iii-c2.md) 第七、八节 |
+
+<!-- entry limitations-scope 3509 -->
+| 提前响应的组合安全（DELTA-IV-B1） | 限于 HTTP/1.1 的一条上游连接、不使用流水线的代理。双方对请求边界与响应定界的一致是假设（DELTA-O41、DELTA-O42）；以关闭定界或截断的响应没有研究。Node.js 的机制是对源码的阅读，没有证明；默认配置的结论以第一个请求及时到达为前提。还没有接到 SD 2.1 与字节级的 nginx 角色（DELTA-O44）。`EarlyExact.exact_weak` 的必要性只对它写明的一类源站与代理成立 |
 
 <!-- entry limitations-scope 3505 -->
 | nginx 接 nginx 的通信事实（DELTA-II-C） | 执行域与 DELTA-II-B 相同。上游连接的事实是双方的，下游连接只有代理一方：客户端写了哪几条消息、怎样读取响应在本阶段都没有模型，IV-XV 只在限定域内补上（DELTA-O23）。源站拒绝或中断请求的那一步里，解析器看过多远没有记录；源站拒绝之后的错误响应、HTTP/0.9 形式的请求没有接入事实（DELTA-O32、DELTA-O34）；第二条以后的上游连接没有源站一侧的事实（DELTA-O9、DELTA-O22）。关闭的原因不区分。101 与隧道在模型之外，所以“没有离开 HTTP”是模型范围，不是已证明的性质。映射到 SD 2.0 的事实是否满足它的核心，由 IV-XV 在限定域内证明。清单见 [`delta-ii-c.md`](delta-ii-c.md) 第八节与第十节的行为覆盖表 |
@@ -96,6 +105,9 @@
 <!-- entry architecture-relations 7095 -->
 | 分块正文执行域：nginx 代理 ↔ nginx 源站的响应、事务、因果与通信事实（DELTA-III-C2） | 一般定理，任意可达的联合状态与历史；条件是 `BodyPair.BodyDomain` | `BodyPair.pair_inv`、`BodyAgree.body_response_agree`、`BodyAgree.body_settled`、`BodyAgree.body_passed_on`、`BodyFacts.lined_up`、`BodyCause.passed_cause`、`BodySD.exchange_told`；见证 `MixedRun.mixed_run`、`MixedRun.mixed_fit` | DELTA-II-B、II-C 的联合定理是它的推论（`OldPair`），见 [`delta-iii-c2.md`](delta-iii-c2.md) |
 
+<!-- entry architecture-relations 7096 -->
+| 守序的代理 ↔ 给出行为保证的源站（DELTA-IV-B1） | 一般定理，任意可达的联合历史；条件是双方各自的保证，不提具体实现 | `EarlySafe.right_once`、`EarlySafe.right_late`、`EarlyExact.exact_weak`、`NodeSource.node_right`、`NodeSource.node_quiet_right` |
+
 <!-- entry guide-concepts 6021 -->
 | 独立角色模型 | [`delta-i.md`](delta-i.md) | 固定版本与配置的一个程序在一个角色上的状态、初态、步骤与端口；不提对端，读到什么由组合规定。通信事实只说这个角色做了什么 |
 
@@ -120,6 +132,9 @@
 <!-- entry guide-concepts 6028 -->
 | 取用、内容与丢弃 | [`delta-iii-c2.md`](delta-iii-c2.md) | 取用说字节属于一条被读走的消息，内容说它属于正文，丢弃说它不属于任何消息。块大小与行尾被取用而不是内容，也不是丢弃 |
 
+<!-- entry guide-concepts 6029 -->
+| 源站保证与代理保证 | [`delta-iv-b1.md`](delta-iv-b1.md) | 各自只说一侧的历史，都不提归属；归属是两者合起来的定理。新的实现只要证明自己一侧的保证，就能使用同一条定理 |
+
 <!-- entry guide-paths 8430 -->
 - [`delta-i.md`](delta-i.md)：独立的实现差分语义库。先读第一节的范围与第三节的差分清单，再读第六节与 IV 的对应。代码先读 `implementations/models/common/Compose.v` 的端口与 `jo_step`，再读 `implementations/models/nginx/NgxOrigin.v`、`implementations/models/haproxy/HapProxy.v` 开头的说明与步骤，最后读 `implementations/models/joint/JointCorr.v`。
 
@@ -143,6 +158,9 @@
 
 <!-- entry guide-paths 8437 -->
 - [`delta-iii-c2.md`](delta-iii-c2.md)：分块正文执行域上的一般证明。先读第一节的执行域与第五节的三种字节，再读第七节的限定。代码先读 `implementations/models/joint/BodyPair.v` 与 `BodyAgree.v` 开头的说明，再读 `BodyFacts.v` 的 `says`、`BodyBytes.v`，最后读 `MixedRun.v`。
+
+<!-- entry guide-paths 8438 -->
+- [`delta-iv-b1.md`](delta-iv-b1.md)：源站提前响应时的组合安全。先读第一、三节，再读第四节的见证表。代码先读 `implementations/models/source/EarlyConn.v`，再读 `EarlySafe.v` 与 `EarlyExact.v` 的定理陈述，然后读 `NodeSource.v` 开头的机制说明。
 
 <!-- entry theorems-lines 3625 -->
 
@@ -307,3 +325,20 @@
 | `BodyBytes.message_taken`、`BodyBytes.body_all`、`BodyBytes.open_all` | 消息的字节全部被取用，没有丢弃；正文的每个位置在连接上都有字节，恰好是内容或编码之一 | 新的联合执行的可达状态；后两条另需函数合同 |
 | `BodySD.facts_d_kept`、`BodySD.deeds_d_kept`、`BodySD.none_unsent`、`BodySD.exchange_told` | 到 SD 2.0 的映射随历史延长保持；没有来源不明的字节；完整的交换每一环都在 | 前两条无另外条件；后两条为执行域 |
 | `MixedRun.mixed_run`、`MixedRun.mixed_fit`、`MixedRun.mixed_told`、`MixedRun.mixed_octets` | 同一连接上先分块、后定长的两个事务，以及上面各定理在其上的结论 | 具体执行 |
+
+<!-- entry theorems-lines 3633 -->
+
+## 实现差分语义库 DELTA-IV-B1（选题 B 第一阶段）
+
+见 [`delta-iv-b1.md`](delta-iv-b1.md)。范围是一条上游连接；双方对消息边界的一致是假设。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `EarlySafe.right_once`、`EarlySafe.one_final` | 归属正确；一个请求至多一个最终响应 | 代理 `orderly`；源站 `begun`、`once` |
+| `EarlySafe.right_late`、`EarlySafe.bare_runs` | 归属正确 | 代理 `orderly`、不在有正文的请求之后复用；源站 `begun`、`late` |
+| `EarlyExact.reuse_wrong` | 与 `wrun` 组合时归属总是正确的代理，从不在有正文的请求之后复用；源站多给之后只关闭时也一样 | 代理 `orderly`、`eager` |
+| `EarlyExact.exact_weak` | 与每个较弱源站的归属都正确，当且仅当与每个较弱源站的执行都遵守复用规则 | 代理 `orderly`、`eager` |
+| `NodeSource.node_item`、`NodeSource.node_weak`、`NodeSource.node_quiet_once`、`NodeSource.node_closes` | Node.js 给出的每个响应单位属于哪一类；多给之后不再读 | Node.js 的机制（源码阅读）；`node_weak` 另需第一个请求及时，或监听器只关闭 |
+| `NodeSource.node_right`、`NodeSource.node_quiet_right` | 与守序的代理组合，归属正确 | 前者另需复用规则与第一个请求及时 |
+| `NodeSource.node_wrong`、`EarlyCases.first_run`、`EarlyCases.idle_run`、`EarlyCases.spare_run`、`EarlyCases.on_run`、`EarlyCases.good_run` | 归属错误与正确的可达执行；三个性质相互独立 | 具体执行 |
+

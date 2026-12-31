@@ -1236,6 +1236,7 @@
 | `docs/delta-iii-b.md` | DELTA-III-B：拒绝与错误响应的语义：拒绝规则的依据登记、请求实例的状态、代理的拒绝、HTTP/0.9 与 1.0、联合拒绝的见证、对错误响应的一致解释、构建与配置的分开记录、义务状态 |
 | `docs/delta-iii-c.md` | DELTA-III-C：分块的请求正文：资产审计、消息字节与内容字节、两个角色的正文生命周期与守恒、上游请求的生成、请求方向的联合对应、见证、IV 交接 |
 | `docs/delta-iii-c2.md` | DELTA-III-C2：分块正文执行域上的响应方向、事务结算、因果链、通信事实与到 SD 2.0 的映射；线路字节、内容、编码与丢弃的区别；与原执行域的包含关系；DELTA-O39 的关闭与给 IV 的接口（结果 A） |
+| `implementations/models/source/`、`docs/delta-iv-b1.md` | DELTA-IV-B1：源站提前响应时的组合安全。`EarlyConn` 是两侧的历史与各自的保证，`EarlySafe` 是充分条件，`EarlyExact` 是较弱源站之下的准确界线，`EarlyPool` 是一种复用连接的代理规则，`NodeSource` 是 Node.js，`EarlyCases` 是见证 |
 | `implementations/haproxy/h1/theories/MachExt.v`、`MachRun.v`、`MachSim.v`、`MachStage.v`、`MachObs.v`、`MachWit.v` | IV102–IV109：标签机的结果只由消费的字节决定；读成头部与 trailer 阶段（`mach_ok`、`mach_total`、`body_head`）；运行的定理与见证 |
 | `docs/iv-mi3-assessment.md` | MI3-E01–E04：写方组件语义（MI-3）的可行性评估，不含新证明 |
 | `docs/iv-v8.md` | IV-II-C2-A 报告：独立语义的接口、覆盖范围与可信前提 |
