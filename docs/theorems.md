@@ -5387,6 +5387,10 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ## HTTP/1.1 提前拒绝与交付 SK-II-A
 
 `SKDelivery.configured_delivery` 证明已用字节的上游取材对应原请求，`SKDelivery.delivery_isolation` 排除拼接与分送。`SKDelivery.before_reuse` 给出追加尝试前的条件，`SKDelivery.refusal_last` 刻画拒绝响应的位置。`SKDelivery.after_refusal` 给出拒绝后不再读取的保证。见[限定域与假设](sk-ii-a.md)。
+
+## HTTP/1.1 共享连接交付 SK-II-B
+
+`SKPool.delivered_for` 从本次写出取材追到具体事务，`SKPool.across_close` 在不同历史截点证明交付隔离。`SKPool.open_return` 和 `SKPool.reloan` 分别刻画归还与再次借出。见[条件与见证](sk-ii-b.md)。
 ### `theories/HSH3Why.v`
 
 `HSH3Why.answers_same_stream`、`HSH3Why.answers_request_first`、`HSH3Why.asked_by_needs_one_unit`、`HSH3Why.answers_from_any_request`、`HSH3Why.asked_by_without_done`、`HSH3Why.stray_from_any_unread`、`HSH3Why.fit_answers`、`HSH3Why.part_answers`、`HSH3Why.mix_answers_zero`、`HSH3Why.mix_answers_four`、`HSH3Why.cut_no_answer_zero`、`HSH3Why.cut_answers_four`。

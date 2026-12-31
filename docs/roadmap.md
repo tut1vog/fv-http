@@ -479,6 +479,7 @@
 | SK-I-A 事务来源（K3 归档） | L2a、L2b 不可观察，L2c 可确定，L3-Service 不可决定。L2d、L3-RFC、L3-Transaction 与 L4、L5 在该轮开放 | [研究裁决](sk-i-a.md) |
 | SK-I-B 事务归属（K3 归档） | 已对齐两次 GET 的完整 HF 历史与 SD 2.1 裁决。交叉交付的 RFC 合规性与独立安全影响仍开放 | [证明范围](sk-i-b.md) |
 | SK-II-A HTTP 组合安全（P0） | nginx 双端已用响应内容的交付隔离与复用前提，K2。SK-I-C 暂停 | [验收标准与优先级](sk.md)、[条件与边界](sk-ii-a.md) |
+| SK-II-B 共享连接（P0） | 交付隔离的条件定理、归还与再次借出、断开后的归属保持，K2。逐连接条件由 DELTA-O52 承接 | [交接与断开](sk-ii-b.md) |
 - HS672（提前声明的直接判定，F362；`One_way` 的消除，F363 第一项）：`HSH3Early.decodes_dlv`、`HSH3Early.declare_short_desync`、`HSH3Early.part_early_put`、`HSH3Early.part_early_got`、`HSH3Early.part_early_message`、`HSH3Early.part_early_desync`、`HSH3Early.part_early_desync3`、`HSH3Early.part_early_full_frames`、`HSH3Early.part_early_not_core`、`HSH3Early.part_early_verdict`、`HSH3Early.cut_zero_no_span`、`HSH3Early.cut_no_stray_zero`、`HSH3Early.one_way_from_fit`。
 - HS673（提取与生成来源的对照，F365、F366）：`HSH3Made.ahead_is_a_run`、`HSH3Made.ahead_split`、`HSH3Made.ahead_starts`、`HSH3Made.ahead_unread`、`HSH3Made.ahead_stray`、`HSH3Made.any_source_over`、`HSH3Made.read_then_answers`、`HSH3Made.unread_then_stray`、`HSH3Made.grounded_not_from_wire`、`HSH3Made.no_desync_from_domain`（F363 的简化路线）、`HSH3Made.ahead_not_in_domain`（F370）、`HSH3Made.fit_split`、`HSH3Made.mix_split`、`HSH3Made.mix_other_request`（F371）。
 - HS675（HS-VI-C）：消除 YES 判定的两项剩余前提——`HFXH3End.Prompted` 换成协议义务 `HSH3Turn.Settled` 并重证判定（`HSH3Turn.settled_no_desync`）；`TRConn3.In_turn` 的内容证清为「读取而非到达」，域内违反收窄为「未解码即作答」（`HSH3Turn.unasked_undelivered`），该项仍 OPEN。
