@@ -94,7 +94,7 @@ AR-FINAL 审查发现三个边界问题：自由文本条件可以用任意一�
 另有结论登记的规则 K01–K05（第 4 节）与接口规则 I01–I09（第 7、7a 节）。
 
 <!-- ar-final:audit -->
-联合审计：30 条资产；FAIL 0、REVIEW 0、INFO 20。
+联合审计：31 条资产；FAIL 0、REVIEW 0、INFO 20。
 
 | 级别 | 规则 | 对象 | 说明 |
 |---|---|---|---|
@@ -128,6 +128,7 @@ AR-FINAL 审查发现三个边界问题：自由文本条件可以用任意一�
 | AR-IP-0001 | ABSTRACT | QED/PASSED/CHECKED/CLOSED | deps KNOWN, 0 trust, 0 assumptions | — | PASS | — |
 | AR-IP-0002 | HTTP_MODEL | QED/PASSED/CHECKED/CLOSED | deps KNOWN, 3 trust, 0 assumptions | — | PASS | — |
 | AR-PF-0001 | ABSTRACT | QED/PASSED/CHECKED/CLOSED | deps KNOWN, 0 trust, 0 assumptions | — | PASS | — |
+| AR-PROF-0001 | HTTP_MODEL | QED/PASSED/CHECKED/CLOSED | deps KNOWN, 0 trust, 1 assumptions | ARCL-RFC-FIDELITY SUPPORTED | PASS | ARCN-EXPR-01 (PROFILE_EXPRESSIVENESS) |
 | AR-PROF-0002 | HTTP_MODEL | QED/PASSED/CHECKED/CLOSED | deps KNOWN, 3 trust, 1 assumptions | ARCL-OBSERVATION-SOURCE UNSUPPORTED | PASS | ARCN-EXPR-02 (PROFILE_EXPRESSIVENESS) |
 | AR-PS-0001 | ABSTRACT | QED/PASSED/CHECKED/CLOSED | deps KNOWN, 3 trust, 0 assumptions | — | PASS | — |
 | AR-PS-0002 | HTTP_MODEL | QED/PASSED/CHECKED/CLOSED | deps KNOWN, 3 trust, 1 assumptions | ARCL-K3-IS-SMUGGLING NOT_INDEPENDENT | PASS | — |
@@ -186,6 +187,7 @@ P3、PES 与主线负责建立 Profile、执行与安全性质之间的对应；
 <!-- ar-final:conclusions -->
 | 编号 | 类别 | 结论 | 资产 | 级别 | 实现层级别 / 依据 |
 |---|---|---|---|---|---|
+| ARCN-EXPR-01 | PROFILE_EXPRESSIVENESS | Profile v1 的辨识、代数、覆盖、抽象与界限五项基线性质 | AR-PROF-0001 | MODEL | — |
 | ARCN-EXPR-02 | PROFILE_EXPRESSIVENESS | 候选推断：在候选类与表示关系下，观察推出候选 profile | AR-PROF-0002 | MODEL | — |
 | ARCN-CONF-01 | PROFILE_CONFORMANCE | nginx 1.31.10 请求行解析符合 NgxRL profile | AR-IMPL-0001, AR-IMPL-0002, AR-IMPL-0004 | UNKNOWN | refines=X:nginx-1.31.10:parse_request_line -> NginxFV.SpecRequestLine.parse → UNKNOWN; refines=NginxFV.SpecRequestLine.parse -> FvHttp.NgxReqLine.ngx_reqline → CONDITIONAL; refines=FvHttp.NgxReqLine.ngx_reqline -> FvHttp.NgxReqLine.NgxRL → PROVED; claim=ARCL-NGX-C-REFINES-SPEC → CONDITIONAL |
 | ARCN-CONF-02 | PROFILE_CONFORMANCE | 真实 Apache 写出器属于 ap_front 写出类 | AR-COMP-0002 | ASSUMED | assumption=A:AP-WRITER-CLASS → ASSUMED |

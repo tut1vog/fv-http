@@ -101,22 +101,22 @@ AR-I 的 `ci-run` 引用只核对 URL 形状，同一条引用既能支持 PASSE
 
 | 统计 | 值 |
 |---|---|
-| 登记条目 | 30 |
-| 登记条目所在的模块（不同的 .v 文件） | 30 |
-| rocqchk 直接检查的模块 | 29 |
-| rocqchk 连同依赖检查的模块 | 1309 |
-| 登记条目的证明依赖所及模块（Print All Dependencies） | 325 |
-| 有本地机器证据的条目 | 29 |
+| 登记条目 | 31 |
+| 登记条目所在的模块（不同的 .v 文件） | 31 |
+| rocqchk 直接检查的模块 | 30 |
+| rocqchk 连同依赖检查的模块 | 1331 |
+| 登记条目的证明依赖所及模块（Print All Dependencies） | 353 |
+| 有本地机器证据的条目 | 30 |
 | 没有本地机器证据的条目（not_run） | 1 |
-| 本地证据 FRESH / STALE / UNKNOWN | 29 / 0 / 1 |
+| 本地证据 FRESH / STALE / UNKNOWN | 30 / 0 / 1 |
 | CI 作业记录（ci-runs.json） | 5 |
-| 依赖已知 / UNKNOWN 的条目 | 29 / 1 |
-| 定义展开图中的名字 | 1618 |
+| 依赖已知 / UNKNOWN 的条目 | 30 / 1 |
+| 定义展开图中的名字 | 1724 |
 | 陈述展开后没有到达任何语义锚点的条目 | 10 |
 | 假设节点（全部 ASSUMED） | 14 |
 | 有独立证据的假设 | 7 |
-| 节点（按种类） | ARTIFACT 16, ASSET 30, ASSUMPTION 14, CONSTANT 1881, EVIDENCE 35, PREMISE 61 |
-| 边（按类型） | ASSUMES_CORRESPONDENCE 23, DEFINED_USING 9349, HAS_CONDITION 15, MODELS 10, PROOF_DEPENDS_ON 982, REFINES 3, REQUIRES_PREMISE 46, SCOPE_LIMITED_BY 4, STATEMENT_DEPENDS_ON 347, SUPPORTED_BY 102, VALID_FOR_VERSION 34 |
+| 节点（按种类） | ARTIFACT 16, ASSET 31, ASSUMPTION 14, CONSTANT 1992, EVIDENCE 35, PREMISE 61 |
+| 边（按类型） | ASSUMES_CORRESPONDENCE 23, DEFINED_USING 9858, HAS_CONDITION 15, MODELS 10, PROOF_DEPENDS_ON 990, REFINES 3, REQUIRES_PREMISE 46, SCOPE_LIMITED_BY 4, STATEMENT_DEPENDS_ON 352, SUPPORTED_BY 105, VALID_FOR_VERSION 34 |
 
 | 资产 | 依赖 | 证据新鲜度 | 公理 | 显式前提 | 未证明假设（自身 + 经陈述） | 有独立证据 | UNKNOWN 项 |
 |---|---|---|---|---|---|---|---|
@@ -124,6 +124,7 @@ AR-I 的 `ci-run` 引用只核对 URL 形状，同一条引用既能支持 PASSE
 | AR-HTTP-0002 | KNOWN（12 个仓库直接依赖） | FRESH | CLOSED | 2 | A:O9, A:RFC-FIDELITY | A:RFC-FIDELITY | 2 |
 | AR-HTTP-0003 | KNOWN（18 个仓库直接依赖） | FRESH | CLOSED | 2 | A:RFC-FIDELITY | A:RFC-FIDELITY | 0 |
 | AR-HTTP-0004 | KNOWN（8 个仓库直接依赖） | FRESH | CLOSED | 0 | A:EXTRACTION-TCB, A:RFC-FIDELITY | A:RFC-FIDELITY | 2 |
+| AR-PROF-0001 | KNOWN（5 个仓库直接依赖） | FRESH | CLOSED | 0 | A:RFC-FIDELITY | A:RFC-FIDELITY | 0 |
 | AR-PROF-0002 | KNOWN（5 个仓库直接依赖） | FRESH | CLOSED | 3 | A:OBSERVATION-SOURCE | — | 3 |
 | AR-SD-0001 | KNOWN（8 个仓库直接依赖） | FRESH | CLOSED | 3 | A:K3-IS-SMUGGLING | A:K3-IS-SMUGGLING | 1 |
 | AR-SD-0002 | KNOWN（3 个仓库直接依赖） | FRESH | CLOSED | 0 | A:K3-IS-SMUGGLING | A:K3-IS-SMUGGLING | 1 |
