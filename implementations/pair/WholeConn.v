@@ -26,7 +26,6 @@ From DMNginx Require NgxSide NgxFacts NgxOrigin.
 From DMNgxProxy Require NgxProxy NgxProxyFacts NgxProxyLife.
 From DMJoint Require Import NgxCorr NgxReadsAs ReqAgree RespAgree ReuseAgree PairFacts PairSD.
 From IVPair Require Import PairLined ClientTexts ClientRun GoodText ClientOwn WholeLined ConnSide ConnRun.
-From IVLife Require SentText.
 From IVPair Require PairInst PairCover FrontEnd.
 Import ListNotations.
 Local Open Scope list_scope.
@@ -144,7 +143,7 @@ Proof.
   constructor; [intros *; apply ask_whole|intros *; apply read_whole| |intros *; apply answer_stands|intros *; apply cover|intros *; apply there_made].
   intros k i a z D0. apply decided_whose in D0. destruct D0 as (K & J). destruct (its_octets _ _ _ _ (jo k K) (dom k K)) as (z0 & Oz). unfold PairFacts.jsays in J. cbn [PairFacts.says decided] in J.
   pose proof (jo k K) as Jo. destruct Jo as [Jc [Li _ _ Pl _]]. pose proof (jo k K) as Jo.
-  destruct (FrontEnd.end_in cd1 (zs hostv) (jo_px (w_j (h k))) _ _ z0 i a z Ct1 (dom_proxy _ _ _ _ (dom k K)) (SentText.all_texts _ _ (its_texts _ _ _ _ Jo)) Oz J) as (u & Eu & Ea & Ez).
+  destruct (FrontEnd.end_in cd1 (zs hostv) (jo_px (w_j (h k))) _ _ z0 i a z Ct1 (dom_proxy _ _ _ _ (dom k K)) (its_texts _ _ _ _ Jo) Oz J) as (u & Eu & Ea & Ez).
   rewrite nth_error_map in Eu. destruct (nth_error (starts_of (w_t (h k))) i) as [x|] eqn:Exx; [|discriminate Eu]. injection Eu as <-. rewrite firstn_map, <- (Pl _ _ Exx) in Ea. subst a z. exists k. exact (put_client c cd1 cd2 hostv h M k i x K Exx).
 Qed.
 Theorem firm_up u : Firm G (Up u).

@@ -30,9 +30,8 @@ From DMNgxProxy Require NgxProxy NgxProxyFacts NgxProxyLife.
 From IVLife Require Import LifeHS NgxLife NgxReuse NgxEntry NgxInit NgxHand NgxBody NgxExit NgxTwo NgxLate HapToNgx HapFwdObs.
 From IVLife Require Import NgxRespGen NgxRespText CloseRules NgxClose NgxJoint NgxInterim RespEvents NgxPartial NgxLateRun NgxLateNext NgxEarly NgxFate NgxEarlyNext NgxPlace HccWhose NgxSpans NgxOctets.
 From DMJoint Require Import NgxCorr NgxReadsAs PxReads ReqAgree PartRead PairFacts.
-From IVLife Require BodyCount.
+From IVLife Require BodyCount SentText.
 From IVPair Require Import PairPlace.
-From IVLife Require Import SentText.
 Import ListNotations.
 Local Open Scope list_scope.
 Local Open Scope nat_scope.
@@ -60,7 +59,7 @@ Hypothesis Xf : forall s s', c_rq s' = c_rq s -> c_ls s' = c_ls s -> Expects s -
 Local Abbreviation Seen := (Seen V Call Disp PCall KR IR BR CR K0 Expects).
 Local Abbreviation cdx := (ocd V Call Disp PCall KR IR BR CR K0 Expects).
 Variables (os : list bytes) (qs : list request).
-Hypothesis Os : Forall2 (fun o a => exists c, Text o a c) os qs.
+Hypothesis Os : Forall2 (fun o a => exists c, ReqOctets strict o a c) os qs.
 Variables (s : D.st) (z : list Z).
 Hypotheses (Sn : Seen s) (Ew : enc (concat os) = D.s_got s ++ z).
 
@@ -69,16 +68,16 @@ Proof.
   intros El. destruct (whole_at V Call Disp PCall KR IR BR CR K0 Expects IRm BRm BRi CRm Xf s n l Sn El) as (_ & _ & K & r & q & Eb & _). destruct Sn as (x & t & X & N & A). destruct (live_of _ _ _ _ _ N A El) as (l0 & El0 & ->).
   pose proof (got_of os s z Ew x t N A) as Gx. pose proof (fields_run _ _ _ _ _ _ _ _ _ _ _ x X) as Fr.
   split; [|split].
-  - pose proof (BodyCount.lives_few on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os _ _ z Fr Gx) as L. assert (n < len (j_lives (i_j (x_i x)))) by (apply nth_error_Some; unfold x_j in El0; congruence). lia.
-  - rewrite <- (BodyCount.life_place on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os _ _ z Fr Gx n l0 El0).
+  - pose proof (BodyCount.lives_few on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs (SentText.all_texts _ _ Os) _ _ z Fr Gx) as L. assert (n < len (j_lives (i_j (x_i x)))) by (apply nth_error_Some; unfold x_j in El0; congruence). lia.
+  - rewrite <- (BodyCount.life_place on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs (SentText.all_texts _ _ Os) _ _ z Fr Gx n l0 El0).
     unfold first_of, end_of, HccEarlyRun.life_at, NgxFacts.shift, NgxOctets.base. cbn [ml D.l_beg D.l_tb D.l_end ocd D.cd_mem] in *. rewrite Eb. cbn [start_in c_ph got CL.c_w scan NgxFacts.starts_at CL.c_d CL.c_pos].
     change (NgxCorr.D.cd_mem cdx) with K0. unfold D.stands, stands. f_equal; f_equal; lia.
-  - rewrite <- (al_got _ _ A), (nr_got _ _ N). exact (BodyCount.life_got on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os _ _ z Fr Gx n l0 El0).
+  - rewrite <- (al_got _ _ A), (nr_got _ _ N). exact (BodyCount.life_got on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs (SentText.all_texts _ _ Os) _ _ z Fr Gx n l0 El0).
 Qed.
 Theorem life_has n l : nth_error (D.s_lives s) n = Some l -> exists a d, nth_error qs n = Some a /\ Held (D.l_end l) d /\ NgxHF.Corresponds a d.
 Proof.
   intros El. destruct (seen_place n l El) as (Ln & _). rewrite (Forall2_length Os) in Ln. destruct (nth_some qs n Ln) as (a & Ea). destruct Sn as (x & t & X & N & A). destruct (live_of _ _ _ _ _ N A El) as (l0 & El0 & ->).
-  destruct (BodyCount.life_holds on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os _ _ z (fields_run _ _ _ _ _ _ _ _ _ _ _ x X) (got_of os s z Ew x t N A) n l0 a El0 Ea) as (d & H & Co). exists a, d. auto.
+  destruct (BodyCount.life_holds on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs (SentText.all_texts _ _ Os) _ _ z (fields_run _ _ _ _ _ _ _ _ _ _ _ x X) (got_of os s z Ew x t N A) n l0 a El0 Ea) as (d & H & Co). exists a, d. auto.
 Qed.
 Theorem seen_half b e : Reads_len s -> half s = Some (b, e) -> let n := len (D.s_lives s) in n < len os /\ b = fst (place os n) /\ b < e /\ e <= snd (place os n) /\ e <= len (D.s_got s).
 Proof.
@@ -88,7 +87,7 @@ Proof.
   assert (Q : NgxPartial.ngx_ip (i_j (x_i x)) = half s /\ BodyCount.Goes (i_j (x_i x))).
   { unfold NgxPartial.ngx_ip, BodyCount.Goes, half, Reads_len, NgxPartial.taken, NgxPartial.given, taken in *. rewrite Lg. destruct (j_cur (i_j (x_i x))) as [o0|], (D.s_cur s) as [o|]; try discriminate C1; [|split; [reflexivity|discriminate]].
     cbn [option_map] in C1. injection C1 as Q1 Q2 Q3 Q4 _ Q5 Q6 Q7 Q8. rewrite Q1, Q3, Q6. split; [reflexivity|]. intros o1 [= <-]. rewrite Q1, Q3. exact (Go o eq_refl). }
-  destruct Q as (Q & Gi). rewrite <- Q in Es. rewrite Ll, <- Lg. exact (BodyCount.ip_place on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os _ _ z (b, e) El Gx Gi Es).
+  destruct Q as (Q & Gi). rewrite <- Q in Es. rewrite Ll, <- Lg. exact (BodyCount.ip_place on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs (SentText.all_texts _ _ Os) _ _ z (b, e) El Gx Gi Es).
 Qed.
 Theorem hand_all o : Phases s -> D.s_cur s = Some o -> D.o_hand o = true ->
   exists a s2 d, nth_error qs (D.now s) = Some a /\ Held s2 d /\ NgxHF.Corresponds a d /\ c_rq s2 = c_rq (D.o_c o) /\ c_ls s2 = c_ls (D.o_c o).
@@ -98,13 +97,13 @@ Proof.
   assert (Ll : len (D.s_lives s) = len (j_lives (i_j (x_i x)))) by (rewrite <- (al_lives _ _ A), (nr_lives _ _ N), length_map; reflexivity).
   unfold D.now. rewrite Eo. destruct (D.o_left o) eqn:Lo.
   - destruct (with_klog V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf _ _ El) as (i' & E' & L & Ls & Gt & Cu). pose proof Cu as Cu0. rewrite E0 in Cu. destruct Cu as (o' & Eo' & B1 & B2 & B3 & _).
-    rewrite <- Gt in Gx. destruct (BodyCount.hand_klog on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os i' E' z o' L Gx) as (a & s2 & d & Ea & H & Co & G1 & G2); [|exact Eo'|congruence|congruence|].
+    rewrite <- Gt in Gx. destruct (BodyCount.hand_klog on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs (SentText.all_texts _ _ Os) i' E' z o' L Gx) as (a & s2 & d & Ea & H & Co & G1 & G2); [|exact Eo'|congruence|congruence|].
     + intros o1 X1 _. rewrite Eo' in X1. injection X1 as <-. rewrite B1, Q1. pose proof (proj2 (Ph _ Eo) Ho) as By. unfold D.by_length in By. unfold scan.
       destruct (c_ph (D.o_c o)) as [| | | | |c0| |e]; try contradiction; [split; [discriminate|exact Logic.I]|]. destruct e; try contradiction. split; [discriminate|exact Logic.I].
     + exists a, s2, d. rewrite Ll, <- Ls. split; [exact Ea|]. split; [exact H|]. split; [exact Co|]. rewrite G1, G2, B1, Q1. auto.
   - destruct (elog_done Q.conf_default V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf _ _ _ El E0 ltac:(congruence)) as (_ & ls & l & E1 & E2). rewrite Ll, E1, length_app, Nat.add_comm. cbn [length Nat.add pred].
-    assert (Fw : len ls < len qs). { pose proof (BodyCount.lives_few on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os _ _ z El Gx) as Fw. rewrite E1, length_app, (Forall2_length Os) in Fw. cbn [length] in Fw. lia. }
-    destruct (nth_some qs (len ls) Fw) as (a & Ea). destruct (BodyCount.life_holds on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os _ _ z El Gx (len ls) l a) as (d & H & Co); [rewrite E1, nth_error_app2, Nat.sub_diag by lia; reflexivity|exact Ea|].
+    assert (Fw : len ls < len qs). { pose proof (BodyCount.lives_few on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs (SentText.all_texts _ _ Os) _ _ z El Gx) as Fw. rewrite E1, length_app, (Forall2_length Os) in Fw. cbn [length] in Fw. lia. }
+    destruct (nth_some qs (len ls) Fw) as (a & Ea). destruct (BodyCount.life_holds on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs (SentText.all_texts _ _ Os) _ _ z El Gx (len ls) l a) as (d & H & Co); [rewrite E1, nth_error_app2, Nat.sub_diag by lia; reflexivity|exact Ea|].
     exists a, (D.o_c o), d. rewrite E2, Q1 in H. auto.
 Qed.
 Corollary hand_has o : Phases s -> D.s_cur s = Some o -> D.o_hand o = true ->
@@ -115,7 +114,7 @@ End OF.
 (** ** Of the proxy *)
 Section PROXY.
 Variables (cd : D.code) (host : list Z) (p : NgxProxy.pst) (os : list bytes) (qs : list request) (z : list Z).
-Hypotheses (Ct : Contracts cd) (R : NgxProxy.prun cd host p) (Os : Forall2 (fun o a => exists c, Text o a c) os qs).
+Hypotheses (Ct : Contracts cd) (R : NgxProxy.prun cd host p) (Os : Forall2 (fun o a => exists c, ReqOctets strict o a c) os qs).
 Hypotheses (Ew : D.octz (concat os) = D.s_got (NgxProxy.p_n p) ++ z).
 Local Abbreviation n := (NgxProxy.p_n p).
 Lemma place_ends i u : nth_error os i = Some u -> place os i = (len (concat (firstn i os)), len (concat (firstn i os)) + len u).
