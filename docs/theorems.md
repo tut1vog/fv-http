@@ -2659,6 +2659,25 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `DeltaRecvWide.each_no_desync`、`DeltaRecvWide.each_embeds`、`DeltaRecvWide.each_same` | 与 D2-A 的域的并集没有失步，原有历史的行为相同 | 并集 |
 | `DeltaRecvWit.stops_half_way`、`DeltaCliReadWit.reads_in_part` | 第一条响应完整送达，第二条生成 40、写出 27、到达 7 字节后停止；两个前提都成立 | 具体执行 |
 
+## 完整读取、分块响应与自产响应 IV-XIV-D2-C2（IV1096–IV1105，评审为 B+）
+
+见 [`iv-xiv-d2c2.md`](iv-xiv-d2c2.md)。条件“域内”同上一节，步骤中增加了分块响应。都在函数模型上。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `DeltaRespText.one_chk`、`DeltaRespText.chk_strict` | HAProxy 恰好读到 nginx 的分块响应的末尾，内容相同；它写出的文本是一条严格合法的响应 | 不是 `HEAD`、204、304 |
+| `DeltaRespPart.read_in` | 只读到一部分时，取出的内容是 nginx 写出内容的前段 | 同上 |
+| `DeltaMixJoint.now_in` | 正在传输的响应，读到的位置在 nginx 的同一条响应之内；分块时内容是前段，读完时是全部 | 联合执行 |
+| `DeltaClose.no_desync_w`、`DeltaCliWhole.close_step` | 字节全部生成的响应记为已结束，完整读取可以登记 | 事实满足 `Laid_g`；联合执行 |
+| `DeltaCliWhole.whole_there`、`DeltaCliWhole.whole_no_desync` | 客户端读完的一条恰好是 HAProxy 的一条响应，属于它数到的请求；没有失步 | 域内；前提 `Tells` 与 `Own_ok` |
+| `DeltaCliWhole.whole_keeps` | D2-C1 登记的行为全部保留；字节全部生成的响应不再记为已放弃 | 同上 |
+| `DeltaRespWide.lengths_only` | nginx 没有以分块回答时，HAProxy 不在分块响应之内 | `DeltaMixSafe.Mwide` |
+| `DeltaRespWit.chunks_whole`、`DeltaRespWit.chunks_cut` | 分块响应部分转发、转发完整、中途停止 | 具体执行 |
+| `DeltaCliWholeWit.reads_both` | 客户端完整读取第一条响应，第二条读到一部分 | 具体执行 |
+| `DeltaOwnText.shipped_ok`、`DeltaOwnText.cut_strict` | 默认的 21 条错误消息合法；按方法省略正文之后，对该方法是一条合法响应 | 无 |
+| `DeltaOwnText.own_from` | 前提 `Own_ok` 由源码中的写法推出 | `Own_made`、`Same_meth`、`No_head` |
+| `DeltaOwnWit.head_refused`、`DeltaOwnText.head_rest` | 由连接直接拒绝的 `HEAD`：客户端方向的消息边界失步；剩余字节不能被读成响应 | 具体执行；后一条是一般定理 |
+
 ## 实现差分语义库 DELTA-I（DELTA01–DELTA10）
 
 见 [`delta-i.md`](delta-i.md)。证明不依赖任何安全定义。
@@ -2931,6 +2950,23 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `ConnSafe.part_taken`、`ConnSafe.cut_not_whole` | 已取用的每个单位都有正确来源；被放弃的响应不当作完整 | 没有失步 |
 | `ConnEngine.conn_lawful`、`ConnEngine.upstream_core`、`ConnEngine.upstream_source` | 可以作为 SD 2.1 中间方的上游连接；整体结论的分解与来源 | 客户端一侧满足 `TRLink.Lawful` |
 | `ConnCases.right_not_sd`、`ConnCases.lines_not_enough` | `right` 不足以推出没有失步；较弱源站之下，消息边界相合也不足以推出 | 反例 |
+
+## 实现差分语义库 DELTA-IV-B3（选题 B 第三阶段）
+
+见 [`delta-iv-b3.md`](delta-iv-b3.md)。前五行不提任何实现；后五行是 nginx 接 nginx 的第一条上游连接，执行域是 `BodyPair.BodyDomain`，前提是函数合同、主机名不为空与 `Expecting`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `LineDuty.request_duties`、`LineDuty.response_duties` | 一个方向没有消息失步，等价于三项义务 | 读到的不多于写出的 |
+| `LineDuty.request_starts`、`LineDuty.response_order` | 请求起点与响应顺序由终点的义务推出 | 前两项义务 |
+| `WeakReads.reads_safe`、`WeakReads.heads_safe`、`WeakCases.heads_not_enough` | 较弱源站的两个充分条件；边界、头部终点与复用规则合起来不够 | 代理守序，源站 `begun`、`late` |
+| `ConnBook.book_run`、`ConnBook.book_safe` | 逐步合规的执行，每个状态都有一份 `crun` 历史；切分相合时没有失步 | `Good` 与 `Move` |
+| `ConnDuty.impl_conn`、`ConnDuty.impl_safe` | 由实现记录构成的连接与历史的连接相同，没有失步；用于中间方 | `Duties`；后一条另需共同历史与其余登记义务 |
+| `NgxBook.nginx_book`、`NgxBook.nginx_same` | 每个可达状态都有历史；每一侧读到的是对方所写的前一段，标记相同 | 上述执行域与前提 |
+| `NgxBook.nginx_conn_safe` | 这条连接没有 SD 2.1 失步，每个取用的八位组来源正确 | 同上 |
+| `NgxBook.nginx_no_inter` | 这条连接上没有中间响应 | 同上 |
+| `NgxReal.nginx_duties`、`NgxReal.nginx_real`、`NgxReal.nginx_source` | 满足全部义务；结论用 nginx 自己的来源记录陈述 | 同上 |
+| `NgxBoth.nginx_both`、`NgxBoth.nginx_told` | IV-XV 的每个状态上新旧结论同时成立，旧的消息事实都在新的里 | IV-XV 上游连接定理的执行域 |
 
 ## 两个 nginx 都可以拒绝请求 IV-XIX（IV1282–IV1311）
 
@@ -5298,6 +5334,14 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSH2Seen.one_unread_undelivered` | 那条执行里客户端不持有整条响应 | 无 |
 | `HSH2Seen.delivery_not_on_wire` | 客户端是否持有整条响应，线路投影定不下来 | 无 |
 | `HSH2Seen.h2_origin_facts`、`HSH2Seen.h2_table` | 这一层给的来源事实，与 HTTP/2 这一行的汇总 | 无 |
+| `HSH2Made.plus_split2` | HTTP/2 的 SD 2.1 判定 ＝ 投影上的 `HSH2Made.Wire_part2` ∨ 归属 | 无 |
+| `HSH2Made.turn_on_conn`、`HSH2Made.part_on_conn` | `TRFreeRun.In_turn2` 与那一块由形式化连接投影决定 | 无 |
+| `HSH2Made.take_on_use2` | 客户端取了哪个八位组由投影加使用事实决定 | 无 |
+| `HSH2Made.astray_not_on_use2_g`、`HSH2Made.plus_not_on_use2_g` | 归属与判定在 `TRMade2.Grounded2` 子域上就已经定不下来 | 无 |
+| `HSH2Made.astray_not_on_use2`、`HSH2Made.plus_not_on_use2` | 一般域的同一结论（经 `HSSeen.settles_domain`） | 无 |
+| `HSH2Made.two_part_free` | 那对见证上投影一块不成立，差别全在归属 | 无 |
+| `HSH2Made.shape_wire`、`HSH2Made.on_iwire_shape` | HS685 的较粗投影**经 `HFXH2Into.shape` 映射之后**是 `TRMade2.conn` 的函数（不含原始事件表，HS-F385） | 无 |
+| `HSH2Made.h2_levels` | HTTP/2 三层分类的汇总 | 无 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

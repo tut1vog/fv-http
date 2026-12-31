@@ -96,6 +96,7 @@
 | 取用、内容与丢弃 | [`delta-iii-c2.md`](delta-iii-c2.md) | 取用说字节属于一条被读走的消息，内容说它属于正文，丢弃说它不属于任何消息。块大小与行尾被取用而不是内容，也不是丢弃 |
 | 源站保证与代理保证 | [`delta-iv-b1.md`](delta-iv-b1.md) | 各自只说一侧的历史，都不提归属；归属是两者合起来的定理。新的实现只要证明自己一侧的保证，就能使用同一条定理 |
 | 来源缺失与来源错误 | [`delta-iv-b2.md`](delta-iv-b2.md) | 前者是响应不为代理的任何请求产生，后者是为代理的另一个请求产生。两者与消息边界失步合起来，就是这个映射下 SD 2.1 在一条连接上的全部失步 |
+| 实现义务 | [`delta-iv-b3.md`](delta-iv-b3.md) | 实现的模型为使用单连接定理要证明的五项内容：状态的外观逐步合规、两条线切分相合、取用记录、来源记录、没有无来源的内容。都不提归属正确 |
 <!-- END entry guide-concepts -->
 
 ## 3. 阅读路径
@@ -342,6 +343,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - [`iv-xvii.md`](iv-xvii.md)：源站拒绝请求之后的 SD 2.0 判定。先读第二节（见证里保留的事实）与第四节（没有包括什么）。代码先读 `RefusedWit.v` 的 `refused_told`，再读 `RefusedLined.v` 的 `refused_lined`，最后读 `RefusedFacts.v` 的 `tail_reads`。
 - [`delta-iv-b1.md`](delta-iv-b1.md)：源站提前响应时的组合安全。先读第一、三节，再读第四节的见证表。代码先读 `implementations/models/source/EarlyConn.v`，再读 `EarlySafe.v` 与 `EarlyExact.v` 的定理陈述，然后读 `NodeSource.v` 开头的机制说明。
 - [`delta-iv-b2.md`](delta-iv-b2.md)：单连接归属与 SD 2.1 的关系。先读第一、三节，再读第五节的接口与第九节的剩余假设。代码先读 `implementations/models/attribution/ConnSide.v`，再读 `ConnSafe.v` 的定理陈述。
+- [`delta-iv-b3.md`](delta-iv-b3.md)：实现要证明什么才能使用单连接定理，以及 nginx + nginx 的实例。先读第一节与第十节。代码先读 `implementations/models/attribution/ConnDuty.v` 与 `implementations/conn/NgxBook.v` 的定理陈述。
 - [`iv-xviii.md`](iv-xviii.md)：流式接口与正式接口的对应。先读第一节的条件与第四节（没有证明的）。代码先读 `PledgeSame.v` 的 `Same_seen` 与 `same_verdict`，再读 `OverHops.v`；拒绝响应的归属读 `RefusedStood.v`。
 - [`iv-xix.md`](iv-xix.md)：两个 nginx 都可以拒绝请求。先读第一节的四个问题与第五节（没有证明的）。代码先读 `WideTwin.v` 的 `twins`，再读 `WideWhole.v` 开头的说明，最后读 `WideFrontWit.v`。
 
@@ -612,6 +614,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 想看「来源登记能不能由线路决定」，读 `theories/HSH3Lanes.v`：先 `HSH3Lanes.mix_two_sources`（同一投影两种来源，只有一种是 `HXMade3.Own_stream`），再 `HSH3Lanes.blind_no_own` 与 `HSH3Lanes.blind_answer_elsewhere`（盲答执行上这一种不可达，来源必然是别的流），最后 `HSH3Lanes.mix_two_verdicts`（同一连接、同一种使用，两种 SD 2.1 判定）与 `HSH3Lanes.message_plus`（哪一类失步与登记无关）。要看构造器本身，回到 `theories/HXMade3Put.v`；要看盲答执行怎么建的，回到 `theories/HSH3Blind.v`。
 想看「哪些安全性质要端点内部证据」，读 `theories/HSH3Seen.v`：先 `HSH3Seen.plus_split`（SD 2.1 判定的四项拆成记录的三项与归属一项），再 `HSH3Seen.mix_part_free`（HS678 那对执行上前三项都不成立，差别全在归属），最后 `HSH3Seen.seen_table`（三层的汇总与严格可分）。一般部分只看 `HSSeen.Settles` 与 `HSSeen.settles_read` 两条即可，它们不涉及 HTTP；要知道结论能不能搬到别的执行域，看 `HSSeen.settles_domain` 与 `HSH3Seen.grounded_table`。
 想看「HTTP/2 上线路决定什么」，读 `theories/HSH2Seen.v`：先 `HSH2Seen.wire_of` 与 `HSH2Seen.said_wire`（什么留在投影里，为什么说过的话是它的函数），再 `HSH2Seen.one_unread` 与 `HSH2Seen.one_same_wire`（同样的字节，少一次读），最后 `HSH2Seen.h2_table`。要的接口写在报告第三节。
+想看「HTTP/2 的 SD 2.1 判定落在哪一层」，读 `theories/HSH2Made.v`：先 `HSH2Made.plus_split2`（判定拆成投影一块与归属一块），再 `HSH2Made.two_part_free`（那对见证上投影一块不成立，差别全在归属），最后 `HSH2Made.h2_levels` 与 `HSH2Made.shape_wire`。它与 HTTP/3 的 `theories/HSH3Seen.v` 是同一套语言，可以对照着读。
 <!-- END entry guide-paths -->
 
 
