@@ -69,7 +69,7 @@ GROUPS = {
     ],
     # research lines, with their freezes
     "lines-1": [("block", f"scripts/check-{x}.sh") for x in ("sd", "da", "es", "pf")],
-    "lines-2": [("block", f"scripts/{x}.sh") for x in ("check-inv", "check-il", "check-ip", "check-ps", "check-hs", "check-hf", "check-hf-viii", "check-iv", "check-iv-hf", "check-iv-life", "check-iv-xi", "check-delta-i", "check-iv-pair", "check-iv-loans", "check-iv-conn")] + [
+    "lines-2": [("block", f"scripts/{x}.sh") for x in ("check-inv", "check-il", "check-ip", "check-ps", "check-hs", "check-hf", "check-hf-viii", "check-iv", "check-iv-hf", "check-iv-life", "check-iv-xi", "check-delta-i", "check-iv-pair", "check-iv-conn", "check-iv-whole", "check-iv-loans")] + [
         ("block", "scripts/check-legacy.sh"),                            # docs/legacy-proof-audit.md
         ("block", "scripts/check-e2e.sh"),                         # docs/assurance-e2e.md
         ("block", "python3 scripts/check-indep.py"),               # docs/impl-evidence.md (BK04, BP09)
@@ -117,6 +117,14 @@ GROUPS = {
     "collect": [("report", "python3 scripts/ar-collect.py --check")],
 }
 
+# The long scripts of lines-2 make groups of their own, each on its own runner in
+# CI (checks.yml).  Lines register their scripts in lines-2; add a long one here.
+for g, xs in {"lines-xi": ["check-iv-xi"], "lines-delta": ["check-delta-i"],
+              "lines-pair": ["check-iv-pair", "check-iv-loans", "check-iv-conn"]}.items():
+    own = {f"scripts/{x}.sh" for x in xs}
+    GROUPS[g] = [c for c in GROUPS["lines-2"] if c[1] in own]
+    GROUPS["lines-2"] = [c for c in GROUPS["lines-2"] if c[1] not in own]
+
 # Around the groups that read the generated text of the documents: it is made
 # as main will make it after the merge, and taken back (docs/ci.md §9).
 GENERATED = {"self-tests", "records"}
@@ -140,7 +148,8 @@ DECIDE = {ME, "scripts/line_scope.py", "scripts/verified-base.py"}
 # changed can affect them (scripts/line_scope.py).  Not check-legacy.sh, which
 # reads every theory.
 LINES = {f"scripts/{x}.sh" for x in ("check-sd", "check-es", "check-inv", "check-il", "check-ip", "check-ps",
-                                     "check-iv", "check-ref")}
+                                     "check-iv", "check-iv-life", "check-iv-xi", "check-delta-i", "check-iv-pair", "check-ref")}
+LINE_GROUPS = frozenset(g for g in GROUPS if g.startswith("lines-"))
 
 
 def load(name, file):
@@ -226,7 +235,7 @@ def plan(group, event, scope=None):
 def run(groups, event, base, env=None, root=REPO, call=None, full=False, verified=""):
     """Runs every command, whatever fails.  Returns (blocking failures, reported failures)."""
     env = dict(os.environ if env is None else env)
-    if {"axioms", "lines-1", "lines-2"} <= set(groups):
+    if {"axioms"} | LINE_GROUPS <= set(groups):
         env.setdefault("CLOSED_BY", "check-axioms")     # scripts/closed-lib.sh: check-axioms.py checks every constant
     def shell(c, e, quiet=False):
         p = subprocess.run(["bash", "-eo", "pipefail", "-c", c], cwd=root, env=e, text=True, errors="replace",

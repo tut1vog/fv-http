@@ -20,6 +20,12 @@
     - [one_source] (IV1325): the source of each octet that the client uses is
       on record, and is of a request sent for that very one.
 
+    Of the server's connection less is enough ([Within]): each request and each
+    octet in its history is one of which [F] tells, and not the other way too.
+    [join_run] to [join_source] have it so, and the four above follow
+    ([fits_near]).  A history that counts octets needs this: a request that
+    was begun and of which none is written is told of, but not in it.
+
     The kind of a connection is left open ([Fits]).  [fits_old] is for
     [TRLinks.engine1], so for the interface [pledge1] as it is, and
     [fits_part] for [TRPart1.engine_part], where a response that was read in
@@ -177,18 +183,31 @@ End FITS.
 Record Rightly {Y : Type} (F : nat -> cfact -> Prop) (n : nat) (ds : nat -> option (list (nat * (Y * nat)))) (o : nat -> option (Origin nat)) : Prop := mkRightly {
   rt_took : forall p, p < n -> exists l, ds p = Some l /\ forall u y q, In (u, (y, q)) l -> u = 0 /\ exists k i m a z g fin, In_put F Down k i p /\ F k (Source i 0 m) /\ F k (Got (Line (Up 0) ToClient) m a z g fin) /\ a <= q < z;
   rt_sent : forall k j a z, F k (Put (Line (Up 0) ToServer) j a z Complete true) -> exists i k', o j = Some (ClientRequest i) /\ F k' (Behalf 0 j i) /\ exists k2 x y, F k2 (Put from_client i x y Complete true) }.
-Section ONE.
+(** What the join needs of the connection to the server is less than [Fits]:
+    nothing of what was written, and a request of which [F] tells may be one
+    that [t] has not begun. *)
+Record Within (F : nat -> cfact -> Prop) (g : engine) (c : conn) (t : list (g_ev g)) : Prop := mkWithin {
+  ne_run : g_run g t;
+  ne_good : g_good g t;
+  ne_quiet : ~ Desync_on (g_side g t);
+  ne_none : forall x p, ~ s_none (g_side g t) x p;
+  ne_names : exists at_ : nat -> g_L g * nat, (forall a a', at_ a = at_ a' -> a = a') /\
+    (forall q j, s_deeds (g_side g t) (Asked q j) -> exists k a z, q = at_ a /\ F k (Put (Line c ToServer) j a z Complete true)) /\
+    (forall x p q, s_for (g_side g t) x p q -> exists k i j a z k', In_put F c k i p /\ F k (Answer c i j) /\ q = at_ a /\ F k' (Put (Line c ToServer) j a z Complete true)) }.
+Lemma fits_near F g c t n : Fits F g c t n -> Within F g c t.
+Proof. intros [A1 A2 A3 _ A5 _ (at_ & Inj & As & Md)]. constructor; try assumption. exists at_. split; [exact Inj|]. split; [intros q j; apply As|exact Md]. Qed.
+Section JOIN.
 Variables A B : engine.
 Hypotheses (LA : Lawful A) (LB : Lawful B).
 Variable F : nat -> cfact -> Prop.
 Hypothesis L : Lined F.
-Variables (w1 w2 : list (g_ev A)) (tu : list (g_ev B)) (nd nu : nat).
-Hypotheses (Qd : Fits F A Down (w1 ++ w2) nd) (Qu : Fits F B (Up 0) tu nu).
-(** The execution can be cut after the requests, and what was sent upstream
-    has come. *)
+Variables (w1 w2 : list (g_ev A)) (tu : list (g_ev B)) (nd : nat).
+Hypotheses (Qd : Fits F A Down (w1 ++ w2) nd) (Nu : Within F B (Up 0) tu).
+(** The execution can be cut after the requests, and what was read of the
+    server's responses has come. *)
 Hypothesis Cut_made : forall x p, ~ Is_made (g_side A w1) x p.
 Hypothesis Cut_asked : forall i, Is_asked (g_side A (w1 ++ w2)) i -> Is_asked (g_side A w1) i.
-Hypothesis Al : forall x p, p < nu -> g_came B tu x p.
+Hypothesis Arr : forall k m a z g fin q, F k (Got (Line (Up 0) ToClient) m a z g fin) -> a <= q < z -> forall y, g_came B tu y q.
 Variables (ds : nat -> option (list (nat * (g_X B * nat)))) (o : nat -> option (Origin nat)).
 Hypothesis Rt : Rightly F nd ds o.
 Definition one_link : list (jev A B) := two A B (fun _ => ds) o w1 tu w2.
@@ -198,61 +217,100 @@ Proof. intros Q. destruct (ft_names _ _ _ _ _ Q) as (at_ & _ & As & _). split; [
 Lemma same_ask c j j' a z z' k k' : F k (Put (Line c ToServer) j a z Complete true) -> F k' (Put (Line c ToServer) j' a z' Complete true) -> j = j'.
 Proof. intros P P'. pose proof (li_some _ L _ _ _ _ _ _ _ P). pose proof (li_some _ L _ _ _ _ _ _ _ P'). refine (same_number _ L _ _ _ _ _ _ _ _ _ _ _ _ _ a P P' _ _); lia. Qed.
 (** An octet that was made for [q], where [q] asked as number [j]. *)
-Lemma made_asked g c t n x p q j : Fits F g c t n -> s_for (g_side g t) x p q -> s_deeds (g_side g t) (Asked q j) -> exists k i, In_put F c k i p /\ F k (Answer c i j).
+Lemma made_near g c t x p q j : Within F g c t -> s_for (g_side g t) x p q -> s_deeds (g_side g t) (Asked q j) -> exists k i, In_put F c k i p /\ F k (Answer c i j).
 Proof.
-  intros Q Fo H. destruct (ft_names _ _ _ _ _ Q) as (at_ & Inj & As & Md). destruct (Md _ _ _ Fo) as (k & i & j' & a & z & k' & I & An & -> & P). apply As in H as (k2 & a2 & z2 & E & P2). apply Inj in E as <-. rewrite (same_ask _ _ _ _ _ _ _ _ P2 P). eauto.
+  intros Q Fo H. destruct (ne_names _ _ _ _ Q) as (at_ & Inj & As & Md). destruct (Md _ _ _ Fo) as (k & i & j' & a & z & k' & I & An & -> & P). apply As in H as (k2 & a2 & z2 & E & P2). apply Inj in E as <-. rewrite (same_ask _ _ _ _ _ _ _ _ P2 P). eauto.
 Qed.
 Lemma cut_came x p l u y q : Is_made (g_side A (w1 ++ w2)) x p -> ds p = Some l -> In (u, (y, q)) l -> u = 0 /\ g_came B tu y q.
 Proof.
-  intros Md E I. apply (ft_made _ _ _ _ _ Qd) in Md. destruct (rt_took _ _ _ _ Rt p Md) as (l' & E' & H). rewrite E in E'. injection E' as <-. destruct (H _ _ _ I) as (-> & k & i & m & a & z & g & fin & _ & _ & G & Q). split; [reflexivity|]. apply Al.
-  destruct (li_got _ L _ _ _ _ _ _ _ G) as [(X0 & _)|(z' & g' & _ & _ & Wr & _)]; [discriminate X0|]. assert (z <= nu) by (apply (ft_wrote _ _ _ _ _ Qu); eauto). lia.
+  intros Md E I. apply (ft_made _ _ _ _ _ Qd) in Md. destruct (rt_took _ _ _ _ Rt p Md) as (l' & E' & H). rewrite E in E'. injection E' as <-. destruct (H _ _ _ I) as (-> & k & i & m & a & z & g & fin & _ & _ & G & Q). split; [reflexivity|]. exact (Arr _ _ _ _ _ _ _ G Q y).
 Qed.
 Lemma cut_for j i : Is_asked (g_side B tu) j -> o j = Some (ClientRequest i) -> Is_asked (g_side A (w1 ++ w2)) i.
 Proof.
-  intros H E. apply (asks_f _ _ _ _ _ Qu) in H as (k & a & z & P). destruct (rt_sent _ _ _ _ Rt _ _ _ _ P) as (i' & k' & E' & _ & P2). rewrite E in E'. injection E' as <-. exact (proj2 (asks_f _ _ _ _ _ Qd) P2).
+  intros (q & H) E. destruct (ne_names _ _ _ _ Nu) as (at_ & _ & As & _). apply As in H as (k & a & z & _ & P). destruct (rt_sent _ _ _ _ Rt _ _ _ _ P) as (i' & k' & E' & _ & P2). rewrite E in E'. injection E' as <-. exact (proj2 (asks_f _ _ _ _ _ Qd) P2).
 Qed.
 Local Abbreviation Ra := (ft_run _ _ _ _ _ Qd).
-Local Abbreviation Rb := (ft_run _ _ _ _ _ Qu).
+Local Abbreviation Rb := (ne_run _ _ _ _ Nu).
 (** IV1323 *)
-Theorem one_run : JRun A B one_link.
+Theorem join_run : JRun A B one_link.
 Proof. exact (two_run A B LA LB (fun _ => ds) o w1 w2 tu Ra Rb Cut_made Cut_asked cut_came cut_for). Qed.
 Lemma one_dn : dn A B one_link = w1 ++ w2. Proof. apply two_dn. Qed.
 Lemma one_up : ups A B 0 one_link = tu. Proof. apply two_up. Qed.
 Lemma one_later c : ups A B (S c) one_link = []. Proof. apply two_later. Qed.
-Theorem one_rec x p r : Rec_of A B one_link x p r <-> p < nd /\ r = ds p.
+Theorem join_rec x p r : Rec_of A B one_link x p r <-> p < nd /\ r = ds p.
 Proof. rewrite <- (ft_made _ _ _ _ _ Qd x p). exact (two_rec A B LA LB (fun _ => ds) o w1 w2 tu Ra Rb Cut_made Cut_asked cut_came cut_for x p r). Qed.
-Theorem one_sent c j r : Sent_as A B one_link c j r <-> c = 0 /\ (exists k a z, F k (Put (Line (Up 0) ToServer) j a z Complete true)) /\ r = o j.
-Proof. rewrite <- (asks_f _ _ _ _ j Qu). exact (two_sent A B LA LB (fun _ => ds) o w1 w2 tu Ra Rb Cut_made Cut_asked cut_came cut_for c j r). Qed.
-Theorem one_record : On_record A B one_link.
+Theorem join_sent c j r : Sent_as A B one_link c j r <-> c = 0 /\ Is_asked (g_side B tu) j /\ r = o j.
+Proof. exact (two_sent A B LA LB (fun _ => ds) o w1 w2 tu Ra Rb Cut_made Cut_asked cut_came cut_for c j r). Qed.
+Lemma join_put c j r : Sent_as A B one_link c j r -> exists i k', r = Some (ClientRequest i) /\ F k' (Behalf 0 j i).
+Proof.
+  intros H. apply join_sent in H as (_ & (q & Hq) & ->). destruct (ne_names _ _ _ _ Nu) as (at_ & _ & As & _). destruct (As _ _ Hq) as (k & a & z & _ & P). destruct (rt_sent _ _ _ _ Rt _ _ _ _ P) as (i & k' & E & Bh & _). eauto.
+Qed.
+Theorem join_record : On_record A B one_link.
 Proof.
   split.
-  - intros x p H. apply one_rec in H as (Lp & E). destruct (rt_took _ _ _ _ Rt p Lp) as (l & E' & _). congruence.
-  - intros c j H. apply one_sent in H as (_ & (k & a & z & P) & E). destruct (rt_sent _ _ _ _ Rt _ _ _ _ P) as (i & k' & E' & _). congruence.
+  - intros x p H. apply join_rec in H as (Lp & E). destruct (rt_took _ _ _ _ Rt p Lp) as (l & E' & _). congruence.
+  - intros c j H. apply join_put in H as (i & _ & E & _). discriminate E.
 Qed.
 Hypothesis Gb : g_good B [].
-Lemma one_goods : Goods A B one_link.
-Proof. split; [rewrite one_dn; exact (ft_good _ _ _ _ _ Qd)|]. intros [|c]; [rewrite one_up; exact (ft_good _ _ _ _ _ Qu)|rewrite one_later; exact Gb]. Qed.
+Lemma join_goods : Goods A B one_link.
+Proof. split; [rewrite one_dn; exact (ft_good _ _ _ _ _ Qd)|]. intros [|c]; [rewrite one_up; exact (ne_good _ _ _ _ Nu)|rewrite one_later; exact Gb]. Qed.
 (** IV1324 *)
-Theorem one_quiet : ~ Link_desync A B one_link.
+Theorem join_quiet : ~ Link_desync A B one_link.
 Proof.
-  intros D. apply (link_is A B LA LB _ one_run one_goods) in D as [D|[(c & D)|D]].
+  intros D. apply (link_is A B LA LB _ join_run join_goods) in D as [D|[(c & D)|D]].
   - rewrite one_dn in D. exact (ft_quiet _ _ _ _ _ Qd D).
-  - apply (ft_quiet _ _ _ _ _ Qu). destruct c as [|c]; [rewrite one_up in D; exact D|]. rewrite one_later in D. assert (Rt0 : g_run B ([] ++ tu)) by exact Rb.
-    exact (side_stays _ _ (g_grows _ LB [] tu Rt0) (g_fair _ LB [] (g_here _ LB) Gb) (g_fair _ LB tu Rt0 (ft_good _ _ _ _ _ Qu)) (g_desync_stays _ LB [] tu Rt0 (ft_good _ _ _ _ _ Qu)) D).
+  - apply (ne_quiet _ _ _ _ Nu). destruct c as [|c]; [rewrite one_up in D; exact D|]. rewrite one_later in D. assert (Rt0 : g_run B ([] ++ tu)) by exact Rb.
+    exact (side_stays _ _ (g_grows _ LB [] tu Rt0) (g_fair _ LB [] (g_here _ LB) Gb) (g_fair _ LB tu Rt0 (ne_good _ _ _ _ Nu)) (g_desync_stays _ LB [] tu Rt0 (ne_good _ _ _ _ Nu)) D).
   - destruct D as (x & p & q & i & c & y & p' & Fo & As & (l & Rl & I) & W). rewrite one_dn in Fo, As.
-    apply one_rec in Rl as (Lp & E). destruct (rt_took _ _ _ _ Rt p Lp) as (l' & E' & H). rewrite <- E in E'. injection E' as <-. destruct (H _ _ _ I) as (-> & k & i1 & m & a & z & g & fin & I1 & So & G & Q). rewrite one_up in W.
-    destruct (made_asked _ _ _ _ _ _ _ _ Qd Fo As) as (k3 & i3 & I3 & A3). assert (i3 = i1) as -> by exact (in_one _ Down L _ _ _ _ _ I3 I1).
+    apply join_rec in Rl as (Lp & E). destruct (rt_took _ _ _ _ Rt p Lp) as (l' & E' & H). rewrite <- E in E'. injection E' as <-. destruct (H _ _ _ I) as (-> & k & i1 & m & a & z & g & fin & I1 & So & G & Q). rewrite one_up in W.
+    destruct (made_near _ _ _ _ _ _ _ (fits_near _ _ _ _ _ Qd) Fo As) as (k3 & i3 & I3 & A3). assert (i3 = i1) as -> by exact (in_one _ Down L _ _ _ _ _ I3 I1).
     assert (Im : exists k', In_put F (Up 0) k' m p'). { destruct (li_got _ L _ _ _ _ _ _ _ G) as [(X0 & _)|(z' & g' & P & Le & _)]; [discriminate X0|]. exists k. do 4 eexists. split; [exact P|]. lia. }
-    destruct Im as (k6 & Im). destruct W as [Z|(q1 & j1 & o1 & Fo1 & As1 & Sn & Ne)]; [exact (ft_none _ _ _ _ _ Qu _ _ Z)|].
-    destruct (made_asked _ _ _ _ _ _ _ _ Qu Fo1 As1) as (k7 & i7 & I7 & A7). assert (i7 = m) as -> by exact (in_one _ (Up 0) L _ _ _ _ _ I7 Im).
-    unfold snt_ in Sn. apply one_sent in Sn as (_ & (k8 & a8 & z8 & P8) & Eo). destruct (rt_sent _ _ _ _ Rt _ _ _ _ P8) as (i9 & k9 & E9 & B9 & _). rewrite E9 in Eo. injection Eo as ->. apply Ne. f_equal. exact (li_chain _ L _ _ _ _ _ _ _ _ _ _ So A7 B9 A3).
+    destruct Im as (k6 & Im). destruct W as [Z|(q1 & j1 & o1 & Fo1 & As1 & Sn & Ne)]; [exact (ne_none _ _ _ _ Nu _ _ Z)|].
+    destruct (made_near _ _ _ _ _ _ _ Nu Fo1 As1) as (k7 & i7 & I7 & A7). assert (i7 = m) as -> by exact (in_one _ (Up 0) L _ _ _ _ _ I7 Im).
+    unfold snt_ in Sn. apply join_put in Sn as (i9 & k9 & E9 & B9). injection E9 as ->. apply Ne. f_equal. exact (li_chain _ L _ _ _ _ _ _ _ _ _ _ So A7 B9 A3).
 Qed.
-Theorem one_core : Core (Link_facts A B one_link).
-Proof. exact (proj2 (link_exact A B LA LB _ one_run one_goods) one_quiet). Qed.
+Theorem join_core : Core (Link_facts A B one_link).
+Proof. exact (proj2 (link_exact A B LA LB _ join_run join_goods) join_quiet). Qed.
 (** IV1325 *)
-Theorem one_source x p i : s_takes (g_side A (w1 ++ w2)) x p i -> exists l, ds p = Some l /\
+Theorem join_source x p i : s_takes (g_side A (w1 ++ w2)) x p i -> exists l, ds p = Some l /\
   forall u y q, In (u, (y, q)) l -> u = 0 /\ exists q' j, s_for (g_side B tu) y q q' /\ s_deeds (g_side B tu) (Asked q' j) /\ o j = Some (ClientRequest i).
 Proof.
-  intros T. rewrite <- one_dn in T. destruct (link_source A B LA LB _ one_run one_goods x p i one_record one_quiet T) as (l & Rl & H). exists l. split; [symmetry; exact (proj2 (proj1 (one_rec _ _ _) Rl))|]. intros u y q I. destruct (H _ _ _ I) as (q' & j & S1 & S2 & S3). pose proof (proj1 (one_sent _ _ _) S3) as (-> & _ & E). rewrite one_up in S1, S2. split; [reflexivity|]. exists q', j. auto.
+  intros T. rewrite <- one_dn in T. destruct (link_source A B LA LB _ join_run join_goods x p i join_record join_quiet T) as (l & Rl & H). exists l. split; [symmetry; exact (proj2 (proj1 (join_rec _ _ _) Rl))|]. intros u y q I. destruct (H _ _ _ I) as (q' & j & S1 & S2 & S3). pose proof (proj1 (join_sent _ _ _) S3) as (-> & _ & E). rewrite one_up in S1, S2. split; [reflexivity|]. exists q', j. auto.
 Qed.
+End JOIN.
+(** Where the server's connection, too, is one of which all is told. *)
+Section ONE.
+Variables A B : engine.
+Hypotheses (LA : Lawful A) (LB : Lawful B).
+Variable F : nat -> cfact -> Prop.
+Hypothesis L : Lined F.
+Variables (w1 w2 : list (g_ev A)) (tu : list (g_ev B)) (nd nu : nat).
+Hypotheses (Qd : Fits F A Down (w1 ++ w2) nd) (Qu : Fits F B (Up 0) tu nu).
+Hypothesis Cut_made : forall x p, ~ Is_made (g_side A w1) x p.
+Hypothesis Cut_asked : forall i, Is_asked (g_side A (w1 ++ w2)) i -> Is_asked (g_side A w1) i.
+Hypothesis Al : forall x p, p < nu -> g_came B tu x p.
+Variables (ds : nat -> option (list (nat * (g_X B * nat)))) (o : nat -> option (Origin nat)).
+Hypothesis Rt : Rightly F nd ds o.
+Lemma one_arrived k m a z g fin q : F k (Got (Line (Up 0) ToClient) m a z g fin) -> a <= q < z -> forall y, g_came B tu y q.
+Proof. intros G Q y. apply Al. destruct (li_got _ L _ _ _ _ _ _ _ G) as [(X0 & _)|(z' & g' & _ & _ & Wr & _)]; [discriminate X0|]. assert (z <= nu) by (apply (ft_wrote _ _ _ _ _ Qu); eauto). lia. Qed.
+Local Abbreviation Nu := (fits_near _ _ _ _ _ Qu).
+Local Abbreviation t := (one_link A B w1 w2 tu ds o).
+Theorem one_run : JRun A B t.
+Proof. exact (join_run A B LA LB F w1 w2 tu nd Qd Nu Cut_made Cut_asked one_arrived ds o Rt). Qed.
+Theorem one_rec x p r : Rec_of A B t x p r <-> p < nd /\ r = ds p.
+Proof. exact (join_rec A B LA LB F w1 w2 tu nd Qd Nu Cut_made Cut_asked one_arrived ds o Rt x p r). Qed.
+Theorem one_sent c j r : Sent_as A B t c j r <-> c = 0 /\ (exists k a z, F k (Put (Line (Up 0) ToServer) j a z Complete true)) /\ r = o j.
+Proof. rewrite <- (asks_f F _ _ _ _ j Qu). exact (join_sent A B LA LB F w1 w2 tu nd Qd Nu Cut_made Cut_asked one_arrived ds o Rt c j r). Qed.
+Theorem one_record : On_record A B t.
+Proof. exact (join_record A B LA LB F w1 w2 tu nd Qd Nu Cut_made Cut_asked one_arrived ds o Rt). Qed.
+Hypothesis Gb : g_good B [].
+Lemma one_goods : Goods A B t.
+Proof. exact (join_goods A B F w1 w2 tu nd Qd Nu ds o Gb). Qed.
+Theorem one_quiet : ~ Link_desync A B t.
+Proof. exact (join_quiet A B LA LB F L w1 w2 tu nd Qd Nu Cut_made Cut_asked one_arrived ds o Rt Gb). Qed.
+Theorem one_core : Core (Link_facts A B t).
+Proof. exact (join_core A B LA LB F L w1 w2 tu nd Qd Nu Cut_made Cut_asked one_arrived ds o Rt Gb). Qed.
+Theorem one_source x p i : s_takes (g_side A (w1 ++ w2)) x p i -> exists l, ds p = Some l /\
+  forall u y q, In (u, (y, q)) l -> u = 0 /\ exists q' j, s_for (g_side B tu) y q q' /\ s_deeds (g_side B tu) (Asked q' j) /\ o j = Some (ClientRequest i).
+Proof. exact (join_source A B LA LB F L w1 w2 tu nd Qd Nu Cut_made Cut_asked one_arrived ds o Rt Gb x p i). Qed.
 End ONE.

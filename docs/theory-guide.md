@@ -344,6 +344,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - [`delta-iv-b1.md`](delta-iv-b1.md)：源站提前响应时的组合安全。先读第一、三节，再读第四节的见证表。代码先读 `implementations/models/source/EarlyConn.v`，再读 `EarlySafe.v` 与 `EarlyExact.v` 的定理陈述，然后读 `NodeSource.v` 开头的机制说明。
 - [`delta-iv-b2.md`](delta-iv-b2.md)：单连接归属与 SD 2.1 的关系。先读第一、三节，再读第五节的接口与第九节的剩余假设。代码先读 `implementations/models/attribution/ConnSide.v`，再读 `ConnSafe.v` 的定理陈述。
 - [`delta-iv-b3.md`](delta-iv-b3.md)：实现要证明什么才能使用单连接定理，以及 nginx + nginx 的实例。先读第一节与第十节。代码先读 `implementations/models/attribution/ConnDuty.v` 与 `implementations/conn/NgxBook.v` 的定理陈述。
+- [`delta-iv-b4.md`](delta-iv-b4.md)：nginx + nginx 的整链结论与上游连接结论怎样合到一个执行上。先读第一、二节。代码先读 `implementations/whole/OneRegister.v` 开头的说明与 `one_registers`。
 - [`iv-xviii.md`](iv-xviii.md)：流式接口与正式接口的对应。先读第一节的条件与第四节（没有证明的）。代码先读 `PledgeSame.v` 的 `Same_seen` 与 `same_verdict`，再读 `OverHops.v`；拒绝响应的归属读 `RefusedStood.v`。
 - [`iv-xix.md`](iv-xix.md)：两个 nginx 都可以拒绝请求。先读第一节的四个问题与第五节（没有证明的）。代码先读 `WideTwin.v` 的 `twins`，再读 `WideWhole.v` 开头的说明，最后读 `WideFrontWit.v`。
 
@@ -351,7 +352,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - [`iv-xx.md`](iv-xx.md)：nginx + nginx 在任意时刻的正式 SD 2.1 结论。先读第一节的四个问题与第五节（没有证明的）。代码先读 `PartLink.v` 的 `Rightly` 与 `one_quiet`，再读 `PartWhole.v` 的 `Kept` 与 `ngx_link`，最后读 `PartWit.v`。
 - [`iv-xxi.md`](iv-xxi.md)：nginx + nginx 的实际取材都在登记之内。先读第二节（来源的定义）与第六节（没有证明的）。代码先读 `TakenFrom.v` 的 `wrote`，再读 `TakenLink.v` 的 `real_took` 与 `registers_seen`，最后读 `SameHead.v` 的 `Framed_by`。
 - [`iv-xxii.md`](iv-xxii.md)：多个客户端共用上游连接。先读开头的两部分保证与第三节，再读第五节（登记的覆盖方向）与第七节（没有证明的）。代码先读 `PoolSource.v` 与 `PoolRight.v`，两者都不涉及实现；再读 `PoolView.v` 的 `mrun`。
-- [`iv-xxiv.md`](iv-xxiv.md)：两个 nginx 的拒绝执行迁移到 SD 2.1。先读第二节（规则 `refusing`）与第五节（没有说什么）。代码先读 `RefuseRun.v` 开头的说明，再读 `RefuseConn.v` 的 `conn_refused`、`RefuseNgx.v` 的 `both_link`，最后读 `RefuseWit.v`。
+- [`iv-xxiv.md`](iv-xxiv.md)：两个 nginx 的拒绝执行迁移到 SD 2.1。先读第二节（规则 `refusing`）与第五节（没有说什么）。代码先读 `RefuseRun.v` 开头的说明，再读 `RefuseConn.v` 的 `conn_refused`、`RefuseNgx.v` 的 `both_link`、`RefuseTaken.v` 的 `both_registers`，最后读 `RefuseWit.v` 与 `RefuseTakenWit.v`。
 
 24. [`hs-iv-k-v1.md`](hs-iv-k-v1.md)：HS-IV-K 报告。第 2 节是区间里的 `Wrote` 见证，第 3 节是解析与消费偏移，**第 4 节是「存在一条运行原样记下」及其三条「要说准」**，第 6 节是解析确定性与 `SentAs` 的差距，**第 7 节是 HS-O48 的分项判定表（含 HS-O48b 的语义一致／字面相等两项）与剩余条件**，第 9 节是 OPEN。第 3 节另有消费终点的四种强度表。
 
@@ -561,7 +562,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 
 1. [`semantic-delta.md`](semantic-delta.md)：为什么不再以公共 Profile 为前提，现有定理对 Profile 的依赖，HAProxy 与 nginx 的实例，三个命题的现状。
 2. [`iv-xi.md`](iv-xi.md)：检验这一架构的差分试点，任务、目标定理与裁决标准；当前暂停。
-3. [`research-goals.md`](research-goals.md)：三个命题、五个模块和验收方式。早期候选的评价规则见[历史基线](research-goals.md#历史基线)。
+3. [`research-goals.md`](research-goals.md)：三个命题、研究线与安全问题、统一编号和验收方式。早期候选的评价规则见[历史基线](research-goals.md#历史基线)。
 - 想知道「内容不同的两条响应会不会被弄混归属」：读 `theories/HSXMixed.v`——`mix_run` 是 200 与 404 混排的真实运行，`mix_rows` 逐行列出两端的记录并说明两条响应的状态码与正文确实不同。想知道「客户端自己有没有漏读或跳读」：读 `theories/HSXTile.v` 的 `recs_tiles`。
 - 想知道「服务器写出的那些响应有没有缝隙或重叠」：读 `theories/HSXJoin.v` 的 `HSXJoin.srv_texts_tile`；想知道「两个铺砌要满足什么才能逐段相等」：读同一个文件的 `HSXJoin.tilings_agree`，它的四项前提（同起点、同终点、同段数、逐段包含）里没有一项是「两端记录相等」。想知道 `SORead.inst_attrib` 的那两项索引前提从哪里来、什么时候不成立：读同一个文件的 `HSXJoin.Settled` 与 `HSXJoin.settled_of_done`。
 - 想知道「客户端读到的那一段是不是正好是服务器为这条请求写出的那一段」：读 `theories/HSXPin.v` 的 `recs_match`，它的前提表逐项标了说的是哪一端；想知道「为什么两套区间的起点能对上」：读同一个文件的 `gtexts_pin`。想知道「两端的响应取值到底一致到什么程度」：读同一个文件的 `exchange_fields`——版本、状态码、原因与字段相似是有的，正文只到前缀，正文相等还差一个长度事实。
@@ -606,6 +607,10 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - 想知道 S₂ 在完整 RFC 合规域上为什么是 YES、这个 YES 依赖哪些前提：读 [`hs-domain-iii-b2-v1.md`](hs-domain-iii-b2-v1.md)。先读开头的结论与第一节的前提表，再按第三至六节读四项核心事实。
 - 想知道「已经形成的消息实例会不会消失、什么时候当前的事件表不再是消息」：读 `theories/HSH3Keep.v` 的 `old_reading_not_monotone`（旧读法会丢）、`pend_keeps`（新读法保住）、`formed_mono`（形成过就一直成立）与 `pend2_breaks`（消息结束后再读到帧则当前事件表失效），结构与语义合法的分界看 `upto_is_shape`、`accepted_is_more` 与 `pend3_malformed`，再看 [`hs-vi-c-h3keep-v1.md`](hs-vi-c-h3keep-v1.md) 第一节到第三节。
 - 想知道「HTTP/3 的这几条执行到底安不安全」：读 `theories/HSH3Safe.v` 的 `fit_verdict`、`part_verdict`、`mix_verdict`、`cut_verdict`（四条都是 `Core` YES、`Desync3` NO），判定怎么拼出来的看 `verdict_from_domain`，一般结果看 `no_unsourced`（没有无来源消费）与 `sound3_from_fit`，提前声明为什么判不了看 `part_early_not_prompted` 与 `part_early_not_done_then`，再看 [`hs-vi-c-h3safe-v1.md`](hs-vi-c-h3safe-v1.md) 第一节到第四节——**尤其是它属于哪一层执行域**。
+
+### 事务来源 SK-I-A
+
+从[对照表](sk-i-a.md)读起，沿 SKService 的 handle、worker、consume 检查 Q，再看 SKAssociation 的 HF 前提。
 - 想知道「HTTP/3 的响应到底凭什么算作某个请求的响应」：读 `theories/HSH3Why.v` 的 `answers_same_stream`（同一流号）、`answers_request_first`（响应开始时请求已读到一个单元）与 `answers_from_any_request`（**这就是全部前提，所以它不是生成关系**），归属与「请求已读完」的界线看 `asked_by_needs_one_unit` 与 `asked_by_without_done`，四条执行的具体事实看 `fit_answers` 一组与 `cut_no_answer_zero`，再看 [`hs-vi-c-h3why-v1.md`](hs-vi-c-h3why-v1.md) 第三节与第五节（缺口的范围与规范审查）。
 - 想知道「读方提前宣告消息完整算不算失步」：读 `theories/HSH3Early.v` 的 `part_early_desync3`（算，YES）与 `part_early_not_core`（核心不成立，NO），一般形式看 `declare_short_desync`，判定点看 `part_early_put` 与 `part_early_got`（12 个八位组对 9 个），为什么不需要等价式看 `part_early_full_frames` 一段，再看 [`hs-vi-c-h3early-v1.md`](hs-vi-c-h3early-v1.md) 第一节到第三节——**它是 SD 2.0 定义下的失步判定，不是规范违反判定**。
 - 想知道「冻结的归属提取到底能不能看出响应是为谁生成的」：读 `theories/HSH3Made.v` 的 `read_then_answers` 与 `unread_then_stray`（三种来源、同一条投影、同一个事实），未读取那一侧的执行怎么造的看 `ahead_events` 与 `ahead_is_a_run`，写出时间与生成时间的区别看 `grounded_not_from_wire`，再看 [`hs-vi-c-h3made-v1.md`](hs-vi-c-h3made-v1.md) 第四节——**哪些已证、哪些未证、为什么不改冻结定义**。
@@ -615,6 +620,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 想看「哪些安全性质要端点内部证据」，读 `theories/HSH3Seen.v`：先 `HSH3Seen.plus_split`（SD 2.1 判定的四项拆成记录的三项与归属一项），再 `HSH3Seen.mix_part_free`（HS678 那对执行上前三项都不成立，差别全在归属），最后 `HSH3Seen.seen_table`（三层的汇总与严格可分）。一般部分只看 `HSSeen.Settles` 与 `HSSeen.settles_read` 两条即可，它们不涉及 HTTP；要知道结论能不能搬到别的执行域，看 `HSSeen.settles_domain` 与 `HSH3Seen.grounded_table`。
 想看「HTTP/2 上线路决定什么」，读 `theories/HSH2Seen.v`：先 `HSH2Seen.wire_of` 与 `HSH2Seen.said_wire`（什么留在投影里，为什么说过的话是它的函数），再 `HSH2Seen.one_unread` 与 `HSH2Seen.one_same_wire`（同样的字节，少一次读），最后 `HSH2Seen.h2_table`。要的接口写在报告第三节。
 想看「HTTP/2 的 SD 2.1 判定落在哪一层」，读 `theories/HSH2Made.v`：先 `HSH2Made.plus_split2`（判定拆成投影一块与归属一块），再 `HSH2Made.two_part_free`（那对见证上投影一块不成立，差别全在归属），最后 `HSH2Made.h2_levels` 与 `HSH2Made.shape_wire`。它与 HTTP/3 的 `theories/HSH3Seen.v` 是同一套语言，可以对照着读。
+想看「三个 HTTP 版本在这个问题上的异同」，读 `theories/HSVers.v`：先 `HSVers.versions_table`（六条否定并排），再回到报告 [`hs-vi-d-sum-v1.md`](hs-vi-d-sum-v1.md) 的四张表——协议给出的关联保证、还需要的端内部事实、无失步的充分条件、尚未完成的义务。想看 HTTP/1.1 这一侧怎么来的，读 `HSDSd21.zt_is`（同一条线路上四种登记的判定）再读 `HSVers.h1_plus_not_on_use`。想知道这些否定结论在换执行域时怎么继承，读 `HSVers.not_settles_grows` 与 `HSSeen.settles_domain`。
 <!-- END entry guide-paths -->
 
 

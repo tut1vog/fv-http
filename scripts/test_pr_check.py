@@ -124,7 +124,7 @@ class Tests(unittest.TestCase):
             P.unchanged = old
 
     def test_lines_exist(self):
-        self.assertLessEqual(P.LINES, {c[1] for g in ("lines-1", "lines-2", "ref") for c in P.GROUPS[g]})
+        self.assertLessEqual(P.LINES, {c[1] for g in (*P.LINE_GROUPS, "ref") for c in P.GROUPS[g]})
         self.assertNotIn("scripts/check-legacy.sh", P.LINES)            # reads every theory
 
     def test_a_scope_that_does_not_exist(self):

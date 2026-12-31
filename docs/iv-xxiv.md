@@ -1,8 +1,8 @@
 # IV-XXIV：两个 nginx 的拒绝执行迁移到 SD 2.1（评审编号 IV-XX-C）
 
-**裁决：B，登记层通过。** 真实来源的补证（IV-F609、IV-F610、IV-F611）保持开放，完成后申请升为 A，见[下文](#open)。只涉及函数模型；C 程序一层仍由 IV-O606 承接。
+**裁决：A，限函数模型层**（2026-12-31）。登记层先按 B 通过；真实来源的补证 IV-F609、IV-F610、IV-F611 证明后关闭，见[下文](#open)，本阶段由 B 升为 A。C 程序一层仍由 IV-O606 承接；评审不要求继续做错误页对应的 C 级证明。
 
-> 在指定配置、严格客户端和当前 HTTP/1.1 函数模型执行域内，即使 nginx 代理与 nginx 源站均允许拒绝请求，满足连接保持条件的历史在任意时刻都对应 SD 2.1 的一个 `TRLink.JRun` 执行；它登记齐全，在登记的来源下没有 SD 2.1 失步。实际取材下的结论没有证明。
+> 在指定配置、严格客户端和当前 HTTP/1.1 函数模型执行域内，即使 nginx 代理与 nginx 源站均允许拒绝请求，满足连接保持条件的历史在任意时刻都对应 SD 2.1 的一个 `TRLink.JRun` 执行；它登记齐全，实际取材都在登记之内，既没有 SD 2.1 失步，也没有实际来源上的失步（`¬Real_desync`）。
 
 [IV-XIX](iv-xix.md) 的 SD 2.0 结论没有改动，也没有用到本阶段的任何结果，继续作为独立的对照。
 
@@ -26,9 +26,9 @@
 | --- | --- | --- |
 | 1. 代理拒绝与源站拒绝接入 `TRPart1` | 已证 | `RefuseConn.conn_refused`、`RefuseNgx.near_run`；两种拒绝各有见证 |
 | 2. 保留 IV-O608 的请求起点与响应归属证据 | 已证 | `both_link` 使用的事实就是 IV-XIX 的 `WideWhole.Both_all`，其中含两个服务器停在哪个请求起点的事实（`Stood_p`、`Stood_o`）。`WideWhole.both_looked`、`WideWhole.both_checked` 没有改动，它们是 SD 2.0 下的结论 |
-| 3. 自产错误页与转发错误页的真实来源 | **部分已证，只到登记一层** | 转发：客户端使用的每个字节，登记的来源都由源站为同一个请求生成（`both_link`，一般定理）。自产：见证 `proxy_refuses` 中登记的列表为空，但这不能推出自产，也没有一般定理。两种错误页的实际取材（IV-XXI 的 `TakenFrom`）都没有证明在登记之内。由 IV-F609、IV-F610 承接 |
+| 3. 自产错误页与转发错误页的真实来源 | 已证 | 自产：错误页的每个字节都登记为没有上游来源，实际也没有取材于上游，一般定理（`RefuseTaken.own_page`）；错误页逐字节的值来源见[下文](#page)（`RefusePage.self_page`），产生它的那一步与上游连接无关（`RefusePage.self_step`）。转发：实际取材都在登记之内（`RefuseTaken.took_taken_b`），由源站为同一个请求生成（`RefuseTaken.both_registers`），并且落在源站同一条响应之内（`RefuseInstance.row_at_origin`）；由源站响应生成的响应，状态码第一位确实取自源站发来的字节（`RefuseTaken.passed_page`）。两种各有见证（`RefuseTakenWit`） |
 | 4. 包含独立客户端的 `JRun` | 已证 | `RefuseNgx.both_link`，条件 `BDom` 与 `Kept_b` |
-| 5. `Registers` 与 `¬Real_desync` | **未证** | 已证的是登记齐全与 `¬Link_desync`。`TRLinkReal.registered_safe` 可以由它们得到 `¬Real_desync`，缺的前提是含拒绝执行上的 `Registers`，即第 3 项的实际取材。由 IV-F611 承接 |
+| 5. `Registers` 与 `¬Real_desync` | 已证 | `RefuseTaken.both_registers`，条件与 `both_link` 相同 |
 | 6. 新旧 SD 版本的执行覆盖差异 | 已写明 | 见下表 |
 
 | | SD 2.0（IV-XIX） | SD 2.1（本报告） | SD 2.1 的实际取材（IV-XXI） |
@@ -36,18 +36,38 @@
 | 执行域 | `WideWhole.BDom` | `BDom`，另需 `Kept_b` | `Domain_w`，另需 `Kept` |
 | 两个 nginx 的拒绝 | 包含 | 包含 | 不包含 |
 | 不满足连接保持条件的历史 | 包含 | 没有结论 | 没有接到 `pledge1` 或 `TRPart1` |
-| 结论 | 没有 `Desync_u` | 有 `JRun`，没有 `Link_desync` | 满足 `Registers`，没有 `Real_desync` |
+| 结论 | 没有 `Desync_u` | 有 `JRun`，没有 `Link_desync`；满足 `Registers`，没有 `Real_desync` | 满足 `Registers`，没有 `Real_desync` |
 
-**空的来源列表不能推出自产。** `both_link` 说：客户端使用的每个字节都有一份登记的来源列表，列表里的每个来源归属正确。列表可以是空的，那时后一句自动成立。仅凭这个结论，不能区分空列表表示代理自产，还是漏登了实际取材。`On_record` 也只说明每个字节都有列表，不说明列表完整。区分两者要靠 `TRLinkReal`，即下面三项。
+**空的来源列表不能推出自产。** `both_link` 说：客户端使用的每个字节都有一份登记的来源列表，列表里的每个来源归属正确。列表可以是空的，那时后一句自动成立。仅凭这个结论，不能区分空列表表示代理自产，还是漏登了实际取材。`On_record` 也只说明每个字节都有列表，不说明列表完整。区分两者靠下面三项，它们都不以登记为依据。
 
 <a id="open"></a>
-### 开放的补证义务
+### 真实来源的补证
 
 | 编号 | 要求 | 状态 |
 | --- | --- | --- |
-| IV-F609 | 自产错误页的一般来源定理：对任意域内执行证明错误页的值从哪里来，区分固定文本、动态生成的字段与实际复制的数据；不能由登记列表为空推出 | 开放 |
-| IV-F610 | 转发错误页的实际来源覆盖：复用 IV-XXI 的 `TakenFrom`、`SameHead`、`SameInstance`，证明实际取材包含于登记 | 开放 |
-| IV-F611 | 组合定理：同一个执行上同时有 `JRun`、`Registers`、`¬Link_desync`、`¬Real_desync`，并保留代理拒绝与源站拒绝两个见证 | 开放 |
+| IV-F609 | 自产错误页的一般来源定理：对任意域内执行证明错误页的值从哪里来，区分固定文本、动态生成的字段与实际复制的数据；不能由登记列表为空推出 | 已证，关闭：`RefusePage.ann_text`、`self_step`、`self_page` |
+| IV-F610 | 转发错误页的实际来源覆盖：复用 IV-XXI 的 `TakenFrom`、`SameHead`、`SameInstance`，证明实际取材包含于登记 | 已证，关闭：`RefuseTaken.took_taken_b`；`RefuseInstance.row_of`、`one_instance`、`row_at_origin` |
+| IV-F611 | 组合定理：同一个执行上同时有 `JRun`、`Registers`、`¬Link_desync`、`¬Real_desync`，并保留代理拒绝与源站拒绝两个见证 | 已证，关闭：`RefuseTaken.both_registers`；`RefuseTakenWit.own_page_real`、`passed_page_real` |
+
+<a id="page"></a>
+### 自产错误页的值从哪里来（IV-F609）
+
+| 种类 | 内容 | 值的来源 |
+| --- | --- | --- |
+| 固定文本 `Fixed` | `HTTP/1.1`、分隔符、换行、`Content-Length` 与 `Connection` 两个字段名，以及后者的值（两个固定词之一） | 每一页都相同 |
+| 状态 `Status` | 状态码与原因短语 | 代理在这一步决定，状态码不小于 400 |
+| 长度 `Counted` | `Content-Length` 的值 | 由正文算出 |
+| 其他字段 `Field` | `Server`、`Date`、`Content-Type` 等，名与值 | 代理产生，模型允许任意合法取值 |
+| 正文 `Body` | 错误页正文；HTTP/0.9 形式的回答全部是正文 | 代理产生，模型允许任意取值 |
+| 复制的上游数据 | 没有 | 见下 |
+
+去掉标记就是代理写出的文本（`ann_text`）。没有复制上游数据，依据是产生它的那一步，不是登记：把上游连接换成任何别的连接、连接上收到任何别的内容（只要代理正在使用的那条仍然存在），同一步仍然产生同一页（`Self` 的 `st_apart`）。对域内任意执行、代理自产的每一个响应都成立，包括拒绝请求、没有可用的上游连接、放弃一条上游连接三种情形。
+
+这里没有证明错误页不含客户端请求的内容：`Field` 与 `Body` 的取值在模型里是任意的。
+
+### 转发错误页的取材（IV-F610）
+
+代理写给客户端的每个字节，只要实际取材于上游，就有以下事实：来源落在登记的那一条上游响应里（`row_of`）；同一个响应的头部与正文，不论在哪一步写出，都出自同一条（`one_instance`）；那一条就是源站在第一条上游连接上的一个响应，来源在它的文本范围之内，原样复制的字节等于源站在那个位置写出的字节（`row_at_origin`）。源站拒绝请求时，那一条就是源站的错误页。`TakenFrom.wrote` 与 `SameHead.wrote_row` 原样使用；新证明的是代理也可以拒绝时，来源记录在拒绝那一步和之后都保持不变。
 
 ## 二、规则 `refusing`
 
@@ -65,6 +85,15 @@
 | `RefuseFirm.both_firm`、`RefuseSeen.near_seen` | 两条连接都满足一般定理的条件 | 域内 |
 | `RefuseNgx.both_link` | 整条链路是一个 `TRLink.JRun`，登记齐全，没有 SD 2.1 失步，核心成立；客户端使用的每个字节都有登记，登记里的每个来源都由源站为同一个请求生成 | 域内；`RefuseNgx.Kept_b` |
 | `RefuseNgx.both_verdicts` | SD 2.0 与 SD 2.1 的两个裁决并列给出，前者直接引用 IV-XIX | 同上 |
+| `RefuseTaken.wide_all`、`RefuseTaken.wide_accounted` | 代理的每一步、写给客户端的每个字节都有取材说明，包括拒绝的那一步 | 历史属于两个 nginx 都可以拒绝的执行 |
+| `RefuseTaken.took_taken_b` | 实际取材都在登记之内 | 同上 |
+| `RefuseTaken.own_page` | 代理拒绝请求时，错误页的每个字节登记为没有来源，实际也没有来源 | 代理已经拒绝 |
+| `RefuseTaken.passed_page` | 由源站响应生成的响应，状态码第一位取自源站发来的字节；例外是状态行在版本之后没有内容 | 响应登记为由源站响应生成 |
+| `RefusePage.ann_text` | 代理自产响应的文本逐字节分为五种来源，去掉标记就是原文 | 无 |
+| `RefusePage.self_step`、`RefusePage.self_page` | 自产响应在一步之内产生，与上游连接无关；它的每个字节登记与实际都没有来源 | 响应登记为代理自产 |
+| `RefuseInstance.row_of`、`RefuseInstance.one_instance` | 实际取材落在登记的那一条上游响应里；同一个响应的头部与正文出自同一条 | 历史属于两个 nginx 都可以拒绝的执行 |
+| `RefuseInstance.row_at_origin` | 那一条是源站的一个响应；原样复制的字节与源站写出的相同 | 域内 |
+| `RefuseTaken.both_registers` | 登记满足 `TRLinkReal.Registers`，没有 `Real_desync`；客户端使用的每个字节，实际取材都由源站为同一个请求生成 | 与 `both_link` 相同 |
 
 “域内”指 `WideWhole.BDom`，与 IV-XIX 相同。`Kept_b` 与 IV-XX 的 `Kept` 含义相同：连接再次使用时，前一次交换允许保持连接；最后一次交换没有要求，包括被拒绝的那一次。
 
@@ -72,8 +101,10 @@
 
 | 定理 | 执行 |
 | --- | --- |
-| `RefuseWit.proxy_refuses` | 代理拒绝客户端的请求。客户端连接的记录里有这次拒绝；客户端把错误页的每个字节都用于请求 0；这些字节登记的来源列表为空（不能由此推出自产，见[上文](#open)） |
+| `RefuseWit.proxy_refuses` | 代理拒绝客户端的请求。客户端连接的记录里有这次拒绝；客户端把错误页的每个字节都用于请求 0；这些字节登记的来源列表为空（不能由此推出自产，自产由 `RefusePage.self_page` 证明） |
 | `RefuseWit.origin_refuses` | 源站没有读完就拒绝代理的请求。上游连接的记录里有这次拒绝；客户端把转发来的错误页的每个字节都用于请求 0；登记的来源都由源站为代理替同一个请求发出的上游请求生成，第一个字节确实登记了来源 |
+| `RefuseTakenWit.own_page_real` | 代理拒绝。客户端使用错误页的每个字节，每个字节实际没有上游来源；满足 `Registers`，没有 `Real_desync` |
+| `RefuseTakenWit.passed_page_real` | 源站拒绝。转发的错误页中，状态码第一位确实取自源站的字节，并且已经登记；满足 `Registers`，没有 `Real_desync` |
 
 历史就是 IV-XIX 的两个见证，两者都满足 `both_link` 的全部条件。
 
@@ -86,18 +117,19 @@
 | 请求什么时候到达 | 合成的执行里，请求的全文在拒绝之前就到达。它是满足因果条件的一个次序，不是实际的先后，见[下文](#order) |
 | 不满足 `Kept_b` 的历史 | 仍有 IV-XIX 的 SD 2.0 结论，没有接到 SD 2.1 |
 | 两个接口的双向等价 | 没有证明，与 IV-XX 相同 |
-| 含拒绝执行的实际取材 | 没有证明 `Registers` 与 `¬Real_desync`。[IV-XXI](iv-xxi.md) 的“实际取材都在登记之内”没有推广到含拒绝的执行。上面的“来源”指逐步登记的来源 |
+| 实际取材是什么意思 | 与 [IV-XXI](iv-xxi.md) 相同：由模型中产生字节的那一步定义，不是测量 C 程序得到的。自产错误页没有来源，依据是产生它的那一步与上游连接无关 |
+| 自产错误页是否含有客户端请求的内容 | 没有证明，见[上文](#page) |
 | 第一条以外的上游连接；发送任意字节的客户端（DELTA-O14）；分块、以关闭定界的响应、101 与隧道；多条客户端连接 | 与 IV-XIX、IV-XX 相同 |
 | C 程序的请求对象、缓冲区与模型的对应 | IV-O606 |
 
 ### 各项证据的独立性
 
-按 IV-F608 区分，本报告只有登记一层的来源：
+按 IV-F608 区分：
 
 | 来源事实 | 当前证据 |
 | --- | --- |
-| 上游数据取材 | 登记取自模型每一步取走的内容，并证明满足 `PartLink.Rightly`（`RefuseNgx.both_rightly`）；独立定义的实际取材没有推广到这里 |
-| 请求转发身份 | 从代理的状态提取（`RefuseNgx.sent_b`），并证明正确 |
+| 上游数据取材 | 登记取自模型每一步取走的内容，并证明满足 `PartLink.Rightly`（`RefuseNgx.both_rightly`）；实际取材另行定义，不使用登记（`RefuseTaken.real_took_b`），再证明在登记之内 |
+| 请求转发身份 | 从代理的状态提取（`RefuseNgx.sent_b`、`RefuseTaken.real_sent_b`），并证明正确 |
 | 两侧的生成与使用事实 | 来自构造的执行，与历史所见一致；没有另一套独立的提取 |
 | C 程序中的真实数据依赖 | 尚未完成（IV-O606） |
 
@@ -118,6 +150,9 @@
 2. **换成拒绝**。把这个执行里“读完它”的那一个事件换成拒绝。因为之后没有再读取，对它的响应又是最终响应，换过以后仍是执行（`RefuseRun.sw_run`）；补上的那一项也随之消失。写出、请求与使用的内容都没有变，所以仍与历史一致。
 3. **nginx 满足条件**。`RefuseTurn`、`RefuseFirm`、`RefuseSeen` 由代理与源站的执行证明两条连接的事实。代理也可以拒绝时，使用 IV-XIX 的“旁边的执行”（`WideTwin.twins`）。
 4. **合成**。用 IV-XX 的 `PartLink` 把两条连接合成一个 `JRun`。代理的登记正确是证明的（`RefuseNgx.both_rightly`），不是前提。
+5. **实际取材**。没有拒绝的步骤沿用 IV-XXI 的 `TakenFrom.wrote`，不使用登记。代理拒绝时，新增的字节只有错误页，上游连接在这一步没有变化；此后不再向客户端写新的内容。于是每个字节的取材都落在产生它的那一步，与登记的时刻相同。
+6. **自产错误页**。对代理的每一种步骤，证明新出现的自产响应只由代理自己的状态决定，再沿执行传到以后的每个时刻。
+7. **同一条响应**。把 IV-XXI 中头部与正文出自同一条响应的证明，推过拒绝那一步以及之后的步骤，再用两端对响应位置的一致认识，对应到源站写出的那个响应。
 
 ## 七、任务与文件
 
@@ -130,5 +165,9 @@
 | IV1375 | `RefuseSeen.v` | 两条连接满足一般定理的条件 |
 | IV1376–IV1378 | `RefuseNgx.v` | nginx + nginx |
 | IV1379–IV1380 | `RefuseWit.v` | 两个见证 |
+| IV1381–IV1387 | `RefuseTaken.v` | 实际取材、`Registers` 与 `¬Real_desync` |
+| IV1388–IV1389 | `RefuseTakenWit.v` | 两种错误页实际取材的见证 |
+| IV1390–IV1392 | `RefusePage.v` | 自产错误页的值来源（IV-F609） |
+| IV1393–IV1395 | `RefuseInstance.v` | 实际取材落在源站同一条响应之内（IV-F610） |
 
 文件都在 `implementations/pair/`，由 `scripts/check-iv-pair.sh` 检查。`PartRun.v`、`PartConn.v` 与 `implementations/models/joint/RefusedRun.v` 的几条引理多给出一些内容，原有的结论没有变。
