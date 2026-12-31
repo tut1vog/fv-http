@@ -118,7 +118,9 @@ Qed.
 
 (** ** The texts *)
 Lemma texts_there : exists ll v, Partly px qu n ll v m /\ len (text_ ll v) = w0 /\ (forall i e, nth_error E i = Some e -> upto E i < w0 -> exists g, nth_error (gins 0 0 ll) i = Some g /\ ri_group g = D.e_no e /\ fin_of g = D.e_final e /\ ri_at g = upto E i /\ upto E (S i) <= stop g /\ (D.e_upto e = D.Whole -> stop g = upto E (S i))) /\
-  (forall i g, nth_error (gins 0 0 ll) i = Some g -> (i < len E /\ upto E i < w0) \/ w0 <= ri_at g).
+  (forall i g, nth_error (gins 0 0 ll) i = Some g -> (i < len E /\ upto E i < w0) \/ w0 <= ri_at g) /\
+  (* the last group is one of which an octet is there *)
+  (ll <> [] -> exists i e, nth_error E i = Some e /\ upto E i < w0 /\ len ll = S (D.e_no e)).
 Proof.
   destruct begun_count as (k0 & Lk & K & Wk & Lm & Z0). set (E1 := firstn k0 E). assert (L1 : len E1 = k0) by (unfold E1; rewrite length_firstn; lia).
   assert (Nx : forall i, i < k0 -> nth_error E1 i = nth_error E i) by (intros i Li; unfold E1; rewrite nth_error_firstn; now rewrite (proj2 (Nat.ltb_lt _ _) Li)).
@@ -136,7 +138,7 @@ Proof.
     assert (Lv : len (text_ ll v) = w0) by (rewrite Tx, length_firstn; lia).
     assert (At : forall i e, nth_error E i = Some e -> upto E i < w0 -> exists g, nth_error (gins 0 0 ll) i = Some g /\ ri_group g = D.e_no e /\ fin_of g = D.e_final e /\ ri_at g = upto E i /\ upto E (S i) <= stop g /\ (D.e_upto e = D.Whole -> stop g = upto E (S i))).
     { intros i e Q Lw. assert (Li : i < k0) by (apply K; [apply nth_error_Some; congruence|exact Lw]). destruct (gr_at _ _ _ G i e ltac:(rewrite Nx by exact Li; exact Q)) as (g & G1 & G2 & G3 & G4 & G5 & G6). rewrite Ux in G4, G5, G6 by lia. exists g. auto 9. }
-    exists ll, v. split; [|split; [exact Lv|split; [exact At|]]].
+    exists ll, v. split; [|split; [exact Lv|split; [exact At|split]]].
     + split.
       * clear - Ke So. assert (T : forall j q w, nth_error qu j = Some (q, w) -> (exists cl, ReqOctets strict w q cl) /\ (S j < len qu -> says_close (req_fields q) = false)) by (intros j q w N; split; [exact (so_tex So _ _ _ N)|exact (kp_sent _ _ _ _ Ke _ _ _ N)]).
         revert T. generalize qu as l. induction l as [|[q w] l IH]; intros T; [exact Logic.I|]. split; [exact (proj1 (T 0 q w eq_refl))|]. split; [intros Ne; apply (proj2 (T 0 q w eq_refl)); destruct l; [congruence|cbn; lia]|]. apply IH. intros j q0 w1 N. destruct (T (S j) q0 w1 N) as (A & B). split; [exact A|]. intros Q. apply B. cbn. lia.
@@ -149,6 +151,8 @@ Proof.
       * rewrite Lv. change (len (gtext (firstn m (items ll)))) with (read_far ll m). assert (Cm : m = 0 \/ exists m', m = S m') by (destruct m; eauto). destruct Cm as [Em|(m' & Em)]; rewrite Em; [split; [lia|cbn; lia]|]. destruct (so_reads So m' ltac:(lia)) as (k & a & z & fin & Gt). destruct (got_is _ _ _ _ _ _ Gt) as (e & N & _ & _ & _ & Lz & Q). destruct (Q eq_refl) as (Wh & ->).
         destruct (At _ _ N ltac:(apply K; [apply nth_error_Some; congruence|lia])) as (g & G1 & _ & _ & _ & _ & G6). rewrite (proj2 (far_item _ _ _ G1)), (G6 Wh). split; [|exact Lz]. assert (Lg : m' < len (gins 0 0 ll)) by (apply nth_error_Some; congruence). rewrite tags_len, <- (length_map snd), tags_items in Lg. lia.
     + intros i g Q. destruct (Nat.lt_ge_cases i k0) as [Li|Li]; [left; split; [lia|apply K; lia]|right]. pose proof (gr_more _ _ _ G i g Q ltac:(lia)) as A. rewrite L1, Ux in A by lia. lia.
+    + intros Nl. assert (Ps : 0 < k0) by (destruct (Nat.eq_dec k0 0) as [Q|Q]; [exfalso; apply Nl, Z; destruct E1; [reflexivity|cbn in L1; lia]|lia]).
+      destruct (item_of (pred k0) ltac:(lia)) as (e & N). exists (pred k0), e. split; [exact N|]. split; [apply K; lia|]. apply (gr_len _ _ _ G). rewrite L1, Nx by lia. exact N.
 Qed.
 
 (** ** The execution has the same on it *)
@@ -269,7 +273,7 @@ Theorem conn_part cc sc F u M qu E n w0 m sh pa : c_persist cc = true -> k_persi
   exists t1 t2 t b, let std := FvHttp.QARead.std sc in FvHttp.TRMade1.RRun std cc sc (t1 ++ t2) b /\ V.PRun std cc sc t b /\ (exists ll v, Partly (k_proxy sc) qu n ll v m /\ Shown_full qu n ll v m sh pa t1 t2 t) /\ Full_seen std cc sc F u t (t1 ++ t2) /\
     ~ TRRelay.Desync_on (FvHttp.TRLinks.pledge1 std cc sc (t1 ++ t2)) /\ ~ TRRelay.Desync_on (V.part_side std cc sc t).
 Proof.
-  intros Pc Pd Lv L W Ke So. destruct (texts_there F u M _ qu E n w0 m sh pa L Ke So) as (ll & v & P & Lt & At & Mo).
+  intros Pc Pd Lv L W Ke So. destruct (texts_there F u M _ qu E n w0 m sh pa L Ke So) as (ll & v & P & Lt & At & Mo & _).
   destruct (full_spoken cc sc qu n ll v m sh pa Pc Pd Lv P (pa_ok F u M _ qu E n w0 m sh pa L So ll v P Lt At)) as (t1 & t2 & t & b & R0 & R & Sf). exists t1, t2, t, b.
   pose proof (so_full F u M _ qu E n w0 m sh pa L W So ll v P Lt At Mo (FvHttp.QARead.std sc) cc sc t1 t2 (sf_old _ _ _ _ _ _ _ _ _ _ Sf) t Sf) as Fs. pose proof (FvHttp.QABound.solid_std sc) as Sd.
   split; [exact R0|]. split; [exact R|]. split; [eauto|]. split; [exact Fs|]. split; [exact (part_quiet _ _ _ F u _ Sd b R0 (fu_seen _ _ _ _ _ _ _ Fs) L W)|exact (full_quiet _ _ _ F u t _ Sd b b R R0 Fs L W)].

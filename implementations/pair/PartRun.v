@@ -145,19 +145,22 @@ Qed.
 
 (** ** The client reads some *)
 Definition then_mode (q : request) (k : Response.conn) (m : cmode) : cmode := match k with CKeep => after_final q m | CClose => MClosed | CTunnel => MSwitched end.
+(** The server neither takes nor hears anything here. *)
+Definition calm (e : xev) : bool := match e with XsAnswer _ _ _ | XsWrite _ | XsShut => true | e => negb (server_ev e) end.
 (** Only the reading of responses, each once and as it was made. *)
 Record Only_reads (gs : list rinst) (e : list xev) : Prop := {
   or_files : files_ e = map filed gs;
   or_still : Forall still_b e;
+  or_calm : Forall (fun e => server_ev e = false) e;
   or_gives : gives_ e = []; or_begun : begun e = []; or_outs : outs ToClient e = []; or_in : ins ToClient e = []; or_shut : ~ In XsShut e }.
-Lemma only_none : Only_reads [] []. Proof. split; try reflexivity; [constructor|intros []]. Qed.
-Lemma only_cons g e gs es : files_ [e] = [filed g] -> still_b e -> gives_ [e] = [] -> begun [e] = [] -> outs ToClient [e] = [] -> ins ToClient [e] = [] -> e <> XsShut -> Only_reads gs es -> Only_reads (g :: gs) (e :: es).
+Lemma only_none : Only_reads [] []. Proof. split; try reflexivity; [constructor|constructor|intros []]. Qed.
+Lemma only_cons g e gs es : files_ [e] = [filed g] -> still_b e -> server_ev e = false -> gives_ [e] = [] -> begun [e] = [] -> outs ToClient [e] = [] -> ins ToClient [e] = [] -> e <> XsShut -> Only_reads gs es -> Only_reads (g :: gs) (e :: es).
 Proof.
-  intros A B C D E F N [A' B' C' D' E' F' N']. change (e :: es) with ([e] ++ es). split; unfold files_, gives_, begun, outs, ins in *; rewrite ?flat_map_app, ?A, ?C, ?D, ?E, ?F, ?A', ?C', ?D', ?E', ?F'; try reflexivity; [constructor; assumption|]. intros [I|I]; [exact (N I)|exact (N' I)].
+  intros A B Cm C D E F N [A' B' Cm' C' D' E' F' N']. change (e :: es) with ([e] ++ es). split; unfold files_, gives_, begun, outs, ins in *; rewrite ?flat_map_app, ?A, ?C, ?D, ?E, ?F, ?A', ?C', ?D', ?E', ?F'; try reflexivity; [constructor; assumption|constructor; assumption|]. intros [I|I]; [exact (N I)|exact (N' I)].
 Qed.
 Lemma only_app gs es gs' es' : Only_reads gs es -> Only_reads gs' es' -> Only_reads (gs ++ gs') (es ++ es').
 Proof.
-  intros [A B C D E F N] [A' B' C' D' E' F' N']. split; unfold files_, gives_, begun, outs, ins in *; rewrite ?flat_map_app, ?A, ?C, ?D, ?E, ?F, ?A', ?C', ?D', ?E', ?F', ?map_app; try reflexivity; [apply Forall_app; auto|]. intros I. apply in_app_or in I. tauto.
+  intros [A B Cm C D E F N] [A' B' Cm' C' D' E' F' N']. split; unfold files_, gives_, begun, outs, ins in *; rewrite ?flat_map_app, ?A, ?C, ?D, ?E, ?F, ?A', ?C', ?D', ?E', ?F', ?map_app; try reflexivity; [apply Forall_app; auto|apply Forall_app; auto|]. intros I. apply in_app_or in I. tauto.
 Qed.
 Section READS.
 Variables (A O : bytes) (sent : list request) (s : sconn).
@@ -216,7 +219,19 @@ Record Told_part (ql : list (request * bytes)) (n : nat) (ll : list (list item))
   tp_book : along (Good_book ql) book0 (e1 ++ e2) /\ Read_so ql n (book_of (e1 ++ e2));
   tp_shut : In XsShut (e1 ++ e2) <-> sh = true;
   (* the requests first, then the responses *)
-  tp_first : begun e2 = [] /\ outs ToClient e1 = [] /\ Forall (fun e => forall w, e <> XsWrite w) e1 }.
+  tp_first : begun e2 = [] /\ outs ToClient e1 = [] /\ Forall (fun e => forall w, e <> XsWrite w) e1;
+  tp_form : e1 = half_events ql n /\ Forall (fun e => calm e = true) e2 /\ forall i gs cl, In (XsAnswer i gs cl) e2 -> exists l a, nth_error ll i = Some l /\ gs = gnews i a l /\ (S i = len ll -> cl = true) }.
+Lemma calm_client e : server_ev e = false -> calm e = true. Proof. destruct e; intros H; try reflexivity; discriminate H. Qed.
+Lemma say_answers v i0 gs cl : forall ll i a, In (XsAnswer i0 gs cl) (say_all i a ll v) -> exists l a0, i <= i0 /\ nth_error ll (i0 - i) = Some l /\ gs = gnews i0 a0 l /\ (S i0 = i + len ll -> cl = true).
+Proof.
+  induction ll as [|l ll IH]; intros i a H; [destruct H|]. destruct ll as [|l' ll].
+  - destruct H as [H|[H|[]]]; [|discriminate H]. injection H as <- <- <-. exists l, a. rewrite Nat.sub_diag. auto.
+  - destruct H as [H|[H|H]]; [|discriminate H|].
+    + injection H as <- <- <-. exists l, a. rewrite Nat.sub_diag. repeat split; auto. cbn. lia.
+    + destruct (IH _ _ H) as (l1 & a1 & Le & N & E & Q). exists l1, a1. replace (i0 - i) with (S (i0 - S i)) by lia. repeat split; auto; [lia|]. intros X. apply Q. cbn in *. lia.
+Qed.
+Lemma say_calm v : forall ll i a, Forall (fun e => calm e = true) (say_all i a ll v).
+Proof. induction ll as [|l ll IH]; intros i a; [constructor|]. destruct ll as [|l' ll]; [repeat constructor|]. cbn [say_all]. constructor; [reflexivity|]. constructor; [reflexivity|apply IH]. Qed.
 End RUN.
 
 Lemma ask_shows ql : forall i a, begun (ask_all i a ql) = qins i a ql /\ outs ToClient (ask_all i a ql) = [] /\ ins ToClient (ask_all i a ql) = [] /\ gives_ (ask_all i a ql) = [] /\ files_ (ask_all i a ql) = [] /\ Forall still_b (ask_all i a ql) /\ ~ In XsShut (ask_all i a ql) /\ Forall (fun e => forall w, e <> XsWrite w) (ask_all i a ql).
@@ -293,7 +308,7 @@ Proof.
   assert (P : Path c d jfresh (e1 ++ e2) bz).
   { unfold e1, e2, half_events. rewrite <- app_assoc. eapply path_app; [exact P1|]. cbn [app]. eapply PA_cons; [exact P2|]. eapply path_app; [exact P3|]. eapply path_app; [exact P4|]. eapply PA_cons; [exact P5|]. eapply path_app; [exact P6|exact P7]. }
   split; [exact (path_run c d _ _ _ P [] (XR_here _ _))|].
-  destruct (ask_shows ql 0 0) as (A1 & A2 & A3 & A4 & A5 & A6 & A7 & A8). destruct (take_shows tk 0 0) as (B1 & B2 & B3 & B4 & B5 & B7 & B8). destruct (say_shows v ll (reqs ql) 0 0 Sd) as (C1 & C2 & C3 & C4 & C5 & C7 & C6). destruct On as [O1 O2 O3 O4 O5 O6 O7].
+  destruct (ask_shows ql 0 0) as (A1 & A2 & A3 & A4 & A5 & A6 & A7 & A8). destruct (take_shows tk 0 0) as (B1 & B2 & B3 & B4 & B5 & B7 & B8). destruct (say_shows v ll (reqs ql) 0 0 Sd) as (C1 & C2 & C3 & C4 & C5 & C7 & C6). destruct On as [O1 O2 Oc O3 O4 O5 O6 O7].
   assert (Fl : forall T (f : xev -> list T), flat_map f (e1 ++ e2) = flat_map f (ask_all 0 0 ql) ++ f (XsArrive Q) ++ flat_map f (take_all 0 0 tk) ++ flat_map f (say_all 0 0 ll v) ++ f (XcArrive W) ++ flat_map f es ++ flat_map f (if sh then [XsShut] else [])).
   { intros T f. unfold e1, e2, half_events. rewrite !flat_map_app. cbn [flat_map]. rewrite !flat_map_app. now rewrite <- !app_assoc. }
   split; [|rewrite Eb; unfold kpos; rewrite Ca, Ci, EW; split; [reflexivity|rewrite length_app; lia]].
@@ -318,4 +333,9 @@ Proof.
     + unfold e2, begun in *. rewrite flat_map_app. cbn [flat_map]. rewrite flat_map_app, C1, O4. destruct sh; reflexivity.
     + unfold e1, half_events, outs in *. rewrite flat_map_app. cbn [flat_map]. fold tk. now rewrite A2, B2.
     + unfold e1, half_events. apply Forall_app. split; [exact A8|]. constructor; [discriminate|exact B8].
+  - split; [reflexivity|]. split.
+    + unfold e2. apply Forall_app. split; [apply say_calm|]. constructor; [reflexivity|]. apply Forall_app. split; [exact (Forall_impl _ calm_client Oc)|destruct sh; repeat constructor].
+    + intros i0 gs cl H. unfold e2 in H. apply in_app_or in H as [H|[H|H]]; [|discriminate H|].
+      * destruct (say_answers _ _ _ _ _ _ _ H) as (l & a0 & _ & N & E & Qe). rewrite Nat.sub_0_r in N. exists l, a0. auto.
+      * exfalso. apply in_app_or in H as [H|H]; [rewrite Forall_forall in Oc; discriminate (Oc _ H)|destruct sh; [destruct H as [H|[]]; discriminate H|destruct H]].
 Qed.

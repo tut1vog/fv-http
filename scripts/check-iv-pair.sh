@@ -27,6 +27,8 @@
 #   one execution of TRLink, with no implementation named (PartConn, PartLink);
 # - IV-XXI (docs/iv-xxi.md): what each octet was taken from is said without the
 #   record: its definition uses nothing of the files that make the record;
+# - IV-XXIV (docs/iv-xxiv.md): a connection on which a request was refused, with
+#   no implementation named (RefuseRun); and nginx + nginx;
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -115,6 +117,10 @@ uses Sources "$hap|ConnDrawn|WholeLinks|PartWhole|LinkRun|TRLink|TRLinks|HFClien
 uses OneRow "$hap|HFClientConn|HFClientRead|HFXRun|HFConn|ClientRun" 'NgxProxy\.up_frame' "From IVPair Require SameHead." IVPair.SameHead.px_framed IVPair.SameHead.wrote_row
 uses TakenProof "$hap" 'TakenLink\.real_took' "From IVPair Require TakenWit." \
   IVPair.TakenLink.ngx_registers IVPair.TakenLink.ngx_registers_part IVPair.SameInstance.same_instance IVPair.TakenWit.taken_two
+uses Refusing "$(echo "$roles|$bridge" | tr '|' '\n' | grep -vxE 'PairSD|BodySD' | paste -sd'|')" 'TRPart1\.part_side' "From IVPair Require RefuseRun." \
+  IVPair.RefuseRun.refusing_solid IVPair.RefuseRun.sw_prun IVPair.RefuseRun.got_so IVPair.RefuseRun.sw_quiet
+uses RefusingProof "$hap" 'BothRefuse\.wide_proxy' "From IVPair Require RefuseWit." \
+  IVPair.RefuseNgx.both_link IVPair.RefuseNgx.both_verdicts IVPair.RefuseWit.proxy_refuses IVPair.RefuseWit.origin_refuses
 uses Stood "NgxProxy|NgxProxyFacts|HFClientConn|HFClientRead|HFXRun|HFConn|ClientRun" '[A-Za-z.]+\.s_lives' "From IVPair Require RefusedStood." IVPair.RefusedStood.stood
 uses Pages "$hap|HFClientConn|HFClientRead|HFXRun|HFConn|ClientRun" 'Refused\.refusing_origin' "From IVPair Require RefusedStood." \
   IVPair.RefusedStood.all_safe IVPair.RefusedStood.page_made IVPair.RefusedStood.page_checked IVPair.RefusedStood.stood_adds
