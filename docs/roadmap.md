@@ -198,6 +198,7 @@
 
 | HTTP 标准安全性 HS-IV-N：HS291 判定为 NO（按方法定界的错位） | `HSIdle.r414body_ok`、`HSIdle.r414body_wrote`、`HSIdle.no_start_pre2`、`HSIdle.answers_pre2`、`HSIdle.not_only400_pre2`、`HSIdle.refusal_pre2`、`HSIdle.may_refuse_pre2`、`HSIdle.head_u_octets`、`HSIdle.passed_head_u`、`HSIdle.not_passed_pre2`、`HSIdle.then_drain_pre2`、`HSIdle.ends_pre2`、`HSIdle.head_desync_run`、`HSIdle.should_head_desync`、`HSIdle.strict_attrib_needs_head`、`HSIdle.framings_not_free` | `HeadKnown` 不可去掉，`Framings` 在 `Should` 域里不是定理（HF 执行域内），HS-O38 与 HS-O43 闭合 |
 | 具体实现验证 IV-XVII（IV1262–IV1267） | 裁决 A，限定源站拒绝子任务，IV-O603 关闭：源站拒绝请求之后，上游连接与代理内部的 SD 2.0 判定（IV-O603）。余下的部分登记为 IV-O607（客户端一侧）与 IV-O608（拒绝之前没有读取事实时，错误响应的归属） | `implementations/pair/`、[`iv-xvii.md`](iv-xvii.md) |
+| 实现差分语义库 DELTA-IV-B1（选题 B 第一阶段） | 用户裁决 A：跨实现的组合安全定理，两种源站保证与各自足够的代理规则，较弱一类的准确界线；Node.js 作为第一个源站接入；三个性质任何两个推不出第三个。余下的部分登记为 DELTA-O43 至 DELTA-O47。下一步是到 SD 2.1 的对应（DELTA-IV-B2） | `implementations/models/source/`、[`delta-iv-b1.md`](delta-iv-b1.md) |
 
 | HTTP 标准安全性 HS-IV-N：HS292（客户端侧条件局部化到一步） | `HSIdle.should_level`、`HSIdle.Drifts`、`HSIdle.JRunD`、`HSIdle.jrund_jrun`、`HSIdle.should_no_drift`、`HSIdle.should_jrund`、`HSIdle.client_step_nodrift`、`HSIdle.jrund_minvc`、`HSIdle.strict_attrib_nodrift`、`HSIdle.strict_attrib_head_nodrift`、`HSIdle.exception_attrib_nodrift`、`HSIdle.siminv_nodrift`、`HSIdle.sim_attrib_nodrift`、`HSIdle.strict_attrib_should_again`、`HSIdle.sim_attrib_should_again`、`HSIdle.no_drift_blank`、`HSIdle.no_drift_wait`、`HSIdle.smug_wrote`、`HSIdle.plain_lax_run`、`HSIdle.nodrift_not_should` | 充分条件从合规等级换成一步的禁令，涵盖旧条件且严格更弱 |
 
