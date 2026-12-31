@@ -86,7 +86,10 @@ inductive = {"DeltaPath": ["Path", "Group"], "DeltaSerial": ["Valid"], "DeltaFol
              "DeltaMixHap": ["tail", "fxstep", "Two"], "DeltaMixTab": ["Tail_on"], "DeltaMixWide": ["history_"], "DeltaMixWitHap": ["FGoes"], "DeltaMixWit": ["JGoes"],
              # IV-XIV-D2-C1: end_ev is what happens between HAProxy and the client, jpart a step of the programs or of the client;
              # Walk is a client that reads one response after the other; RGoes is a run
-             "DeltaRecv": ["end_ev", "ends", "jpart"], "DeltaRecvWit": ["RGoes"], "DeltaRecvWide": ["history_r"], "DeltaCliWalk": ["Walk"]}
+             "DeltaRecv": ["end_ev", "ends", "jpart"], "DeltaRecvWit": ["RGoes"], "DeltaRecvWide": ["history_r"], "DeltaCliWalk": ["Walk"],
+             # IV-XIV-D2-C2: Wtext is the two ways in which nginx writes a response, by length or in chunks; rst and rstep are the reader of
+             # chunks, rrun its runs; Did_w is what is told of a client that also reads whole responses; FGoes is the run of DeltaMixWitHap
+             "DeltaRespText": ["Wtext"], "DeltaRespPart": ["rst", "rstep", "rrun"], "DeltaClose": ["Did_w"]}
 seen = set()
 for f in sorted(glob.glob("implementations/delta/*.v")):
     s, base = open(f, encoding="utf-8").read(), f.split("/")[-1][:-2]
@@ -104,7 +107,8 @@ for f in sorted(glob.glob("implementations/delta/*.v")):
     if base not in ("DeltaChain", "DeltaBothWit", "DeltaReplyWit", "DeltaJointWit", "DeltaStreamWit", "DeltaFlowWit", "DeltaFactWit", "DeltaFactTRWit", "DeltaNoDesyncWit", "DeltaAnyRun", "DeltaAnyWit", "DeltaChunkWit") and re.search(r"\b(HccTwoFinal|HccTwoWit)\b", s):
         bad.append(f"{f}: names the theorem of IV-X that it is compared with")
     if base not in ("DeltaFactTR", "DeltaFactTRWit", "DeltaCore", "DeltaHalf", "DeltaReuse", "DeltaGiveUp", "DeltaLaidEdge", "DeltaNoDesync", "DeltaNoDesyncWit", "DeltaAnySafe", "DeltaAnyAll", "DeltaAnyOld", "DeltaAnyWit", "DeltaPend", "DeltaPendWit", "DeltaChunkSafe", "DeltaChunkAll", "DeltaChunkWit", "DeltaChunkCut", "DeltaSeqSafe", "DeltaSeqAll", "DeltaSeqWide", "DeltaSeqWit",
-                    "DeltaSeqBefore", "DeltaMixSafe", "DeltaMixAll", "DeltaMixWide", "DeltaMixWit", "DeltaRecv", "DeltaRecvWide", "DeltaRecvWit", "DeltaCliRead", "DeltaCliReadWit") and re.search(r"\b(TRCommon|TRDesync|TRUnits|TRTwice|TRHistMade|TRSecure|TRFreePair|TRBackPair|DeltaFactTR|DeltaCore|DeltaHalf|DeltaNoDesync)\b", s):
+                    "DeltaSeqBefore", "DeltaMixSafe", "DeltaMixAll", "DeltaMixWide", "DeltaMixWit", "DeltaRecv", "DeltaRecvWide", "DeltaRecvWit", "DeltaCliRead", "DeltaCliReadWit",
+                    "DeltaClose", "DeltaCliWhole", "DeltaCliWholeWit", "DeltaRespWit") and re.search(r"\b(TRCommon|TRDesync|TRUnits|TRTwice|TRHistMade|TRSecure|TRFreePair|TRBackPair|DeltaFactTR|DeltaCore|DeltaHalf|DeltaNoDesync)\b", s):
         bad.append(f"{f}: names the core or the desync of SD 2.0")
     got = re.findall(r"^\s*(?:Inductive|CoInductive|Variant)\s+(\w+)", s, flags=re.M)
     if got != inductive.get(base, []):
@@ -134,7 +138,7 @@ check_closed "semantic delta pilot" "$tmp/CheckIVDelta.v" "${args[@]}"
 
 deps() {  # deps NAME LIBRARY.MODULE.CONSTANT...
   local name=$1 c; shift
-  { echo "From IVDelta Require DeltaTwo DeltaPict DeltaPart DeltaCover DeltaFinal DeltaAwait DeltaLead DeltaBack DeltaFollow DeltaDuo DeltaEnds DeltaMute DeltaUp DeltaDown DeltaBoth DeltaPast DeltaReply DeltaShut DeltaSide DeltaSent DeltaJoint DeltaStream DeltaStreamJoint DeltaGrow DeltaFlowOn DeltaFlowJoint DeltaFact DeltaFirm DeltaLaid DeltaSeen DeltaOwn DeltaPartial DeltaPlaces DeltaReuse DeltaGiveUp DeltaNoDesync DeltaAnySafe DeltaPend DeltaChunkSafe DeltaSeqWide DeltaMixWide DeltaRecvWide DeltaCliRead. From IVLife Require HccTwoFinal RplyPlus RplyStream."; for c in "$@"; do echo "Print All Dependencies $c."; done; } > "$tmp/$name.v"
+  { echo "From IVDelta Require DeltaTwo DeltaPict DeltaPart DeltaCover DeltaFinal DeltaAwait DeltaLead DeltaBack DeltaFollow DeltaDuo DeltaEnds DeltaMute DeltaUp DeltaDown DeltaBoth DeltaPast DeltaReply DeltaShut DeltaSide DeltaSent DeltaJoint DeltaStream DeltaStreamJoint DeltaGrow DeltaFlowOn DeltaFlowJoint DeltaFact DeltaFirm DeltaLaid DeltaSeen DeltaOwn DeltaPartial DeltaPlaces DeltaReuse DeltaGiveUp DeltaNoDesync DeltaAnySafe DeltaPend DeltaChunkSafe DeltaSeqWide DeltaMixWide DeltaRecvWide DeltaCliRead DeltaCliWhole. From IVLife Require HccTwoFinal RplyPlus RplyStream."; for c in "$@"; do echo "Print All Dependencies $c."; done; } > "$tmp/$name.v"
   rocq compile "${args[@]}" "$tmp/$name.v" > "$tmp/$name.out"
 }
 deps Protocol IVDelta.DeltaTwo.two_safe IVDelta.DeltaPict.rounds_run IVDelta.DeltaRows.table_cover IVDelta.DeltaPart.part_run IVDelta.DeltaLead.lead IVDelta.DeltaLead.own_down IVDelta.DeltaBack.straight_back \
@@ -175,6 +179,7 @@ deps Mix IVDelta.DeltaMixWide.every_no_desync
 # and with a client that has only a part of it, and reads that
 deps Recv IVDelta.DeltaRecvWide.each_no_desync
 deps Client IVDelta.DeltaCliRead.cli_no_desync
+deps Whole IVDelta.DeltaCliWhole.whole_no_desync
 deps Safe IVDelta.DeltaFinal.state_safe
 deps Compared IVLife.HccTwoFinal.two_hop_final
 python3 - "$tmp" <<'PY'
@@ -195,7 +200,7 @@ def read(name):
             out[cur] += " " + line.strip()
     return out
 bad = []
-d = {n: read(n) for n in ("Protocol", "Cover", "Grow", "Reply", "Joint", "Stream", "Flow", "Facts", "Desync", "Reuse", "Any", "Chunk", "Seq", "Mix", "Recv", "Client", "Safe", "Compared")}
+d = {n: read(n) for n in ("Protocol", "Cover", "Grow", "Reply", "Joint", "Stream", "Flow", "Facts", "Desync", "Reuse", "Any", "Chunk", "Seq", "Mix", "Recv", "Client", "Whole", "Safe", "Compared")}
 def of(n, ms): return sorted(k for k in d[n] if k[0] in ms)
 def judged(n): return [k for k in of(n, ivx) if verdict.search(d[n][k]) or k[1] in ("J", "Judged")]
 bad += [f"a protocol theorem uses {'.'.join(k)}" for k in of("Protocol", impl)]
@@ -203,7 +208,7 @@ bad += [f"a theorem for any pair uses {'.'.join(k)}, of an implementation" for k
 for n, need in (("Protocol", "DeltaHop"), ("Cover", "HccTwoFirst"), ("Grow", "HccTwoFirst"), ("Reply", "RplyPlus"), ("Joint", "RplyPlus"), ("Stream", "RplyStream"), ("Flow", "RplyStream"), ("Facts", "RplyStream"), ("Desync", "TRHistMade"), ("Desync", "DeltaSeen"), ("Reuse", "TRHistMade"), ("Reuse", "DeltaLaid"), ("Reuse", "DeltaReuse"), ("Reuse", "DeltaGiveUp"), ("Reuse", "DeltaPend"), ("Any", "TRHistMade"), ("Any", "DeltaTable"), ("Any", "DeltaReuse"), ("Chunk", "TRHistMade"), ("Chunk", "DeltaPend"), ("Chunk", "DeltaChunkRun"), ("Chunk", "NgxHF"), ("Seq", "TRHistMade"), ("Seq", "DeltaPend"), ("Seq", "DeltaChunkRun"), ("Seq", "DeltaSeqJoint"), ("Seq", "ChunkReads"), ("Mix", "TRHistMade"), ("Mix", "DeltaPend"), ("Mix", "DeltaChunkRun"), ("Mix", "DeltaMixHap"), ("Mix", "DeltaMixJoint"), ("Mix", "ChunkReads"), ("Safe", "DeltaTwo"), ("Compared", "HccTwoSafe")):
     if not any(k[0] == need for k in d[n]):
         bad.append(f"no dependencies read for {n}")
-for n in ("Cover", "Grow", "Reply", "Joint", "Stream", "Flow", "Facts", "Desync", "Any", "Chunk", "Seq", "Mix", "Recv", "Client", "Safe"):
+for n in ("Cover", "Grow", "Reply", "Joint", "Stream", "Flow", "Facts", "Desync", "Any", "Chunk", "Seq", "Mix", "Recv", "Client", "Whole", "Safe"):
     bad += [f"{n} uses {'.'.join(k)}, a result about a verdict" for k in judged(n) if k != ("HccTwoSeen", "J") or n != "Safe"]
 # IV-XII-A: the growing correspondence does not depend on a definition of desync.
 # The files TR* are SD-2.0's; the others define SD-II's judgements
@@ -212,7 +217,7 @@ bad += [f"{n} uses {'.'.join(k)}, of a security definition" for n in ("Grow", "R
 # IV-XIII-A: the final theorem goes by the backing of the deeds (TRTwice, TRHistMade)
 bad += [f"Desync uses {'.'.join(k)}, which is not of its route" for k in d["Desync"] if k[0] in ("TRSecure", "TRFreePair", "TRBackPair") or re.search(r"\b(Secure_b|nine_facts)\b", k[1] + " " + d["Desync"][k])]
 # IV-XIV-B: not by the theorem of IV-XIII, and by no execution of HF-X that is built for the history
-bad += [f"{n} uses {'.'.join(k)}, which is not of its route" for n in ("Any", "Chunk", "Seq", "Mix", "Recv", "Client") for k in d[n] if k[0] in ("DeltaNoDesync", "TRSecure", "TRFreePair", "TRBackPair") or k[1] in ("sjoint_there", "joint_there", "laid", "seen_laid")]
+bad += [f"{n} uses {'.'.join(k)}, which is not of its route" for n in ("Any", "Chunk", "Seq", "Mix", "Recv", "Client", "Whole") for k in d[n] if k[0] in ("DeltaNoDesync", "TRSecure", "TRFreePair", "TRBackPair") or k[1] in ("sjoint_there", "joint_there", "laid", "seen_laid")]
 if len(judged("Compared")) < 5:
     bad.append("the results about verdicts are not recognised in two_hop_final")
 if bad:

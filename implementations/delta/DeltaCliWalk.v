@@ -82,4 +82,16 @@ Proof.
   { transitivity (firstn n (t ++ concat (txs (skipn (S e) L)))); [|rewrite firstn_app, firstn_all2 by exact Ln; reflexivity]. rewrite <- Sk, firstn_app, (proj2 (Nat.sub_0_le n _)) by (rewrite length_skipn; unfold n; lia). cbn [firstn]. rewrite app_nil_r. reflexivity. }
   rewrite Fr in N. apply (N (length t)). eexists w, _, c1. split; [eapply Resp_mono; [apply rprofile_le_strict|apply Sr]|]. rewrite length_app. reflexivity.
 Qed.
+(** A response that was read whole is one text of the row, to its end, and it
+    is final for the client where it is for the sender. *)
+Theorem whole_row e i a m v rest c : Walk x e i a -> nth_error ms i = Some m -> Response.Resp rp false m (skipn a x) v rest c ->
+  exists t, nth_error L e = Some (i, 200 <=? rsp_status v, t) /\ a = at_us (txs L) e /\ length x - length rest = a + length t /\ a + length t <= length x.
+Proof.
+  intros W Em R. destruct (walk_row _ _ _ W) as (_ & I2 & I3 & _). destruct (walk_row _ _ _ (WS _ _ _ _ _ _ _ _ W Em R)) as (J1 & J2 & J3 & J4).
+  destruct (nth_error L e) as [((j, f), t)|] eqn:Ee; [|apply nth_error_None in Ee; lia]. destruct (to_no _ T _ _ _ _ Ee) as (Ej & _). rewrite <- I2 in Ej. subst j. destruct (row_at _ _ Ee) as (_ & R2 & _). cbn [snd] in R2.
+  exists t. split; [|split; [exact I3|split; [rewrite J3, R2, I3; reflexivity|rewrite I3, <- R2, <- J3; exact J4]]]. do 3 f_equal.
+  assert (En : ends_ (firstn (S e) L) = ends_ (firstn e L) + if f then 1 else 0).
+  { destruct (nth_error_split _ _ Ee) as (l1 & l2 & El & Ll). rewrite El, <- Ll, !firstn_app, firstn_all2 by lia. rewrite firstn_all, Nat.sub_diag. replace (S (length l1) - length l1) with 1 by lia. cbn [firstn]. rewrite app_nil_r, ends_app. f_equal. unfold ends_. cbn. destruct f; reflexivity. }
+  rewrite <- J2, <- I2 in En. destruct f, (200 <=? rsp_status v); try reflexivity; lia.
+Qed.
 End WALK.

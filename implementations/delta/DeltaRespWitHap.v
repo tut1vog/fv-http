@@ -73,7 +73,7 @@ Ltac spec_ := apply matchb_spec; vm_compute; reflexivity.
 Theorem chunk_ways : exists x1 f2 f3 g2 n, Goes start_ x1 /\ Mix_shows (FX unit x1 TNone) (p_one ++ e_now) [] u_one [] [u_one] 0 0 /\
   FGoes (FX unit x1 TNone) f2 /\ Mix_shows f2 (p_one ++ e_now) a_first u_one d_first [u_one] 0 0 /\ fx_tail unit f2 = TNow n /\ p_out (h_p (hx_b unit (fx_x unit f2))) = [] /\
     (n_c n = Some (Chp (b "he") (ROct 3) (b "2" ++ crlf ++ b "he" ++ crlf) (b "he") XSize) /\ n_k n = 5 /\ n_up n = false /\ n_rd n = 0 /\ n_no n = 0 /\ n_at n = 0 /\ oh_len (n_h n) = h_len /\ n_for n = 0) /\
-  FGoes f2 f3 /\ Mix_shows f3 (p_one ++ e_now) a_chk u_one d_chk [u_one] 1 1 /\ fx_tail unit f3 = TNone /\
+  FGoes f2 f3 /\ Mix_shows f3 (p_one ++ e_now) a_chk u_one d_chk [u_one] 1 1 /\ fx_tail unit f3 = TNone /\ g_wr (h_log (hx_b unit (fx_x unit f3))) = [WrEv 0 true (0, List.length d_chk) (Some 0)] /\
   FGoes f2 g2 /\ Mix_shows g2 (p_one ++ e_now) a_chk u_one d_first [u_one] 0 0 /\ fx_tail unit g2 = TNow (stopped n) /\ p_fend (h_p (hx_b unit (fx_x unit g2))) = true.
 Proof.
   pose proof (Go0 start_) as R. norm_ R.
@@ -120,5 +120,5 @@ Proof.
   fgo T ltac:(eapply FAfter; [reflexivity|eapply XBase; [eapply (HRecv _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ a_later)|reflexivity]]).
   match type of T with FGoes _ ?s => exists s end. eexists.
   split; [exact R|]. split; [split; vm_compute; reflexivity|]. split; [exact F|]. split; [split; vm_compute; reflexivity|]. split; [reflexivity|]. split; [reflexivity|]. split; [vm_compute; repeat split|].
-  split; [exact F2|]. split; [split; vm_compute; reflexivity|]. split; [reflexivity|]. split; [exact T|]. split; [split; vm_compute; reflexivity|]. split; reflexivity.
+  split; [exact F2|]. split; [split; vm_compute; reflexivity|]. split; [reflexivity|]. split; [vm_compute; reflexivity|]. split; [exact T|]. split; [split; vm_compute; reflexivity|]. split; reflexivity.
 Qed.
