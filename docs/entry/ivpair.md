@@ -28,7 +28,7 @@
 - IV-XXIV（两个 nginx 的拒绝执行迁移到 SD 2.1，登记层）：两个 nginx 都可以在任何位置拒绝请求时，满足连接保持条件的历史在任意时刻都对应正式扩展接口 `TRPart1` 上的一个 `TRLink.JRun` 执行，登记齐全，在登记的来源下没有 SD 2.1 失步；客户端使用的每个字节，登记的来源都由源站为同一个请求生成（`RefuseNgx.both_link`）。来源列表可以为空，空列表不能推出代理自产；实际取材下的结论没有证明（IV-F609、IV-F610、IV-F611 开放）。一条连接上的一般定理：拒绝响应是最终响应并且是最后一个，拒绝之后不再读取，就不会错配（`RefuseConn.conn_refused`）。IV-XIX 的 SD 2.0 结论保持独立（`RefuseNgx.both_verdicts`）。两种拒绝都有见证（`RefuseWit.proxy_refuses`、`RefuseWit.origin_refuses`）。见 [`iv-xxiv.md`](iv-xxiv.md)。
 
 <!-- entry results-proved 1488 -->
-- DELTA-V（多个客户端共享上游连接的执行语义，第一阶段）：任意多个客户端、带连接池的 nginx 代理、每条连接对面的 nginx 源站，各方只通过字节相连（`PoolWorld.phist_w`）。代理自己的借出、归还与关闭记录确定每个上游请求为哪个客户端的哪个请求发出（`PoolLoans.loans_requests`）；客户端连接的关闭不改动上游连接（`PoolLoans.side_apart`）。已有的每个单客户端执行都逐个时刻嵌入新模型（`PoolOne.one_client`）；两个客户端先后使用同一条上游连接的执行中，前一个客户端的连接在复用之前已经关闭（`PoolTwo.two_clients`）。发出对象与取材登记可以直接交给 SD 2.1（`PoolGive.given`）；仍需补充的是每条连接自身的执行，补上之后，整体没有失步当且仅当每条连接没有失步（`PoolGive.handed`）。没有给出整条链路的安全定理。见 [`delta-v.md`](delta-v.md)。
+- DELTA-V（多个客户端共享上游连接的执行语义，第一阶段）：任意多个客户端、带连接池的 nginx 代理、每条连接对面的 nginx 源站，各方只通过字节相连（`PoolWorld.phist_w`）。代理自己的借出、归还与关闭记录确定每个上游请求为哪个客户端的哪个请求发出（`PoolLoans.loans_requests`）；客户端连接的关闭不改动上游连接（`PoolLoans.side_apart`）。已有的每个单客户端执行都逐个时刻嵌入新模型（`PoolOne.one_client`）；两个客户端先后使用同一条上游连接的执行中，前一个客户端的连接在复用之前已经关闭（`PoolTwo.two_clients`）。上游请求的发出对象，以及每个输出字节在写出步骤中登记的上游取材位置，可以直接交给 SD 2.1（`PoolGive.given`），真实取材的完整性仍待证明；仍需补充的是每条连接自身的执行，补上之后，整体没有失步当且仅当每条连接没有失步（`PoolGive.handed`）。没有给出整条链路的安全定理。见 [`delta-v.md`](delta-v.md)。
 
 <!-- entry roadmap-done 2076 -->
 | 具体实现验证 IV-XV（IV1200–IV1244） | 验收为 A，`WholeSafe.whole_safe` 冻结为第二个实现组合的安全定理：nginx 接 nginx 的 SD 2.0 映射覆盖与安全证明。第一步是上游连接与代理内部，第二步接上独立的客户端。验收后消除了代理与源站正文计数的条件（IV-O600、DELTA-O13）。登记的 IV-O603、IV-O604 由 IV-XVII、IV-XVI 完成，IV-O601、IV-O602 推迟 | `implementations/pair/`、[`iv-xv.md`](iv-xv.md) |
@@ -335,5 +335,5 @@
 | `PoolOne.one_client` | 单客户端整条链路的每个执行都逐个时刻嵌入 | 无另外条件；连接建立之前源站的状态不要求相同 |
 | `PoolTwo.two_clients` | 两个客户端先后使用同一条上游连接，前一个的客户端连接在复用之前已关闭 | 具体执行 |
 | `PoolLink.multi_run`、`PoolJoin.join_run` | 逐条连接的执行合成 `TRMany` 的执行 | 取材在使用前已到达，请求在代发前已提出；后一项用于 nginx，前提是 `PoolJoin.Client_seen`、`PoolJoin.Server_seen` |
-| `PoolGive.given` | 上游请求的发出对象、每个字节的取材与所属响应 | `PoolWorld.phist_w` |
+| `PoolGive.given` | 上游请求的发出对象、每个输出字节在写出步骤中登记的取材位置与所属响应；不含真实取材的完整性 | `PoolWorld.phist_w` |
 | `PoolGive.handed` | 有一个登记齐全、账目正确的 SD 2.1 执行；没有失步当且仅当每条连接自身没有失步 | 每条连接自身的执行 `PoolJoin.Client_seen`、`PoolJoin.Server_seen` |
