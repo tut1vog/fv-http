@@ -1,6 +1,6 @@
 # IV-O606 研究笔记
 
-**状态：** IV-O606 保留 OPEN，优先级 P2，暂停全面推进（[`research-goals.md`](../../docs/research-goals.md)）。这里收存已有的局部证明与恢复时的验收标准。已证与未证的对照见 [`iv-xvi.md`](../../docs/iv-xvi.md#o606) 第十节。
+**状态：** IV-O606 保留 OPEN，优先级 P2，暂停（[重启条件](../../docs/iv-xvi.md#o606-restart)）。这里收存已有的局部证明与恢复时的验收标准。已证与未证的对照见 [`iv-xvi.md`](../../docs/iv-xvi.md#o606) 第十节。
 
 对象为 fv-http [#1054 的 20e4a019](https://github.com/tut1vog/fv-http/tree/20e4a019b96c1224809bb72f6aedcbb58c2c1732) 与 nginx 1.31.10。这里没有修改 SD、主定理或可信前提清单。
 
