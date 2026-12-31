@@ -108,7 +108,7 @@ uses Agree "$(echo "$roles|$bridge" | tr '|' '\n' | grep -vxE 'PairSD|BodySD' | 
   IVPair.PledgeSame.same_verdict IVPair.PledgeSame.lined_pledge IVPair.OneConn.talk_spoken IVPair.OverConn.over_expressed IVPair.OverLink.same_relay
 uses Expressed "$hap" 'TRLinks\.pledge1' "From IVPair Require OverHops." \
   IVPair.OverNgx.ngx_expressed IVPair.OverWit.over_two IVPair.OverHops.ngx_hops IVPair.OverHops.hops_two
-uses Parts "$(echo "$roles|$bridge" | tr '|' '\n' | grep -vxF PairSD | paste -sd'|')" 'TRLinks\.pledge1' "From IVPair Require PartLink." \
+uses Parts "$(echo "$roles|$bridge" | tr '|' '\n' | grep -vxE 'PairSD|BodySD' | paste -sd'|')" 'TRLinks\.pledge1' "From IVPair Require PartLink." \
   IVPair.PartRun.partly_run IVPair.PartSeen.part_quiet IVPair.PartFull.full_quiet IVPair.PartLink.one_run IVPair.PartLink.one_quiet IVPair.PartLink.one_source
 uses PartProof "$hap" 'TRLinks\.pledge1' "From IVPair Require PartWit." IVPair.PartWhole.ngx_link IVPair.PartWhole.ngx_link_part IVPair.PartWit.part_two
 uses Sources "$hap|ConnDrawn|WholeLinks|PartWhole|LinkRun|TRLink|TRLinks|HFClientConn|HFClientRead|HFXRun|HFConn" 'NgxProxy\.decide_head' "From IVPair Require TakenFrom." IVPair.TakenFrom.wrote
