@@ -23,7 +23,8 @@
 #   these three;
 # - no role and no theorem asks for a bound on the count of a request body
 #   ([Small], DELTA-O13), and [Reach] asks for none on the octets of a
-#   connection ([Short], DELTA-O13-B); the length of a response is bounded by
+#   connection ([Short], DELTA-O13-B), nor does any theorem on the octets that
+#   follow a chunked request ([Countable], [Fits], DELTA-F31); the length of a response is bounded by
 #   the origin's own rule, not by a premise ([Paged], DELTA-O13-D and O13-E);
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
@@ -61,7 +62,11 @@ for f in sorted(glob.glob("implementations/models/*/*.v")):
     s = open(f, encoding="utf-8").read()
     while (t := re.sub(r"\(\*(?:(?!\(\*|\*\)).)*\*\)", "", s, flags=re.S)) != s: s = t
     if re.search(r"\bSmall\b", s): bad.append(f"{f}: the bound Small on the count of a body is back (DELTA-O13)")
+    if re.search(r"\b(Short|Fitted|Fitting|Countable|BodyCount\.Fits?)\b", s): bad.append(f"{f}: a bound on the octets that follow a request is back (DELTA-F31)")
     if re.search(r"\bPaged\b|\b(Definition|Inductive) sized_(step|origin)\b", s): bad.append(f"{f}: a bound on the length of a response beside the origin's own rule is back (DELTA-O13-D, O13-E)")
+s = open("implementations/lifecycle/BodyCount.v", encoding="utf-8").read()
+while (t := re.sub(r"\(\*(?:(?!\(\*|\*\)).)*\*\)", "", s, flags=re.S)) != s: s = t
+if re.search(r"\b(Fits?|Short)\b", s): bad.append("BodyCount.v: a bound on the octets that follow a request is back (DELTA-F31)")
 reach = re.search(r"\bDefinition Reach\b.*?\.(?=\s)", open("implementations/models/joint/ReqAgree.v", encoding="utf-8").read(), flags=re.S)
 if not reach or "InDomain" not in reach[0] or "Short" in reach[0]: bad.append("ReqAgree.v: Reach is not found, or the bound on the octets of a connection is back (DELTA-O13-B)")
 if bad: sys.exit("error:\n" + "\n".join(bad))

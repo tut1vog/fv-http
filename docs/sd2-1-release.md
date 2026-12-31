@@ -50,7 +50,7 @@ SD 2.0 冻结的文件同时有效，标识见其冻结报告。锁定的是定�
 | 五项核心缺一不可 | `TRLinkNeed.each_needed_on` |
 | 实现方的义务 | `TRLinkDuty.duties_exact` |
 
-HTTP/1.1 的 SD 2.1 结论统一通过 `TRLinks.pledge1`。`TRSides.side1` 只保留为研究过程中的接口（SD21-F03）。
+HTTP/1.1 的 SD 2.1 结论通过 `TRLinks.pledge1`；响应尚未读完就实际使用其中内容时，通过正式扩展接口 `TRPart1.part_side` 与 `TRPart1.engine_part`（2026-12-31 批准，见 [`sd2-1-part.md`](sd2-1-part.md)）。扩展是锁定提交之后的附加，不改变锁定的定义。`TRSides.side1` 只保留为研究过程中的接口（SD21-F03）。
 
 ## 四、执行域
 

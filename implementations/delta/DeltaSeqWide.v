@@ -11,8 +11,8 @@
     It is a union, and no more is claimed.  The first case has responses that
     HAProxy passes on while they come, and HAProxy's own refusals, but not
     behind a chunked request; the second has what comes behind a chunked
-    request, but not those two.  A run with both is in neither (IV-O457).  No
-    axiom. *)
+    request, but not those two.  A run with both is in neither; it is in the
+    domain of [DeltaMixWide].  No axiom. *)
 From Stdlib Require Import ZArith NArith List Bool Arith Lia Sorted.
 From FvHttp Require Import Bytes Abnf Grammar Spec SpRun HSExec H1Ser HFOctets RResp5 RField5.
 From FvHttp Require SNTarget HFTargetUri HFNegotiate Ambiguity.
