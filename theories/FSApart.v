@@ -1,7 +1,8 @@
 (** * FS-I-B, FS17 and FS18: the readings of HTTP/1.1 differ
 
     [FSOrder.conf_mono] says which reading is inside which.  Here is a run
-    for every other pair, so the order is exact ([conf_exact]).  Every
+    for every other pair, so the order is exact ([conf_exact]), configurations
+    included; [runs_exact] is the same without them, for the readings.  Every
     witness but [one_] is one for either client: no 408 is read for a
     single request.  Every idle one has a 408 with no content, so it is
     one for every reading of the HEAD duty.
@@ -403,4 +404,60 @@ Proof.
     + apply refusal_part. apply (xrun_refusal _ _ _ _ X). intros i st f. vm_compute. destruct i as [|[|i]]; discriminate.
     + destruct Hz as [-> | ->]; [intros n e _; exact I|]. change (sevs stale_) with (sevs i0_). apply i0_keeps. now right.
   - intros Ls' si' ci' c d ((Lv & K & _) & _). destruct (K 1 _ eq_refl) as (_ & O & _). destruct O as (_ & _ & _ & n & U & Nn). rewrite (HSIdle.should_level _ (Lv eq_refl)) in U. refine (Nn (unowned_should _ _ _ U)). vm_compute. reflexivity.
+Qed.
+
+(** ** With the configurations left out *)
+(** [conf_exact] is about runs with their configurations: where only the
+    levels differ, its witness is the empty run of ends configured to MUST.
+    [Runs] forgets the configurations.  For the readings the order is still
+    exact ([runs_exact]).  For the levels, the server's makes a difference
+    under every reading, and the client's under S₀ and S₁ ([runs_server],
+    [runs_client]); for the client under S₂ it is open. *)
+Definition Runs Ls Lc si ci (t : list xev) : Prop := exists c d, Conf Ls Lc si ci c d t.
+Definition read_le si ci si' ci' : bool := idle_leb (idle_of si) (idle_of si') && head_leb (head_of si) (head_of si') && client_leb ci ci'.
+Lemma runs_i0 Ls Lc z h ci : Runs Ls Lc (mkS z h) ci i0_ -> z = WAny \/ z = WFirst.
+Proof. intros (c & d & _ & (_ & _ & _ & _ & Z & _) & _). exact (i0_breaks _ Z). Qed.
+Lemma runs_i0s Ls Lc z h ci : Runs Ls Lc (mkS z h) ci i0s_ -> z = WAny \/ z = WFirst \/ z = WSend.
+Proof. intros (c & d & _ & (_ & _ & _ & _ & Z & _) & _). exact (i0s_breaks _ Z). Qed.
+Lemma runs_i1 Ls Lc z h ci : Runs Ls Lc (mkS z h) ci i1_ -> z = WAny \/ z = WMake \/ z = WSend.
+Proof. intros (c & d & _ & (_ & _ & _ & _ & Z & _) & _). exact (i1_breaks _ Z). Qed.
+Lemma runs_ask Ls Lc z h ci : Runs Ls Lc (mkS z h) ci (ask_ s_HEAD) -> h = HKnown.
+Proof.
+  intros (c & d & _ & (_ & _ & _ & _ & _ & HL) & _ & HJ). destruct h; [reflexivity|destruct (head_not_sent HJ)|destruct (head_not_sent (wire_sent _ HJ))|destruct (ask_not_bare s_HEAD ltac:(now left) HL)].
+Qed.
+Lemma runs_hex Ls Lc z h ci : Runs Ls Lc (mkS z h) ci (ask_ hex) -> h <> HBare.
+Proof. intros (c & d & _ & (_ & _ & _ & _ & _ & HL) & _) ->. exact (ask_not_bare hex ltac:(now right) HL). Qed.
+Lemma runs_head8s Ls Lc z h ci : Runs Ls Lc (mkS z h) ci head8s -> h = HKnown \/ h = HSent.
+Proof.
+  intros (c & d & C). pose proof (conf_run _ _ _ _ _ _ _ C) as X. destruct C as (_ & (_ & _ & _ & _ & _ & HL) & _ & HJ). destruct h; auto; [destruct (head8s_not_wire HJ)|destruct (head8s_not_wire (bare_made _ _ _ X HL))].
+Qed.
+Lemma runs_one Ls Lc z h ci : Runs Ls Lc (mkS z h) ci one_ -> ci = CFiles.
+Proof.
+  intros (c & d & (_ & _ & C) & _). destruct ci; [reflexivity|]. exfalso. apply (C 3 _ eq_refl). exists 0, b_r, 0, (len b_t), MClosed. split; [reflexivity|]. split; vm_compute; reflexivity.
+Qed.
+Theorem runs_exact Ls Lc si ci si' ci' : read_le si ci si' ci' = true <-> forall t, Runs Ls Lc si ci t -> Runs Ls Lc si' ci' t.
+Proof.
+  destruct si as [z h], si' as [z' h']. unfold read_le. cbn [idle_of head_of]. split.
+  - intros Le t (c & d & C). exists c, d. revert C. apply conf_mono. unfold conf_le. cbn [idle_of head_of]. rewrite !andb_true_iff in *. destruct Le as ((A & B0) & C). repeat split; auto; [destruct Ls|destruct Lc]; reflexivity.
+  - intros H. rewrite !andb_true_iff.
+    assert (G : forall c d t, Conf Ls Lc (mkS z h) ci c d t -> Runs Ls Lc (mkS z' h') ci' t) by (intros c d t C; apply H; exists c, d; exact C). repeat split.
+    + assert (A0 : z = WAny \/ z = WFirst -> z' = WAny \/ z' = WFirst) by (intros E; eapply runs_i0, G, i0_conf; exact E).
+      assert (A1 : z = WAny \/ z = WMake \/ z = WSend -> z' = WAny \/ z' = WMake \/ z' = WSend) by (intros E; eapply runs_i1, G, i1_conf; exact E).
+      assert (A2 : z = WAny \/ z = WFirst \/ z = WSend -> z' = WAny \/ z' = WFirst \/ z' = WSend) by (intros E; eapply runs_i0s, G, i0s_conf; exact E).
+      destruct z, z'; try reflexivity; exfalso; intuition discriminate.
+    + assert (A0 : h = HKnown -> h' = HKnown) by (intros E; eapply runs_ask, G, ask_head_conf; exact E).
+      assert (A1 : h <> HBare -> h' <> HBare) by (intros E; eapply runs_hex, G, ask_hex_conf; exact E).
+      assert (A2 : h = HKnown \/ h = HSent -> h' = HKnown \/ h' = HSent) by (intros E; eapply runs_head8s, G, head8s_conf; exact E).
+      destruct h, h'; try reflexivity; exfalso; try (discriminate (A0 eq_refl)); try (destruct (A1 ltac:(discriminate) eq_refl)); destruct (A2 ltac:(auto)) as [E|E]; discriminate E.
+    + assert (A0 : ci = CFiles -> ci' = CFiles) by (intros E; eapply runs_one, G, one_conf; exact E). destruct ci, ci'; try reflexivity. discriminate (A0 eq_refl).
+Qed.
+Corollary runs_server Lc si ci : (forall t, Runs LShould Lc si ci t -> Runs LMust Lc si ci t) /\ exists t, Runs LMust Lc si ci t /\ ~ Runs LShould Lc si ci t.
+Proof.
+  split; [intros t (c & d & C); exists c, d; revert C; apply conf_mono; unfold conf_le; destruct Lc, si as [z h], z, h, ci; reflexivity|]. destruct (server_apart Lc si ci) as (A & N).
+  exists close_. split; [exists cl2, must_d; exact A|intros (c & d & C); exact (N _ _ _ _ _ C)].
+Qed.
+Corollary runs_client Ls z h ci : z = WAny \/ z = WFirst -> (forall t, Runs Ls LShould (mkS z h) ci t -> Runs Ls LMust (mkS z h) ci t) /\ exists t, Runs Ls LMust (mkS z h) ci t /\ ~ Runs Ls LShould (mkS z h) ci t.
+Proof.
+  intros Z. split; [intros t (c & d & C); exists c, d; revert C; apply conf_mono; unfold conf_le; destruct Ls, z, h, ci; reflexivity|]. destruct (client_apart Ls z h ci Z) as (A & N).
+  exists stale_. split; [exists must_c, origin_idle; exact A|intros (c & d & C); exact (N _ _ _ _ _ C)].
 Qed.

@@ -14,6 +14,10 @@
       wrong use, each of these a desync.  So no conformance here has
       [Made_in_turn], [Used_as_filed], [~ Astray] or [~ Desync_on] in it.
 
+    - [never_all21], [formal_no21]: so "no SD 2.1 desync, whatever is
+      registered" is false under every reading, the formal ones too.  With
+      constraints on sources and uses of their own it is open;
+
     FS20.  For SK:
 
     - [Within], [Within21]: a property of every conforming run under one
@@ -97,6 +101,14 @@ Theorem all_formal Ls Lc P : (forall si ci, Formal si ci -> Within Ls Lc si ci P
 Proof. split; [intros H; exact (H _ _ widest_formal)|intros W si ci F; exact (within_mono _ _ _ _ _ _ _ _ _ (formal_le _ _ _ _ F) W)]. Qed.
 Theorem all_formal21 Ls Lc P : (forall si ci, Formal si ci -> Within21 Ls Lc si ci P) <-> Within21 Ls Lc widest CFiles P.
 Proof. split; [intros H; exact (H _ _ widest_formal)|intros W si ci F; exact (within21_mono _ _ _ _ _ _ _ _ _ (formal_le _ _ _ _ F) W)]. Qed.
+
+(** With every registration [Conf21] allows, no reading is free of SD 2.1
+    desync.  The registrations that make it so have a wrong source or a wrong
+    use, which HF does not record; this says nothing against the RFC. *)
+Corollary never_all21 Ls Lc si ci : ~ Within21 Ls Lc si ci (fun c d rt => ~ Desync_on (pledge1 (std d) c d rt)).
+Proof. intros W. destruct (conf21_open Ls Lc si ci) as (c & d & t & _ & _ & (rt & _ & C & _ & _ & _ & X) & _). exact (W c d rt C X). Qed.
+Corollary formal_no21 Ls Lc : forall si ci, Formal si ci -> exists c d rt, Conf21 Ls Lc si ci c d rt /\ Desync_on (pledge1 (std d) c d rt).
+Proof. intros si ci _. destruct (conf21_open Ls Lc si ci) as (c & d & t & _ & _ & (rt & _ & C & _ & _ & _ & X) & _). exists c, d, rt. exact (conj C X). Qed.
 
 (** ** FS20: for DELTA *)
 Theorem server_joint Ls Lc si ci c d t : ServerConf Ls si d (sevs t) -> ClientConf Lc ci c (kevs t) -> Net t -> HeadJoint (head_of si) t -> Conf Ls Lc si ci c d t.
