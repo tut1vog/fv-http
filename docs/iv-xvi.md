@@ -98,12 +98,12 @@ SD 2.1 的裁决要求 HTTP/1.1 的正式结论统一通过 `TRLinks.pledge1`（
 | 源站的应用为请求生成了正确的内容 | 不在 HTTP 层。源站可以写出任何格式正确的响应 | — |
 | 两个 nginx 的函数合同、`Host` 非空、100 的条件 | 与 IV-XV 相同 | — |
 
-IV-O606 是从函数模型走到完整 C 程序的义务。当前已开始补充请求初始化与输出链的 C 语义引理，尚未建立组合模拟定理，以上两项仍是可信前提。
+IV-O606 是从函数模型走到完整 C 程序的义务，优先级 P2，保留 OPEN。已有的局部证明见[第十节](#o606)，它们没有消去上表中的任何一项前提。目前不继续全面推进，它影响某项重要结论时再提升（[`research-goals.md`](research-goals.md)）。
 
 ### 取材列表的精度
 
 - 列表以代理的一步为单位：同一步写出的八位组共用一个列表，即这一步取走的全部上游字节。它没有把每个输出字节对应到恰好一个输入字节。整个列表都证明属于同一条响应，所以不影响归属。
-- 列表只含当时这一步取走的字节。写出的八位组若依据较早一步已取走的内容，那些较早的字节不在它的列表中。没有取走字节时列表为空，与自产内容相同，所以**空列表不能单独说明内容是自产的**；是否自产由 `SelfMade` 与 `Source` 区分（`WholeBound.whole_apart`）。转发响应的第一个八位组一定有不空的列表（`source_first`）。
+- 列表只含当时这一步取走的字节。写出的八位组若依据较早一步已取走的内容，那些较早的字节不在它的列表中。没有取走字节时列表为空，与自产内容相同，所以**空列表不能单独说明内容是自产的**；是否自产由 `SelfMade` 与 `Source` 区分（`WholeBound.whole_apart`）。转发响应的第一个八位组一定有不空的列表（`source_first`）；在本执行域内，转发响应任何新增的八位组也是如此（`Forward.domain_nonempty`，[第十节](#o606)）。
 
 ## 七、范围
 
@@ -118,7 +118,7 @@ IV-O606 是从函数模型走到完整 C 程序的义务。当前已开始补充
 | --- | --- | --- |
 | IV-O604 | nginx 接 nginx 迁移到 SD 2.1，验证来源真实性 | 在函数模型的步骤级来源真实性范围内关闭，两项限制见报告开头；接口对应由 IV-O605 承接，C 程序一层由 IV-O606 承接 |
 | IV-O605 | 响应都已写完的历史上，`ConnSide.conn_side` 与 `TRLinks.pledge1` 的裁决相同 | 未开始 |
-| IV-O606 | 请求对象与上游缓冲区从模型到 C 程序的对应 | 进行中；局部 C 引理已补充，组合对应仍开放 |
+| IV-O606 | 请求对象与上游缓冲区从模型到 C 程序的对应 | OPEN，P2，暂停全面推进。已有局部证明，组合对应没有证明，见[第十节](#o606) |
 
 ## 九、任务与文件
 
@@ -136,8 +136,18 @@ IV-O606 是从函数模型走到完整 C 程序的义务。当前已开始补充
 
 文件都在 `implementations/pair/`。`scripts/check-iv-pair.sh` 检查所有结果封闭，没有 `Admitted`，没有公理；`LinkRun` 不使用实现模型的常量，处理次数的定义不使用客户端的常量，结论不使用 HAProxy 的常量。
 
-## 取材非空的补充证明
+<a id="o606"></a>
+## 十、IV-O606 的局部证明
 
-`Forward.domain_nonempty` 在现有 Domain 和合同条件下证明，代理步骤为登记为转发的响应新增字节时，取材列表非空。新响应使用 `head_taken`，正文使用 `PassOn` 已有的定长约束。这个局部步骤结论没有覆盖全部控制依赖，也没有建立 C 输出链与模型的对应。IV-O606 保持开放。借用模型、原版 C 过滤器的短写实验及剩余义务见 [研究笔记](../experiments/iv-o606/README.md)。
+这些结果收在这里，供以后恢复 IV-O606 时使用。它们之间没有连成 C 程序与模型的对应，不能据此关闭 IV-O606，也没有改变本报告的结论与前提。
 
-`InitRun.alloc_runs_identity` 与 `CreateRun.create_request_identity` 补充了请求创建成功时的 connection、main 和 pool 字段事实；`ChainFrame.chain_call_prefix` 与 `RecycleFrame.recycle_prefix` 补充原版输出链函数的内存保持证明。它们尚未连接请求生命周期、实际 recv/send 与模型步骤，不能据此关闭 IV-O606。
+| 层次 | 定理 | 已证明 | 没有证明 |
+| --- | --- | --- | --- |
+| 函数模型 | `Forward.domain_nonempty` | 在 `Domain`、两个函数合同、`Host` 非空与 100 的条件下，代理的一步为登记为转发的响应新增八位组时，这一步的取材列表不为空 | 逐字节的数据依赖，以及列表之外的控制依赖；从整段历史找回这一步的包装定理 |
+| C，请求创建 | `InitRun.alloc_runs_identity`、`CreateRun.create_request_identity` | `ngx_http_create_request` 返回时，结果是 `NULL`，或一个 `connection` 为传入的连接、`main` 为自身的请求。内层的 `ngx_http_alloc_request` 返回时，`pool` 字段是分配器合同意义下一个在用的内存池；外层的定理只说这个字段读得出一个值。前提与 `CreateRun.create_request_init` 相同，包括分配器合同 | 请求就是从 `pool` 所指的内存池分配的；返回之后这些关联仍然保持；分配代次的唯一性；释放、重试与连接复用 |
+| C，输出链 | `ChainFrame.chain_call_prefix`、`RecycleFrame.recycle_call_prefix` | 从调用入口起，`ngx_chain_update_sent` 与 `ngx_chain_update_chains` 的任意有限执行前缀都不改写调用者指定的保护区间。链、缓冲区的布局与分离是前提 | 保护区间就是尚未发送的字节；游标推进量与返回值；实际的 `recv` 与 `send` |
+| 抽象借用模型 | `Loan.delivered`、`Loan.Busy.recv_legal` | 待发的地址不被改写时，发出的每个位置与入队时的值和来源相同 | C 执行满足这个模型的条件 |
+
+恢复 IV-O606 时要补的是三件事：请求的分配代次、上游 attempt 与回调之间的身份不变量；活动链覆盖实际待发字节，并由真实的 C 操作保持；C 执行前缀与模型执行的模拟，区分已承诺的输出与实际发送。细目与验收标准见[研究笔记](../experiments/iv-o606/README.md)。
+
+请求创建一行由 `nginx-vst` 在合入后的 main 上构建，函数模型与借用模型由 `scripts/check-iv-pair.sh` 与 `scripts/check-iv-loans.sh` 检查。输出链一行不在 CI 中，用 `experiments/iv-o606/c-proof/check.sh` 手动复核。

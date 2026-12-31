@@ -1,5 +1,7 @@
 # IV-O606 研究笔记
 
+**状态：** IV-O606 保留 OPEN，优先级 P2，暂停全面推进（[`research-goals.md`](../../docs/research-goals.md)）。这里收存已有的局部证明与恢复时的验收标准。已证与未证的对照见 [`iv-xvi.md`](../../docs/iv-xvi.md#o606) 第十节。
+
 对象为 fv-http [#1054 的 20e4a019](https://github.com/tut1vog/fv-http/tree/20e4a019b96c1224809bb72f6aedcbb58c2c1732) 与 nginx 1.31.10。这里没有修改 SD、主定理或可信前提清单。
 
 ## 一项可以从现有模型排除的情况
@@ -42,13 +44,13 @@
 
 ## 新增的真实 C 结论
 
-`InitRun.alloc_runs_identity` 在原有分配器合同及 `Src` 前提下，从原版 `ngx_http_alloc_request` 的调用证明：成功返回的请求同时保存 `connection = c`、`main = r`、`pool = p` 以及原有初始化与 header-in 事实。旧定理 `alloc_runs` 作为它的推论保留，前提不变。新增事实进入该单元的 `result.json` 假设审计。`CreateRun.create_runs_identity` 继续证明这些字段经过外层创建函数仍被保留，`create_request_identity` 给出返回后三个真实 C 字段读取的结果及原有 `ReqInit`。这些只是创建返回时刻的事实，尚未传递到回调和输出时刻，也没有证明分配代次唯一性。
+`InitRun.alloc_runs_identity` 在原有分配器合同及 `Src` 前提下，从原版 `ngx_http_alloc_request` 的调用证明：成功返回的请求同时保存 `connection = c`、`main = r`、`pool = p` 以及原有初始化与 header-in 事实。旧定理 `alloc_runs` 作为它的推论保留，前提不变。新增事实进入该单元的 `result.json` 假设审计。`CreateRun.create_runs_identity` 继续证明这些字段经过外层创建函数仍被保留，`create_request_identity` 给出返回后三个真实 C 字段读取的结果及原有 `ReqInit`。其中 `p` 在 `alloc_runs_identity` 里满足分配器合同的 `pool`（一个在用的内存池），在外层两个定理里只是一个存在量化的值；三者都没有说请求是从 `p` 分配的。这些只是创建返回时刻的事实，尚未传递到回调和输出时刻，也没有证明分配代次唯一性。
 
-[c-proof](c-proof/README.md) 直接证明原版 `ngx_chain_update_sent` 和 `ngx_chain_update_chains` 的内存保持性质。前者从函数调用入口覆盖任意有限前缀，后者从函数体入口覆盖任意有限前缀。这些都尚未推出 `Loan.legal` 对真实接收操作成立。
+[c-proof](c-proof/README.md) 直接证明原版 `ngx_chain_update_sent` 和 `ngx_chain_update_chains` 的内存保持性质。两者都从函数调用入口覆盖任意有限前缀。这些都尚未推出 `Loan.legal` 对真实接收操作成立。
 
 ## IV-O606 的验收标准
 
-先固定一条明确路径，例如 HTTP/1.1、定长、非缓冲、无缓存、无子请求、内存输出、无 TLS。此切片仍小于 IV-XVI。要求对每个符合配置和外部调用合同的 C 执行前缀构造可延长的模型前缀及对应关系，不能每次回看结果重选事务。以下各项应当是模拟不变量的结论。
+恢复推进时，先固定一条明确路径，例如 HTTP/1.1、定长、非缓冲、无缓存、无子请求、内存输出、无 TLS。此切片仍小于 IV-XVI。要求对每个符合配置和外部调用合同的 C 执行前缀构造可延长的模型前缀及对应关系，不能每次回看结果重选事务。以下各项应当是模拟不变量的结论。
 
 1. 成功创建时以连接实例与分配代次产生不可混淆的身份，主请求、上游 attempt、回调及输出链分别携带引用。建立与模型请求编号的部分单射。释放、重试、连接复用要证明旧引用不能再次用于输出。请求指针相等或当前 handler 相同单独都不够。
 2. 接收成功区间标注连接代次与流偏移。请求归属由解析、发送尝试及响应边界另证。复制携带区间，别名携带只读借用，字段生成标记模板与实际读取的值，控制依赖另外记录。上游数据的身份不能从当前请求反填。跨事务同值替换应使证明失败。

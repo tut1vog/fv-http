@@ -129,7 +129,7 @@ fv-http 研究两类请求走私成因。
 | A | 同上 | 同上，SD 2.1，允许当前全部合法登记 | NO | 待接入 | [HSD-IV-A](hs-domain-iv-a-v1.md)；`HSDSd21.s21_need`；只针对当前形式化登记域，不是 RFC 的缺陷 |
 | A | 同上，加上两项端点前提 `Made_in_turn`、`Used_as_filed` | 同上，SD 2.1 | YES | 待接入 | [HSD-IV-A](hs-domain-iv-a-v1.md)；`HSDSd21.s21_safe`，SD 2.1 失步 ⇔ Astray（`s21_is`）；登记忠实于真实程序时为 OPEN，归 IV |
 | A | HTTP/3 双方遵守规范就没有失步 | 直连，SD 2.1 | OPEN | 阻塞 | [执行域审计](hs-domain-audit-v1.md)；对未读取请求就作答的执行，在 SD 2.1 下重新裁决 |
-| B | nginx 的响应生成与缓冲区取材和模型步骤一致 | nginx 1.31.10，C 程序 | OPEN | 暂停 | [来源的实现义务](iv-xvi.md)；请求对象与上游缓冲区的对应（IV-O606，P2）。下面的模型层结论把它列为实现假设 |
+| B | nginx 的响应生成与缓冲区取材和模型步骤一致 | nginx 1.31.10，C 程序 | OPEN | 暂停 | [来源的实现义务](iv-xvi.md)；请求对象与上游缓冲区的对应（IV-O606，P2），已有的[局部证明](iv-xvi.md#o606)没有消去这项假设。下面的模型层结论把它列为实现假设 |
 | C | 客户端、nginx 代理、nginx 源站没有失步 | 函数模型，`ClientRun.Domain_w`，最小角色配置，SD 2.0 | YES | 已接入 | [`WholeSafe.whole_safe`](iv-xv.md)；推广到程序需要上一行 |
 | C | 同上 | 同上，SD 2.1，正式接口 `TRLinks.pledge1` | OPEN | 待接入 | 流式执行的专用接口 `ConnSide.conn_side` 上已证明（[`iv-xvi.md`](iv-xvi.md)，裁决 B）；两个接口的对应没有证明（IV-O605） |
 | C | HAProxy 到 nginx 的后跳与转发归属没有失步 | 函数模型的限定域，nginx 自带配置，SD 2.0 | YES | 已接入 | [分块请求](iv-xiv-d2.md)、[任意字节的客户端](iv-xiv-b.md)；客户端到 HAProxy 的请求方向不作结论，其余缺口见各报告 |

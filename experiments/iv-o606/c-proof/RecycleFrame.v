@@ -127,9 +127,38 @@ Proof.
  - contradiction.
  - destruct S as [_ [l [_ U]]]. exact U.
 Qed.
+(** From the call.  On entry the local [cl] has no value yet, so the class of
+    chain pointers must contain [Vundef]; nothing is asked of [tag]. *)
+Theorem recycle_call_prefix p free busy out tag t s :
+ represented slots initial -> class Chain Vundef -> class Pool p ->
+ class Root free -> class Root busy -> class Root out ->
+ star step2 ge (Callstate (Internal f_ngx_chain_update_chains) [p; free; busy; out; tag] Kstop initial) t s ->
+ Mem.unchanged_on protected initial (memory_at s).
+Proof.
+ intros Rep Un Pp Fr Bu Ou R.
+ destruct (call_prefix ge FI f_ngx_chain_update_chains [p; free; busy; out; tag] initial t s)
+   as [->|S]; try exact R; try reflexivity.
+ - apply certified_frame; [exact outside|exact recycle_certified|exact recycle_targets].
+ - intros le B. cbn [fn_params fn_temps f_ngx_chain_update_chains bind_parameter_temps] in B.
+   injection B as <-. split; [|apply Mem.unchanged_on_refl]. split; [exact Rep|].
+   intros id k K. unfold local_kind in K.
+   destruct (Pos.eqb_spec id _cl) as [->|_]; [injection K as <-; eexists; split; [reflexivity|exact Un]|].
+   destruct (Pos.eqb_spec id _p) as [->|_]; [injection K as <-; eexists; split; [reflexivity|exact Pp]|].
+   destruct (Pos.eqb_spec id _free) as [->|_]; [injection K as <-; eexists; split; [reflexivity|exact Fr]|].
+   destruct (Pos.eqb_spec id _busy) as [->|_]; [injection K as <-; eexists; split; [reflexivity|exact Bu]|].
+   destruct (Pos.eqb_spec id _out) as [->|_]; [injection K as <-; eexists; split; [reflexivity|exact Ou]|].
+   discriminate K.
+ - apply Mem.unchanged_on_refl.
+ - destruct s; cbn [state_ok memory_at] in *.
+   + exact (proj2 (proj2 (proj2 (proj2 S)))).
+   + contradiction.
+   + destruct S as [_ [l [_ U]]]. exact U.
+Qed.
 End Recycle.
 
 Print Assumptions recycle_certified.
 
 
 Print Assumptions recycle_prefix.
+
+Print Assumptions recycle_call_prefix.
