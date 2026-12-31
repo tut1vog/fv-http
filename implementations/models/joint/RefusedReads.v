@@ -116,11 +116,11 @@ Local Abbreviation cdo := (ocd V Call Disp PCall KR IR BR CR K0 Expects).
 Variables (os : list bytes) (qs : list request).
 Hypothesis Os : Forall2 (fun o a => exists c, ReqOctets strict o a c) os qs.
 (** The octets of the request at hand, wherever its reader is. *)
-Lemma at_open i E z o : klog Q.conf_default V Call Disp PCall KR IR BR CR K0 Expects i E -> enc (concat os) = j_got (i_j i) ++ z -> BodyCount.Fit os (i_j i) -> j_cur (i_j i) = Some o -> o_left o = true ->
+Lemma at_open i E z o : klog Q.conf_default V Call Disp PCall KR IR BR CR K0 Expects i E -> enc (concat os) = j_got (i_j i) ++ z -> j_cur (i_j i) = Some o -> o_left o = true ->
   exists K R0 q t, Q.Fresh q /\ enc (concat (skipn (length (j_lives (i_j i))) os)) = got (c_ph t) ++ z /\ CStar Q.conf_default V Call Disp PCall KR (start R0 q) t /\ srel K (o_req o) t.
 Proof.
-  intros R Ew Ft Eo Lo. pose proof (BodyCount.lives_le on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os i E z R Ew Ft) as Le. assert (Bn : begun (i_j i) (length (j_lives (i_j i))) (o_beg o) (o_tb o)) by (right; split; [reflexivity|]; exists o; auto).
-  destruct (BodyCount.begins_at on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os i E z R Ew Ft _ _ _ Le Bn) as (K & R0 & q & D & Eb & Fq & Ed & Er).
+  intros R Ew Eo Lo. pose proof (BodyCount.lives_le on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os i E z R Ew) as Le. assert (Bn : begun (i_j i) (length (j_lives (i_j i))) (o_beg o) (o_tb o)) by (right; split; [reflexivity|]; exists o; auto).
+  destruct (BodyCount.begins_at on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os i E z R Ew _ _ _ Le Bn) as (K & R0 & q & D & Eb & Fq & Ed & Er).
   destruct (run_beside V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf i E R) as (j & Rj & Sm). pose proof (inv _ _ _ _ _ _ _ _ _ _ Rj) as (_ & Iv). rewrite (sm_cur _ _ Sm), Eo in Iv.
   pose proof (ob_run _ _ _ _ _ _ _ _ _ _ _ _ Iv) as St. destruct (ob_read _ _ _ _ _ _ _ _ _ _ _ _ Iv) as (d & G & Rd). rewrite (sm_got _ _ Sm), Ed in Rd. apply app_inv_head in Rd. subst d. rewrite Eb in St, G. cbn [start_in c_ph got CL.c_w] in G. rewrite <- app_assoc in G.
   destruct (entry_refines _ _ _ _ _ _ _ _ _ _ Fq St) as (t & St' & Rl). exists K, R0, q, t. split; [exact Fq|]. pose proof (srel_got _ _ _ Rl) as Gt. rewrite G in Gt. apply app_inv_head in Gt. rewrite <- Gt. split; [rewrite Er; apply app_assoc|]. auto.
@@ -128,10 +128,10 @@ Qed.
 Lemma origin_open s z o : O.origin_run cdo s -> enc (concat os) = D.s_got s ++ z -> D.s_cur s = Some o -> D.o_left o = true ->
   exists K R0 q t, Q.Fresh q /\ enc (concat (skipn (length (D.s_lives s)) os)) = got (c_ph t) ++ z /\ CStar Q.conf_default V Call Disp PCall KR (start R0 q) t /\ srel K (D.o_c o) t.
 Proof.
-  intros R Ew Eo Lo. destruct (reads_as V Call Disp PCall KR IR BR CR K0 Expects s R) as (x & t & X & N & A). pose proof (got_of os s z Ew x t N A) as Gx. pose proof (fit_of os s x t N A (fitting_origin os _ _ R)) as Fx. pose proof (fields_run _ _ _ _ _ _ _ _ _ _ _ x X) as El.
+  intros R Ew Eo Lo. destruct (reads_as V Call Disp PCall KR IR BR CR K0 Expects s R) as (x & t & X & N & A). pose proof (got_of os s z Ew x t N A) as Gx. pose proof (fields_run _ _ _ _ _ _ _ _ _ _ _ x X) as El.
   pose proof (al_cur _ _ A) as C1. rewrite (nr_cur _ _ N) in C1. unfold x_j in C1. rewrite Eo in C1. destruct (j_cur (i_j (x_i x))) as [o0|] eqn:E0; [|discriminate C1]. cbn [option_map] in C1. injection C1 as Q1 Q2 Q3 Q4 _ Q5 Q6 Q7 Q8.
   destruct (with_klog V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf _ _ El) as (i' & E' & L & Ls & Gt & Cu). pose proof Cu as Cu0. rewrite E0 in Cu. destruct Cu as (o' & Eo' & A1 & A2 & A3 & _). rewrite <- Gt in Gx.
-  assert (Ec : o_req o' = D.o_c o) by congruence. destruct (at_open i' E' z o' L Gx (BodyCount.fit_same os _ _ Ls Cu0 Fx) Eo' ltac:(congruence)) as (K & R0 & q & t0 & H). rewrite Ec in H.
+  assert (Ec : o_req o' = D.o_c o) by congruence. destruct (at_open i' E' z o' L Gx Eo' ltac:(congruence)) as (K & R0 & q & t0 & H). rewrite Ec in H.
   assert (Ll : length (D.s_lives s) = length (j_lives (i_j i'))) by (rewrite Ls; change (length (D.s_lives s) = length (j_lives (x_j x))); rewrite <- (al_lives _ _ A), (nr_lives _ _ N), length_map; reflexivity). rewrite Ll. exists K, R0, q, t0. exact H.
 Qed.
 Definition tried (m : bytes) : bytes := wline m [x2f] [].

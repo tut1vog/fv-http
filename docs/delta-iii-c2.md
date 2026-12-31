@@ -50,7 +50,9 @@
 
 **没有关于连接总字节数的条件。** DELTA-O13-B、O13-C 为定长请求去掉了它，这里对两个方向同样去掉，包括分块的请求。按长度读的正文，长度的范围由 nginx 的读取给出（`ChunkPass.held_length`）；由分块正文得到的长度是各块之和，模型对它没有上限，所以留下逐请求的条件。真实的 nginx 用 `off_t` 累计它，默认配置还会拒绝超过 1 MiB 的正文，但拒绝在模型中是允许，不是必然（DELTA-O37）。
 
-只有说到客户端**那一串消息**的两条定理（`ChunkPass.body_kept` 与 `ChunkReads.places`）另有条件 `ChunkPass.Countable`：对每个以分块读取的请求，从它的第一个字节起，**后面的全部字节**在计数范围内（`BodyCount.Fits`）。它不是该请求自身的长度上限；定长的请求不需要它。
+这个逐请求的条件登记为 DELTA-O41（[第九节](#c3)）。
+
+说到客户端**那一串消息**的两条定理（`ChunkPass.body_kept` 与 `ChunkReads.places`）原来另有条件：对每个以分块读取的请求，从它的第一个字节起，后面的全部字节在计数范围内。DELTA-F31 已把它删去，见 [`delta-ii-a.md`](delta-ii-a.md#delta-o13)。
 
 <a id="delta72"></a><a id="delta73"></a>
 ## 二、响应的写方与读方（DELTA72、DELTA73）
@@ -207,7 +209,8 @@
 
 | 编号 | 内容 |
 | --- | --- |
-| DELTA-O13 | 来自分块的正文，内容长度的上限；`ChunkPass.body_kept` 中客户端的分块请求的 `BodyCount.Fits`。连接的总字节数没有上限 |
+| DELTA-O41 | 来自分块的正文，内容长度的上限（原记在 DELTA-O13 之下）。连接的总字节数没有上限 |
+| DELTA-O42 | 分块正文没有读完时的读取位置、消费与拒绝 |
 | DELTA-O14 | 送往上游的请求，头部能由严格的发送方写出 |
 | DELTA-O38 | 由 HTTP/0.9 形式的请求产生的上游请求；包括不用 `ChunkPass.Sent`、只由可达推出 `BodyPair.Counted` |
 | DELTA-O37 | 拒绝的条件只有阅读依据，模型说的是允许，不是必然 |
@@ -221,7 +224,7 @@
 | --- | --- | --- |
 | DELTA-F27 | `delta-iii-c.md` 第五节仍写 `ChunkPass.body_agree` 不需要代理的函数合同，与接入 O13-B、O13-C 之后的陈述不符 | 已改正，两条定理的陈述已重新核对 |
 | DELTA-F30 | O13-D、O13-E 把响应长度写进源站的规则之后，由可达与 `ChunkPass.Sent` 推出 `BodyPair.Counted`，从执行域中删去它 | 用户验收通过（2026-12-30）：`BodyPair.body_counted`，见第一节；DELTA-O13-D、O13-E 批准关闭，DELTA-O38、O40 保持开放 |
-| DELTA-F31 | 用不依赖总字节数的接受对应（PR 1052）消除 `BodyCount.Fits` 与 `ChunkPass.Countable` | 独立推进 |
+| DELTA-F31 | 用不依赖总字节数的接受对应（PR 1052）消除 `BodyCount.Fits` 与 `ChunkPass.Countable` | 用户验收为 A，关闭（2026-12-31）：两个条件都已删去，没有换成别的条件，见 [`delta-ii-a.md`](delta-ii-a.md#delta-o13) 与[第九节](#c3) |
 
 ### 给 IV 的统一接口
 
@@ -234,3 +237,32 @@
 | 正文的字节是内容还是编码 | `BodyBytes.body_all`、`BodyBytes.open_all` |
 
 只对 nginx 接 nginx 成立、不能直接用于 HAProxy 接 nginx 的有：`BodyPair.sent_no_chunk`（HAProxy 会转发分块）、`BodySide.origin_never_nine`，以及以 `BodyPair.BodyDomain` 为前提的全部联合定理。
+
+<a id="c3"></a>
+## 九、长度专题收尾（DELTA-III-C3）
+
+DELTA-F27 至 F31 都已关闭。**用户裁决（2026-12-31）：DELTA-F31 为 A，III-C3 的长度专题到此结束。**
+
+得到的结论：在已有的函数合同、联合执行、转发条件与严格的客户端消息串之下，`ChunkPass.body_kept` 不再依赖整条连接的总字节数、分块请求之后剩余的字节数，也不依赖后续请求的数量与累计长度。一个已读完的请求，它的边界与内容不受以后通信量的限制。
+
+保留的条件与归属：
+
+| 条件 | 裁决 | 归属 |
+| --- | --- | --- |
+| `ChunkPass.Sent` 中，来自分块的正文内容长度小于 $2^{63}$ | 保留：单块的上限推不出累计的上限 | DELTA-O41 |
+| `BodyCount.Goes` | 保留：没有读完的分块正文单独处理 | DELTA-O42 |
+| PC 的环境条件 N15 | 保留：拒绝路径的对应没有完成 | DELTA-O42 |
+| IV-X 等历史定理中的 `NgxHF.Short` | 暂不清理 | — |
+
+新登记的两项义务，都没有开始：
+
+| 编号 | 内容 | 现在已有 | 还缺 |
+| --- | --- | --- | --- |
+| DELTA-O41 | 分块正文的累计内容长度，与实现整数范围的对应 | 每一块小于 $2^{59}$（`CallerBody.small_step`）；真实的 nginx 用 `off_t` 累计 | 各块之和的范围，或者由角色的规则产生并说明与源码的对应，或者证明越过时不会转发。现在它是执行域的条件 |
+| DELTA-O42 | 没有读完的分块正文：读取位置、消费与拒绝行为的对应 | 单个角色中，已到达的每个内容字节恰好是已处理、等待、已丢弃之一（`NgxBodies.content_conserved`） | 停在分块正文中间时的位置定理（去掉 `BodyCount.Goes`）；块长度过大时拒绝的时刻，`KStep` 与 C 程序不同（[`delta-ii-a.md`](delta-ii-a.md#delta-o13)）；拒绝一侧的 N15 |
+
+编号说明：用户裁决中这两项写作 O40、O41。DELTA-O40 已用于另一件事，即 IV 与独立模型对**响应**长度的整数范围不同（[`delta-i.md`](delta-i.md)），仍然开放，所以这两项顺延为 O41、O42。
+
+`check-delta-i.sh` 的静态检查只阻止已删去的几个名称重新出现，不能保证以后不会引入别的等价条件。
+
+HAProxy 接 nginx 时，nginx 停在分块正文中间的问题由 IV 处理（IV-O455），不在 DELTA-O42 之内。多个客户端先后使用同一条上游连接的问题（DELTA-O9、O35）是下一个研究方向，不属于本专题。

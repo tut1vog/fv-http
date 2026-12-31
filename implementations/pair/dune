@@ -1,4 +1,4 @@
 ; The security proof for a pair of implementations, over the facts of DMJoint.
 (rocq.theory
  (name IVPair)
- (theories Stdlib FvHttp NginxFV FvNgxBridge HapFV FvHapBridge IVHF IVLife DMCommon DMNginx DMHaproxy DMNgxProxy DMJoint DMSource))
+ (theories Stdlib FvHttp NginxFV FvNgxBridge HapFV FvHapBridge IVHF IVLife IVDelta DMCommon DMNginx DMHaproxy DMNgxProxy DMJoint DMSource))

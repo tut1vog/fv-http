@@ -43,9 +43,8 @@ Lemma short_ok k : nresp_ok (short k). Proof. split; try reflexivity; [cbn; lia|
 
 (** ** How the bodies are read
 
-    The octets of a connection may be more than nginx can count: only for a
-    body that is read as chunked it matters ([BodyCount.Fits], DELTA-O13-B).
-    Neither role reads one so. *)
+    By their length: neither role of this file reads a body as chunked.  How
+    many octets a connection has does not matter ([BodyCount], DELTA-O13-B). *)
 (** A request that was handed over is read by its length, and no body is
     read as chunked. *)
 Definition Phases (s : D.st) : Prop := forall o, D.s_cur s = Some o -> (match c_ph (D.o_c o) with PChunk _ => False | PLen _ | PEnd (EAcc _ _ _) => D.o_hand o = true | _ => True end) /\ (D.o_hand o = true -> D.by_length (D.o_c o)).
@@ -79,20 +78,6 @@ Proof.
 Qed.
 Lemma frames_answer h b u s s' : D.answer h b u s s' -> Frames s -> Frames s'.
 Proof. intros S (H1 & H2). destruct S. split; [exact H1|]. intros o1 E1 _. injection E1 as <-. exact (H2 _ eq_refl eq_refl). Qed.
-Lemma frames_origin cd s : O.origin_run cd s -> Frames s.
-Proof.
-  induction 1 as [|s s' _ IH S]; [split; [intros [|m] l E; discriminate E|discriminate]|]. destruct S as [S|h b m r A _ _ _]; [exact (frames_side _ _ _ S IH)|exact (frames_answer _ _ _ _ _ A IH)].
-Qed.
-(** [os]: the requests of the connection.  Each that was read whole, and the
-    one at hand if it was. *)
-Definition Fitting (os : list bytes) (s : D.st) : Prop := (forall n l, nth_error (D.s_lives s) n = Some l -> BodyCount.Fits (concat (skipn n os)) (D.l_end l)) /\
-  forall o, D.s_cur s = Some o -> D.o_left o = true -> D.whole (D.o_c o) -> BodyCount.Fits (concat (skipn (length (D.s_lives s)) os)) (D.o_c o).
-Lemma fitting_len os s : Frames s -> Phases s -> Fitting os s.
-Proof.
-  intros (F1 & F2) P. split; [intros n l El; left; exact (proj2 (proj2 (F1 _ _ El)))|]. intros o Eo _ (W & pos & out & Ac). left. pose proof (proj1 (P _ Eo)) as Ho. rewrite Ac in Ho. destruct (F2 _ Eo Ho) as (a & _ & _ & _ & N). exact N.
-Qed.
-Lemma fitting_origin os cd s : O.origin_run cd s -> Fitting os s.
-Proof. intros R. exact (fitting_len _ _ (frames_origin _ _ R) (phases_origin _ _ R)). Qed.
 
 Section CORR.
 Variables (V : list Z -> bool -> Prop) (Call : S.CallR) (Disp : S.DispR) (PCall : P.prh_in -> P.prh_out -> Prop) (KR : IVNgxCaller.K.ka_in -> Z -> Prop).
@@ -167,40 +152,32 @@ Variables (os : list bytes) (qs : list request).
 Hypothesis Os : Forall2 (fun o a => exists c, ReqOctets strict o a c) os qs.
 Variables (s : D.st) (z : list Z).
 Hypotheses (R : O.origin_run ocd s) (Ew : enc (concat os) = D.s_got s ++ z).
-Local Abbreviation Fh := (fitting_origin os _ _ R).
 Lemma live_of x t n l : NR x t -> Alike s t -> nth_error (D.s_lives s) n = Some l -> exists l0, nth_error (j_lives (x_j x)) n = Some l0 /\ l = ml l0.
 Proof. intros N A El. rewrite <- (al_lives _ _ A), (nr_lives _ _ N), nth_error_map in El. destruct (nth_error (j_lives (x_j x)) n) as [l0|]; [|discriminate El]. injection El as <-. eauto. Qed.
 Lemma got_of x t : NR x t -> Alike s t -> enc (concat os) = j_got (i_j (x_i x)) ++ z.
 Proof. intros N A. rewrite Ew, <- (al_got _ _ A), (nr_got _ _ N). reflexivity. Qed.
-Lemma fit_of x t : NR x t -> Alike s t -> Fitting os s -> BodyCount.Fit os (i_j (x_i x)).
-Proof.
-  intros N A (F1 & F2). assert (Ls : D.s_lives s = map ml (j_lives (x_j x))) by (rewrite <- (al_lives _ _ A); exact (nr_lives _ _ N)). split.
-  - intros n l El. apply (F1 n (ml l)). rewrite Ls, nth_error_map. unfold x_j. rewrite El. reflexivity.
-  - intros o Eo Lo Ac. pose proof (al_cur _ _ A) as C1. rewrite (nr_cur _ _ N) in C1. unfold x_j in C1. rewrite Eo in C1. destruct (D.s_cur s) as [o0|] eqn:E0; [|discriminate C1]. cbn [option_map] in C1. injection C1 as Q1 Q2 Q3 Q4 _ Q5 _ _ _.
-    rewrite Q1 in *. pose proof (F2 _ eq_refl ltac:(congruence) Ac) as X. rewrite Ls, length_map in X. exact X.
-Qed.
 Theorem origin_few : length (D.s_lives s) <= length os.
 Proof.
-  destruct (reads_as s R) as (x & t & X & N & A). pose proof (BodyCount.lives_few on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os _ _ z (fields_run _ _ _ _ _ _ _ _ _ _ _ x X) (got_of _ _ N A) (fit_of _ _ N A Fh)) as L.
+  destruct (reads_as s R) as (x & t & X & N & A). pose proof (BodyCount.lives_few on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os _ _ z (fields_run _ _ _ _ _ _ _ _ _ _ _ x X) (got_of _ _ N A)) as L.
   rewrite <- (al_lives _ _ A), (nr_lives _ _ N), length_map. exact L.
 Qed.
 Theorem origin_place n l : nth_error (D.s_lives s) n = Some l ->
   (Z.to_nat (NgxFacts.shift K0 (D.l_beg l) (D.l_tb l) + NgxFacts.starts_at (D.l_beg l)), Z.to_nat (NgxFacts.shift K0 (D.l_beg l) (D.l_tb l) + D.stands (D.l_end l))) = place os n.
 Proof.
   intros El. destruct (reads_as s R) as (x & t & X & N & A). destruct (live_of _ _ _ _ N A El) as (l0 & El0 & ->).
-  rewrite <- (BodyCount.life_place on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os _ _ z (fields_run _ _ _ _ _ _ _ _ _ _ _ x X) (got_of _ _ N A) (fit_of _ _ N A Fh) n l0 El0).
+  rewrite <- (BodyCount.life_place on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os _ _ z (fields_run _ _ _ _ _ _ _ _ _ _ _ x X) (got_of _ _ N A) n l0 El0).
   destruct (proj1 (begins_so s R) _ _ El) as (K & r & q & Eb). unfold HccEarlyRun.life_at, NgxFacts.shift, NgxOctets.base. cbn [ml D.l_beg D.l_tb D.l_end] in *. rewrite Eb. cbn [D.start_in c_ph got CL.c_w scan NgxFacts.starts_at CL.c_d CL.c_pos].
   f_equal; f_equal; [lia|]. unfold D.stands, stands. destruct (c_ph (l_end l0)) as [| | | | | | |[]]; lia.
 Qed.
 Theorem origin_got n l : nth_error (D.s_lives s) n = Some l -> snd (place os n) <= length (D.s_got s).
 Proof.
   intros El. destruct (reads_as s R) as (x & t & X & N & A). destruct (live_of _ _ _ _ N A El) as (l0 & El0 & ->).
-  rewrite <- (al_got _ _ A), (nr_got _ _ N). exact (BodyCount.life_got on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os _ _ z (fields_run _ _ _ _ _ _ _ _ _ _ _ x X) (got_of _ _ N A) (fit_of _ _ N A Fh) n l0 El0).
+  rewrite <- (al_got _ _ A), (nr_got _ _ N). exact (BodyCount.life_got on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os _ _ z (fields_run _ _ _ _ _ _ _ _ _ _ _ x X) (got_of _ _ N A) n l0 El0).
 Qed.
 Theorem origin_holds n l a : nth_error (D.s_lives s) n = Some l -> nth_error qs n = Some a -> exists d, Held (D.l_end l) d /\ NgxHF.Corresponds a d.
 Proof.
   intros El Ea. destruct (reads_as s R) as (x & t & X & N & A). destruct (live_of _ _ _ _ N A El) as (l0 & El0 & ->).
-  exact (BodyCount.life_holds on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os _ _ z (fields_run _ _ _ _ _ _ _ _ _ _ _ x X) (got_of _ _ N A) (fit_of _ _ N A Fh) n l0 a El0 Ea).
+  exact (BodyCount.life_holds on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os _ _ z (fields_run _ _ _ _ _ _ _ _ _ _ _ x X) (got_of _ _ N A) n l0 a El0 Ea).
 Qed.
 End CORR.
 
@@ -223,18 +200,18 @@ Hypothesis Os : Forall2 (fun o a => exists c, ReqOctets strict o a c) os qs.
 Theorem origin_hand s z o : O.origin_run (ocd V Call Disp PCall KR IR BR CR K0 Expects) s -> enc (concat os) = D.s_got s ++ z -> D.s_cur s = Some o -> D.o_hand o = true ->
   exists a s2 d, nth_error qs (D.now s) = Some a /\ Held s2 d /\ NgxHF.Corresponds a d /\ c_rq s2 = c_rq (D.o_c o) /\ c_ls s2 = c_ls (D.o_c o).
 Proof.
-  intros R Ew Eo Ho. destruct (reads_as V Call Disp PCall KR IR BR CR K0 Expects s R) as (x & t & X & N & A). pose proof (got_of os s z Ew x t N A) as Gx. pose proof (fit_of os s x t N A (fitting_origin os _ _ R)) as Fx. pose proof (fields_run _ _ _ _ _ _ _ _ _ _ _ x X) as El.
+  intros R Ew Eo Ho. destruct (reads_as V Call Disp PCall KR IR BR CR K0 Expects s R) as (x & t & X & N & A). pose proof (got_of os s z Ew x t N A) as Gx. pose proof (fields_run _ _ _ _ _ _ _ _ _ _ _ x X) as El.
   pose proof (al_cur _ _ A) as C1. rewrite (nr_cur _ _ N), Eo in C1. unfold x_j in C1. destruct (j_cur (i_j (x_i x))) as [o0|] eqn:E0; [|discriminate C1]. cbn [option_map] in C1. injection C1 as Q1 Q2 Q3 Q4 _ Q5 _ _ _.
   assert (Ll : length (D.s_lives s) = length (j_lives (i_j (x_i x)))) by (rewrite <- (al_lives _ _ A), (nr_lives _ _ N), length_map; reflexivity).
   unfold D.now. rewrite Eo. destruct (D.o_left o) eqn:Lo.
   - destruct (with_klog V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf _ _ El) as (i' & E' & L & Ls & Gt & Cu). pose proof Cu as Cu0. rewrite E0 in Cu. destruct Cu as (o' & Eo' & B1 & B2 & B3 & _).
-    rewrite <- Gt in Gx. destruct (BodyCount.hand_klog on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os i' E' z o' L Gx (BodyCount.fit_same os _ _ Ls Cu0 Fx)) as (a & s2 & d & Ea & H & Co & G1 & G2); [|exact Eo'|congruence|congruence|].
+    rewrite <- Gt in Gx. destruct (BodyCount.hand_klog on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os i' E' z o' L Gx) as (a & s2 & d & Ea & H & Co & G1 & G2); [|exact Eo'|congruence|congruence|].
     + intros o1 X1 _. rewrite Eo' in X1. injection X1 as <-. rewrite B1, Q1. pose proof (handed_length _ _ R o Eo Ho) as By. unfold D.by_length in By. unfold scan.
       destruct (c_ph (D.o_c o)) as [| | | | |c0| |e]; try contradiction; [split; [discriminate|exact Logic.I]|]. destruct e; try contradiction. split; [discriminate|exact Logic.I].
     + exists a, s2, d. rewrite Ll, <- Ls. split; [exact Ea|]. split; [exact H|]. split; [exact Co|]. rewrite G1, G2, B1, Q1. auto.
   - destruct (elog_done Q.conf_default V Call Disp PCall KR IR BR CR K0 Expects BRm BRi CRm Xf _ _ _ El E0 ltac:(congruence)) as (_ & ls & l & E1 & E2). rewrite Ll, E1, length_app, Nat.add_comm. cbn [length Nat.add pred].
     pose proof (origin_few V Call Disp PCall KR IR BR CR K0 Expects on CS IRm BRm BRi CRm Xf os qs Os s z R Ew) as Fw. rewrite Ll, E1, length_app in Fw. cbn [length] in Fw. rewrite (Forall2_length Os) in Fw.
-    destruct (nth_some qs (length ls) ltac:(lia)) as (a & Ea). destruct (BodyCount.life_holds on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os _ _ z El Gx Fx (length ls) l a) as (d & H & Co); [rewrite E1, nth_error_app2, Nat.sub_diag by lia; reflexivity|exact Ea|].
+    destruct (nth_some qs (length ls) ltac:(lia)) as (a & Ea). destruct (BodyCount.life_holds on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os _ _ z El Gx (length ls) l a) as (d & H & Co); [rewrite E1, nth_error_app2, Nat.sub_diag by lia; reflexivity|exact Ea|].
     exists a, (D.o_c o), d. rewrite E2, Q1 in H. auto.
 Qed.
 End HAND.

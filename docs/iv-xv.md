@@ -189,7 +189,7 @@
 
 | 内容 | 编号 |
 | --- | --- |
-| 源站拒绝请求之后的执行不在本阶段的域内。上游一侧的 SD 2.0 判定由 [`iv-xvii.md`](iv-xvii.md) 给出，客户端一侧没有完成 | IV-O603（关闭）、IV-O607 |
+| 源站拒绝请求之后的执行不在本阶段的域内。上游一侧的 SD 2.0 判定由 [`iv-xvii.md`](iv-xvii.md) 给出，客户端一侧与代理自己的拒绝由 [`iv-xix.md`](iv-xix.md) 给出 | IV-O603（关闭）、IV-O607（关闭） |
 | 模型记录的响应来源与真实程序的生成来源的对应。在模型的步骤这一层已由 [`iv-xvi.md`](iv-xvi.md) 证明，C 程序这一层没有 | IV-O606 |
 | 一条客户端连接，一个客户端。多个客户端共用连接池见 [`iv-xxii.md`](iv-xxii.md) | IV-O601、DELTA-O35 |
 | 客户端按严格文法发请求，并且请求在 `ReqMade.InDomain` 中。发送任意字节的客户端不在内 | DELTA-O14 |
@@ -225,7 +225,7 @@ DELTA-O23（客户端没有模型）在本阶段的执行域内由第二步完�
 ### 还留下什么
 
 - **源站一侧的同名条件也已消除。** 它原来在 DELTA 的源站角色 `RespAgree.sized_step` 中，由 DELTA-O13 用同样的方法删去（[`delta-ii-a.md`](delta-ii-a.md#delta-o13)）。
-- **客户端发出的总字节数的上限也已消除。** 它原来是 `Domain_w` 的第二部分，由 DELTA-O13-C 删去：代理移交给处理函数的请求都按长度读，这由代理的执行推出（`FrontReads.fitting_proxy`），不是新的前提。已删除两个连接总字节数前提。旧执行域包含于新执行域，尚未证明该包含关系为严格包含。旧域的完整定义与包含证明在 `implementations/pair/WholeBefore.v`（DELTA-F25），`WholeBefore.whole_safe_before_O13BC` 给出旧域上的安全推论。`WholeSafe.whole_safe` 的文字没有改。
+- **客户端发出的总字节数的上限也已消除。** 它原来是 `Domain_w` 的第二部分，由 DELTA-O13-C 删去：读取的对应不需要它，不论正文按长度还是按分块读（`WireLen.request_any`、`BodyCount.whole_len`）。已删除两个连接总字节数前提。旧执行域包含于新执行域，尚未证明该包含关系为严格包含。旧域的完整定义与包含证明在 `implementations/pair/WholeBefore.v`（DELTA-F25），`WholeBefore.whole_safe_before_O13BC` 给出旧域上的安全推论。`WholeSafe.whole_safe` 的文字没有改。
 - **响应长度的范围是源站角色的规则，不再是单独的条件。** nginx 用 `off_t` 保存长度（`NgxOrigin.counted`，DELTA-O13-D、O13-E）。执行域里不再有数值条件。
 
 <a id="o603"></a>
@@ -240,7 +240,7 @@ DELTA-III-B 给出了一次具体执行 `RefusedRun.refused_history`：一行头
 | 为什么不能直接套用 | 源站的角色是 `Refused.refusing_origin`，不是本阶段使用的 `sized_origin`。`PairFacts` 的事实与 `PairInst.pair_lined` 都是对后者陈述的 |
 | 完成条件 | 给出这次执行的 `cfact`，证明它满足 `PairLined.Lined`，或者说明哪一条不满足、为什么；再给出上面问题的结论 |
 | 要保留的事实 | 请求只读到一部分、错误响应、随后的关闭 |
-| 状态 | 关闭（IV-XVII，见 [`iv-xvii.md`](iv-xvii.md)）：满足 `Lined`，没有失步，并推广到源站拒绝的任意执行。客户端一侧登记为 IV-O607 |
+| 状态 | 关闭（IV-XVII，见 [`iv-xvii.md`](iv-xvii.md)）：满足 `Lined`，没有失步，并推广到源站拒绝的任意执行。客户端一侧登记为 IV-O607，由 [`iv-xix.md`](iv-xix.md) 关闭 |
 
 结论限于代理与源站之间以及代理内部的转发，不能说接上客户端之后整条链路在拒绝之后没有失步。
 

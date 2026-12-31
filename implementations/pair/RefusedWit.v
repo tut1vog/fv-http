@@ -181,7 +181,7 @@ Proof.
 Qed.
 (** What the end of the history shows. *)
 Lemma wit_end : EndFacts (rsays (h M)).
-Proof. destruct RM as [(_ & _ & _ & A4) (P1 & P2) (u & U1 & U2 & _) (D1 & D2 & D3)]. exact (end_says _ _ _ _ u A4 P1 P2 U1 U2 D1 D2 D3). Qed.
+Proof. destruct RM as [(_ & _ & _ & A4) (P1 & P2 & _) (u & U1 & U2 & _) (D1 & D2 & D3)]. exact (end_says _ _ _ _ u A4 P1 P2 U1 U2 D1 D2 D3). Qed.
 (** The proxy had read its client's request whole. *)
 Lemma wit_client : exists q z, rsays (h k) (Got from_client 0 q z Complete true).
 Proof.
