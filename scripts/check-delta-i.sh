@@ -3,7 +3,7 @@
 # (docs/delta-ii-b.md), DELTA-II-C (docs/delta-ii-c.md), DELTA-III-A
 # (docs/delta-iii-a.md), DELTA-III-B (docs/delta-iii-b.md) and DELTA-III-C
 # (docs/delta-iii-c.md): the independent role models in implementations/models/, libraries DMCommon, DMNginx, DMNgxProxy, DMHaproxy
-# and DMJoint:
+# and DMJoint; and DMSource (docs/delta-iv-b1.md), which loads nothing of the project, only Stdlib:
 # - nothing outside the directory loads them but the proof about a pair
 #   (implementations/pair/, scripts/check-iv-pair.sh), and only joint/ names IV's or
 #   more than one implementation's libraries;
@@ -31,13 +31,13 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/closed-lib.sh
 dir=implementations/models
-subs=(common nginx nginx-proxy haproxy joint)
+subs=(common nginx nginx-proxy haproxy joint source)
 
 if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjecture)\b' $dir/*/*.v; then
   echo "error: unfinished proof or axiom in $dir" >&2
   exit 1
 fi
-if grep -rnwE 'DMCommon|DMNginx|DMNgxProxy|DMHaproxy|DMJoint' --include='*.v' --include=dune theories implementations common | grep -vE "^($dir|implementations/pair|implementations/delta)/"; then
+if grep -rnwE 'DMCommon|DMNginx|DMNgxProxy|DMHaproxy|DMJoint|DMSource' --include='*.v' --include=dune theories implementations common | grep -vE "^($dir|implementations/pair|implementations/delta)/"; then
   echo "error: a file outside $dir loads a role model" >&2
   exit 1
 fi
@@ -50,7 +50,7 @@ python3 - <<'PY'
 import glob, re, sys
 base = {"Stdlib", "FvHttp"}
 ngx = base | {"compcert", "NginxFV", "FvNgxBridge", "DMCommon", "DMNginx"}
-may = {"common": base | {"DMCommon"}, "nginx": ngx, "nginx-proxy": ngx | {"DMNgxProxy"}, "haproxy": base | {"HapFV", "FvHapBridge", "DMCommon", "DMHaproxy"}}
+may = {"common": base | {"DMCommon"}, "nginx": ngx, "nginx-proxy": ngx | {"DMNgxProxy"}, "haproxy": base | {"HapFV", "FvHapBridge", "DMCommon", "DMHaproxy"}, "source": {"Stdlib", "DMSource"}}
 bad = []
 for d, ok in may.items():
     for f in sorted(glob.glob(f"implementations/models/{d}/*.v")):
@@ -78,7 +78,7 @@ b=_build/default
 args=(-R $b/theories FvHttp -R $b/implementations/nginx/model NginxFV -R $b/common/compcert compcert.lib
   -R $b/implementations/nginx/bridge FvNgxBridge -R $b/implementations/haproxy/model HapFV -R $b/implementations/haproxy/bridge FvHapBridge
   -R $b/implementations/conformance IVHF -R $b/implementations/lifecycle IVLife
-  -R $b/$dir/common DMCommon -R $b/$dir/nginx DMNginx -R $b/$dir/nginx-proxy DMNgxProxy -R $b/$dir/haproxy DMHaproxy -R $b/$dir/joint DMJoint)
+  -R $b/$dir/common DMCommon -R $b/$dir/nginx DMNginx -R $b/$dir/nginx-proxy DMNgxProxy -R $b/$dir/haproxy DMHaproxy -R $b/$dir/joint DMJoint -R $b/$dir/source DMSource)
 lib_of() { sed -n 's/^ *(name \(.*\))/\1/p' "$dir/$1/dune"; }
 {
   for s in "${subs[@]}"; do echo "From $(lib_of "$s") Require $(for f in $dir/$s/*.v; do basename "${f%.v}"; done | tr '\n' ' ')."; done
