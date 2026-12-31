@@ -191,7 +191,7 @@
 | --- | --- |
 | 源站拒绝请求之后的执行不在本阶段的域内。上游一侧的 SD 2.0 判定由 [`iv-xvii.md`](iv-xvii.md) 给出，客户端一侧与代理自己的拒绝由 [`iv-xix.md`](iv-xix.md) 给出 | IV-O603（关闭）、IV-O607（关闭） |
 | 模型记录的响应来源与真实程序的生成来源的对应。在模型的步骤这一层已由 [`iv-xvi.md`](iv-xvi.md) 证明，C 程序这一层没有 | IV-O606 |
-| 一条客户端连接，一个客户端。多条连接与连接池没有模型 | IV-O601、DELTA-O35 |
+| 一条客户端连接，一个客户端。多个客户端共用连接池见 [`iv-xxii.md`](iv-xxii.md) | IV-O601、DELTA-O35 |
 | 客户端按严格文法发请求，并且请求在 `ReqMade.InDomain` 中。发送任意字节的客户端不在内 | DELTA-O61（原 DELTA-O14 的客户端一侧） |
 | `PairLined` 与 HAProxy 接 nginx 使用的 `DeltaReuse` 是两条通用定理，没有合并 | IV-O602 |
 | 源站、代理拒绝请求后的错误响应，HTTP/0.9 形式的请求 | DELTA-O32、DELTA-O34 |
