@@ -1,7 +1,7 @@
 (** * IV1088 (file DeltaCliText): what HAProxy writes for a response of nginx,
       as a client reads it
 
-    [Strict m t s]: whatever stands behind it, the octets [t] are one
+    [Strict m t s] ([DeltaRespText]): whatever stands behind it, the octets [t] are one
     response for a request with the method [m], by the strict grammar of
     RFC 9112, with the status [s].
 
@@ -12,6 +12,8 @@
     - [read_strict]: the same of a response that HAProxy read whole
       ([HapProxy.reads_final]);
     - [cont_strict]: and of the bare 100.
+    - [any_strict]: a response that was read whole, whichever way nginx wrote
+      it: strict however HAProxy can write it.
     What is asked of HAProxy's part is what the step that writes asks
     ([HapProxy.out_ok]).  Statements on functions; no run is here.  No
     axiom. *)
@@ -25,14 +27,12 @@ From DMHaproxy Require Import HapProxy.
 From DMJoint Require HapCorr.
 From IVLife Require HccClient RespText HapInterim HapRespSrc HccInterim HapRespOut.
 From IVLife Require Import RplyLook RplyPart.
-From IVDelta Require Import DeltaSeqRead DeltaMixRead.
+From IVDelta Require Import DeltaSeqRead DeltaChunkOut DeltaRespText DeltaMixRead.
 Import ListNotations.
 Local Open Scope list_scope.
 Local Open Scope nat_scope.
 Set Default Goal Selector "!".
 Module D := DMNginx.NgxSide.
-
-Definition Strict (m t : bytes) (s : nat) : Prop := exists v c, rsp_status v = s /\ forall rest, Response.Resp rstrict false m (t ++ rest) v rest c.
 
 (** ** What the head says, once more *)
 Lemma head_of m r y h : O.resp_ok r -> (N.of_nat (length (O.r_body r)) <= ullong_max)%N -> m <> s_CONNECT -> opens m (O.resp_text m r ++ y) = Some h ->
@@ -85,4 +85,15 @@ Proof. unfold spec_resp. destruct (resp_exec p eof (S (length x)) m x) as [[r c0
 Lemma cont_strict m : Strict m D.s100 100.
 Proof.
   destruct (HccInterim.s100_client rstrict false m []) as (v & c & E & S). apply spec_resp_accept in E. exists v, c. split; [exact S|]. intros rest. exact (HccClient.resp_more _ _ _ _ _ _ rest E).
+Qed.
+(** Whichever way nginx wrote it, and whichever way HAProxy writes it. *)
+Theorem any_strict q m r w y t rest x v0 why c x0 : O.resp_ok r -> Wtext m r w -> m <> s_CONNECT -> t ++ rest = w ++ y -> reads_final q m t rest x -> HapResp.prun HapResp.PBefore (t ++ rest) = HapResp.PDone v0 c why x0 ->
+  (forall ka, out_ok x -> Strict m (final_text ka why x) (rp_code x)) /\ (forall ka o, chk_ok x -> crun XSize o (rp_body x) [] XDone -> Strict m (chk_text ka why x ++ o) (rp_code x)).
+Proof.
+  intros Ok [Le ->|o K ->] Nc E Rf P; split.
+  - intros ka Oo. exact (read_strict q m r y t rest x v0 why c x0 ka Ok Le Nc E Rf P Oo).
+  - intros ka o Ck _. exfalso. exact (len_not_chk _ _ _ _ _ _ _ Ok E Rf Ck).
+  - intros ka Oo. exfalso. exact (chk_not_out _ _ _ _ _ _ _ _ Ok E Rf Oo).
+  - intros ka o' Ck Cr. apply chk_strict; auto; [|exact (kr_meth _ _ _ K)].
+    unfold ngx_chk in E. rewrite E, <- app_assoc, ngx_text, (RespText.prun_line (O.r_code r) (O.r_why r) _ ltac:(pose proof (O.ro_code _ Ok); lia) (O.ro_why _ Ok)) in P. injection P as _ _ <- _. exact (O.ro_why _ Ok).
 Qed.

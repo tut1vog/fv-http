@@ -98,7 +98,7 @@ Proof. intros S. destruct S; cbn [hx_b with_back] in *; try (apply no_base; assu
 Lemma own_no j : Run j -> forall i e, fx_tail K (px j) = TOwn i e -> i <= c_n (hc j).
 Proof.
   induction 1 as [p o Ip Io Co|j j' R I S]; [intros i e; cbn; change (p = FX K (HX K (HapProxy.start K Q B) None []) TNone) in Ip; rewrite Ip; discriminate|]. destruct S as [c p r o x H|c p r o p' (H & Dm') H1 H2|c p r o x H|c p r o o' H H1]; cbn [jo_client jo_px jo_net jo_or] in *; auto.
-  destruct H as [x x' Hs|x a m hd|x n k|x x' n Hs|s w t n s0|x x' n Hs|x x' n Hs|x x' e1 (Rp & _) Ne Hs|x x' i0 e0 Hs]; cbn [fx_tail fx_x] in *; intros i2 e2 Et; try discriminate Et.
+  destruct H as [x x' Hs|x a m hd|x a m hd|x n k|x n c0 w d q y|x n c0 o0 d q|x x' n Hs|s w t n s0|x x' n Hs|x x' n Hs|x x' e1 (Rp & _) Ne Hs|x x' i0 e0 Hs]; cbn [fx_tail fx_x] in *; intros i2 e2 Et; try discriminate Et.
   - injection Et as <- _. rewrite Rp. exact (no_hx _ _ Hs).
   - injection Et as <- <-. exact (Nat.le_trans _ _ _ (I _ _ eq_refl) (no_hx _ _ Hs)).
 Qed.

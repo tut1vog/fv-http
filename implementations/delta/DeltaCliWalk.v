@@ -20,7 +20,7 @@ From FvHttp Require Import Bytes Abnf Grammar Spec Response.
 From IVLife Require Import HccClient.
 From IVLife Require RplyPlus HapRespOut.
 From DMCommon Require Import Compose.
-From IVDelta Require Import DeltaFact DeltaTable DeltaCliText.
+From IVDelta Require Import DeltaFact DeltaTable DeltaRespText DeltaCliText.
 Import ListNotations.
 Local Open Scope list_scope.
 Local Open Scope nat_scope.

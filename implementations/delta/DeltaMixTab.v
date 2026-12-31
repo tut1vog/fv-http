@@ -156,13 +156,13 @@ Proof.
   - rewrite !length_map. reflexivity.
 Qed.
 Lemma text_there n x : Now_ok K x n -> 0 < length (n_t n).
-Proof. intros A. rewrite (nk_text _ _ _ A). unfold part. rewrite length_app. unfold head_text, HapRespOut.hap_text, RespText.resp_text. cbn. lia. Qed.
+Proof. intros A. exact (got_some _ _ (nk_got _ _ _ A)). Qed.
 Lemma tail_l j : Run j -> Tail_t (trim (tab_l (lowr j))) (fx_tail K (px j)).
 Proof.
-  intros R. destruct (low_of j R) as (_ & T & _). pose proof (mix_ngx K Kok Kq C kf OK QOK IO HR HM cap Hcap on V Call Disp PCall KA CS IR BR CR K0 Expects IRm BRm BRi CRm Cl B LB j R) as N. unfold Tail_ok, Tail_ngx, Tail_t in *.
-  destruct (fx_tail K (px j)) as [|n|i e]; [exact Logic.I| |destruct T as (T & _); destruct e; [congruence|cbn; lia]]. destruct N as [(ev & b & N1 & N2 & N3 & N4 & N5) N6]. pose proof (text_there _ _ T) as Tt. destruct T as [A1 A2 (A3 & A3') A4 A5 A6 _ _]. rewrite N4 in A3'. destruct (opens_more _ _ _ [] A2) as (_ & Lh & _).
-  cbn [trim tab_s t_fw r_l r_c low jo_px jo_or]. split; [exact Tt|]. split; [lia|]. split; [exact A6|]. split; [exists (D.e_text ev); rewrite (map_nth_error _ _ _ N1); unfold up_item; rewrite N2, N3; split; [reflexivity|lia]|]. split; [rewrite at_up; exact N6|].
-  unfold content in A3. rewrite !length_skipn in *. lia.
+  intros R. destruct (low_of j R) as (_ & T & _). pose proof (now_in K Kok Kq C kf OK QOK IO HR HM cap Hcap on V Call Disp PCall KA CS IR BR CR K0 Expects IRm BRm BRi CRm Cl B LB j) as N. unfold Tail_ok, Tail_t in *.
+  destruct (fx_tail K (px j)) as [|n|i e]; [exact Logic.I| |destruct T as (T & _); destruct e; [congruence|cbn; lia]]. destruct (N n R eq_refl) as (ev & N1 & N2 & N3 & N6 & N5 & _). pose proof (text_there _ _ T) as Tt. destruct T as [A1 A2 A6 _ _]. destruct (got_len _ _ A2) as (Lh & Lk).
+  cbn [trim tab_s t_fw r_l r_c low jo_px jo_or]. split; [exact Tt|]. split; [exact Lh|]. split; [exact A6|]. split; [exists (D.e_text ev); rewrite (map_nth_error _ _ _ N1); unfold up_item; rewrite N2, N3; split; [reflexivity|exact N5]|]. split; [rewrite at_up; exact N6|].
+  rewrite length_skipn in Lk. lia.
 Qed.
 Theorem sound_m j : Run j -> Sound_w (tab_m j) (way_m j).
 Proof. intros R. destruct (low_sound j R) as [A1 A2 A3]. constructor; [exact (sound_ext _ _ A1 (plain_l j R) (tail_l j R))|exact A2|exact A3]. Qed.
@@ -197,8 +197,11 @@ Proof.
   - destruct H; cbn [fx_tail fx_x] in *.
     + apply To_new; auto.
     + apply To_new; [reflexivity|]. right. exact (proj2 (proj2 (rd_front _ _ _ H))).
-    + destruct (nk_live _ _ _ T H) as (Rd & At & _). destruct (nk_fits _ _ _ T) as (F1 & _). eapply To_now; try reflexivity; auto; [apply still_refl| |intros F; exfalso; pose proof (proj2 (proj2 (rd_front _ _ _ Rd))) as G; exact (Bool.diff_false_true (eq_trans (eq_sym G) F))].
-      rewrite (nk_text _ _ _ T). unfold waits_in in *. rewrite At in *. cbn [given n_t]. rewrite !part_len by (first [exact F1|exact (proj1 H3)]). lia.
+    + apply To_new; [reflexivity|]. right. exact (proj2 (proj2 (rd_front _ _ _ H))).
+    + destruct (nk_live _ _ _ T H) as (Rd & At & _). pose proof (nk_got _ _ _ T) as Gk. unfold Got_ok in Gk. rewrite H0 in Gk. destruct (lg_fits _ _ Gk) as (F1 & _). eapply To_now; try reflexivity; auto; [apply still_refl| |intros F; exfalso; pose proof (proj2 (proj2 (rd_front _ _ _ Rd))) as G; exact (Bool.diff_false_true (eq_trans (eq_sym G) F))].
+      rewrite (lg_text _ _ Gk). unfold waits_in in *. rewrite At in *. cbn [given n_t]. rewrite !part_len by (first [exact F1|exact (proj1 H4)]). lia.
+    + eapply To_now; try reflexivity; auto. apply still_refl.
+    + destruct (nk_live _ _ _ T H) as (Rd & _). eapply To_now; try reflexivity; auto; [apply still_refl|cbn [gave n_t]; rewrite length_app; lia|intros F; exfalso; pose proof (proj2 (proj2 (rd_front _ _ _ Rd))) as G; exact (Bool.diff_false_true (eq_trans (eq_sym G) F))].
     + destruct (nk_live _ _ _ T H) as (Rd & _). eapply To_now; try reflexivity; auto. eapply still_x; try reflexivity; try eassumption. exact (sm_out _ _ H4).
     + destruct (finishes K Q kf cap s w t n s0 T H H0 H3) as (_ & _ & Fo & Fw & _). destruct (nk_live _ _ _ T H) as (Rd & _). pose proof (out_run K Kq C kf cap B LB _ R1) as Ou. cbn [hx_b] in Ou. set (y := at_place (p_out (h_p (finish K s n s0))) (length (p_out (h_p s)), length (p_out (h_p s)) + length (n_t n))).
       assert (Ly : length y = length (n_t n)) by (unfold y; rewrite DeltaCover.place_length by (cbn [snd]; rewrite Fo, length_app; split; [apply Nat.lt_add_pos_r; exact (text_there _ _ T)|apply le_n]); cbn [fst snd]; rewrite Nat.add_comm; apply Nat.add_sub).
