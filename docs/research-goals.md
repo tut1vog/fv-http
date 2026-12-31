@@ -69,7 +69,7 @@ fv-http 研究两类请求走私成因。
 
 | 基线 | 规范与拓扑 | 对双方的要求 |
 | --- | --- | --- |
-| `BL-H1/1` | RFC 9110、RFC 9112；客户端与服务器直连 | MUST 与 SHOULD 两级分别裁决。空闲 408 的不同规范解释分列，见[多解释判定](hs-domain-iii-a-v1.md)。已有裁决见[限定域证据](#evidence)，本次没有新问题 |
+| `BL-H1/1` | RFC 9110、RFC 9112；客户端与服务器直连 | MUST 与 SHOULD 两级分别裁决。规范解释的正式分类见 [FS-I-A](fs-i-a.md#rulings)，空闲 408 的历史判定见[多解释判定](hs-domain-iii-a-v1.md)。已有裁决见[限定域证据](#evidence)，本次没有新问题 |
 | `BL-H2/1` | RFC 9110、RFC 9113；客户端与服务器直连，一条连接 | 双方合规，MUST 与 SHOULD 两级分别裁决 |
 | `BL-H3/1` | RFC 9110、RFC 9114，传输层 RFC 9000；客户端与服务器直连，一条连接 | 同上 |
 | `BL-H2-ANY/1` | 同 `BL-H2/1` | 不要求合规。两端内部为哪个请求产生、把内容用于哪个请求，都不受限制 |
@@ -570,9 +570,11 @@ HS 支线不再单独立项，原有的定理、证明与编号全部保留，�
 | 命题 | 主张 | 范围与版本 | 限定域结论 | 交付状态 | 依据，以及该结论自身的剩余义务 |
 | --- | --- | --- | --- | --- | --- |
 | A | HTTP/1.1 双方遵守 MUST 和 SHOULD 就没有失步 | 单连接，已批准的空闲 408 解释，SD 2.0 | NO | 已接入 | [判定](hs-domain-f05-v1.md)；合规性还包含人工审查和三项模型外事实 |
-| A | 同上，禁止在零到达时作出 408（S₂，决定时判定） | 完整合规解释 H₁（HF 运行上 H₁ ⇔ H₁-wire：HEAD 响应的生成文本在头部结束处结束），单连接 HF 模型，SD 2.0 | YES | 已接入 | [第二部分](hs-domain-iii-b2-v1.md)、[第三部分](hs-domain-iii-b3-v1.md)；`HSDVerdict.s2_h1_run`；H₁ 下 S₀、S₁ 各格 NO（`HSDStrict.h1_table`）；F17（生成文本与实际发送字节）、非流水线客户端仍 OPEN |
+| A | 同上，禁止在零到达时作出 408（S₂，决定时判定） | **历史限定域**：S₂-决定与 H₁-生成，两者现为 Unresolved（[D3、D4](fs-i-a.md#rulings)）（HF 运行上 H₁ ⇔ H₁-wire：HEAD 响应的生成文本在头部结束处结束），单连接 HF 模型，SD 2.0 | YES | 已接入 | [第二部分](hs-domain-iii-b2-v1.md)、[第三部分](hs-domain-iii-b3-v1.md)；`HSDVerdict.s2_h1_run`；H₁ 下 S₀、S₁ 各格 NO（`HSDStrict.h1_table`）；归为带特定附加约束的安全定理；F17（生成文本与实际发送字节）已确认是真包含（`FSHead.sent_weaker`），非流水线客户端仍 OPEN |
 | A | 同上 | 同上，SD 2.1，允许当前全部合法登记 | NO | 待接入 | [HSD-IV-A](hs-domain-iv-a-v1.md)；`HSDSd21.s21_need`；只针对当前形式化登记域，不是 RFC 的缺陷 |
 | A | 同上，加上两项端点前提 `Made_in_turn`、`Used_as_filed` | 同上，SD 2.1 | YES | 待接入 | [HSD-IV-A](hs-domain-iv-a-v1.md)；`HSDSd21.s21_safe`，SD 2.1 失步 ⇔ Astray（`s21_is`）；登记忠实于真实程序时为 OPEN，归 DELTA |
+| A | HTTP/1.1 双方按正式认可的解释行事就没有失步，按每一种解释分别判定 | 单连接 HF 模型，服务器取 S₀、S₂-生成或 S₂-发送，HEAD 取主解释 H₁-发送 | OPEN | 阻塞 | 上面三行的 YES 与条件 YES [无法推广到这里](fs-i-a.md#h1-status)，需重新判定。取 S₀ 时已有第一行的 NO，所以“对所有解释都安全”不成立，待判定的是各解释自身的结论；等待 FS-I-B 的执行域与 [FS-S10-A](#fs-s10-a) 的审查 |
+| A | 服务器写出 HEAD 响应的头部后关闭，就没有失步 | 一次执行 `FSHead.head8s`，满足 H₁-发送，冻结的 SD 2.0 与 SD 2.1 | NO | 待接入 | `FSHead.sent_counter`、`FSHead21.sent21`；线路上的字节一致，判为失步是因为冻结的 SD 取生成文本的终点。不是 HTTP/1.1 协议的失步缺陷，处理归 [FS-S10-A](#fs-s10-a) |
 | A | HTTP/3 双方遵守规范就没有失步 | 直连，SD 2.1 | OPEN | 阻塞 | [执行域审计](hs-domain-audit-v1.md)；对未读取请求就作答的执行，在 SD 2.1 下重新裁决 |
 | B | nginx 的响应生成与缓冲区取材和模型步骤一致 | nginx 1.31.10，C 程序 | OPEN | 暂停 | [来源的实现义务](iv-xvi.md)；请求对象与上游缓冲区的对应（IV-O606，P2），已有的[局部证明](iv-xvi.md#o606)没有消去这项假设。下面的模型层结论把它列为实现假设 |
 | C | 客户端、nginx 代理、nginx 源站没有失步 | 函数模型，`ClientRun.Domain_w`，最小角色配置，SD 2.0 | YES | 已接入 | [`WholeSafe.whole_safe`](iv-xv.md)；推广到程序需要上一行 |

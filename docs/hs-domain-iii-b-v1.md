@@ -1,5 +1,7 @@
 # HSD-III-B（第一部分）：S₂ 的判定，空闲 408 整类排除与请求边界
 
+> **适用范围（2026-12-31，FS-I-A 的 [D3、D4](fs-i-a.md#rulings)）。** 本文写于这两项裁决之前，原文与当时的评审记录保留不改。文中的 H₁ 约束**生成的文本**，现为 Unresolved；主解释是约束**发送字节**的 H₁-发送。以决定时刻判断的 S₂ 也是 Unresolved。所以文中“完整 RFC 合规域（H₁）”一栏指约束生成文本的历史限定域。现行结论见[三类结论](fs-i-a.md#h1-status)。
+
 本阶段按用户 2026-12-30 调整后的 III-B 任务表做 B01–B08 中已经闭合的部分。首要命题是
 
 $$\forall e,\ AdmitZ(\mathrm{SHOULD}, S_2, \mathrm{Lax}, e) \Rightarrow \neg Desync_1(e)$$

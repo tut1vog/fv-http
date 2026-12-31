@@ -1,5 +1,7 @@
 # HSD-III-B（第三部分）：H₁ 下的判定表补全与 H₁ 的化简
 
+> **适用范围（2026-12-31，FS-I-A 的 [D3、D4](fs-i-a.md#rulings)）。** 本文写于这两项裁决之前，原文与当时的评审记录保留不改。文中的 H₁ 约束**生成的文本**，现为 Unresolved；主解释是约束**发送字节**的 H₁-发送。以决定时刻判断的 S₂ 也是 Unresolved。所以本文的 YES 是历史限定域上的结论，不再代表完整 RFC 合规域。现行结论见[三类结论](fs-i-a.md#h1-status)。
+
 **状态：用户评审 A，通过（2026-12-30）；批准 HTTP/1.1（HSD-III-B）阶段性冻结。HSD-F19、F20 两项非阻塞整改已在本 PR 完成。** 本文做第二部分评审后留下的两项 P1：S₀、S₁ 配严格客户端的四格（H₁ 下），以及 H₁-wire 与 H₁-sem 的关系。HF 的执行语义、冻结的 SD 2.0、H₀、`AnswersFor` 都没有改动，没有引入公理。Rocq 源码：`theories/HSDStrict.v`、`theories/HSDWireSem.v`。
 
 **结论先行。**
