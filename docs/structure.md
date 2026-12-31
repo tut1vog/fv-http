@@ -772,6 +772,8 @@
 | `docs/sd2-scope.md` | SD 2.0 的适用范围、可信前提、事实提取的忠实性与证明强度 |
 | `docs/sd2-freeze.md` | SD 2.0 冻结报告：冻结的内容、提交、定理入口、执行域、验收结果与已知限制 |
 | `docs/sd2-1-release.md` | SD 2.1 发布记录：版本管理、锁定的内容、定理入口、执行域、来源的三层保证与已知限制 |
+| `docs/sd2-1-source.md` | 真实生成来源的证明义务：HF、HS、DELTA、IV 的登记对照，六项义务，统一陈述、迁移定理与各线要补的部分 |
+| `docs/sd2-1-part.md` | HTTP/1.1 响应未收完就被使用时的正式扩展接口 |
 | `docs/hs-domain-audit-v1.md`、`docs/entry/hsdomain.md` | HS 执行域完整性审计 HSD-I：最终目标与三种执行域、可接受限制的标准、HTTP/1.1、HTTP/2、HTTP/3 执行域的限制与 RFC 依据、覆盖缺口与需要 HF 扩展的语义；审计的入口文档片段 |
 | `docs/hs-domain-ii-v1.md`、`theories/HSDOne.v`、`theories/HSDTwo.v`、`theories/HSDIdle.v` | HSD-II：HTTP/1.1 与 HTTP/2 接入冻结 SD 2.0，HTTP/1.1 空闲 408 的单连接判定 |
 | `docs/hs-domain-f05-v1.md`、`theories/HSDIdle2.v`、`theories/HSDClose.v` | HSD-F05、F09：满足 Date、Content-Type、User-Agent 与 4xx 说明义务的空闲 408 见证，以及它完成 RFC 9112 §9.6 关闭的延伸 |
@@ -999,6 +1001,9 @@
 | `theories/TRLinkFree.v` | SD-2.1-C：采用其他规则的 HTTP/1.1 作为代理的一侧 |
 | `theories/TRLinkNeed.v` | SD-2.1-C：五项核心各自的必要性，带逐八位组来源 |
 | `theories/TRLinkDuty.v` | SD-2.1-C：实现方的义务，按区间登记来源，授权作为输入 |
+| `theories/TRLinkReal.v` | 真实来源与登记的对应：登记没有失步推出真实没有失步，以及各项条件在九种组合上的作用 |
+| `theories/TRPart1.v` | HTTP/1.1 的扩展执行与连接接口：部分读取，满足 `TRLink.Lawful`，没有部分读取时与 `pledge1` 相同 |
+| `theories/TRPart1Ex.v` | 响应中断前已使用的部分：用对与用错的裁决 |
 | `theories/TRUnitsPair.v` | SD2-F54：经过代理时的无来源消费；HTTP/1.1 与 HTTP/3 的四种组合；代理自己的请求为见证 |
 | `theories/TRBreachCore.v` | 任意两侧的代理执行：核心成立当且仅当没有失步，不要求响应都有对应请求 |
 | `theories/TRFreeSide.v` | SD2-F46：两端各自认定帧与归流的 HTTP/2，作为代理的下游与上游 |
@@ -1220,7 +1225,7 @@
 | `docs/iv-x-c2.md` | IV-X-C2 报告：nginx 响应生成与请求的对应，HAProxy 响应输出的函数模型，从 nginx 的响应到客户端读回，内容相同与不同的见证，前提审计 |
 | `docs/iv-x-c2-hcc.md` | IV-X-C2 与 HCC v1 的对接：四份请求视图与四份响应视图，判定的充要条件，前提清单与最终关口 |
 | `implementations/haproxy/h1/bridge/` | IV295–IV299：标签机的头部阶段与参考读法逐阶段比较，见证与 CONNECT 反例，标签机上的两个请求；IV696：`MachStop` 证明仍在等待的头部调用没有越过第一个空行；与 `h1/` 一起构建 |
-| `implementations/delta/` 中 IV-XIV 的文件（IV1016 起） | `DeltaLaidEdge` 是满足 `Laid` 的最少事实，说明提取的完整性须另外证明；`DeltaTable` 由两张表的条件得到 `Laid`；`DeltaAnyRead`、`DeltaAnyText`、`DeltaAnyLog`、`DeltaAnySpans` 是客户端写任意字节时 HAProxy 读到什么、写给 nginx 什么，`DeltaAnyState`、`DeltaAnyTab` 是每个时刻的表，`DeltaAnyOn` 说明表只增不改，`DeltaAnyHalf` 是只读到一部分的消息，`DeltaAnyRefuse` 加入 HAProxy 的拒绝；`DeltaAnySafe` 是任意字节的客户端下的总定理，`DeltaAnyAll` 说明提取没有遗漏，`DeltaAnyOld` 是与 IV-XIII 执行域的关系；`DeltaAnyStage` 是满足全部前提的解析器实例，`DeltaAnyRun`、`DeltaAnyWit` 是请求被拒绝的见证。`DeltaPend` 是总长未知的请求的事实与无失步定理，`DeltaPendTab` 由两张表得到它的条件，`DeltaPendWit` 是可达见证。`DeltaChunkOut`、`DeltaChunkMsg`、`DeltaChunkHead` 是 HAProxy 写出的分块请求，`DeltaChunkRead` 是它读到的头部，`DeltaChunkNgx` 是 nginx 对写出内容的读取；`DeltaChunkRun` 把两者接到 IV-XIV-B 的运行上并给出表，`DeltaChunkContent` 是内容的对应，`DeltaChunkSafe` 是总定理与旧域的嵌入，`DeltaChunkAll` 说明提取没有遗漏，`DeltaChunkWitNgx`、`DeltaChunkWit` 是见证。这几个文件中 `DeltaAnySafe`、`DeltaAnyAll`、`DeltaAnyOld`、`DeltaAnyWit`、`DeltaPend`、`DeltaPendWit`、`DeltaChunkSafe`、`DeltaChunkAll`、`DeltaChunkWit` 也引用 SD 2.0 的失步。IV-XIV-D2-B：`DeltaSeqHap`、`DeltaSeqNgx` 是一条连接上任意多个请求时两个程序的步骤；`DeltaSeqMsg`、`DeltaSeqPut`、`DeltaSeqNow` 是写出的文本；`DeltaSeqJoint` 是联合执行与消息的排列；`DeltaSeqHead`、`DeltaSeqRead`、`DeltaSeqAns` 是响应的归属；`DeltaSeqCut`、`DeltaSeqTab`、`DeltaSeqHalf` 是事实提取；`DeltaSeqSafe`、`DeltaSeqAll`、`DeltaSeqWide` 是没有失步、已建模的行为提取没有遗漏与扩大后的执行域；`DeltaSeqWitHap`、`DeltaSeqWitNgx`、`DeltaSeqWit` 是见证；`DeltaChunkCut` 说明截断在停止发送时登记 |
+| `implementations/delta/` 中 IV-XIV 的文件（IV1016 起） | `DeltaLaidEdge` 是满足 `Laid` 的最少事实，说明提取的完整性须另外证明；`DeltaTable` 由两张表的条件得到 `Laid`；`DeltaAnyRead`、`DeltaAnyText`、`DeltaAnyLog`、`DeltaAnySpans` 是客户端写任意字节时 HAProxy 读到什么、写给 nginx 什么，`DeltaAnyState`、`DeltaAnyTab` 是每个时刻的表，`DeltaAnyOn` 说明表只增不改，`DeltaAnyHalf` 是只读到一部分的消息，`DeltaAnyRefuse` 加入 HAProxy 的拒绝；`DeltaAnySafe` 是任意字节的客户端下的总定理，`DeltaAnyAll` 说明提取没有遗漏，`DeltaAnyOld` 是与 IV-XIII 执行域的关系；`DeltaAnyStage` 是满足全部前提的解析器实例，`DeltaAnyRun`、`DeltaAnyWit` 是请求被拒绝的见证。`DeltaPend` 是总长未知的请求的事实与无失步定理，`DeltaPendTab` 由两张表得到它的条件，`DeltaPendWit` 是可达见证。`DeltaChunkOut`、`DeltaChunkMsg`、`DeltaChunkHead` 是 HAProxy 写出的分块请求，`DeltaChunkRead` 是它读到的头部，`DeltaChunkNgx` 是 nginx 对写出内容的读取；`DeltaChunkRun` 把两者接到 IV-XIV-B 的运行上并给出表，`DeltaChunkContent` 是内容的对应，`DeltaChunkSafe` 是总定理与旧域的嵌入，`DeltaChunkAll` 说明提取没有遗漏，`DeltaChunkWitNgx`、`DeltaChunkWit` 是见证。这几个文件中 `DeltaAnySafe`、`DeltaAnyAll`、`DeltaAnyOld`、`DeltaAnyWit`、`DeltaPend`、`DeltaPendWit`、`DeltaChunkSafe`、`DeltaChunkAll`、`DeltaChunkWit` 也引用 SD 2.0 的失步。IV-XIV-D2-B：`DeltaSeqHap`、`DeltaSeqNgx` 是一条连接上任意多个请求时两个程序的步骤；`DeltaSeqMsg`、`DeltaSeqPut`、`DeltaSeqNow` 是写出的文本；`DeltaSeqJoint` 是联合执行与消息的排列；`DeltaSeqHead`、`DeltaSeqRead`、`DeltaSeqAns` 是响应的归属；`DeltaSeqCut`、`DeltaSeqTab`、`DeltaSeqHalf` 是事实提取；`DeltaSeqSafe`、`DeltaSeqAll`、`DeltaSeqWide` 是没有失步、已建模的行为提取没有遗漏与扩大后的执行域；`DeltaSeqWitHap`、`DeltaSeqWitNgx`、`DeltaSeqWit` 是见证；`DeltaChunkCut` 说明截断在停止发送时登记。IV-XIV-D2-B2：`DeltaSeqPlace` 是 nginx 在分块正文中间的位置；`DeltaClientChunk`、`DeltaClientRow`、`DeltaClientWit` 是客户端分块输入与 HAProxy 读取的对应及其实例；`DeltaMixHap`、`DeltaMixRead`、`DeltaMixJoint` 加入随到随转发的响应与 HAProxy 的拒绝，`DeltaMixTab` 是每个时刻的表，`DeltaMixSafe`、`DeltaMixAll`、`DeltaMixWide` 是没有失步、提取没有遗漏与扩大后的执行域，`DeltaMixWitHap`、`DeltaMixWit` 是见证；`DeltaSeqBefore` 是 D2-B 合入时的观察与当前观察的比较 |
 | `implementations/nginx/model/SpecNextBuf.v`、`implementations/nginx/model/SpecJoin.v`、`implementations/nginx/model/SpecJoinWit.v` 与 `ngx_http_create_request-proof` 的 `NextBuf.v` | IV252–IV254、IV259：下一请求所在的整个缓冲区、任意起点的请求行、头部出口的记录 `ExitRep`、见证用的字节；`ngx_http_set_keepalive` 返回后缓冲区不变的证明 |
 | `implementations/nginx/e2e/SemEntry.v` | IV255、IV257：由请求行与头部循环的 VST 合同，从任意起点到空行的调用者运行与内存对应 |
 | `implementations/nginx/proofs/ngx_http_process_request_line-proof/Verif_process_line_new.v` | IV228、IV253：由新请求的记录、`ngx_http_set_keepalive` 返回的缓冲区得到请求行循环的不变式 |
@@ -1235,7 +1240,7 @@
 | `docs/delta-iii-a.md` | DELTA-III-A：解除默认配置建模的人为限制（第一批）：长期目标、限制的四种来源与 32 项清单、模型扩展、角色各自的生命周期、协议版本审计、下一批 |
 | `docs/delta-iii-b.md` | DELTA-III-B：拒绝与错误响应的语义：拒绝规则的依据登记、请求实例的状态、代理的拒绝、HTTP/0.9 与 1.0、联合拒绝的见证、对错误响应的一致解释、构建与配置的分开记录、义务状态 |
 | `docs/delta-iii-c.md` | DELTA-III-C：分块的请求正文：资产审计、消息字节与内容字节、两个角色的正文生命周期与守恒、上游请求的生成、请求方向的联合对应、见证、IV 交接 |
-| `docs/delta-iii-c2.md` | DELTA-III-C2：分块正文执行域上的响应方向、事务结算、因果链、通信事实与到 SD 2.0 的映射；线路字节、内容、编码与丢弃的区别；与原执行域的包含关系；DELTA-O39 的关闭与给 IV 的接口（结果 A） |
+| `docs/delta-iii-c2.md` | DELTA-III-C2：分块正文执行域上的响应方向、事务结算、因果链、通信事实与到 SD 2.0 的映射；线路字节、内容、编码与丢弃的区别；与原执行域的包含关系；DELTA-O39 的关闭与给 IV 的接口（结果 A）；长度专题的收尾与 DELTA-O41、O42 |
 | `implementations/haproxy/h1/theories/MachExt.v`、`MachRun.v`、`MachSim.v`、`MachStage.v`、`MachObs.v`、`MachWit.v` | IV102–IV109：标签机的结果只由消费的字节决定；读成头部与 trailer 阶段（`mach_ok`、`mach_total`、`body_head`）；运行的定理与见证 |
 | `docs/iv-mi3-assessment.md` | MI3-E01–E04：写方组件语义（MI-3）的可行性评估，不含新证明 |
 | `implementations/models/source/`、`docs/delta-iv-b1.md` | DELTA-IV-B1：源站提前响应时的组合安全。`EarlyConn` 是两侧的历史与各自的保证，`EarlySafe` 是充分条件，`EarlyExact` 是较弱源站之下的准确界线，`EarlyPool` 是一种复用连接的代理规则，`NodeSource` 是 Node.js，`EarlyCases` 是见证，`EarlyStops` 是关闭后终止的限制 |

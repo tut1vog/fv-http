@@ -9,8 +9,8 @@
     - [s_laid]: the facts of its tables lie as [Laid_g] says.  [lg_took] and
       [lg_next] are among them, for every request;
     - [s_part]: what nginx has read of a request in part.  The place is that
-      of its own parser ([PartRead.half]).  In a chunked body no place is
-      given here (IV-O455);
+      of its own parser ([PartRead.half]), in the header section and in a
+      body of either form ([DeltaSeqHalf.half_reading]);
     - [s_shut]: HAProxy can send no more octet of a request ([dead]).  That a
       stream was let go is not enough (IV-F37);
     - [seq_no_desync]: there is no desync in the sense of SD 2.0;
@@ -91,7 +91,7 @@ Record Swide (h : nat -> J) (M : nat) : Prop := mkSwide { sq_start : Run (h 0); 
 Definition s_dec (h : nat -> J) (M p : nat) (c : cause) : Prop := ca_made c <= M /\ nth_error (map wv_src (g_wr (hg (h (ca_made c))))) p = Some (Some (ca_src c)) /\
   First (fun k => length (g_wr (hg (h k)))) p (ca_made c) /\ First (fun k => length (g_rd (hg (h k)))) (ca_src c) (ca_read c) /\ ca_read c <= ca_made c.
 Definition S_facts (h : nat -> J) (M : nat) : nat -> gfact -> Prop := TabFact_g (fun k => tab_ (h k)) (fun k => way_ (h k)) M (s_dec h M).
-Definition s_part (h : nat -> J) (M k : nat) (c : conn) (w : dir) (i a z : nat) : Prop := k <= M /\ c = Back /\ w = ToServer /\ Plain (ng (h k)) /\ i = length (D.s_lives (ng (h k))) /\ PartRead.half (ng (h k)) = Some (a, z).
+Definition s_part (h : nat -> J) (M k : nat) (c : conn) (w : dir) (i a z : nat) : Prop := k <= M /\ c = Back /\ w = ToServer /\ i = length (D.s_lives (ng (h k))) /\ PartRead.half (ng (h k)) = Some (a, z).
 Definition s_shut (h : nat -> J) (k : nat) (c : conn) : Prop := c = Back /\ dead (bk (h k)) = true.
 Section HIST.
 Variables (h : nat -> J) (M : nat).
@@ -128,11 +128,11 @@ Lemma s_sent k : k <= M -> old G k (FSent Back ToServer (b_sent (bk (h k)))).
 Proof. intros Lk. split; [exact Lk|]. apply tsent. reflexivity. Qed.
 Theorem s_ask k c i a z : s_part h M k c ToServer i a z -> exists m b s, Ask_ G k c i a m b /\ old G k (FSent c ToServer s) /\ a < z <= a + m /\ z <= length s.
 Proof.
-  intros (Lk & -> & _ & Pl & -> & Eh). pose proof (sw_run k Lk) as R. destruct (run_two K Kq C kf cap V Call Disp PCall KA IR BR CR K0 Expects Cl B _ R) as (R1 & R2).
+  intros (Lk & -> & _ & -> & Eh). pose proof (sw_run k Lk) as R. destruct (run_two K Kq C kf cap V Call Disp PCall KA IR BR CR K0 Expects Cl B _ R) as (R1 & R2).
   destruct (run_order K Kq C kf cap V Call Disp PCall KA IR BR CR K0 Expects Cl B LB _ R) as ((z0 & Ez) & (L1 & L2) & _). pose proof (put_order K Kq C kf cap B _ R1) as (Op & _).
   destruct (row K Kok Kq C kf OK QOK IO HR HM cap Hcap B LB _ R1 (run_counts _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ R)) as (os & y & Rw & Sh). destruct (reqs_of _ (rw_ok _ _ _ _ Rw)) as (qs & Os).
   assert (Ew : zs (concat os) = D.s_got (ng (h k)) ++ (z0 ++ zs y)) by (rewrite (rw_text _ _ _ _ Rw), zs_app, Ez, <- app_assoc; reflexivity).
-  destruct (half_reading on V Call Disp PCall KA CS K0 os qs Os Sh _ _ _ (sq_line V Call Disp PCall KA IR BR CR K0 Expects IRm BRm BRi CRm _ R2) Ew Pl Eh) as (u & Eu & Ea & Lz & Le & Lg). cbn [fst snd] in *.
+  destruct (half_reading on V Call Disp PCall KA CS K0 os qs Os Sh _ _ _ (sq_line V Call Disp PCall KA IR BR CR K0 Expects IRm BRm BRi CRm _ R2) Ew Eh) as (u & Eu & Ea & Lz & Le & Lg). cbn [fst snd] in *.
   set (n := length (D.s_lives (ng (h k)))) in *. set (T := asks (h k)) in *. pose proof (rw_len _ _ _ _ Rw) as Ql. fold T in Ql. pose proof (rw_t _ _ _ _ Rw) as Qt. fold T in Qt.
   assert (Lo : n < length os) by (apply nth_error_Some; congruence). assert (Lb : length (b_sent (bk (h k))) <= length (b_put (bk (h k)))) by (rewrite Op, !length_app; lia).
   assert (Fr : length (concat (firstn n os)) = length (concat (firstn n T))).

@@ -27,7 +27,6 @@ From IVHF Require NgxHF.
 From IVLife Require Import HapFeedOut HapFeed.
 From DMCommon Require Import MsgText Facts Compose.
 From DMNginx Require NgxSide NgxFacts NgxOrigin NgxChunk.
-From IVLife Require NgxPlace.
 From IVLife Require Import LifeHS NgxLife NgxReuse NgxEntry NgxInit NgxHand NgxBody NgxExit NgxTwo NgxLate HapToNgx HapFwdObs.
 From IVLife Require Import NgxPartial.
 From DMJoint Require Import NgxCorr NgxReadsAs ChunkReads.
@@ -183,7 +182,7 @@ Theorem took_row j : Run j -> exists os y qs, Row (px j) os y /\ NgxHF.Short (co
 Proof.
   intros R. pose proof (run_counts j R) as Co. destruct (run_two j R) as (R1 & R2). destruct (row _ R1 Co) as (os & y & Rw & Sh). destruct (reqs_of _ (rw_ok _ _ _ Rw)) as (qs & Os). destruct (run_order j R) as ((z & Ez) & Lg & _). pose proof (put_order _ R1) as (Op & _).
   assert (Ew : zs (concat os) = D.s_got (ng j) ++ (z ++ zs y)) by (rewrite (rw_text _ _ _ Rw), zs_app, Ez, <- app_assoc; reflexivity).
-  pose proof (places on V Call Disp PCall KA CS IR BR CR K0 Expects IRm BRm BRi CRm os qs Os (ng j) _ (sq_client _ _ _ _ _ _ _ _ _ _ _ R2) ltac:(intros m ? _; do 14 intro; right; exact (NgxPlace.short_from os Sh m)) Ew) as Pl.
+  pose proof (places on V Call Disp PCall KA CS IR BR CR K0 Expects IRm BRm BRi CRm os qs Os (ng j) _ (sq_client _ _ _ _ _ _ _ _ _ _ _ R2) Ew) as Pl.
   pose proof (nu_whole _ (nums_run _ _ R2)) as Wh. rewrite Forall_forall in Wh.
   assert (G : forall n l, nth_error (D.s_lives (ng j)) n = Some l -> n < length (hx_t K (px j)) /\ exists u a, nth_error os n = Some u /\ nth_error qs n = Some a /\ IsMessage K0 l (behind os n) u a /\ behind os n + length u <= length (D.s_got (ng j))).
   { intros n l El. destruct (Pl n l El (Wh _ (nth_error_In _ _ El))) as (u & a & Eu & Ea & Im & Le). split; [|exists u, a; auto]. destruct (Nat.lt_ge_cases n (length (hx_t K (px j)))) as [L|L]; [exact L|exfalso].
