@@ -29,6 +29,7 @@
 - DELTA-IV-B2（单连接归属到 SD 2.1）：在守序的代理与源站的任一可达执行上，SD 2.1 判这条连接没有失步，当且仅当两个方向的消息边界都相合、且每个被取用的响应单位来源正确（`ConnSide.conn_safe_is`）。DELTA-IV-B1 的 `right` 只是其中一部分，单独不能推出没有失步（`ConnCases.right_not_sd`）。源站只答已开始读的请求、最终响应之后不再给出内容时，SD 2.1 判失步当且仅当消息边界失步（`ConnSafe.once_exact`）；源站较弱时，只有消息边界一致不够（`ConnCases.lines_not_enough`）；已证的充分条件是两端读法逐段相同加上复用规则（`ConnSafe.late_safe`），更弱的充分条件见 DELTA-IV-B3。对应建立在 `TRLink` 的单连接接口上，单位是抽象的，没有得出任何真实组合的结论。见 [`delta-iv-b2.md`](delta-iv-b2.md)。
 - DELTA-IV-B3（实现需要提供哪些证明）：实现的模型证明五项只说自己状态与记录的义务，就得到一条连接没有 SD 2.1 失步，并且响应来源由实现自己的记录决定（`ConnDuty.impl_conn`）。nginx 1.31.10 接 nginx 1.31.10 的函数模型满足全部五项：单个客户端、第一条上游连接、任意可达状态，包括分块的客户端正文与两侧的拒绝；请求与响应的边界一致、代理守序、源站保证都由模型推出，不再是假设（`NgxReal.nginx_duties`、`NgxBook.nginx_conn_safe`）。对会重复回答的源站，边界一致加上头部终点一致仍不够（`WeakCases.heads_not_enough`），源站及时承认请求已经结束时才够（`WeakReads.heads_safe`）。没有连接池的结论。见 [`delta-iv-b3.md`](delta-iv-b3.md)。
 - DELTA-III-D（客户端可以发送任意字节）：nginx 1.31.10 接 nginx 1.31.10 时，不论客户端发送什么，两端对每个请求的边界一致，第一条上游连接没有 SD 2.1 失步（`NgxAnyClient.same_ends`、`NgxAnyClient.any_client_safe`）。以前要求客户端请求能由严格发送方写出；现在由 nginx 自己的解析代码推出它会转发的范围（`NgxPassed.Passable`、`WidePass.run_passed`），HTTP/0.9 形式的请求也在内。只留下对配置的要求与分块正文累计长度小于 $2^{63}$。见证 `LooseRun.loose_run` 是一次不严格的请求被原样转发并完整读入的执行。见 [`delta-iii-d.md`](delta-iii-d.md)。
+- DELTA-IV-B4（整链与上游连接合到一个执行）：遵守 RFC 9112 的单个客户端接 nginx 1.31.10 代理与源站的函数模型，两侧都可以拒绝请求。同一个 SD 2.1 执行上，上游连接就是 DELTA-IV-B3 的历史，来源是 nginx 自己的记录，`TRLinkReal.Registers` 五项全部成立，没有登记层的失步，也没有实际取材的失步（`OneRegister.one_registers`）。对上游连接不再假设它满足保持条件。没有多连接、连接池或多客户端的结论。见 [`delta-iv-b4.md`](delta-iv-b4.md)。
 
 <!-- entry results-proved 1481 -->
 - DELTA-IV-D（Tomcat 作为第二个源站）：Tomcat 11.0.30 的非异步 servlet 提供较强的一种源站保证，对任何对端都成立（`TomcatSource.tomcat_strong`），所以在代理守序与联合执行的共同前提下，不需要额外的归属条件（`TomcatSource.tomcat_right`）。用的是与 Node.js 相同的组合定理 `EarlySafe.right_once`，两种机制不同的源站由同一组保证覆盖。归属正确不包括每个请求都得到响应（`TwoSources.cut_run`）。机制来自源码阅读。见 [`delta-iv-d.md`](delta-iv-d.md)
@@ -56,12 +57,13 @@
 
 <!-- entry roadmap-done 2078 -->
 | 实现差分语义库 DELTA-III-C2（DELTA71–DELTA80） | 完成，结果 A：响应方向、事务结算、因果链、通信事实与到 SD 2.0 的映射接到分块正文的执行域；DELTA-O39 关闭；原执行域的定理成为推论。余下的条件是原有的 DELTA-O37、O9、O35（O14、O38 由 DELTA-III-D 去掉）与来自分块的正文的累计内容长度（DELTA-O41）。验收后的长度专题（DELTA-F27 至 F31）已结束：读完的请求，边界与内容的证明不受连接总字节数限制；没有读完的分块正文登记为 DELTA-O42 | `implementations/models/`、[`delta-iii-c2.md`](delta-iii-c2.md) |
-| 实现差分语义库 DELTA-III-D（DELTA101–DELTA113） | 完成：nginx 接 nginx 的结论不再要求客户端严格。DELTA-O14 在代理到源站一侧关闭，DELTA-O38 在分块正文的执行域上关闭。余下 DELTA-O61（客户端到代理的连接）、DELTA-O62（其他源站）、DELTA-O63（含不严格请求的整条链路接到 `TRLink.JRun`） | `theories/NgxPassed.v`、`implementations/models/joint/`、`implementations/conn/`、[`delta-iii-d.md`](delta-iii-d.md) |
+| 实现差分语义库 DELTA-III-D（DELTA101–DELTA113） | 完成：nginx 接 nginx 的结论不再要求客户端严格。DELTA-O14 在代理到源站一侧关闭，DELTA-O38 在分块正文的执行域上关闭。余下 DELTA-O61（客户端到代理的连接）、DELTA-O62（其他源站）、DELTA-O63（上游连接写成 HF-X 执行的定理仍要求代理写出的请求是严格的） | `theories/NgxPassed.v`、`implementations/models/joint/`、`implementations/conn/`、[`delta-iii-d.md`](delta-iii-d.md) |
 
 <!-- entry roadmap-done 2079 -->
 | 实现差分语义库 DELTA-IV-B1（选题 B 第一阶段） | 用户裁决 A：跨实现的组合安全定理，两种源站保证与各自足够的代理规则，较弱一类的准确界线；Node.js 作为第一个源站接入；三个性质任何两个推不出第三个。余下的部分登记为 DELTA-O43 至 DELTA-O47。到 SD 2.1 的对应见 DELTA-IV-B2 | `implementations/models/source/`、[`delta-iv-b1.md`](delta-iv-b1.md) |
 | 实现差分语义库 DELTA-IV-B2（选题 B 第二阶段） | 用户裁决 A：单连接归属到 SD 2.1 的映射与失步分解，两条充分性定理的提升，已有见证的判定保持，供多客户端使用的单连接定理。DELTA-O43、DELTA-O44 有了准确的统一接口；新登记 DELTA-O50 | `implementations/models/attribution/`、[`delta-iv-b2.md`](delta-iv-b2.md) |
 | 实现差分语义库 DELTA-IV-B3（选题 B 第三阶段） | 用户裁决 A：O43、O44 分解为逐项义务；从实现状态到单连接历史的一般定理；nginx + nginx 满足全部义务，它的单连接结论不再假设边界一致；较弱源站的较弱条件与反例。DELTA-O43、DELTA-O44 在 nginx + nginx 的当前单连接域内关闭，其他实现接入时仍须证明；DELTA-O50 保持开放；DELTA-O51 列为 P2，暂缓；DELTA-O52 列为 P0 | `implementations/conn/`、`implementations/models/attribution/`、[`delta-iv-b3.md`](delta-iv-b3.md) |
+| 实现差分语义库 DELTA-IV-B4（统一 nginx 实现证明） | 用户裁决 A：IV-XXIV 的执行都在 DELTA-IV-B3 的适用域内；整链执行使用 B3 的上游连接历史与 nginx 自己的来源记录；单个客户端、第一条上游连接上 `Registers` 五项成立。DELTA-O52 在当前单连接域内完成，多连接部分继续开放。`one_real_source` 单独登记，供安全知识研究引用 | `implementations/whole/`、[`delta-iv-b4.md`](delta-iv-b4.md) |
 
 <!-- entry roadmap-done 2080 -->
 | 实现差分语义库 DELTA-IV-D（选题 D） | 待评审：Tomcat 作为第二个源站接入，复用 DELTA-IV-B1 的组合定理；与 Node.js 的共同历史与分岔的见证。异步 servlet 等登记为 DELTA-O48、DELTA-O49 | `implementations/models/source/`、[`delta-iv-d.md`](delta-iv-d.md) |
@@ -94,7 +96,8 @@
 <!-- entry limitations-scope 3509 -->
 | 提前响应的组合安全（DELTA-IV-B1） | 限于 HTTP/1.1 的一条上游连接、不使用流水线的代理。双方对请求边界与响应定界的一致是假设（DELTA-O43、DELTA-O44）；以关闭定界或截断的响应没有研究。Node.js 的机制是对源码的阅读，没有证明；默认配置的结论以第一个请求及时到达为前提。到 SD 2.1 的对应见下一行；字节级的 nginx 角色只接上了 nginx + nginx 的一条连接（DELTA-IV-B3，DELTA-O46）。`EarlyExact.exact_weak` 的必要性只对它写明的一类源站与代理成立 |
 | 单连接归属到 SD 2.1（DELTA-IV-B2） | 单位是抽象的段与项，对应建立在 `TRLink` 的连接接口上，不是字节级的 HTTP/1.1 结论（DELTA-O46）。两个方向的边界一致由定理列为需要证明的条件，目前只为 nginx + nginx 的一条连接证明过（DELTA-IV-B3，DELTA-O43、DELTA-O44）。中间响应与最终响应的区别不在映射之内（DELTA-O50）。源站较弱时使用的 `Same_words` 是充分条件，不是最弱的条件；只增加头部终点一致不够。`ConnSafe.late_exact` 是对一类源站说的，不是对某个具体源站 |
-| 一条 nginx + nginx 连接的 SD 2.1 结论（DELTA-IV-B3） | 函数模型上的结论，限于单个客户端与第一条上游连接，执行域与前提同 DELTA-III-C2。没有连接池或多客户端的结论：各连接的共同历史与 `TRLinkReal.Registers` 的其余四项仍须证明（DELTA-O52）。以关闭定界的响应与转发中间响应不在内（DELTA-O46、DELTA-O50）。拒绝之后，源站看了被拒请求的多少内容没有记录，只记第一个八位组。五项义务须与执行对应（`ConnBook.runs`）一起证明才能得到结论；两者合起来充分，没有证明必要；较弱源站的最弱条件未知（DELTA-O51）。Node.js 与 Tomcat 没有接入 |
+| 一条 nginx + nginx 连接的 SD 2.1 结论（DELTA-IV-B3） | 函数模型上的结论，限于单个客户端与第一条上游连接，执行域与前提同 DELTA-III-C2。没有连接池或多客户端的结论：各连接的共同历史仍须证明；`TRLinkReal.Registers` 的五项只对单个客户端、第一条上游连接证明过（DELTA-IV-B4，DELTA-O52）。以关闭定界的响应与转发中间响应不在内（DELTA-O46、DELTA-O50）。拒绝之后，源站看了被拒请求的多少内容没有记录，只记第一个八位组。五项义务须与执行对应（`ConnBook.runs`）一起证明才能得到结论；两者合起来充分，没有证明必要；较弱源站的最弱条件未知（DELTA-O51）。Node.js 与 Tomcat 没有接入 |
+| nginx + nginx 整链的登记与实际取材（DELTA-IV-B4） | 函数模型上的结论，执行域同 IV-XXIV：单个遵守 RFC 9112 的客户端、定长正文，客户端连接满足保持条件。对上游连接不再要求保持条件。第一条之后的上游连接在这个域内没有响应，所以没有连接池或多连接的结论（DELTA-O52）。B3 适用域中的分块正文没有进入整链结论 |
 | 任意字节的客户端（DELTA-III-D） | 只说代理到源站的第一条连接。IV-XV 的定理同时谈客户端到代理的连接，仍要求严格的客户端（DELTA-O61）。源站换成别的软件时，转发范围内不严格的字节要另外判断（DELTA-O62）。上游主机名须非空并能写进字段行；分块正文累计长度小于 $2^{63}$（DELTA-O41）。函数合同与到 C 源码的对应同 DELTA-III-C2。见 [`delta-iii-d.md`](delta-iii-d.md) 第三、六节 |
 
 <!-- entry limitations-scope 3510 -->
@@ -195,9 +198,11 @@
 - [`delta-iv-b1.md`](delta-iv-b1.md)：源站提前响应时的组合安全。先读第一、三节，再读第四节的见证表。代码先读 `implementations/models/source/EarlyConn.v`，再读 `EarlySafe.v` 与 `EarlyExact.v` 的定理陈述，然后读 `NodeSource.v` 开头的机制说明。
 - [`delta-iv-b2.md`](delta-iv-b2.md)：单连接归属与 SD 2.1 的关系。先读第一、三节，再读第五节的接口与第九节的剩余假设。代码先读 `implementations/models/attribution/ConnSide.v`，再读 `ConnSafe.v` 的定理陈述。
 - [`delta-iv-b3.md`](delta-iv-b3.md)：实现要证明什么才能使用单连接定理，以及 nginx + nginx 的实例。先读第一节与第十节。代码先读 `implementations/models/attribution/ConnDuty.v` 与 `implementations/conn/NgxBook.v` 的定理陈述。
+- [`delta-iv-b4.md`](delta-iv-b4.md)：nginx + nginx 的整链结论与上游连接结论怎样合到一个执行上。先读第一、二节。代码先读 `implementations/whole/OneRegister.v` 开头的说明与 `one_registers`。
 
 <!-- entry guide-paths 8439 -->
 - [`delta-iv-d.md`](delta-iv-d.md)：Tomcat 与 Node.js 的对照。先读 [`delta-iv-b1.md`](delta-iv-b1.md)，再读第二节的机制表与第三节。代码先读 `TomcatSource.v` 开头，再读 `TwoSources.v`。
+- [`delta-iv-q1.md`](delta-iv-q1.md)：nginx、HAProxy 接 Node.js、Tomcat 时，提前响应会不会交错。先读第一节的条件与证据等级。代码先读 `implementations/models/source/NodeCause.v` 开头，再读 `implementations/conn/NodeNgx.v`。
 
 <!-- entry theorems-lines 3625 -->
 
@@ -426,6 +431,19 @@
 | `NgxAnyClient.same_ends` | 源站读完的第 n 个请求就是代理写出的第 n 个请求，首尾位置相同 | 上述前提与 `ChunkSized` |
 | `NgxAnyClient.any_client_safe` | 没有 SD 2.1 失步；用于请求 n 的响应内容来自源站对第 n 个请求的响应 | 同上 |
 | `LooseRun.not_strict`、`LooseRun.loose_run`、`NgxAnyClient.loose_client_safe` | 存在这样的执行：请求不是任何严格请求，被原样转发，完整读入，没有失步 | 具体执行 |
+
+## 实现差分语义库 DELTA-IV-B4（统一 nginx 实现证明）
+
+见 [`delta-iv-b4.md`](delta-iv-b4.md)。执行域是 IV-XXIV 的 `FrontRun.front_hist` 与 `BDom`，前提是函数合同、主机名不为空与 `Expecting`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `OneDomain.body_at` | 整链历史的每个时刻，两个 nginx 都在 `BodyPair.BodyDomain` 内 | 上述执行域与前提 |
+| `PartLink.fits_near`、`PartLink.join_run`、`PartLink.join_quiet` | 上游连接的历史只要不超出整链的事实，就能与客户端连接合成一个 `TRLink.JRun`，没有登记层的失步 | `Within`，登记满足 `Rightly` |
+| `OneConnUp.up_near`、`OneConnUp.up_same` | DELTA-IV-B3 的历史满足 `Within`，并与 nginx 自己的记录一致 | 上述执行域与前提 |
+| `OneRegister.one_registers` | 一个执行上同时有 `JRun`、`Registers` 五项、没有 `Link_desync`、没有 `Real_desync` | 另需客户端连接满足 `Kept_down` |
+| `OneRegister.one_real_source` | 客户端用于请求 i 的八位组，实际取自上游的内容都是为代理替请求 i 发出的请求生成的 | 同上 |
+| `OneWit.passed_page_one` | 源站拒绝、代理转发错误页的执行满足全部条件，并且确有取自上游的八位组 | 见证 |
 
 <!-- entry theorems-lines 3634 -->
 

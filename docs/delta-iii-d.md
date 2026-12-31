@@ -89,11 +89,38 @@
 | --- | --- | --- |
 | DELTA-O61 | IV-XV 的安全定理（`PairSafe`、`WholeSafe`）同时谈客户端到代理的连接，仍要求客户端按严格文法发请求。本阶段只去掉代理到源站一侧的要求 | 可能。客户端连接上的边界由客户端与代理共同决定，要先说明不严格的客户端认为自己的请求在哪里结束 |
 | DELTA-O62 | 源站不是 nginx 时，`Passable` 中不严格的字节怎样读 | 会。对每个源站都要另外判断。`Passable` 给出了需要考虑的全部输入 |
-| DELTA-O63 | IV-XVIII、IV-XX、IV-XXIV 把每条连接写成 HF-X 的一个执行。HF-X 的客户端只按严格文法写请求，所以对代理到源站的连接，这些定理现在明写一个条件：代理写出的请求是严格的（`OverNgx.Writes`）。它以前隐含在执行域里，这些定理的范围没有缩小，也没有随本阶段扩大 | 不会改变上面的结论：`any_client_safe` 不用这个条件。缺的是把含不严格请求的整条链路接到 `TRLink.JRun` |
+| DELTA-O63 | IV-XVIII、IV-XX、IV-XXIV 把每条连接写成 HF-X 的一个执行。HF-X 的客户端只按严格文法写请求，所以对代理到源站的连接，这些定理现在明写一个条件：代理写出的请求是严格的（`OverNgx.Writes`）。它以前隐含在执行域里，这些定理的范围没有缩小，也没有随本阶段扩大 | 不会改变上面的结论：`any_client_safe` 与整链的 `OneRegister.one_registers`（DELTA-IV-B4）都不用这个条件。缺的只是用 HF-X 的客户端表示写出不严格请求的 nginx |
 | DELTA-O41 | 分块正文累计长度的上限 | 不会，实际中达不到 |
 | DELTA-O9、O35 | 多条上游连接、连接池、多个客户端 | 见选题 A |
 
 按 2026-12-31 的研究策略，只证明直接决定安全结论的部分。登记后暂缓的辅助证明：HTTP/0.9 请求的联合见证；`Passable` 的每个元素是否都有执行能够产生（范围是否恰好）。
+
+### 登记（用户裁决，2026-12-31）
+
+用户裁决 **A**，同意合入，以完整检查通过为条件。
+
+| 编号 | 裁决 |
+| --- | --- |
+| DELTA-O14 | 代理到源站方向关闭 |
+| DELTA-O38 | 当前执行域内关闭 |
+| DELTA-O61、O62、O63 | 保留 |
+| DELTA-F61 | 接受模型修正 |
+| DELTA-F41 | 合并回归，见下 |
+
+<a id="f41"></a>
+### 合并回归（DELTA-F41）
+
+在 IV-XXIV（PR #1081）、DELTA-IV-B4（PR #1084）与本阶段合并后的版本上，重新编译 `implementations/pair`、`implementations/conn` 与 `implementations/whole`，全部通过。三个定理的陈述与证明文字都没有改动，都没有公理；`both_registers` 所用的 `Kept_b` 现在明写了“严格”这一条，以前它隐含在执行域里。它们的前提如下，“严格”指代理写给源站的请求合于严格文法（`OverNgx.Writes`）：
+
+| 定理 | 说什么 | 客户端 | 要求“严格”吗 | 其余前提 |
+| --- | --- | --- | --- | --- |
+| `NgxAnyClient.any_client_safe` | 第一条上游连接 | 任意字节 | 不要求 | `BodyDomain`、两份函数合同、`Expecting`、主机名非空 |
+| `OneRegister.one_registers` | 整链，上游一侧用 nginx 自己的记录 | 严格 | 不要求。`Kept_down` 只谈客户端连接 | 整链历史在 `BDom` 中、`Kept_down`、两份函数合同、`Expecting`、主机名非空 |
+| `RefuseTaken.both_registers` | 整链，上游一侧写成 HF-X 的执行 | 严格 | **要求**，含在 `Kept_b` 对上游连接的一半中 | 同上，但用 `Kept_b` 代替 `Kept_down` |
+
+- 所以明写 `OverNgx.Writes` 没有破坏原有结论，它只留在 `both_registers` 这一类定理中。整链的无失步结论已由 `one_registers` 在没有这个条件时给出。
+- **任意客户端的结论只到第一条上游连接。** 不能把 `any_client_safe` 与 `one_registers` 合起来说成“任意客户端的整链安全”：整链的历史 `FrontRun.front_hist` 里，客户端由 RFC 9112 的发送方规则生成，任意字节的客户端没有对应的历史（DELTA-O61）。
+- `Reach`（含在 `BDom` 中）现在对主机名的要求是 `HostOk`，对客户端的字节没有要求。
 
 ## 七、证明在哪里
 
