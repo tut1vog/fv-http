@@ -746,6 +746,8 @@ F365 也在本轮：`HSH3Made.grounded_not_from_wire` 说「生成之前读过�
 
 - **三个版本的提前响应都有了跨执行的独立性定义（FS-IV，闭合）。** “不依赖未收到的内容”按各版本自己的可见历史陈述，已到达而没有读取的内容算作已收到（`FSH1Early.unread_counts`、`FSH2Early.cross_stream`）。HTTP/2 与 HTTP/3 上，每条合规连接都来自某个独立且总是合规的服务器，独立性不改变单条连接的合规执行域（`FSH2Seen.end_exact`、`FSH3Serve.conf_served`）。HTTP/1.1 按正式的 HEAD 解释则会变小：服务器在方法到齐之前作答时，有的连接只是碰巧合规（`FSH1Early.blind_exact`、`FSH1Early.hex_not_blind`）。正式解释下已有的失步不是服务器偷看未到达的内容造成的（`FSH1Early.formal_no_blind`）。HTTP/1.1 没有对应的明文，这项义务已裁定为 Admissible，主解释（[D11](fs-i-a.md#d11)），较宽的 `FSInterp.Conf` 保留。见[报告](fs-iv.md)。
 
+- **标准读取规则下，SD 2.2 的判定不依赖假设的后续执行（FS-V-A，已闭合）。** HTTP/1.1 的冻结定义登记“请求承诺”，它由没有发生的后续执行、读取规则和双方配置决定。去掉承诺后，标准读取规则下每条执行的 `Viol`、`Pending`、`Safe` 都不变（`FSPledge.free_exact`、`FSPledge.free_states`），九种代理组合同样成立（`FSPledgeNine.final_free_states`）。任意 `Solid` 规则下，判定不同，当且仅当 `FSPledge.Misbound` 成立而且去掉承诺后没有失步（由 `FSPledge.free_split`）；`Misbound` 指服务器被约束取走的区间，与任何一个已开始的请求都不能在起点和长度上同时相等。三个版本的正式合规入口上，RFC 解释只决定哪些执行进入讨论范围：被一种解释拒绝的执行里，`Safe` 与失步都有（`FSVerdictH1.h1_apart`、`FSVerdictH2.h2_apart`、`FSVerdictH3.h3_apart`）；HTTP/3 的对照包含尚未正式认可的解释。冻结定义没有改动。见[报告](fs-v-a.md)。
+
 - **SD 2.2 的取材可以保守地多登记（FS-V-C）。** 固定其他事实与时刻，只增加代理登记的取材，失步不会消失（`FSTakeNine.take_viol`）；因此登记覆盖了全部实际取材时，登记为 `Safe` 推出实际为 `Safe`（`FSTakeNine.take_safe`、`FSTakeNine.reg_safe`）。反过来，登记中的失步只有在它指出的错误取材确实发生，或者某条连接自身失步时，才是实际的失步（`FSTake.viol_back`）。取材登记缺失或来源未登记时，`Safe` 可以是错的（`FSTakeEx.nine_takings`）。上游为 HTTP/3 时，取材集合相同而先后不同，裁决可以相反（`FSTakeEx.moment_matters`）。见[报告](fs-v-c.md)。
 <!-- END entry results-main -->
 

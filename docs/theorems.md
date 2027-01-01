@@ -5639,6 +5639,22 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `FSH2Seen.acts_local2`、`FSH2Seen.end_exact`、`FSH2Seen.message_exact` | HTTP/2 服务器可做的动作只取决于可见历史；独立性不改变单条连接的合规域 | 后两项分别对连接规则与消息规则 |
 | `FSH2Early.early_streams`、`FSH2Early.cross_stream`、`FSH2Early.early_served` | 两条流上的提前响应见证；参考其他流已到达的内容仍然独立；见证来自总是合规的独立服务器 | 无 |
 | `FSServer.servers1_is`、`FSServer.Two.servers2_is`、`FSServer.Three.servers3_is` | 对所有总是合规的独立服务器陈述的结论，等价于哪个连接域上的结论 | 单条连接的性质 |
+## SD 2.2 的判定与请求承诺（FS-V-A）
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `FSPledge.pledge_all` | SD 2.2 的事实恰好是实际发生的事实加上请求承诺 | 无 |
+| `FSPledge.pledge_asked` | 承诺的区间就是当前执行中已经开始的一个请求 | 标准读取规则 |
+| `FSPledge.more_message`、`FSPledge.pledge_message`、`FSPledge.more_parts` | 整体取走整体写出的消息，不产生任何一种失步 | 各见陈述 |
+| `FSPledge.free_exact`、`FSPledge.free_core` | SD 2.2 失步 ⇔ 去掉承诺后失步；核心同样等价。没有双重否定 | 标准读取规则，`RRun` 的执行 |
+| `FSPledge.free20_exact` | SD 2.0 上的直接形式，加强 `HSDPledge.desync1_iff` | 标准读取规则 |
+| `FSPledge.free_states` | `Viol`、`Pending`、`Safe` 分别保持 | 同 `free_exact` |
+| `FSPledge.free_split`、`FSPledge.free_when`、`FSPledge.free_not_all` | 任意规则下，SD 2.2 失步 ⇔ 去掉承诺后失步或 `Misbound`；所以判定不同 ⇔ `Misbound ∧ ¬Desync0`；确有不同的例子 | 读取规则满足 `Solid` |
+| `FSPledgeNine.free_gap`、`FSPledgeNine.final_free`、`FSPledgeNine.final_free_states` | 九种代理组合上的精确条件、等价与状态保持 | `JRun` 与 `Goods`；后两项要求标准读取规则 |
+| `FSPledgeEx.held_stands` | 标准规则下承诺确实出现，而判定相同 | 具体执行 |
+| `FSVerdictH1.h1_apart`、`FSVerdictH2.h2_apart`、`FSVerdictH3.h3_apart` | 一种解释接纳、另一种拒绝的执行中，`Safe` 与失步都有。HTTP/1.1 是两条连接，HTTP/2 与 HTTP/3 是同一条连接 | 正式合规入口 |
+| `FSVerdictH1.config_kept`、`FSVerdictH1.config_shared` | 同一条执行在两组配置下都可达时，三种状态相同；这样的执行存在 | 单条连接，各自的标准读取规则 |
+| `FSVerdictH1.reader_changes` | 改变实际的读取规则可以改变判定 | 具体执行 |
 ## SD 2.2 的实际取材与登记取材（FS-V-C）
 
 | 定理 | 内容 | 前提 |
