@@ -247,9 +247,9 @@ SK-Q6 的工作仍为暂缓，HS690 按 K3 归档。
 | COV-32 | 客户端用 HTTP/2 访问 HAProxy，以及到 HTTP/1.1 的转换，没有模型 | SK-Q1：`BL-HAP-NODE/1`、`BL-HAP-TOM/1`；SK-Q3：三个 HAProxy 基线 | DELTA | 未排期 |
 | COV-44 | 程序重载、退出与内存分配失败时的行为。它们可能在任意时刻截断请求或响应、关闭或更换连接，现有的无失步与归属证明没有说到这些执行。编号最初只为 HAProxy 接 nginx 登记，这里用于全部部署基线；nginx 一侧，分配失败时的静默结束[已在模型中（L31）](delta-iii-a.md)，重载与退出没有 | SK-Q1 至 SK-Q4：全部部署基线。不影响 SK-Q5 的 NO | DELTA | 未排期 |
 | SK-Q6-O1 | 从规范义务推出合规执行是否满足条件定理，并判断现有见证是否合规。规范本身要求什么，已拆给 [FS-S7](#fs-work) | SK-Q6：`BL-H2/1`、`BL-H3/1` | SK | 等待 FS-S7 |
-| FS-S7 | SK-Q6-O1 的规范部分：规范是否要求响应内容确实为同一条流上的请求生成，是否要求客户端按该流对应的请求使用响应。候选见 [FS-I-A](fs-i-a.md#assoc) | SK-Q6：`BL-H2/1`、`BL-H3/1` | FS | 分类已裁决（[D9、D10](fs-i-a.md#rulings)）；义务的形式化与两项端点前提的对应未完成 |
+| FS-S7 | SK-Q6-O1 的规范部分：规范是否要求响应内容确实为同一条流上的请求生成，是否要求客户端按该流对应的请求使用响应。候选见 [FS-I-A](fs-i-a.md#assoc) | SK-Q6：`BL-H2/1`、`BL-H3/1` | FS | 分类已裁决（[D9、D10](fs-i-a.md#rulings)）；HTTP/2 部分已由 [FS-II](fs-ii.md) 交付，整改等待复验，HTTP/3 部分未完成 |
 | HSD-H3-C1 | 服务器读到请求之前就响应是否合规。合规则给出 NO 的候选。规范解释的候选见 [FS-I-A](fs-i-a.md#h3) | SK-Q6：`BL-H3/1` | SK | 已裁决（[D8](fs-i-a.md#rulings)）：零字节作答为 Unresolved，至少一个字节为 Admissible。对 NO 候选的影响待判断 |
-| HS-F387 | HTTP/2 两个形式化执行域的对应。合规域上的结论需要它才能移到来源层 | SK-Q6：`BL-H2/1` | FS | 未完成，列入 [FS-S4](#fs-work) |
+| HS-F387 | HTTP/2 两个形式化执行域的对应。合规域上的结论需要它才能移到来源层 | SK-Q6：`BL-H2/1` | FS | 评审通过，闭合（2027-01-01）：[FS-II](fs-ii.md#hsf387)（`FSH2Dom.exact_any`、`FSH2Src.move_domain`），引用时写明三项限定 |
 
 - **IV-O606**（nginx 的 C 程序与模型步骤对应）是 P2，暂停。它决定结论能否说到程序，不是上表各行的首要义务。其他实现的源码对应同样处理。
 - 各报告中其余的编号继续有效。它们成为某一行的首要障碍时，再加入上表。
@@ -498,11 +498,11 @@ flowchart LR
 | FS-S1 | RFC 多解释审查与正式分类 | 分类已裁决。[FS-I-A](fs-i-a.md#rulings) 的 D1 至 D10 自 2026-12-31 起生效 | P0 |
 | FS-S2 | HTTP/1.1 参数化合规执行域 | [FS-I-B](fs-i-b.md) 已闭合（`theories/FSInterp.v`、`theories/FSOrder.v`、`theories/FSApart.v`） | P0 |
 | FS-S3 | HTTP/1.1 与 SD 2.1 的通用接口 | [FS-I-B](fs-i-b.md#六接入-sd-21fs19) 已闭合（`theories/FSUse.v`） | P0 |
-| FS-S4 | HTTP/2 合规执行域与来源执行域对应 | HS-F387 未完成 | P0 |
-| FS-S5 | HTTP/2 多解释接入联合执行 | 局部完成 | P0 |
+| FS-S4 | HTTP/2 合规执行域与来源执行域对应 | 评审通过，HS-F387 闭合：[FS-II](fs-ii.md#hsf387) | P0 |
+| FS-S5 | HTTP/2 多解释接入联合执行 | 评审通过，限定范围内完成：[FS-II](fs-ii.md)（`theories/FSH2Conf.v`、`theories/FSH2Use.v`）。不含推送、隧道与优先级 | P0 |
 | FS-S6 | HTTP/3 多解释接入联合执行 | 局部完成 | P0 |
-| FS-S7 | HTTP/2、HTTP/3 请求与响应关联的规范义务 | SK-Q6-O1 的规范部分，未完成。包括合法处理与复用关系的形式化，以及 `By_filing`、`By_stream` 中哪一部分可由协议关联义务推出 | P0 |
-| FS-S8 | 跨角色、跨解释的组合执行 | 部分完成。HTTP/1.1 单连接已由 [FS-I-B](fs-i-b.md) 交付，HTTP/2、HTTP/3 未完成 | P0 |
+| FS-S7 | HTTP/2、HTTP/3 请求与响应关联的规范义务 | HTTP/2 部分由 [FS-II](fs-ii.md) 交付，FS-F08 至 FS-F10 已整改，等待复验：`By_filing` 已作逻辑分解，响应语义与来源登记已分开。HTTP/3 的 `By_stream` 与合法复用条件本身的形式化未完成 | P0 |
+| FS-S8 | 跨角色、跨解释的组合执行 | 部分完成。HTTP/1.1 单连接已由 [FS-I-B](fs-i-b.md) 交付，HTTP/2 单连接由 [FS-II](fs-ii.md) 交付，HTTP/3 未完成 | P0 |
 | FS-S9 | 协议转换的多解释语义 | 部分完成 | P1 |
 | FS-S10 | SD 2.1 表达能力维护 | 按需推进 | 持续 |
 | <a id="fs-s10-a"></a>FS-S10-A | 响应边界承诺审查：冻结的 SD 以生成文本的终点为响应边界，与主解释 H₁-发送不相容（`FSHead.sent_counter`、`FSHead21.sent21`） | 完成。[三层方案](fs-s10-a.md)已由用户采纳（2026-12-31），SD 2.1 保持冻结，SD 2.2 候选版本由下一行承接 | P0 |
