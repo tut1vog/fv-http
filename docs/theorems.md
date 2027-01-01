@@ -3181,6 +3181,24 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `ChunkTwo.chunks_beside`、`ChunkTwo.chunks_told` | 一个客户端停在分块正文中间，另一个完成分块交换并复用连接；上面的一般定理用在它的终点 | 具体执行 |
 | `ChunkTwo.bad_beside` | 在同一个连接池上，又一个客户端的块长度不合法，代理以 400 拒绝，连接不变 | 代理一层的具体执行，不含客户端的规则 |
 
+## 任意外部输入的整链语义 DELTA-D2-A
+
+见 [`delta-d2-a.md`](delta-d2-a.md)。nginx 代理与 nginx 源站的函数模型，默认的请求缓冲；客户端可以发送任意字节；机制前提 `PoolView.Alone`。没有无失步的结论。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `OuterClient.alike_step`、`OuterWorld.strict_outer` | D1-B 的执行原样嵌入，客户端的发送、接收、自述与使用相同 | `ChunkWorld.phist_c` |
+| `OuterWorld.phist_shown`、`OuterWorld.outer_base` | 代理、连接池与源站的已有事实对任意客户端成立 | `OuterWorld.phist_o`，任意接收规则 |
+| `OuterWorld.words_apart` | 更换每个客户端的自述与使用对象，代理与源站在每个时刻的状态不变 | 任意执行 |
+| `OuterFacts.took_sent`、`OuterFacts.took_apart`、`OuterFacts.nine_last` | nginx 读到的请求各占客户端发送的一段字节，首尾相接，互不重叠；没有版本号的只能是最后一个 | 函数模型的契约；任意字节 |
+| `OuterFacts.meant_is_read`、`OuterFacts.claim_is_read` | 双方从同一字节开始，客户端发出了自述的严格请求，则 nginx 读到的就是它（内容一致与严格合法是前提） | 同上；前后可以是任意字节 |
+| `OuterFacts.said_one`、`OuterFacts.fact_keeps` | 客户端的自述与 nginx 的一个请求：区间一致、区间不符、没有说明，必居其一；区间一致以后不变。不表示内容或消息一致 | 无 |
+| `OuterFacts.strict_means` | 严格客户端的自述就是 nginx 读到的请求，编号相同 | `ChunkWorld.phist_c` |
+| `OuterFacts.three_names` | 源站读完的请求对回尝试、客户端、nginx 的请求次序与发送的字节，正文相同 | 函数模型的契约、上游名字非空、`ChunkWorld.Sendable` |
+| `OuterFacts.at_hand`、`OuterFacts.answer_told`、`OuterFacts.use_said` | 正在读取的请求的起点与没有上游字节；响应的产生者；`used_for` 的结果有使用记录为依据（只取第一条，全部记录是 `OuterClient.uses`） | 任意时刻 |
+| `OuterTwo.outside_beside` | 400、413 两类正文拒绝、trailer、没有版本号的请求、三种自述，与连接复用在同一个执行中 | 具体执行；块扩展长度任取足够大 |
+| `OuterTwo.loose_through`、`OuterTwo.hundred_beside`、`OuterTwo.meant_else` | 不严格的请求到达源站；`100 Continue` 被用作中间响应；自述改变而程序状态不变 | 具体执行 |
+
 ## HTTP 标准安全性 HS-IV-F（HS171–HS180）
 
 见 [`hs-iv-f-v1.md`](hs-iv-f-v1.md)。

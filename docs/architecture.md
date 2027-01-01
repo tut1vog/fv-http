@@ -337,6 +337,7 @@ flowchart TD
 | `HFMulti.final_case` 的两支定界划分 ⇄ 末条响应的记录（HS260、HS261） | 已证：左支不约束客户端如何收尾，排除右支只需 `HSGot.opens`（`HSGot.sim_client_step_open`、`HSGot.steady_siminv_open`），协议切换收尾进入结论 | `theories/HSGot.v` | HS262 的运行级前提、`ByClose` 一支（HF-III-H3） |
 | 多客户端执行模型（DELTA-V）→ 含拒绝的多客户端执行（DELTA-D1-A） | 嵌入无前提，状态相同；去掉拒绝后回到原模型，前提 `No_nine`；函数模型 | `RefuseWorld.phist_wide`、`PoolRefuse.unrefused`；见证 `RefuseTwo.beside_a_refusal`、`RefuseTwo.refused_by_origin` | 代理用 `NgxProxyWide.pwide`，源站用 `NgxRefuse.wide`，没有新的程序规则；不接 SD，见 [`delta-d1-a.md`](delta-d1-a.md) |
 | 含拒绝的多客户端执行（DELTA-D1-A）→ 含客户端分块请求的多客户端执行（DELTA-D1-B） | 嵌入无前提，状态相同；新的步骤只在代理的客户端一侧，以 `Sendable` 为前提；函数模型 | `ChunkWorld.phist_chunks`、`ChunkWorld.new_is_proxy`；见证 `ChunkTwo.chunks_beside` | 代理用 `NgxProxyChunk.pbody`，源站用 `NgxChunk.body_step`，没有新的程序规则；不接 SD，见 [`delta-d1-b.md`](delta-d1-b.md) |
+| 含客户端分块请求的多客户端执行（DELTA-D1-B）→ 任意客户端的多客户端执行（DELTA-D2-A） | 嵌入无前提，代理与源站的状态相同，客户端的发送、接收、自述与使用相同；函数模型 | `OuterWorld.strict_outer`、`OuterFacts.strict_means`；见证 `OuterTwo.outside_beside`、`OuterTwo.loose_through` | 代理与源站没有新的步骤；不接 SD，见 [`delta-d2-a.md`](delta-d2-a.md) |
 
 | `HFMulti.conn_log_split` 的 `l ++ o` 分解 ⇄ `HFMulti.Steady` 的那个界（HS274 的第一步） | 已证：界只有在服务器**回答了**连接级记录时才被破坏，条件弱化为 `HSFree.IdleUnanswered`（`HSFree.jrun_steady_idle_unanswered`） | `theories/HSFree.v` | HS274 本身的判定 |
 
