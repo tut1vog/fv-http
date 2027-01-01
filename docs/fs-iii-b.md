@@ -9,7 +9,7 @@
 3. 消息何时可以宣告完整已有定论：流已结束并且已经读完（`FSH3Done.Read_out`）。不加这项义务时，没有失步，当且仅当没有 `Astray`，并且所有完整声明都没有落空（`FSH3Done.done_exact`）。**读够 `Content-Length` 不等于消息完整**（`FSH3Full.length_not_whole`）。
 4. 正式接口建立在 [SD 2.2](sd2-2.md) 上：失步的判定、充分条件与没有未定的结束位置都已证明（`FSThree22.full22_verdict`、`FSThree22.full22_safe`）。SD 2.1 只保留历史对应。[FS-III-A 发现的误判](fs-iii-a.md#七接到-sd-21fs52)不再出现（`FSH3Entry.next_ahead`）。
 5. 三个版本用同一个接口交付 SD 2.2，由 Rocq 检查（`theories/FSThree22.v`）。每个版本都直接给出了同一条连接上的三种登记：正确、只有来源错误、只有使用错误。准确的范围是：在允许任意内部来源与使用登记的合规执行域上，没有只看连接的性质能恰好挑出没有失步的执行（`FSThree22.h1_blind`、`FSThree22.h2_blind`、`FSThree22.h3_blind`）。它不说明[这几件事](#blind-scope)。
-6. 服务器提前响应的独立性只在 HTTP/3 上形式化，HTTP/1.1 与 HTTP/2 没有对应定义。这是三版本之间目前最明显的缺口，见[第八节](#delivery)。
+6. 服务器提前响应的独立性在本阶段只有 HTTP/3 的定义。HTTP/1.1 与 HTTP/2 由 [FS-IV](fs-iv.md) 补齐，HTTP/3 与消息规则的组合由 [FS-IV-B](fs-iv-b.md) 完成。
 
 ## 一、请求身份与流（FS53）
 
@@ -268,7 +268,7 @@ ReceivedContentLength = DeclaredContentLength 不能推出 MessageComplete。下
 | --- | --- | --- | --- |
 | **连接合规** | `FSInterp.Conf`；各端 `FSInterp.Conforms`，HEAD 义务 `FSInterp.HeadJoint` | `FSH2Conf.Conf`；各端 `FSH2Conf.EndConf` | `FSH3Conf.Conf`；各端 `FSH3Local.EndConf` |
 | **消息合规** | 没有单独的定义。分帧与按方法的成帧已在 HF 的步骤中，方法与字段的其他语义没有形式化 | `FSH2Msg.Asks`、`FSH2Msg.Answers` | `FSH3Msg.Asks`、`FSH3Msg.Shaped`、`FSH3Msg.Answers` |
-| **服务器行为合规** | **没有形式化**。只有单条执行上的作答时机（S₀、S₁、S₂） | **没有形式化**。作答前已读到请求头部（`FSH2Msg.knows_request`），但不依赖未到达内容这一点没有写成跨执行的性质 | `FSH3Early.Independent`、`FSH3Serve.Good` |
+| **服务器行为合规**（后续由 [FS-IV](fs-iv.md)、[FS-IV-B](fs-iv-b.md) 补齐） | `FSH1Early.Kept` | `FSH2Seen.Kept2`、`FSH2Seen.KeptM` | `FSH3Serve.Good`；加上消息规则与完成义务 `FSH3Duty.Kept3` |
 | **事务证据：来源** | `TRMade1.Made_in_turn` | `TRMade2.Grounded2`、`TRMade2.Own_source` | `FSH3Entry.Timely_open`、`HXMade3.Own_stream` |
 | **事务证据：协议关联** | 按次序，由 `FSInterp.ClientConf` 推出；两端计数一致（`Counted_alike`）**要另外证明** | 流映射 `FSH2Resp.stream_map` | 流映射 `FSH3Resp.stream_map` |
 | **事务证据：实际使用** | `TRMade1.Used_as_filed` | `TRMade2.By_filing` | `TRMade3.By_stream` |
@@ -288,7 +288,7 @@ ReceivedContentLength = DeclaredContentLength 不能推出 MessageComplete。下
 | --- | --- |
 | 由 RFC 语义得到，已证明 | 两端对单元、字段与方法的理解一致；协议关联；HTTP/2 合规连接本身不显示失步（`FSThree.h2_quiet`） |
 | 由端点提供证据 | 来源；实际使用；HTTP/3 的完成义务 `Read_out`，可由 `Prompted` 证明；HTTP/3 服务器的独立性 |
-| 还没有形式化 | HTTP/1.1 与 HTTP/2 服务器行为的跨执行独立性；复用的合法条件；HTTP/1.1 的其他消息语义；推送、CONNECT 与 0-RTT |
+| 还没有形式化 | 复用的合法条件；HTTP/1.1 的其他消息语义；推送、CONNECT 与 0-RTT |
 
 **共同定理**（`FSThree22.h1_final`、`FSThree22.h2_final`、`FSThree22.h3_final`，各自的全部等级与读法）
 

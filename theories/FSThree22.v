@@ -44,7 +44,9 @@
     - [relay_rest]: where no connection has a desync, a desync is of the
       intermediary: what it took is for a request that it was not sent for,
       or it took it too early.  The rules of an intermediary are FS-S9.
-    No axiom. *)
+
+    Which executions of [FullMessageConf22] a server that is independent and
+    always keeps the rules can have: [FSH3Duty].  No axiom. *)
 From Stdlib Require Import List Bool Arith ZArith Lia.
 From FvHttp Require Import Bytes Spec TRCommon TRDesync TRUnits TRRelay TRTalk TRLink TRLinks FSThree.
 From FvHttp Require HFConn HSDInterp HFHpack HFH2Fields HFServerConn HFClientConn HFXRun HFXInst QARead QABound TRHop TRMade1 TRMade2 TRSides FSInterp FSUse FSLocal HSDH1 HSIdle HSRefuse TRSettled HSDSd21 TRLinkOld FSEnd FSEnd21 FSCand FSCandSide FSCandState FSJoinState FSFinal FSFinalNine HFH2Control FSH2Local FSH2Conf.
