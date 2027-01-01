@@ -117,7 +117,7 @@ Proof.
 Qed.
 
 (** ** The texts *)
-Lemma texts_there : exists ll v, Partly px qu n ll v m /\ len (text_ ll v) = w0 /\ (forall i e, nth_error E i = Some e -> upto E i < w0 -> exists g, nth_error (gins 0 0 ll) i = Some g /\ ri_group g = D.e_no e /\ fin_of g = D.e_final e /\ ri_at g = upto E i /\ upto E (S i) <= stop g /\ (D.e_upto e = D.Whole -> stop g = upto E (S i))) /\
+Lemma texts_wire : exists ll v, text_ ll v = firstn w0 (texts E) /\ Partly px qu n ll v m /\ len (text_ ll v) = w0 /\ (forall i e, nth_error E i = Some e -> upto E i < w0 -> exists g, nth_error (gins 0 0 ll) i = Some g /\ ri_group g = D.e_no e /\ fin_of g = D.e_final e /\ ri_at g = upto E i /\ upto E (S i) <= stop g /\ (D.e_upto e = D.Whole -> stop g = upto E (S i))) /\
   (forall i g, nth_error (gins 0 0 ll) i = Some g -> (i < len E /\ upto E i < w0) \/ w0 <= ri_at g) /\
   (* the last group is one of which an octet is there *)
   (ll <> [] -> exists i e, nth_error E i = Some e /\ upto E i < w0 /\ len ll = S (D.e_no e)).
@@ -138,7 +138,7 @@ Proof.
     assert (Lv : len (text_ ll v) = w0) by (rewrite Tx, length_firstn; lia).
     assert (At : forall i e, nth_error E i = Some e -> upto E i < w0 -> exists g, nth_error (gins 0 0 ll) i = Some g /\ ri_group g = D.e_no e /\ fin_of g = D.e_final e /\ ri_at g = upto E i /\ upto E (S i) <= stop g /\ (D.e_upto e = D.Whole -> stop g = upto E (S i))).
     { intros i e Q Lw. assert (Li : i < k0) by (apply K; [apply nth_error_Some; congruence|exact Lw]). destruct (gr_at _ _ _ G i e ltac:(rewrite Nx by exact Li; exact Q)) as (g & G1 & G2 & G3 & G4 & G5 & G6). rewrite Ux in G4, G5, G6 by lia. exists g. auto 9. }
-    exists ll, v. split; [|split; [exact Lv|split; [exact At|split]]].
+    exists ll, v. split; [rewrite Tx; unfold NgxFacts.texts at 2; rewrite <- (firstn_skipn k0 E), map_app, concat_app, firstn_app; change (concat (map D.e_text (firstn k0 E))) with (texts E1); replace (w0 - len (texts E1)) with 0 by lia; cbn; now rewrite app_nil_r|]. split; [|split; [exact Lv|split; [exact At|split]]].
     + split.
       * clear - Ke So. assert (T : forall j q w, nth_error qu j = Some (q, w) -> (exists cl, ReqOctets strict w q cl) /\ (S j < len qu -> says_close (req_fields q) = false)) by (intros j q w N; split; [exact (so_tex So _ _ _ N)|exact (kp_sent _ _ _ _ Ke _ _ _ N)]).
         revert T. generalize qu as l. induction l as [|[q w] l IH]; intros T; [exact Logic.I|]. split; [exact (proj1 (T 0 q w eq_refl))|]. split; [intros Ne; apply (proj2 (T 0 q w eq_refl)); destruct l; [congruence|cbn; lia]|]. apply IH. intros j q0 w1 N. destruct (T (S j) q0 w1 N) as (A & B). split; [exact A|]. intros Q. apply B. cbn. lia.
@@ -154,6 +154,11 @@ Proof.
     + intros Nl. assert (Ps : 0 < k0) by (destruct (Nat.eq_dec k0 0) as [Q|Q]; [exfalso; apply Nl, Z; destruct E1; [reflexivity|cbn in L1; lia]|lia]).
       destruct (item_of (pred k0) ltac:(lia)) as (e & N). exists (pred k0), e. split; [exact N|]. split; [apply K; lia|]. apply (gr_len _ _ _ G). rewrite L1, Nx by lia. exact N.
 Qed.
+Lemma texts_there : exists ll v, Partly px qu n ll v m /\ len (text_ ll v) = w0 /\ (forall i e, nth_error E i = Some e -> upto E i < w0 -> exists g, nth_error (gins 0 0 ll) i = Some g /\ ri_group g = D.e_no e /\ fin_of g = D.e_final e /\ ri_at g = upto E i /\ upto E (S i) <= stop g /\ (D.e_upto e = D.Whole -> stop g = upto E (S i))) /\
+  (forall i g, nth_error (gins 0 0 ll) i = Some g -> (i < len E /\ upto E i < w0) \/ w0 <= ri_at g) /\
+  (* the last group is one of which an octet is there *)
+  (ll <> [] -> exists i e, nth_error E i = Some e /\ upto E i < w0 /\ len ll = S (D.e_no e)).
+Proof. destruct texts_wire as (ll & v & _ & H). exists ll, v. exact H. Qed.
 
 (** ** The execution has the same on it *)
 Section SEEN.
