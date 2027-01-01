@@ -649,6 +649,8 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - 想知道 HTTP/3 服务器可以多早作答、为什么“不依赖未收到的内容”不能从一条连接上看出来：读 [`fs-iii-a.md`](fs-iii-a.md)，定义在 `theories/FSH3Early.v`，反例在 `theories/FSH3Peek.v`。
 - 想知道 HTTP/3 读方何时可以认定消息完整：读 [`fs-iii-b.md` 第五节](fs-iii-b.md#g5)，证明在 `theories/FSH3Done.v` 与 `theories/FSH3Full.v`。
 - 想从任一 HTTP 版本的合规开始证明组合安全：从 `theories/FSThree22.v` 与 [`fs-iii-b.md` 第八节](fs-iii-b.md#delivery)开始。
+- 想知道服务器提前作答时可以参考什么、为什么“没有收到”与“没有读取”不同，以及这项要求何时改变合规执行域：读 [`fs-iv.md`](fs-iv.md)，共用的定义在 `theories/FSEarly.v`，给 SK 的接口在 `theories/FSServer.v`。
+- 想知道代理来源登记得不精确时，SD 2.2 的结论还能不能信：读 [`fs-v-c.md`](fs-v-c.md)，定义与一般定理在 `theories/FSTake.v`，反例在 `theories/FSTakeEx.v`。
 <!-- END entry guide-paths -->
 
 
