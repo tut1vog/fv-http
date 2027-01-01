@@ -52,6 +52,10 @@
 #   connections, and how each ended: the rule of the source for a second attempt
 #   is said without the model (TryRule.again), and the book of the attempts
 #   without a judgement and without what a client meant (TryBook, TryFacts);
+# - DELTA-D2-C1 (docs/delta-d2-c1.md): what an origin read, if the reading has
+#   an end and if it answered is said of the origin alone, with no proxy, no
+#   attempt and no client (NgxServe); the joint facts use no judgement
+#   (ServeJoint);
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -197,5 +201,11 @@ uses TryBooks "TRCommon|TRDesync|TRUnits|TRTwice|TRRelay|TRLink|TRMany|PoolRight
   IVPair.TryBook.trun IVPair.TryBook.Ended IVPair.TryBook.trials IVPair.TryFacts.on_wire IVPair.TryFacts.at_origin
 uses TryMany "$hap" 'ChunkWorld\.phist_any' "From IVPair Require TryFacts TryTwo." \
   IVPair.TryFacts.once_read_once IVPair.TryFacts.source_attempt IVPair.TryFacts.lost_still IVPair.TryTwo.retry_beside
+
+uses ServeAlone "NgxProxy|NgxProxyFacts|NgxProxyChunk|PoolView|PoolLoans|PoolWorld|ChunkWorld|TryBook|OuterClient|HFXRun|ClientRun|TRCommon|TRDesync" 'NgxSide\.s_lives' "From DMNginx Require NgxServe." \
+  DMNginx.NgxServe.reading_of DMNginx.NgxServe.Answered DMNginx.NgxServe.serves DMNginx.NgxServe.serve_run
+uses ServeFacts "$hap|HFXRun|ClientRun" 'ChunkWorld\.phist_any' "From IVPair Require ServeJoint." \
+  IVPair.ServeJoint.may_wait IVPair.ServeJoint.goes_on_alone IVPair.ServeJoint.handled IVPair.ServeJoint.refused IVPair.ServeJoint.made_once IVPair.ServeJoint.never_before
+uses ServeMany "$hap" 'OuterWorld\.phist_o' "From IVPair Require ServeTwo." IVPair.ServeTwo.serve_beside IVPair.ServeTwo.may_end
 
 finish_checks
