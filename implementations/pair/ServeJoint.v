@@ -87,15 +87,15 @@ Lemma can_step w c o' : Can_step w c o' -> Step w (World (w_ev w) (w_cl w) (w_px
 Proof. intros (u & E & S & C). exact (CaOrigin _ _ _ w c u o' E S C). Qed.
 Theorem may_wait h M n m c o' : hist h M -> n <= m -> m <= M -> w_or (h m) c = w_or (h n) c -> Can_step (h n) c o' -> Can_step (h m) c o'.
 Proof.
-  intros H Le Lm E (u & U & S & r & (z & Ez) & Cv). destruct (con_later _ _ _ _ _ _ H Le Lm U) as (u' & U' & On). destruct (XF.uo_wire _ _ On) as (x & Ex). exists u'. split; [exact U'|]. split; [rewrite E; exact S|]. exists r. split; [|exact Cv]. exists (z ++ x). rewrite Ex, Ez. apply app_assoc_reverse.
+  intros H Le Lm E (u & U & S & r & (z & Ez) & Cv). destruct (con_later _ _ _ _ _ _ H Le Lm U) as (u' & U' & On). destruct (XF.uo_wire _ _ On) as (x & Ex). exists u'. split; [exact U'|]. split; [rewrite E; exact S|]. exists r. split; [|exact Cv]. exists (z ++ x). rewrite Ex, Ez. symmetry; apply app_assoc.
 Qed.
 Theorem may_hang h M N : hist h M -> M <= N -> exists h', hist h' N /\ (forall n, n <= M -> h' n = h n) /\ forall n, M <= n -> h' n = h M.
 Proof.
   intros [I St] L. exists (fun n => h (Nat.min n M)). split; [split; [rewrite Nat.min_0_l; exact I|]|split; [intros n Ln; f_equal; lia|intros n Ln; f_equal; lia]].
   intros n _. destruct (Nat.lt_ge_cases n M) as [Q|Q]; [rewrite !Nat.min_l by lia; exact (St n Q)|]. rewrite !Nat.min_r by lia. destruct (h M) as [ev cl px or]. apply (CaClient cd1 cd2 hostv (World ev cl px or) ev cl). intros k. exists []. symmetry. apply app_nil_r.
 Qed.
-(** The step that lets an origin stand still is none of its own, and of no
-    other: it can be put in anywhere. *)
+(** The proxy gave the attempt up and closed the connection; the origin did not
+    move since. What it could do before, it still can. *)
 Theorem goes_on_alone h M n m L T c j k i f o' : hist h M -> n <= m -> m <= M -> Trun (w_px (h n)) L T -> In (End c j k i f) T -> f <> FDone -> w_or (h m) c = w_or (h n) c -> Can_step (h n) c o' ->
   con (h m) c = con (h n) c /\ (exists u, con (h m) c = Some u /\ X.u_open u = false) /\ Can_step (h m) c o'.
 Proof.
@@ -125,7 +125,7 @@ Theorem handled w c o : Open_ w -> Sendable hostv (w_px w) -> NR.wide_run cd2 (s
   exists a k, Attempt w c (D.now (w_or w c)) a k /\ at_origin (w_or w c) a <> [].
 Proof.
   intros B Do W Eo Hh. set (s := w_or w c) in *. assert (Nc : ~ NR.Closing s) by (intros (o1 & E1 & H1 & _); congruence). pose proof (open_run _ _ W Nc) as R. destruct (D.o_left o) eqn:Lf.
-  - destruct (PartRead.sent_handed hostv cd2 _ _ _ Ct2 (body_sends _ _ _ Ct1 Nh w c B Do) R Eo Lf Hh) as (b & q & x & y & Eb & _ & _ & [Q1 (Q2 & Q3) (Q4 & _) _]). destruct (twin_attempt _ _ _ _ B Eb) as (a & k & At & Be & Te). unfold D.now. rewrite Eo, Lf. exists a, k. split; [exact At|]. apply arrived_some; [exact (text_some _ _ _ _ _ B At)|fold s; lia].
+  - destruct (PartRead.sent_handed hostv cd2 _ _ _ Ct2 (body_sends _ _ _ Ct1 Nh w c B Do) R Eo Lf Hh) as (b & q & x & y & Eb & _ & _ & [Q1 (Q2 & Q3) (Q4 & _) _]). destruct (twin_attempt _ _ _ _ B Eb) as (a & k & At & Be & Te). unfold D.now. rewrite Eo, Lf. exists a, k. split; [exact At|]. apply arrived_some; [exact (text_some _ _ _ _ _ B At)|unfold s; lia].
   - unfold D.now. rewrite Eo, Lf. destruct (NC.bo_late _ (NC.body_forms _ _ (NB.body_client_run _ _ (bo_or _ _ _ _ B c))) _ Eo Hh) as (at0 & _ & _ & H). destruct (H Lf) as (ls & l & El & _). fold s in El. rewrite El, length_app. cbn [length]. replace (pred (length ls + 1)) with (length ls) by lia.
     assert (En : nth_error (D.s_lives (w_or w c)) (length ls) = Some l) by (fold s; rewrite El, nth_error_app2, Nat.sub_diag by lia; reflexivity). destruct (read_arrived cd1 cd2 hostv Ct1 Ct2 Nh w c _ l B Do En) as (a & k & u & At & _ & Ar & _). exists a, k. split; [exact At|]. fold s in Ar. rewrite Ar. pose proof (text_some _ _ _ _ _ B At) as Lt. intros E. apply (f_equal (@length Z)) in E. unfold D.octz in E. rewrite length_map in E. cbn in E. lia.
 Qed.
@@ -138,12 +138,12 @@ Proof.
   { destruct Ct2 as [on V Call Disp PCall KR IR BR CR K0 Expects CS IRm BRm BRi CRm Xf]. destruct (RefusedReads.origin_open on V Call Disp PCall KR CS IR BR CR K0 Expects IRm BRm BRi CRm Xf os qs Os s z o R Ew Eo Lf) as (K & R0 & q & t0 & Fr & Er & St & Rl).
     exists (got (c_ph t0)). split; [exact Er|]. intros G. inversion La as [s0 s3 cz hd nine kp bg at0 tb nx out g w0 t ls E F h b r Rf _ _ _ _ _ _ _ Es|s0 v kp bg at0 tb nx out g w0 t ls E F h b Ph Es]; rewrite <- Es in Eo; cbn [D.s_cur] in Eo; injection Eo as <-; cbn [D.o_c] in Rl.
     - exact (RefusedReads.empty_no V Call Disp PCall KR IR BR CR K0 Expects K R0 q s0 s3 t0 cz hd nine Fr St Rl G Rf).
-    - pose proof (sr_ph _ _ _ Rl) as Pr. rewrite Ph in Pr. destruct (c_ph t0) as [| | | | | | |et] eqn:Et; cbn [prel] in Pr; try contradiction Pr. destruct et as [| |w1| | | | | |]; try discriminate Pr. cbn [got] in G. subst w1.
+    - pose proof (IVLife.NgxEntry.sr_ph _ _ _ Rl) as Pr. rewrite Ph in Pr. destruct (c_ph t0) as [| | | | | | |et] eqn:Et; cbn [IVLife.NgxEntry.prel] in Pr; try contradiction Pr. destruct et as [| |w1| | | | | |]; try discriminate Pr. cbn [got] in G. subst w1.
       destruct (RefusedReads.nine_star V Call Disp PCall KR _ _ St (at_start _ _ _ _ _ _ R0 q Fr) [] Et) as [Q|(c0 & k & ver & L & _ & Ec)]; [discriminate Q|]. destruct (line_continuity c0 k ver [] L) as (_ & V1 & _). rewrite Ec in V1. vm_compute in V1. discriminate V1. }
   destruct Op as (g & Er & Ng). assert (Sg : D.s_got s = zs (concat (firstn i os)) ++ g).
   { rewrite <- (firstn_skipn i os), concat_app in Ew. unfold ReqLineStep.zs in Ew, Er. rewrite map_app, Er, app_assoc in Ew. apply app_inv_tail in Ew. symmetry. exact Ew. }
   destruct (nth_error (asked (twin (w_px w) c)) i) as [b|] eqn:Eb.
-  - destruct (twin_attempt _ _ _ _ B Eb) as (a & k & At & Be & _). exists a, k. split; [exact At|]. apply arrived_some; [exact (text_some _ _ _ _ _ B At)|]. fold s. rewrite <- Be, (Bg _ _ Eb), Sg. fold os. unfold place. cbn [fst]. rewrite xlen_concat, length_app. unfold ReqLineStep.zs. rewrite length_map. destruct g; [contradiction|cbn; lia].
+  - destruct (twin_attempt _ _ _ _ B Eb) as (a & k & At & Be & _). exists a, k. split; [exact At|]. apply arrived_some; [exact (text_some _ _ _ _ _ B At)|]. fold s. rewrite <- Be, (Bg _ _ Eb), Sg. fold os. unfold HapFwdObs.place. cbn [fst]. rewrite xlen_concat, length_app. unfold ReqLineStep.zs. rewrite length_map. destruct g; [contradiction|cbn; lia].
   - exfalso. apply nth_error_None in Eb. assert (Lo : length os = length (asked (twin (w_px w) c))) by apply length_map. rewrite skipn_all2 in Er by lia. symmetry in Er. apply app_eq_nil in Er as (Q & _). contradiction.
 Qed.
 
@@ -159,7 +159,7 @@ Proof.
 Qed.
 Lemma more_resp h M n m c : hist h M -> n <= m -> m <= M -> exists x, D.s_resp (w_or (h m) c) = D.s_resp (w_or (h n) c) ++ x.
 Proof.
-  intros H Le Lm. induction Le as [|m Le IH]; [exists []; symmetry; apply app_nil_r|]. destruct (IH ltac:(lia)) as (x & E). destruct (or_moves _ _ c (Hist.hi_step _ _ _ _ H m ltac:(lia))) as [->|S]; [eauto|]. destruct (NV.made_at _ _ _ S) as [->|(y & -> & _)]; [eauto|]. exists (x ++ [y]). rewrite E. apply app_assoc_reverse.
+  intros H Le Lm. induction Le as [|m Le IH]; [exists []; symmetry; apply app_nil_r|]. destruct (IH ltac:(lia)) as (x & E). destruct (or_moves _ _ c (Hist.hi_step _ _ _ _ H m ltac:(lia))) as [->|S]; [eauto|]. destruct (NV.made_at _ _ _ S) as [->|(y & -> & _)]; [eauto|]. exists (x ++ [y]). rewrite E. symmetry; apply app_assoc.
 Qed.
 (** One step made it, and no other. *)
 Theorem made_once h M c i e : hist h M -> nth_error (D.s_resp (w_or (h M) c)) i = Some e -> exists n, n < M /\ length (D.s_resp (w_or (h n) c)) = i /\ D.s_resp (w_or (h (S n)) c) = D.s_resp (w_or (h n) c) ++ [e] /\

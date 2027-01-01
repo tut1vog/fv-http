@@ -290,7 +290,7 @@ Proof.
   assert (T1 : TB.Tried (o_px w) 0 1 2 0) by (exists conn0, a_lost; rewrite B3, (proj1 Qw); repeat split). assert (T2 : TB.Tried (o_px w) 1 0 2 0) by (exists first_, a1; rewrite B3, (proj2 Qw); repeat split).
   assert (Mb : made_by (shown w) 2 0 (Passed 1 0 0)) by (split; [cbn [shown w_px]; rewrite B2; left; reflexivity|eexists first_, rd1; cbn [shown w_px]; rewrite B3; repeat split]).
   assert (En2 : In (TB.End 1 0 2 0 TB.FDone) T).
-  { destruct (TB.one_end _ _ _ _ _ RT_ _ _ _ _ T2) as [((Q & _) & _)|(_ & f & I & _)]; [rewrite B2 in Q; discriminate Q|]. destruct (TB.end_says _ _ _ _ _ RT_ _ _ _ _ _ I) as (_ & u & U & Z). rewrite B3 in U. injection U as <-. destruct f; [exact I|..]; exfalso; [destruct Z as ((Q & _) & _)|destruct Z as ((Q & _) & _)|destruct Z as ((Q & _) & _)|destruct Z as (Q & _)]; discriminate Q. }
+  { destruct (TB.one_end _ _ _ _ _ RT_ _ _ _ _ T2) as [((Q & _) & _)|(_ & f & I & _)]; [rewrite B2 in Q; discriminate Q|]. destruct (TB.end_says _ _ _ _ _ RT_ _ _ _ _ _ I) as (_ & u & U & Z). rewrite B3 in U. injection U as <-. destruct f; [exact I|..]; exfalso; destruct Z as ((Q & _) & _); discriminate Q. }
   assert (En1 : In (TB.End 0 1 2 0 TB.FAgain) T).
   { destruct (TB.one_not_given_up _ _ _ _ _ RT_ _ _ _ _ _ _ T1 T2 ltac:(discriminate)) as [I|I]; [exact I|]. discriminate (TB.bk_one _ _ _ (TB.book_all _ _ _ _ _ RT_) _ _ _ _ _ _ _ _ I En2). }
   split; [exact Sv|]. split; [|split; [|split; [|split; [|split; [exact Tr|]]]]].
