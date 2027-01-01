@@ -3234,6 +3234,22 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TryFacts.source_attempt`、`TryFacts.given_up_no_source`、`TryFacts.ended_source` | 响应取自没有被放弃的那次尝试；其他各次都已放弃，不是任何响应的来源 | 函数模型的契约 |
 | `TryTwo.retry_beside` | `HEAD` 写完后连接失败并重试，两次都被源站读完；`POST` 未写出时失败并重试；与分块正文、413 拒绝在同一个执行中。长期回归实例 | 模型的具体执行 |
 
+## 源站处理与请求生命周期 DELTA-D2-C1
+
+见 [`delta-d2-c1.md`](delta-d2-c1.md)。nginx 代理与 nginx 源站的函数模型；客户端可以发送任意字节；机制前提 `PoolView.Alone`。没有无失步的结论。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `NgxServe.never_processed`、`NgxServe.only_bad` | 处理程序得不到正文的任何字节；正文中途被拒绝只因分块格式错误 | `return 200` 或静态文件配置；规则是源码的人工转写 |
+| `NgxServe.answer_when`、`NgxServe.returns_files` | 处理程序只在四种情形回答；`return 200` 的执行都是静态文件配置的执行 | 同上 |
+| `NgxServe.apart`、`NgxServe.reading_up`、`NgxServe.over_still`、`NgxServe.whole_is` | 回答不改变读取位置；读取位置只增不减，放弃以后不变；读完与 `OriginRequestCompleted` 相同 | 源站的任意步骤 |
+| `NgxServe.next_needs_whole`、`NgxServe.answer_known`、`NgxServe.answer_once` | 读后一个请求之前，前一个已读完；处理程序回答的请求头部已读完；一个请求至多一个最终响应 | 源站的任意执行 |
+| `ServeJoint.may_wait`、`ServeJoint.may_hang`、`ServeJoint.goes_on_alone` | 源站可以停在任何位置，以后恢复或不恢复；代理放弃尝试以后也如此 | 任意客户端的联合执行 |
+| `ServeJoint.handled`、`ServeJoint.refused` | 处理程序手上的请求、被拒绝的请求，是同一连接同一编号的尝试，并已开始到达 | `Sendable` |
+| `ServeJoint.made_once`、`ServeJoint.made_for`、`ServeJoint.never_before` | 每个响应恰由一步产生，产生时它所回答的请求已开始写出并开始到达 | 后两项另需 `Sendable` |
+| `ServeJoint.late_unused`、`ServeJoint.later_waits` | 已放弃的尝试得到的响应，没有登记为任何客户端响应的转发来源；源站不越过没有读完的请求 | 联合执行 |
+| `ServeTwo.serve_beside`、`ServeTwo.may_end` | 正文没有到齐就回答，连接被另一个客户端复用并失败，源站此后读完两个请求并迟到地回答；也可以直接关闭，永远读不完 | 模型的具体执行，`return 200` 配置 |
+
 ## HTTP 标准安全性 HS-IV-F（HS171–HS180）
 
 见 [`hs-iv-f-v1.md`](hs-iv-f-v1.md)。

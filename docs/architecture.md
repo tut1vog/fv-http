@@ -340,6 +340,7 @@ flowchart TD
 | 含客户端分块请求的多客户端执行（DELTA-D1-B）→ 任意客户端的多客户端执行（DELTA-D2-A） | 嵌入无前提，代理与源站的状态相同，客户端的发送、接收、自述与使用相同；函数模型 | `OuterWorld.strict_outer`、`OuterFacts.strict_means`；见证 `OuterTwo.outside_beside`、`OuterTwo.loose_through` | 代理与源站没有新的步骤；不接 SD，见 [`delta-d2-a.md`](delta-d2-a.md) |
 | 任意客户端的多客户端执行（DELTA-D2-A）→ SD 2.2 的客户端连接（DELTA-O72-A） | 每个客户端、每个时刻都能读出一条连接；请求的编号与使用归属和双方记录相同；函数模型 | `OuterSeen.seen_run`、`OuterSeen.asks_seen`、`OuterSeen.takes_seen`、`OuterSeen.vague_seen`；见证 `OuterSeenWit.seen_beside` | 只到一个时刻的客户端连接，没有证明 `Registers22`（DELTA-O72-B），见 [`delta-o72-a.md`](delta-o72-a.md) |
 | 任意客户端的多客户端执行（DELTA-D2-A）→ 每个请求的各次尝试（DELTA-D2-B） | 无前提，执行不变，只增加记录；函数模型 | `TryBook.run_trun`、`TryFacts.world_book`、`TryFacts.book_grows`；见证 `TryTwo.retry_beside` | 没有新的步骤；重试判断 `TryRule.again` 不使用模型；不接 SD，见 [`delta-d2-b.md`](delta-d2-b.md) |
+| 任意客户端的多客户端执行（DELTA-D2-A）→ 源站在每个时刻的读取与回答（DELTA-D2-C1） | 无前提，执行不变；与尝试的对应以 `Sendable` 为前提；函数模型 | `ServeJoint.one_moves`、`ServeJoint.handled`、`ServeJoint.made_for`；见证 `ServeTwo.serve_beside` | 没有新的步骤；`NgxServe.reading_of` 不使用代理与客户端；不接 SD，见 [`delta-d2-c1.md`](delta-d2-c1.md) |
 
 | `HFMulti.conn_log_split` 的 `l ++ o` 分解 ⇄ `HFMulti.Steady` 的那个界（HS274 的第一步） | 已证：界只有在服务器**回答了**连接级记录时才被破坏，条件弱化为 `HSFree.IdleUnanswered`（`HSFree.jrun_steady_idle_unanswered`） | `theories/HSFree.v` | HS274 本身的判定 |
 
