@@ -592,6 +592,8 @@ flowchart TD
 | SD 2.2 候选 → 九种代理组合 | 证明新旧版本是同一批联合执行，由 `TRLink` 得到核心等价，并给出组合层状态与报告附加项 | `theories/FSJoin.v`、`theories/FSJoinState.v`、`theories/FSJoinAsk.v`、`theories/FSJoinEx.v`、`theories/FSJoinGap.v` | 候选，不替代 SD 2.1；实现须提供的事实另行登记 |
 | HF-X 的 HTTP/2 线路执行 ⇄ SD 2.1 的来源执行 | 已证：在两端合规的域上双向对应（`FSH2Dom.exact_any`、`FSH2Src.move_domain`） | `theories/FSH2Dom.v`、`theories/FSH2Src.v` | 不修改 HF 与 SD 的定义 |
 | HTTP/2 每一端的合规 → 联合执行 → SD 2.1 | 已证：两端分别合规即可合成（`FSH2Use.ends_fit`） | `theories/FSH2Local.v`、`theories/FSH2Conf.v`、`theories/FSH2Use.v`、`theories/FSH2Msg.v`、`theories/FSH2Resp.v`、`theories/FSH2Reuse.v`、`theories/FSH2Entry.v` | 推送与隧道 |
+| HTTP/3 每一端的合规 → 联合执行 → SD 2.1 | 已证：两端分别合规即可合成（`FSH3Conf.ends_conf`），SD 2.1 的判定另需 `Prompted` | `theories/FSH3Local.v`、`theories/FSH3Conf.v`、`theories/FSH3Runs.v`、`theories/FSH3Src.v`、`theories/FSH3Use.v`、`theories/FSH3Order.v` | 消息格式、推送与隧道 |
+| HTTP/3 服务器的局部可见历史 → 提前响应的独立性 | 已证：独立性等价于由可见历史决定动作（`FSH3Early.independent_iff`） | `theories/FSH3Stage.v`、`theories/FSH3Early.v`、`theories/FSH3Peek.v`、`theories/FSH3Serve.v` | 对端 RESET 与 STOP_SENDING 的到达 |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分

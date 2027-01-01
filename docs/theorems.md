@@ -5561,6 +5561,25 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `FSH2Reuse.other_source`、`FSH2Reuse.content_strays` | 已使用字节的来源不是使用它的请求，则有失步 | 任一合规执行 |
 | `FSH2Reuse.retag_same`、`FSH2Reuse.retag_exact` | 只改一个响应的来源时，其他事实不变；何时出现失步 | 任一合规执行；后者要求原来没有失步 |
 | `FSH2Entry.msg_there`、`FSH2Entry.msg_source`、`FSH2Entry.msg_use` | 加上消息格式的入口非空，仍有只因来源或只因使用出错的失步 | 每种读法与等级 |
+## HTTP/3 的连接合规与提前响应（FS-III-A）
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `FSH3Conf.conf_front`、`FSH3Conf.ends_conf` | 合规对执行的开头封闭；两端分别合规即可合成 | 无 |
+| `FSH3Conf.conf_consistent`、`FSH3Conf.conf_sound` | 读到的单元与字段就是对端写出的 | 两端合规 |
+| `FSH3Conf.conf_fit` | 合规执行属于 `HSH3Fit.H3Fit` | 两端都已读到 SETTINGS |
+| `FSH3Runs.conf_exact`、`FSH3Runs.conf_exact_sets`、`FSH3Runs.timing_chain` | 各种等级与读法之间的包含关系完全确定；四种读法严格嵌套 | 无 |
+| `FSH3Runs.there_is` | 完整的请求、响应、GOAWAY 与关闭存在 | 每种等级与读法 |
+| `FSH3Src.up_`、`FSH3Src.read_iff` | 任何连接可带任何来源；G-读取 恰好是存在“本流且已读到”的来源登记 | 后者要求在 G-字节 下合规 |
+| `FSH3Stage.moments_nest`、`FSH3Peek.moments_apart` | 打开、到达、读取、解码、应用处理依次蕴含，并且互不相同 | 服务器合规 |
+| `FSH3Early.acts_local`、`FSH3Early.duty_blind` | 服务器可做的动作与合规的动作只取决于它的局部可见历史 | 两次传输执行 |
+| `FSH3Early.independent_iff` | 独立的服务器恰好是由可见历史与动作的关系给出的服务器 | 服务器对开头与他方事件封闭 |
+| `FSH3Early.not_come_blind`、`FSH3Early.not_sent_blind` | 未到达、未发送的内容不影响响应决定 | 服务器独立 |
+| `FSH3Peek.peeks_dependent`、`FSH3Peek.no_trace_property` | 有不独立的服务器；独立性不是单条执行的性质 | 无 |
+| `FSH3Serve.conf_served`、`FSH3Serve.ahead_served` | 每条合规连接都来自某个独立且每个动作都合规的服务器；SD 2.1 多报的那条连接也是 | 服务器一端合规 |
+| `FSH3Order.sets_exact`、`FSH3Order.order_exact` | 本端 SETTINGS 先于消息帧这项限制去掉了哪些执行；读法与等级的包含关系不受它影响 | 无 |
+| `FSH3Use.conf21_verdict`、`FSH3Use.conf21_open` | 合规连接上 SD 2.1 的失步就是 `Astray`；合规不蕴含没有失步 | 前者要求 `Prompted` |
+| `FSH3Use.timely_fine`、`FSH3Use.read_fine`、`FSH3Use.ahead_astray` | 来源及时、属于本流、按流使用时没有失步；G-读取 下总有这样的来源，G-字节 下不一定 | 见陈述 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

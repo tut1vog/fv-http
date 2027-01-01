@@ -645,6 +645,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - 想知道 SD 2.2 经过代理后怎样判定、实现需要提供哪些事实：读 [`fs-s10-c.md`](fs-s10-c.md)，组合等价在 `theories/FSJoin.v`，报告附加项在 `theories/FSJoinAsk.v`。
 - 想知道 HTTP/2 的“两端合规”准确指什么，以及它为什么不保证响应归属：读 [`fs-ii.md`](fs-ii.md)，定义在 `theories/FSH2Conf.v`，带消息格式的入口在 `theories/FSH2Entry.v`。
 - 想知道怎样登记缓存复用的响应来源：读 [`fs-ii.md` 第六节](fs-ii.md#六语义来源与复用fs42)与 `theories/FSH2Reuse.v`。
+- 想知道 HTTP/3 服务器可以多早作答、为什么“不依赖未收到的内容”不能从一条连接上看出来：读 [`fs-iii-a.md`](fs-iii-a.md)，定义在 `theories/FSH3Early.v`，反例在 `theories/FSH3Peek.v`。
 <!-- END entry guide-paths -->
 
 
