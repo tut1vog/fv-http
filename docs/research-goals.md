@@ -509,7 +509,7 @@ flowchart LR
 | <a id="fs-s10-b"></a>FS-S10-B | SD 2.2 的 HTTP/1.1 候选定义与核心等价。只替换响应边界 | 完成。[候选定义与证明](fs-s10-b.md)已通过用户评审（2027-01-01），批准进入代理组合迁移，由下一行承接 | P0 |
 | <a id="fs-s10-c"></a>FS-S10-C | SD 2.2 的代理组合迁移：九种组合的核心等价、组合层 `Pending` 与 `Safe`、方法对应与格式的适用条件 | 完成。[迁移证明](fs-s10-c.md)已通过用户评审（2027-01-01）。R1–R4 的裁决写入[版本文档](sd2-2.md)，R5 由下一行承接。各实现须提供的事实 E1–E5 留待 DELTA 恢复 | P0 |
 | <a id="fs-s10-d"></a>FS-S10-D | SD 2.2 的 HTTP/3 修正与最终发布评审：请求从何时起存在、九种组合的重新证明、与 SD 2.1 的精确差异、正式版本文档。支撑 SK 各问题使用的安全定义 | 完成。[证明与评审材料](fs-s10-d.md)已通过用户评审（2027-01-01），SD 2.2 成为[正式版本](sd2-2.md) | P0 |
-| <a id="fs-s11"></a>FS-S11 | HTTP/1.1 与 HTTP/2 提前响应的行为合规，以及三个版本对服务器量化的接口 | [FS-IV](fs-iv.md) 已提交，等待评审（`theories/FSEarly.v`、`theories/FSH1Early.v`、`theories/FSH2Early.v`、`theories/FSServer.v`）。HTTP/1.1 的规范分类等待用户裁决 | P0 |
+| <a id="fs-s11"></a>FS-S11 | HTTP/1.1 与 HTTP/2 提前响应的行为合规，以及三个版本对服务器量化的接口 | [FS-IV](fs-iv.md) 评审为 A−，FS-F18、FS-F19 整改后闭合（2027-01-01）（`theories/FSEarly.v`、`theories/FSH1Early.v`、`theories/FSH2Early.v`、`theories/FSServer.v`）。HTTP/1.1 的独立性裁定为 Admissible，主解释（[D11](fs-i-a.md#d11)）。HTTP/3 加上消息规则后的对应由 FS-IV-B（FS71–FS76）承接 | P0 |
 
 HS 支线不再单独立项，原有的定理、证明与编号全部保留，遗留问题的移交见 [HS690](hs-vi-d-sum-v1.md)。
 

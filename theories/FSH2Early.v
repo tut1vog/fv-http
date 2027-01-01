@@ -17,7 +17,7 @@
       under every reading and with the rules on messages.  An independent
       server answers in all or in none;
     - [same_streams]: whatever is to come, and on however many streams, an
-      independent server does the same;
+      independent server may do the same;
     - [peeks2_dependent]: a server that answers on stream 3 only where the
       content still to come on that stream is the one and not the other;
       [no_trace_property2];
