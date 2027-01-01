@@ -37,8 +37,8 @@ Local Ltac there := apply conf_there; [vm_compute; reflexivity|intros who; destr
 
 (** ** A tunnel *)
 Definition dial_ : bytes := map o [66; 7] ++ B "CONNECT" ++ auth (B "a:1").
-Definition tunnel_c : list iev := run_ (hello ++ pass_ Client 0 (head_ 1 4 dial_) ++ pass_ Server 0 (head_ 1 4 ok_) ++
-  pass_ Client 0 (data_ 1 0 (B "up")) ++ pass_ Server 0 (data_ 1 0 (B "dn")) ++ pass_ Client 0 (data_ 1 1 []) ++ pass_ Server 0 (data_ 1 1 (B "x")) ++ pass_ Server 0 (bye_ 1) ++ pass_ Client 0 (bye_ 0)).
+Definition tunnel_c : list iev := run_ (hello ++ pass_ Client 0 (HFXH2Ex.head_ 1 4 dial_) ++ pass_ Server 0 (HFXH2Ex.head_ 1 4 HFXH2Ex.ok_) ++
+  pass_ Client 0 (HFXH2Ex.data_ 1 0 (B "up")) ++ pass_ Server 0 (HFXH2Ex.data_ 1 0 (B "dn")) ++ pass_ Client 0 (HFXH2Ex.data_ 1 1 []) ++ pass_ Server 0 (HFXH2Ex.data_ 1 1 (B "x")) ++ pass_ Server 0 (bye_ 1) ++ pass_ Client 0 (bye_ 0)).
 Definition tunnel2 : list rev2 := put_next tunnel_c (first_answer tunnel_c) (fun _ => 0) [Some 1] (use 34 55 1).
 Definition dials : list field := [(B ":method", s_CONNECT); (B ":authority", B "a:1")].
 Lemma dial_valid : valid base (Request s_CONNECT) dials.
@@ -72,7 +72,7 @@ Qed.
 
 (** ** A request before the server has said anything *)
 Definition early_c : list iev := run_ (pass_ Client magic_len (settings_ 5) ++ get1 ++ pass_ Server 0 (settings_ 5) ++ pass_ Client 0 acks_ ++ pass_ Server 0 acks_ ++
-  pass_ Server 0 (head_ 1 4 ok_) ++ pass_ Server 0 (data_ 1 1 (B "hi")) ++ pass_ Server 0 (bye_ 1) ++ pass_ Client 0 (bye_ 0)).
+  pass_ Server 0 (HFXH2Ex.head_ 1 4 HFXH2Ex.ok_) ++ pass_ Server 0 (HFXH2Ex.data_ 1 1 (B "hi")) ++ pass_ Server 0 (bye_ 1) ++ pass_ Client 0 (bye_ 0)).
 Definition early2 : list rev2 := put_next early_c (first_answer early_c) (fun _ => 0) [Some 1] (use 24 45 1).
 Theorem early2_safe v r : Conf21 v r lims tops early2 /\ (exists a b, conn early2 = a ++ b /\ heard_on Server 1 a <> [] /\ isaid Server a = []) /\ (exists p, Takes early2 p 1) /\
   By_filing early2 /\ Own_source early2 /\ Grounded2 early2 /\ forall a b, early2 = a ++ b -> Safe2 a.
@@ -89,9 +89,9 @@ Qed.
 (** ** Content that is taken again after a 304 *)
 Definition tag_ : bytes := map o [34; 120; 34].
 Definition asks_a : list act := hello ++ get1.
-Definition asks_b : list act := asks_a ++ pass_ Server 0 (head_ 1 4 (ok_ ++ map o [98; 3] ++ tag_)) ++ pass_ Server 0 (data_ 1 1 (B "hi")) ++
-  pass_ Client 0 (head_ 3 5 (HFXH2Ex.get_ ++ first_ ++ map o [105; 3] ++ tag_)).
-Definition held_c : list iev := run_ (asks_b ++ pass_ Server 0 (head_ 3 5 (map o [139; 190])) ++ pass_ Server 0 (bye_ 3) ++ pass_ Client 0 (bye_ 0)).
+Definition asks_b : list act := asks_a ++ pass_ Server 0 (HFXH2Ex.head_ 1 4 (HFXH2Ex.ok_ ++ map o [98; 3] ++ tag_)) ++ pass_ Server 0 (HFXH2Ex.data_ 1 1 (B "hi")) ++
+  pass_ Client 0 (HFXH2Ex.head_ 3 5 (HFXH2Ex.get_ ++ first_ ++ map o [105; 3] ++ tag_)).
+Definition held_c : list iev := run_ (asks_b ++ pass_ Server 0 (HFXH2Ex.head_ 3 5 (map o [139; 190])) ++ pass_ Server 0 (bye_ 3) ++ pass_ Client 0 (bye_ 0)).
 Definition lane3 (a : nat) : nat := if a <? 50 then 0 else 1.
 (** The second response is made when the second request is there.  The
     client uses each response for its own request, and the two octets of

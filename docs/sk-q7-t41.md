@@ -134,4 +134,4 @@ HTTP/2 的 `SKH2Bind.Bound_begun` 也是一个充分条件，比 `Grounded2` 更
 
 ## 八、检查
 
-`theories/SKH2Reach.v` 不含公理与未完成的证明。完整检查以 GitHub 上同一提交的运行为准。
+本地在 `nix develop`（Rocq 9.3.0）中编译 `theories/SKH2Reach.v` 及其依赖，并对 `tunnel2_safe`、`early2_safe`、`held2_viol` 运行 `Print Assumptions`，结果都是 “Closed under the global context”。完整检查以 GitHub 上同一提交的运行为准。
