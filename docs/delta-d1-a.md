@@ -2,7 +2,9 @@
 
 > 多个客户端共享上游连接时，代理与源站都可以拒绝请求。每个被拒绝的请求保留自己的身份，每个响应由谁产生、每个字节取自哪里，都能从执行的每个时刻读出。
 
-本阶段是支撑工作，归入“可观察性与证据边界”。实例是 nginx 1.31.10 作代理、nginx 作源站，都是函数模型。没有运行过真实软件，没有使用公理。任务编号 D1-01 至 D1-10。任务来源是用户在项目对话中给出的任务表；仓库的 `docs/` 中没有找到名为“新版任务书”的文件，本文以那份任务表为准。
+本阶段是支撑工作，归入“可观察性与证据边界”。实例是 nginx 1.31.10 作代理、nginx 作源站，都是函数模型。没有运行过真实软件，没有使用公理。任务编号 D1-01 至 D1-10。范围与验收依据是用户给出的《DELTA 推进计划与验收标准》（2027-01-01）第 2 至 5 节。开工基准是 main `1e8e155`，已含 FS 最终交付（#1117）。
+
+对应基线是 [`BL-NGX-NGX/1`](research-goals.md#baselines)：源站是只有 `return 200` 的最小角色。自带静态文件配置的 nginx 源站没有覆盖，两者的结论不能互换。D1 阶段的另一部分，分块的上游请求，不在本轮内，所以本轮是 D1 的部分交付。
 
 **本阶段不声称拒绝执行没有失步。** 有关义务单独登记（[第七节](#open)）。
 
@@ -42,6 +44,89 @@
 | 一条连接正被一个客户端使用时，不替另一个客户端取用或改动 | 机制前提 `PoolView.Alone`，源码阅读，与 [DELTA-V](delta-v.md) 相同 |
 
 没有一个步骤查看请求或响应属于谁，也没有因为响应交给了错误的客户端而排除任何执行。`scripts/check-iv-pair.sh` 检查 `phist_r`、`made_by`、`gives` 与 `Answered` 的全部依赖里没有安全判定。
+
+<a id="records"></a>
+### 差分记录
+
+六条记录的共同范围：nginx `release-1.31.10`（`6c42faed`），`BL-NGX-NGX/1` 的配置。行号来自已有的源码审查，R 是 `src/http/ngx_http_request.c`，U 是 `src/http/ngx_http_upstream.c`，K 是 `ngx_http_upstream_keepalive_module.c`，P 是 `ngx_http_proxy_module.c`。没有标行号的，已有审查只给出函数或模型依据，本轮没有重新审查。
+
+**DR-1　代理拒绝客户端的请求**
+
+| 项 | 内容 |
+| --- | --- |
+| 角色及配置 | nginx 代理，默认上限（一行 8192 字节，1000 个字段） |
+| 标准规则 | 服务器可以用 4xx、5xx 回答不合法或超出限制的请求（RFC 9110 15.5、RFC 9112 2.2、3） |
+| 实现选择或替换 | 允许范围内的选择：何时拒绝、哪个状态码，拒绝后总是关闭。拒绝发生在借用上游连接以前 |
+| 源码位置 | R 1187、1243、1269、1453、1468、1508、1587；逐条见 [DELTA-III-B 第二节](delta-iii-b.md) |
+| 转移定义 | `NgxProxyWide.WRefuse`，池中为 `PoolRefuse.Refuses` |
+| 可达证据 | `RefuseTwo.beside_a_refusal` |
+| 可提取事实 | 事务编号、完整的最终响应、产生者是代理、没有上游尝试（`RefuseWorld.px_refusal`） |
+| 未决假设 | 规则多数为源码阅读；模型允许拒绝，不表示程序必定拒绝 |
+
+**DR-2　源站拒绝共享连接上的请求**
+
+| 项 | 内容 |
+| --- | --- |
+| 角色及配置 | nginx 最小源站，默认上限 |
+| 标准规则 | 同 DR-1。服务器可以不读完请求就作答并关闭（RFC 9112 9.6） |
+| 实现选择或替换 | 允许范围内的选择：拒绝响应是这条连接的最后一个 |
+| 源码位置 | 同 DR-1，实例使用 R 1468；错误页长度见 `ngx_http_special_response.c` 707 至 723 |
+| 转移定义 | `NgxRefuse.WLast`，联合执行中为 `RefuseWorld.RwOrigin` |
+| 可达证据 | `RefuseTwo.refused_by_origin` |
+| 可提取事实 | 源站自己数出的请求编号（`RefuseWorld.or_refusal`），对应的客户端与请求（`RefuseWorld.or_refusal_of`） |
+| 未决假设 | 同 DR-1；`or_refusal_of` 的前提见第四节。十条规则中哪些能由代理写出的请求触发，只对两条有结论（DELTA-O37） |
+
+**DR-3　拒绝之后的丢弃与关闭**
+
+| 项 | 内容 |
+| --- | --- |
+| 角色及配置 | nginx 代理与源站，默认的 `lingering_close` |
+| 标准规则 | 关闭以前可以继续读取并丢弃，使对方能收到最后的响应（RFC 9112 9.6） |
+| 实现选择或替换 | 允许范围内的选择：丢弃的字节不再当作请求 |
+| 源码位置 | R 的 `ngx_http_set_lingering_close` 及其读取过程 |
+| 转移定义 | `NgxProxyWide.WDrain`、`NgxRefuse.WDrain`、`NgxSide.NLinger`、`NgxSide.NLost`、`NgxSide.NShut` |
+| 可达证据 | 两个实例都走到关闭。源站丢弃剩余字节见 `RefuseTwo.refused_by_origin` |
+| 可提取事实 | 丢弃的区间与关闭在 `s_octs` 与 `s_shut` 中；不再有请求或响应（`PoolRefuse.refused_for_good`、`RefuseWorld.or_refused_for_good`） |
+| 未决假设 | 滞留的时间上限没有建模，关闭随时可以发生，比程序宽 |
+
+**DR-4　代理转发源站的错误响应**
+
+| 项 | 内容 |
+| --- | --- |
+| 角色及配置 | nginx 代理，`proxy_intercept_errors` 保持默认的关闭 |
+| 标准规则 | 代理转发最终响应，改写逐跳字段（RFC 9110 7.6） |
+| 实现选择或替换 | 复用标准规则；头部重新写出，所以来源是转发与改写两类 |
+| 源码位置 | P 2033 至 2040、2097 至 2115（定界与保持） |
+| 转移定义 | `NgxProxy.PHead`、`NgxProxy.PData`，与其他响应相同 |
+| 可达证据 | `RefuseTwo.refused_by_origin` |
+| 可提取事实 | 连接、第几个响应、为哪次借用而读（`RefuseWorld.made_by`、`RefuseWorld.made_for`），逐字节来源（`RefuseFacts.gives`） |
+| 未决假设 | 函数模型与 C 程序取材的对应没有证明（IV-O606） |
+
+**DR-5　拒绝之后上游连接的处置**
+
+| 项 | 内容 |
+| --- | --- |
+| 角色及配置 | nginx 代理，默认的上游连接缓存，不同客户端可以先后使用 |
+| 标准规则 | 收到 `Connection: close` 的响应后，不再在这条连接上发请求（RFC 9112 9.6） |
+| 实现选择或替换 | 复用标准规则。代理自己拒绝时没有借用连接，空闲连接不受影响 |
+| 源码位置 | P 2197 至 2202；K 205 至 274（取用）、278 至 384（放回）、396 至 435（空闲） |
+| 转移定义 | `NgxProxy.PReuse`、`NgxProxy.PKeep`、`NgxProxy.PClose` |
+| 可达证据 | 两个实例：空闲连接继续使用，以及读完错误页后关闭 |
+| 可提取事实 | 借出、归还、关闭的记录（`PoolLoans.deals`、`PoolRefuse.wide_loans`） |
+| 未决假设 | `PoolView.Alone`；“源站拒绝之后从不放回”只有实例（DELTA-O67） |
+
+**DR-6　HTTP/0.9 形式的请求**
+
+| 项 | 内容 |
+| --- | --- |
+| 角色及配置 | nginx 代理，默认接受 |
+| 标准规则 | HTTP/1.1 不要求支持，RFC 9112 没有规定它的语法 |
+| 实现选择或替换 | 额外行为：响应只有正文，没有头部，随后关闭；转发时写 HTTP/1.1 |
+| 源码位置 | `ngx_http_header_filter` 在看方法之前返回，见 [DELTA-III-B 第五节](delta-iii-b.md#delta55) |
+| 转移定义 | `NgxProxyWide` 的 `WNine`、`WHead9`、`WOwn9`、`WFail9`、`WNone9` |
+| 可达证据 | 本轮没有多客户端实例。单个代理的见证是 `NgxProxyVersions.proxy_nine` |
+| 可提取事实 | 逐字节来源（`RefuseFacts.gives` 包含它） |
+| 未决假设 | 多客户端世界中的客户端按严格文法发请求，预期不会发出这种请求。这种行为要等任意输入的客户端进入模型（DELTA-O61）才有整链意义 |
 
 <a id="identity"></a>
 ## 四、拒绝、身份与连接处置（D1-02 至 D1-05）
@@ -118,11 +203,39 @@
 
 前三栏只说明事实存在并且可以取得，不说明它们已经组成 SD 2.2 的一个执行。
 
+**产生事实的步骤与读取定义。**
+
+| 接口需要的事实 | 产生它的步骤 | 读取定义 | 待证条件 |
+| --- | --- | --- | --- |
+| 实际取材与记录时刻 | 代理写出一段响应的每一步 | `RefuseFacts.gives`，带时刻的是 `RefuseFacts.Put_at`。取材由步骤定义，不引用登记 | 客户端使用的字节与写出字节的对应；登记包含全部取材 |
+| 替谁代发 | 代理借出连接 | `PoolLoans.loans`，含义由 `PoolRefuse.wide_loans` 给出 | 多客户端的接口 |
+| 为谁生成 | 源站作答或拒绝 | 源站 `s_resp` 中每项的编号 `e_no`，是源站自己读完的请求数 | 编号与连接上请求的对应，拒绝时为 `RefuseWorld.or_refusal_of` |
+| 客户端用于谁 | 客户端读取响应 | 客户端自己的事件 `w_ev` 与状态 `w_cl` | 拒绝执行中与 `Own_tags` 的对应 |
+| 自产、上游、没有来源、未定 | 代理作答 | `RefuseWorld.made_by`、`RefuseFacts.Answered`；没有响应时两者都不成立 | 无 |
+| 中间或最终、响应起止 | 写出或读到头部与正文 | 源站与代理：`s_resp` 的 `e_final`、`e_upto`；代理读到的起止：`u_rd` 的 `r_beg`、`r_end` | `inter_ok` |
+| 实际写出终点、关闭、读取位置 | 发送、关闭、读取 | 线上已写出的是 `s_wire`，尚未写出的是 `s_out`，不用生成文本的长度代替；关闭是 `s_shut`；代理读到 `u_used`，客户端读取位置在 `w_cl` | `SeenW` 的其余各项 |
+| 按方法判断的完整性 | 生成响应 | 请求对象中的方法，与 `e_upto`（已完整、未结束、截断） | 双方对方法的认识一致 |
+| 未定的一端 | 任意时刻 | `e_upto = Open`、`r_end = None`，或状态中正在处理的请求 `s_cur` | 与 `r_open` 的对应 |
+
+读取接口应选用保留中间响应标记的 `IVPair.ConnSide.conn_side`，不用会丢失它的 `DMAttr.ConnSide.conn_side`。
+
+**E1 至 E5**（[FS-S10-C](fs-s10-c.md)）：
+
+| 事实 | 本轮的状态 |
+| --- | --- |
+| E1 响应编号所指的请求就是生成它时所在的请求 | 可提取。拒绝响应的编号由拒绝那一步的状态给出，之后不再读取请求，编号不会偏移。到 `FSCandAsk.Numbered` 的对应待证 |
+| E2 没有 `Method_open` | 待证。模型没有空闲时的 408；请求已开始、方法还没有读出就被拒绝的情形须在报告中标明 |
+| E3 没有 `Ill_formed` 的响应 | 待证。错误页的长度与正文一致是模型的前提（`NgxOrigin.resp_ok`），来自源码阅读。HTTP/0.9 形式的响应没有头部，不满足格式要求，是例外 |
+| E4 代理自产与转发可以区分 | 已证：`RefuseWorld.made_one`、`RefuseWorld.not_both` |
+| E5 读取规则满足 `Solid` | 允许拒绝的规则已证（`RefuseRun.refusing_solid`）；本模型的执行服从这条规则，待证 |
+
 ### 接口缺口
 
 `FSTake.Registers22` 与它的执行 `JRun` 只有一条客户端连接，上游连接可以任意多条。替谁发送的取值只有“客户端的第 i 个请求”与“代理自己”。共享连接上为另一个客户端发出的请求两者都不是：写成“代理自己”会丢失身份，删去则连接的历史不完整。
 
 本模型保留完整的多客户端历史，没有为了迁就接口而拆开。SD 2.1 一侧已有多客户端的结构 `TRMany`，它的结论不能直接继承到 SD 2.2。这与 [FS 最终交付](fs-final.md#open) 第七节“代理串联与任意多客户端到 SD 2.2 的迁移”是同一个缺口，符合[第八节](fs-final.md#restart)“多客户端成为实际研究需求”的触发条件。是否恢复由 FS 决定，本阶段不修改 SD 2.2。
+
+给 FS 的最小说明：`RefuseTwo.refused_by_origin` 的上游连接上有两个请求，借出记录是 `[(0, 0); (1, 0)]`。取客户端 1 的一侧作为唯一的客户端连接时，第一个请求替客户端 0 的第 0 个请求发出，接口中没有对应的值。需要的只是把“替谁发送”的取值扩大到（客户端，请求）。
 
 <a id="open"></a>
 ### 登记的义务
@@ -134,6 +247,8 @@
 | DELTA-O65 | 由严格客户端推出 `No_nine` 与 `Passable`，使 `or_refusal_of` 只剩配置前提 | 证明，P1 |
 | DELTA-O66 | 拒绝执行与 SD 2.2 各接口的一般对应，需要先有多客户端的接口 | 证明，P1，依赖 FS |
 | DELTA-O67 | 源站拒绝之后，代理从不把这条连接放回连接池 | 证明，P1 |
+
+下一位承接者：DELTA-O65、O67 由 DELTA 承接；DELTA-O66 先由 FS 决定接口。D1 余下的分块上游请求由 D1-B 承接。
 
 仍不在模型内：任意字节的客户端（DELTA-O61）、分块的上游请求（DELTA-O52 的剩余部分）、C 程序与函数模型的对应（IV-O606，暂停）。
 
@@ -166,4 +281,4 @@
 | `implementations/pair/RefuseLong.v` | 长请求的两个计算 |
 | `implementations/pair/RefuseTwo.v` | 两个实例 |
 
-复核：`bash scripts/check-iv-pair.sh`、`bash scripts/check-iv-whole.sh`。
+复核：`bash scripts/check-iv-pair.sh`（新增两项独立性检查）、`bash scripts/check-iv-whole.sh`、`python3 scripts/check-readme-theorems.py`。实际结果与未跑的项目写在 PR 中，以同一提交的 GitHub 完整检查为准。
