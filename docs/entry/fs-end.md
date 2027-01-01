@@ -4,14 +4,14 @@
 
 <!-- entry results-main 2022 -->
 
-- **SD 2.2 候选定义：HTTP/1.1 单条连接（FS-S10-B，评审通过；SD 2.1 仍是正式版本）。** 响应边界只由写出的字节、连接是否关闭和实际请求的方法确定。核心成立当且仅当没有失步，包括来源与使用（`FSCandSide.exact22`）；失步不会撤销（`FSCandSide.stays22`）；SD 2.1 的失步恰好等于候选的失步或 `Edge`（`FSCandSide.old_new`）。核心成立不等于安全：还没有确定的边界单独报告为 `Pending`（`FSCandState.safe_is`、`FSCandEx.head8r_state`）。见[报告](fs-s10-b.md)。
+- **SD 2.2 候选定义：HTTP/1.1 单条连接（FS-S10-B，评审通过，已并入正式的 SD 2.2）。** 响应边界只由写出的字节、连接是否关闭和实际请求的方法确定。核心成立当且仅当没有失步，包括来源与使用（`FSCandSide.exact22`）；失步不会撤销（`FSCandSide.stays22`）；SD 2.1 的失步恰好等于候选的失步或 `Edge`（`FSCandSide.old_new`）。核心成立不等于安全：还没有确定的边界单独报告为 `Pending`（`FSCandState.safe_is`、`FSCandEx.head8r_state`）。见[报告](fs-s10-b.md)。
 
 <!-- entry results-main 2023 -->
 
-- **SD 2.2 的代理组合迁移（FS-S10-C，评审通过；HTTP/3 部分由 FS-S10-D 修正；SD 2.1 仍是正式版本）。** 九种代理组合上，候选版本的核心成立当且仅当没有失步（`FSJoin.join_exact`）。SD 2.1 的失步恰好等于候选的失步，或某条 HTTP/1.1 连接上有 `Edge`（`FSJoin.join_old_new`）；HTTP/2、HTTP/3 的纯组合不变（`FSJoin.join_pure`）。整体的 `Safe` 等于每条连接 `Safe` 且没有取错来源（`FSJoinState.join_safe_parts`）。标准读取规则下，方法的对应关系不再需要排除空闲 408（`FSJoinAsk.numbered_any`）。发布前审查发现，SD 2.1 在 HTTP/3 上的一类误判被沿用：只收到未知类型的帧时作答，会被判为失步（`FSJoinGap.gap_all`）。见[报告](fs-s10-c.md)。
+- **SD 2.2 的代理组合迁移（FS-S10-C，评审通过；HTTP/3 部分由 FS-S10-D 修正，以正式的 SD 2.2 为准）。** 九种代理组合上，候选版本的核心成立当且仅当没有失步（`FSJoin.join_exact`）。SD 2.1 的失步恰好等于候选的失步，或某条 HTTP/1.1 连接上有 `Edge`（`FSJoin.join_old_new`）；HTTP/2、HTTP/3 的纯组合不变（`FSJoin.join_pure`）。整体的 `Safe` 等于每条连接 `Safe` 且没有取错来源（`FSJoinState.join_safe_parts`）。标准读取规则下，方法的对应关系不再需要排除空闲 408（`FSJoinAsk.numbered_any`）。发布前审查发现，SD 2.1 在 HTTP/3 上的一类误判被沿用：只收到未知类型的帧时作答，会被判为失步（`FSJoinGap.gap_all`）。见[报告](fs-s10-c.md)。
 
 <!-- entry results-main 2024 -->
-- **SD 2.2 的 HTTP/3 修正（FS-S10-D，等待批准冻结；SD 2.1 仍是正式版本）。** HTTP/3 请求从流上的第一个完整帧起存在，未知帧先到时的正确作答不再误判（`FSFinalEx.gap_fixed`），错误来源仍然判为失步（`FSFinalEx.crossed_seen`）。九种代理组合的核心等价重新证明（`FSFinalNine.final_exact`）。与 SD 2.1 的差异是完整的：多报的只有 HTTP/1.1 的 `Some_edge` 与 HTTP/3 的 `Some_ahead`；客户端一侧是 HTTP/3 时，SD 2.2 还会更早发现一类错误取用（`FSFinalNine.final_split`）。见 [`sd2-2.md`](sd2-2.md)。
+- **SD 2.2 正式版本（FS-S10-D，2027-01-01 冻结，取代 SD 2.1）。** 请求身份可以早于消息内容建立，响应的有效边界则可能晚于内部消息生成才能确定。 HTTP/3 请求从流上的第一个完整帧起存在，未知帧先到时的正确作答不再误判（`FSFinalEx.gap_fixed`），错误来源仍然判为失步（`FSFinalEx.crossed_seen`）。九种代理组合的核心等价重新证明（`FSFinalNine.final_exact`）。与 SD 2.1 的差异是完整的：多报的只有 HTTP/1.1 的 `Some_edge` 与 HTTP/3 的 `Some_ahead`；客户端一侧是 HTTP/3 时，SD 2.2 还会更早发现一类错误取用（`FSFinalNine.final_split`）。见 [`sd2-2.md`](sd2-2.md)。
 
 <!-- entry theorems-lines 4519 -->
 ## 响应的最终有效边界（FS-S10-A）
@@ -90,13 +90,13 @@
 - **响应的最终有效边界（FS-S10-A）**：SD 2.0 与 SD 2.1 都没有改动。只覆盖 HTTP/1.1 直连的响应方向，没有经过代理的版本；对应的核心条件见下一条。没有证明 S₂ 与 H₁-发送合用时没有失步。服务器写停而没有关闭时，边缘情形（`FSEnd.Edge`）还没有定论，不能写作“没有失步”。见 [`fs-s10-a.md`](fs-s10-a.md)。
 
 <!-- entry limitations-scope 4207 -->
-- **SD 2.2 候选定义（FS-S10-B）**：评审已通过，SD 2.1 仍是正式版本。这一条只覆盖 HTTP/1.1 单条连接，代理组合见下一条。核心成立时还可能有未定的边界（`Pending`），不能写作安全。取哪个请求的方法，在标准读取规则下已证明（空闲作答的情形见 `FSJoinAsk.numbered_any`）；其他读取规则要另外证明 `FSCandAsk.Numbered`。不属于严格文法的响应文本，与以关闭定界的响应按同一规则处理，与 SD 2.1 相同。见 [`fs-s10-b.md`](fs-s10-b.md)。
+- **SD 2.2 候选定义（FS-S10-B）**：评审已通过，已并入正式的 SD 2.2。“SD 2.1 没有失步，则 SD 2.2 没有”只对单条连接成立，不能引用到代理组合。这一条只覆盖 HTTP/1.1 单条连接，代理组合见下一条。核心成立时还可能有未定的边界（`Pending`），不能写作安全。取哪个请求的方法，在标准读取规则下已证明（空闲作答的情形见 `FSJoinAsk.numbered_any`）；其他读取规则要另外证明 `FSCandAsk.Numbered`。不属于严格文法的响应文本，与以关闭定界的响应按同一规则处理，与 SD 2.1 相同。见 [`fs-s10-b.md`](fs-s10-b.md)。
 
 <!-- entry limitations-scope 4208 -->
 - **SD 2.2 迁移版本（FS-S10-C，`FSJoin`）**：已由 FS-S10-D 的版本取代。**它与 SD 2.1 在有 HTTP/3 参与的五种组合上会误报**：请求流上只到达未知类型的帧时，服务器作答被判为失步，而 G-字节 解释允许它（`FSJoinGap.gap_all`）。这样的判定不能当作协议或实现缺陷。修正见下一条。只覆盖一个代理，没有代理串联的结论。没有证明任何具体实现满足所需事实（`Numbered`、输出格式有效、来源可区分等，清单 E1–E5）。边界规则本身不检查格式，来源未登记时 `Safe` 也可能成立，所以写 `Safe` 时必须同时给出 `FSJoinAsk.Audited` 的结论与来源登记情况。`Pending` 只覆盖响应边界，三种状态没有判定程序。过去 20 份消息边界见证与 `trunc`、`chop` 使用非标准读取规则，没有带到组合层。见 [`fs-s10-c.md`](fs-s10-c.md)。
 
 <!-- entry limitations-scope 4209 -->
-- **SD 2.2（FS-S10-D）**：等待批准冻结，SD 2.1 仍是正式版本。HTTP/3 上一次写出是一个完整的帧，只写出半个帧的客户端无法表示，所以不覆盖任意字节前缀。“安全”分三层：登记层安全、消息边界安全（另需 `FSJoinAsk.Audited`）、真实事务归属安全（另需来源齐全，而且登记忠实反映真实执行）；最后一项不在 SD 之内，没有证明。只覆盖一个代理。见 [`sd2-2.md`](sd2-2.md)。
+- **SD 2.2 正式版本（FS-S10-D）**：SD 2.1 的裁决不自动成为 SD 2.2 的裁决；客户端一侧是 HTTP/3 时，连“没有失步”也要先排除 `FSFinalNine.Newly_`。代理提前转交上游响应判为失步，这是 SD 的事务授权要求，不是 RFC 的禁止。HTTP/3 上一次写出是一个完整的帧，只写出半个帧的客户端无法表示，所以不覆盖任意字节前缀。“安全”分三层：登记层安全、消息边界安全（另需 `FSJoinAsk.Audited`）、真实事务归属安全（另需来源齐全，而且登记忠实反映真实执行）；最后一项不在 SD 之内，没有证明。只覆盖一个代理。见 [`sd2-2.md`](sd2-2.md)。
 
 <!-- entry roadmap-done 2809 -->
 | FS-S10-A：响应边界承诺审查 | 原始设计理由、三层表达、保守性定理与四种其他改法的反例；方案已采纳 | [报告](fs-s10-a.md) |
@@ -108,19 +108,19 @@
 | FS-S10-C：SD 2.2 代理组合迁移 | 九种组合的核心等价、组合层三种状态、方法对应与格式的适用条件、版本差异清单与 HTTP/3 误判的核实；用户裁决先修正再发布 | [报告](fs-s10-c.md) |
 
 <!-- entry roadmap-done 2812 -->
-| FS-S10-D：SD 2.2 的 HTTP/3 修正 | 请求开始条件、单条连接与九种组合的核心等价、完整的版本差异、回归与正式版本文档；冻结待用户裁决 | [报告](fs-s10-d.md)、[版本文档](sd2-2.md) |
+| FS-S10-D：SD 2.2 的 HTTP/3 修正 | 请求开始条件、单条连接与九种组合的核心等价、完整的版本差异、回归与正式版本文档；SD 2.2 已正式冻结 | [报告](fs-s10-d.md)、[版本文档](sd2-2.md) |
 
 <!-- entry architecture-relations 7839 -->
 | SD 的 HTTP/1.1 行为 → 最终有效边界 | 分开生成承诺、发送进度与最终有效边界，并与冻结的失步比较 | `theories/FSEnd.v`、`theories/FSEndEx.v`、`theories/FSEnd21.v` | 不修改 SD 定义 |
 
 <!-- entry architecture-relations 7840 -->
-| SD 2.1 → SD 2.2 候选（HTTP/1.1 单条连接） | 替换响应边界的登记与核心承诺，重新证明等价，并给出未定状态 | `theories/FSCand.v`、`theories/FSCandSide.v`、`theories/FSCandState.v`、`theories/FSCandAsk.v`、`theories/FSCandEx.v` | 候选，不替代 SD 2.1 |
+| SD 2.1 → SD 2.2 候选（HTTP/1.1 单条连接） | 替换响应边界的登记与核心承诺，重新证明等价，并给出未定状态 | `theories/FSCand.v`、`theories/FSCandSide.v`、`theories/FSCandState.v`、`theories/FSCandAsk.v`、`theories/FSCandEx.v` | 已并入正式的 SD 2.2 |
 
 <!-- entry architecture-relations 7841 -->
-| SD 2.2 候选 → 九种代理组合 | 证明新旧版本是同一批联合执行，由 `TRLink` 得到核心等价，并给出组合层状态与报告附加项 | `theories/FSJoin.v`、`theories/FSJoinState.v`、`theories/FSJoinAsk.v`、`theories/FSJoinEx.v`、`theories/FSJoinGap.v` | 候选，不替代 SD 2.1；实现须提供的事实另行登记 |
+| SD 2.2 候选 → 九种代理组合 | 证明新旧版本是同一批联合执行，由 `TRLink` 得到核心等价，并给出组合层状态与报告附加项 | `theories/FSJoin.v`、`theories/FSJoinState.v`、`theories/FSJoinAsk.v`、`theories/FSJoinEx.v`、`theories/FSJoinGap.v` | HTTP/3 部分由正式的 SD 2.2 修正；实现须提供的事实另行登记 |
 
 <!-- entry architecture-relations 7842 -->
-| SD 2.1 的执行 → SD 2.2 的判定 | 在同一批执行上改变 HTTP/1.1 的结束位置与 HTTP/3 的请求开始，重新证明九种组合 | `theories/FSH3Side.v`、`theories/FSFinal.v`、`theories/FSFinalNine.v`、`theories/FSFinalEx.v`、`theories/FSFinalHist.v` | 待冻结；来源登记的忠实性由 DELTA 提供 |
+| SD 2.1 的执行 → SD 2.2 的判定 | 在同一批执行上改变 HTTP/1.1 的结束位置与 HTTP/3 的请求开始，重新证明九种组合 | `theories/FSH3Side.v`、`theories/FSFinal.v`、`theories/FSFinalNine.v`、`theories/FSFinalEx.v`、`theories/FSFinalHist.v` | SD 2.2 正式版本；来源登记的忠实性由 DELTA 提供 |
 
 <!-- entry guide-paths 9254 -->
 - 想知道 SD 为什么把线路一致的 HEAD 响应判为失步、可以怎样改：读 [`fs-s10-a.md`](fs-s10-a.md)，定义在 `theories/FSEnd.v`，反例在 `theories/FSEndEx.v`。

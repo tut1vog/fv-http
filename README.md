@@ -9,7 +9,7 @@ fv-http 用 Rocq 研究 HTTP Desync。沿着一条经过代理的通信，三方
 | 研究问题 | 入口 |
 | --- | --- |
 | RFC 允许哪些行为，执行中记录了哪些事实？ | [协议形式化目标](docs/hf-goals.md) · [HTTP/3 响应来源](docs/hf-x-g10.md) |
-| 什么算失步？ | [SD 定义](docs/sd2-definition.md) · [SD 2.0 冻结范围](docs/sd2-freeze.md) · [SD 2.1 发布记录](docs/sd2-1-release.md) · [历史评价](docs/sd2-x-a-report.md) |
+| 什么算失步？ | [SD 定义](docs/sd2-definition.md) · [SD 2.0 冻结范围](docs/sd2-freeze.md) · [SD 2.1 发布记录](docs/sd2-1-release.md) · [SD 2.2 发布记录（当前正式版本）](docs/sd2-2.md) · [历史评价](docs/sd2-x-a-report.md) |
 | 实现如何选择、偏离或扩展标准语义？ | [语义差分](docs/semantic-delta.md) · [部署和配置](docs/delta-i.md) |
 | 协议与具体组合分别能保证什么？ | [协议执行域](docs/hs-domain-audit-v1.md) · [HAProxy → nginx](docs/iv-xiv-a.md) · [nginx → nginx](docs/iv-xv.md) |
 | 怎样核查一个结论？ | [定理](docs/theorems.md) · [前提与局限](docs/limitations.md) · [可信基](docs/assurance.md) |
@@ -19,6 +19,8 @@ fv-http 用 Rocq 研究 HTTP Desync。沿着一条经过代理的通信，三方
 **HTTP/1.1 标准安全性。** 在已批准的空闲 408 规范解释下，即使双方遵守 MUST 和 SHOULD，仍可能出现 SD 2.0 定义的事务归属失步。失步见证已由 Rocq 证明，完整规范合规性还依赖人工审查和三项模型外事实。其他规范解释下的统一结论仍然开放。见[判定与依据](docs/hs-domain-f05-v1.md)。
 
 **SD 2.1。** 保留统一的五项事务一致性条件和独立失步定义，进一步区分响应的生成来源、代理的实际取材与客户端的实际使用，支持 HTTP/1.1、HTTP/2、HTTP/3 及其九种代理组合。见[发布记录](docs/sd2-1-release.md)。
+
+**SD 2.2，当前正式版本。** 五项条件与独立失步定义不变，修正了两处判定：HTTP/1.1 响应的结束位置以实际写出的内容为准，HTTP/3 请求从流上第一个完整帧起存在。九种代理组合的核心等价已重新证明，与 SD 2.1 的差异有完整刻画。已有的 SD 2.0、SD 2.1 裁决保持原归属，不自动继承。见[发布记录](docs/sd2-2.md)。
 
 ## 怎样读结论
 
