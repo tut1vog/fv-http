@@ -5538,6 +5538,25 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `FSJoinGap.gap_all` | 未知帧先到时的作答，在有 HTTP/3 参与的五种组合上，两个版本都误判为失步 | 具体执行 |
 | `FSJoinGap.astray_split`、`FSJoinGap.open_stays`、`FSJoinGap.gap_open` | 请求从流上第一个帧算起时，来源错误与旧定义的差别，以及不会撤销 | `WRun` 的执行；只涉及来源，不是完整的失步定义 |
 | `FSJoinEx.carried_one`、`FSJoinEx.changed`、`FSJoinEx.kept_viol` | 单条连接的判定可带到代理任意一侧；改变的与不变的见证 | 标准读取规则的执行 |
+## SD 2.2：HTTP/3 修正与九种组合（FS-S10-D）
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `FSH3Side.arrived_opened` | 服务器收到该流的字节，则请求已经存在 | `CRun` 的执行 |
+| `FSH3Side.exact3o`、`FSH3Side.desync3o` | HTTP/3 单条连接上核心 ⇔ 没有失步；失步的分解 | `WRun` 的执行，`Good3`，同 SD 2.1 |
+| `FSH3Side.split3o`、`FSH3Side.stays3o` | 与 SD 2.1 的差别恰好是 `Ahead`；失步不会撤销 | 同上 |
+| `FSH3Side.lawful3o` | 满足 `TRLink.Lawful` 对一条连接的要求 | 无 |
+| `FSH3Side.sound3o` | 两端读法一致时，失步 ⇔ 来源错误 | 另需 `Sound3` 与 `Prompted` |
+| `FSFinal.unbegun_early` | 代理取自尚未发送的上游请求的响应，仍是失步 | 见陈述 |
+| `FSFinalNine.final_exact`、`FSFinalNine.final_is` | 九种组合上核心 ⇔ 没有失步；失步的分解 | `JRun` 与 `Goods`，同 SD 2.1 |
+| `FSFinalNine.final_stays`、`FSFinalNine.final_source` | 失步不会撤销；登记齐全时来源正确 | 各见陈述 |
+| `FSFinalNine.final_split`、`FSFinalNine.final_kept`、`FSFinalNine.ahead_why` | 与 SD 2.1 的完整差异；哪些判定保留；撤销的是什么 | 同 `final_exact` |
+| `FSFinalNine.newly_h3`、`FSFinalNine.newly_used`、`FSFinalNine.final_target` | 新增的判定只在客户端一侧是 HTTP/3 时出现，使用之后 SD 2.1 也判失步；没有它时目标公式成立 | 同上 |
+| `FSFinalNine.final_headed`、`FSFinalNine.final_rc` | 客户端以消息帧开始时只差 `Some_edge`；不含 HTTP/3 时与 FS-S10-C 的候选相同 | 各见陈述 |
+| `FSFinalNine.final_bounds`、`FSFinalNine.final_attributed` | 消息边界安全还需检查什么；登记齐全时的归属结论 | 前者为标准读取规则 |
+| `FSFinalEx.gap_fixed`、`FSFinalEx.crossed_seen`、`FSFinalEx.before_seen` | 正确的提前作答没有失步；两种错误来源仍是失步 | 具体执行 |
+| `FSFinalEx.relayed_fixed`、`FSFinalEx.soon_seen`、`FSFinalEx.newly_seen` | 代理正确转交、提前转交、转交给别的请求 | 具体执行，两侧 HTTP/3 |
+| `FSFinalHist.nine_final`、`FSFinalHist.carried_final`、`FSFinalHist.final_record` | 既有见证的判定；来源未登记时 `Final_safe` 不说明归属正确 | 具体执行 |
 ## HTTP/2 的多解释、合规与来源（FS-II）
 
 | 定理 | 内容 | 前提 |
