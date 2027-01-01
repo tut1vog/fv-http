@@ -335,6 +335,7 @@ flowchart TD
 | 单客户端整条链路的执行（IV-XV）→ 多客户端执行模型 → `TRMany` 上的 `TRLink.JRun`（DELTA-V） | 前一步无前提；后一步在 `PoolWide.Fit_any` 内；函数模型 | `PoolOne.one_client`、`PoolGive.given`、`PoolSeen.pool_sd21`、`PoolTaken.pool_registers`、`PoolWide.wide_whole`、`PoolApart.pool_apart`；见证 `PoolTwo.two_clients`、`PoolTakenWit.two_taken` | 建立在 `PoolView` 与 SD 研究线的 `TRMany` 之上；`PoolLink` 不使用实现的常量，见 [`delta-v.md`](delta-v.md) |
 
 | `HFMulti.final_case` 的两支定界划分 ⇄ 末条响应的记录（HS260、HS261） | 已证：左支不约束客户端如何收尾，排除右支只需 `HSGot.opens`（`HSGot.sim_client_step_open`、`HSGot.steady_siminv_open`），协议切换收尾进入结论 | `theories/HSGot.v` | HS262 的运行级前提、`ByClose` 一支（HF-III-H3） |
+| 多客户端执行模型（DELTA-V）→ 含拒绝的多客户端执行（DELTA-D1-A） | 嵌入无前提，状态相同；去掉拒绝后回到原模型，前提 `No_nine`；函数模型 | `RefuseWorld.phist_wide`、`PoolRefuse.unrefused`；见证 `RefuseTwo.beside_a_refusal`、`RefuseTwo.refused_by_origin` | 代理用 `NgxProxyWide.pwide`，源站用 `NgxRefuse.wide`，没有新的程序规则；不接 SD，见 [`delta-d1-a.md`](delta-d1-a.md) |
 
 | `HFMulti.conn_log_split` 的 `l ++ o` 分解 ⇄ `HFMulti.Steady` 的那个界（HS274 的第一步） | 已证：界只有在服务器**回答了**连接级记录时才被破坏，条件弱化为 `HSFree.IdleUnanswered`（`HSFree.jrun_steady_idle_unanswered`） | `theories/HSFree.v` | HS274 本身的判定 |
 
