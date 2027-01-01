@@ -117,3 +117,14 @@
 ## HTTP/2 响应实例的绑定时机 SK-Q7
 
 `SKH2Bind.h1_begun` 说明 HTTP/1.1 的每次绑定都指向已经开始的请求，`SKH2Bind.bound_free` 说明 HTTP/2 的执行模型没有这条规则。`SKH2Bind.begun_safe`、`SKH2Bind.begun_servers` 与 `SKH2Bind.begun_exact` 是采用这条规则后的条件保证与精确条件。`SKH2Bind.rebind` 给出同样字节只差绑定时刻的对照，`SKH2Bind.every_conn` 说明服务器责任不排除任何合规连接。见[适用范围](sk-q7-t25.md)。
+<!-- entry results-main 1904 -->
+- **[HTTP/3 直连的无失步保证 SK-Q7](sk-q7-t31.md)**　SD 2.2 对 HTTP/3 的判定只需要连接规则与完成义务，不需要消息规则；任何时刻都没有未定的边界，失步不会撤销。服务器按流写出、客户端按流使用时，失步恰好是用到了被绑定到尚未打开的流的响应内容。本轮审查的提前作答见证中，有独立 RFC 解释依据的那一条（客户端先写出未知类型的完整帧）在 SD 2.1 下是失步，在 SD 2.2 下不是；`Opened` 是判定事实，与 QUIC 的流状态、是否到达、是否看到 HEADERS 和消息语义起点分别处理。独立服务器的可达域没有排除任何一条否定见证，服务器层裁决与执行层一致。无条件裁决保持 OPEN。
+<!-- entry roadmap-done 2708 -->
+| SK-Q7 HTTP/3 无失步保证（S3-A，评审通过） | 判定只需连接规则与完成义务；前缀保持与失步的充要条件；提前绑定见证与未知类型帧上两判据的分界；`Bound` 未排除任何否定见证 | [裁决与剩余义务](sk-q7-t31.md) |
+<!-- entry architecture-relations 7722 -->
+| SK-Q7 HTTP/3 的三个执行域 | 合规执行、独立服务器可达域、端点额外义务三层分别裁决，`Bound` 与 `Filed` 不混为同一前提 | `theories/SKH3Duty.v` | 直连；SD 2.2 与 FS 定义未改 |
+<!-- entry theorems-lines 4402 -->
+
+## HTTP/3 直连的无失步保证 SK-Q7
+
+`SKH3Duty.conf22_verdict` 说明判定只需要连接规则与完成义务，`SKH3Duty.never_pending3`、`viol_stays3` 与 `prefix_safe3` 给出三种状态的前缀保持关系。`SKH3Duty.open_safe` 与 `SKH3Duty.servers_safe3` 是条件保证及其服务器层形式，前提比 `FSH3DutyEx.filed_safe` 弱（`SKH3Duty.filed_weaker`、`filed_strict`）。`SKH3Duty.viol_exact3` 给出失步的充要条件，`SKH3Duty.used_begun` 与 `opened_frame` 说明执行规则已经给出的部分。`SKH3Duty.early_record`、`rebind3` 与 `bound_early` 说明提前绑定来自执行模型、并且在独立服务器的可达域内，`SKH3Duty.ahead_split` 给出未知类型帧上 SD 2.1 与 SD 2.2 的分界（它的前提是 `Conf21` 与 `Read_out`，不含完整消息合规与 `Bound`，证据边界见报告第七节），`SKH3Duty.right_safe3` 说明条件不空。见[适用范围](sk-q7-t31.md)。
