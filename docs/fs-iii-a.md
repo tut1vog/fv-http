@@ -1,6 +1,6 @@
 # FS-III-A　HTTP/3 的连接合规与多解释（FS43–FS52）
 
-**状态：已评审（A−，2027-01-01），裁决是三项整改后闭合。FS-F11 至 FS-F13 已整改，见[第十节](#fs-f11-13)。** 登记为 [FS-S6](research-goals.md#fs-work) 的连接部分，依据是 [FS-I-A 的十项裁决](fs-i-a.md#rulings)，其中 D8 维持不变。冻结的 SD 与 HF 都没有改动，总裁决不变。
+**状态：已闭合（2027-01-01）。** 评审为 A−，裁决是三项整改后闭合，FS-F11 至 FS-F13 已整改，见[第十节](#fs-f11-13)。消息部分见 [FS-III-B](fs-iii-b.md)。 登记为 [FS-S6](research-goals.md#fs-work) 的连接部分，依据是 [FS-I-A 的十项裁决](fs-i-a.md#rulings)，其中 D8 维持不变。冻结的 SD 与 HF 都没有改动，总裁决不变。
 
 **本阶段得到什么**
 
@@ -29,8 +29,8 @@
 | 应用处理不是事件 | 已补：`FSH3Stage.SApply`，见第四节 |
 | FIN、RESET、STOP_SENDING 没有到达事件；流的创建只能从字节到达看出来 | **仍是缺口**。只用空的 STREAM 帧或 RESET 打开的流不算打开，这使 G-流比 QUIC 允许的略窄 |
 | 一次写出就是一个完整的帧 | **仍是缺口**。只写出半个帧的客户端无法表示；只到达半个帧可以表示 |
-| 何时可以宣布消息完整（HSD-H3-G5） | 没有写进合规，见第七节 |
-| 消息中帧的次序与消息格式（HSD-H3-08） | 留给 FS54 |
+| 何时可以宣布消息完整（HSD-H3-G5） | 没有写进连接合规；裁决后由 [FS-III-B](fs-iii-b.md#g5) 的正式入口加入 |
+| 消息中帧的次序与消息格式（HSD-H3-08） | 已由 [FS-III-B](fs-iii-b.md#二消息合规fs54) 处理 |
 | 服务器推送、CONNECT、0-RTT、错误码 | 不在范围内 |
 
 ## 二、连接执行与来源执行（FS44）
@@ -127,7 +127,7 @@ SHOULD 等级**只检查表中最后一项**，不代表满足了 HTTP/3 的全�
 | --- | --- | --- |
 | 单次连接满足已建模的连接规则 | `FSH3Conf.Conf` | 一条连接 |
 | 服务器满足提前响应的独立性，并且每个动作都合规 | `FSH3Serve.Good` | 一个服务器的全部执行 |
-| 连接还满足消息与应用语义 | 没有定义，由 FS54 承接 | 一条连接 |
+| 连接还满足消息语义 | `FSH3Entry.MessageConf21`（[FS-III-B](fs-iii-b.md)） | 一条连接 |
 
 第二层不能当作对单次连接的筛选：每条合规连接，带任何来源登记，都由某个满足 `Good` 的服务器产生，而且这个服务器从不需要选择（`FSH3Serve.conf_served`）。因此 SK 使用这项义务时要先取定一个满足 `Good` 的服务器，再对它的全部执行下结论。
 
@@ -153,7 +153,7 @@ SHOULD 等级**只检查表中最后一项**，不代表满足了 HTTP/3 的全�
 
 ## 七、接到 SD 2.1（FS52）
 
-`FSH3Use.Conf21` 是连接合规的 `WRun`。在它上面，SD 2.1 的失步就是 `Astray`，**前提是没有人在得知流结束之前宣布消息完整**（`FSH3Use.conf21_verdict`）。这项前提不在合规之内：有合规的执行违反它（`FSH3Use.hasty_conf`）。协议是否要求它，就是仍未裁决的 HSD-H3-G5。
+`FSH3Use.Conf21` 是连接合规的 `WRun`。在它上面，SD 2.1 的失步就是 `Astray`，**前提是没有人在得知流结束之前宣布消息完整**（`FSH3Use.conf21_verdict`）。这项前提不在合规之内：有合规的执行违反它（`FSH3Use.hasty_conf`）。协议要求的是较弱的 `Read_out`（HSD-H3-G5，2027-01-01 裁决为 Required），见 [FS-III-B](fs-iii-b.md#g5)。
 
 **SD 2.1 与读法的边界。** SD 2.1 承认一个来源，要求响应生成时客户端已经在该流上写出 HEADERS 或 DATA 帧。
 
@@ -189,15 +189,15 @@ DELTA 分别证明每一端合规后，用 `FSH3Conf.ends_conf` 合成。
 
 **未证明的假设会不会改变结论。** 有四处：
 
-1. HSD-H3-G5 若裁定为协议要求，`Prompted` 就能进入合规定义，`conf21_verdict` 不再需要附加前提。
+1. HSD-H3-G5 已裁决，`Read_out` 为 Required。带这项义务的入口是 `FSH3Full.FullMessageConf21`，其上的判定不需要附加前提；本文的 `Conf21` 不变。
 2. G-流若改判为 Admissible，正式读法就有两种，`all_formal21` 要改为对 G-流 证明。本阶段的定理已经覆盖它。
 3. 本端 SETTINGS 先于消息帧是执行域限制。去掉它，本文的结论仍然成立（[第三节](#settings-order)）。
 4. 推送、CONNECT、0-RTT 与错误码没有进入模型，本文对使用它们的连接没有结论。
 
 ## 九、对现有登记的影响
 
-- FS-S6 的连接部分完成。消息格式、方法、关联与复用是 FS-III-B（FS53–FS60），没有开始。
-- HSD-H3-09 已由 `EndConf` 检查。HSD-H3-08 与 HSD-H3-G5 不变。HSD-H3-G4 部分完成：有 GOAWAY 的编号规则，没有拒绝请求的语义。
+- FS-S6 的连接部分完成。消息格式、方法、关联与复用由 [FS-III-B](fs-iii-b.md)（FS53–FS60）交付。
+- HSD-H3-09 已由 `EndConf` 检查。HSD-H3-08 与 HSD-H3-G5 由 [FS-III-B](fs-iii-b.md) 处理。HSD-H3-G4 部分完成：有 GOAWAY 的编号规则，没有拒绝请求的语义。
 - HSD-H3-C1 现在有了判断所需的定义与见证。SK-Q6 在 `BL-H3/1` 上的裁决由 SK 作出，本文不改动。
 
 ## 十、评审整改（FS-F11 至 FS-F13）<a id="fs-f11-13"></a>
