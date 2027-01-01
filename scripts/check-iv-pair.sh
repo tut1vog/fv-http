@@ -48,6 +48,10 @@
 #   any octets: what a line lets it do and what the program did with the octets
 #   uses no grammar and no client of HF (OuterClient.Can, OuterFacts.Took);
 #   what was sent, read, meant and used is said without a judgement;
+# - DELTA-D2-B (docs/delta-d2-b.md): the attempts for one request on many
+#   connections, and how each ended: the rule of the source for a second attempt
+#   is said without the model (TryRule.again), and the book of the attempts
+#   without a judgement and without what a client meant (TryBook, TryFacts);
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -71,7 +75,8 @@ own = {"ClientRun.v": ["wstep"], "ConnSide.v": ["Conn_facts", "Conn_deeds"], "On
        "PoolLoans.v": ["deal", "stand", "lrun"], "PoolWorld.v": ["pstep_w"], "PoolRefuse.v": ["xwstep", "xwrun", "wrun", "wlrun", "goes_w"],
        "RefuseWorld.v": ["pstep_r", "New_step", "maker"], "RefuseFacts.v": ["gives"],
        "PoolChunk.v": ["xbstep", "xbrun", "brun", "blrun", "goes_b"], "ChunkWorld.v": ["pstep_c", "Chunk_step", "pstep_any"],
-       "OuterClient.v": ["xdo"], "OuterWorld.v": ["pstep_o", "same_deed"], "OuterFacts.v": ["told"], "OneEnd.v": ["Nginx_at"]}
+       "OuterClient.v": ["xdo"], "OuterWorld.v": ["pstep_o", "same_deed"], "OuterFacts.v": ["told"], "OneEnd.v": ["Nginx_at"],
+       "TryRule.v": ["why"], "TryBook.v": ["fate", "entry", "rst", "trun"]}
 bad = []
 for f in sorted(glob.glob("implementations/pair/*.v")):
     s = open(f, encoding="utf-8").read()
@@ -185,5 +190,12 @@ uses OuterSends "$roles|$bridge|HFOctets|HFClientConn|HFClientRead|HFXRun|Client
 uses OuterTook "HFXRun|HFClientRead|HFClientConn|ClientRun" '[A-Za-z.]+\.s_lives' "From IVPair Require OuterFacts." IVPair.OuterFacts.Took
 uses OuterMany "$hap" 'OuterWorld\.phist_o' "From IVPair Require OuterFacts OuterTwo." \
   IVPair.OuterFacts.three_names IVPair.OuterFacts.strict_means IVPair.OuterTwo.outside_beside IVPair.OuterTwo.loose_through
+
+# the rule of the source names no step of the model
+uses TryRules "$roles|PoolView|PoolLoans|PoolChunk|TryBook" 'TryRule\.is_error' "From IVPair Require TryRule." IVPair.TryRule.again IVPair.TryRule.dflt
+uses TryBooks "TRCommon|TRDesync|TRUnits|TRTwice|TRRelay|TRLink|TRMany|PoolRight|PoolRule|PoolNgx|PoolJoin|OuterClient|OuterFacts|HFXRun|ClientRun" 'PoolView\.Alone' "From IVPair Require TryBook TryFacts." \
+  IVPair.TryBook.trun IVPair.TryBook.Ended IVPair.TryBook.trials IVPair.TryFacts.on_wire IVPair.TryFacts.at_origin
+uses TryMany "$hap" 'ChunkWorld\.phist_any' "From IVPair Require TryFacts TryTwo." \
+  IVPair.TryFacts.once_read_once IVPair.TryFacts.source_attempt IVPair.TryFacts.lost_still IVPair.TryTwo.retry_beside
 
 finish_checks
