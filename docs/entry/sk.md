@@ -70,3 +70,21 @@
 ## HTTP/1.1 共享连接交付 SK-II-B
 
 `SKPool.delivered_for` 从本次写出取材追到具体事务，`SKPool.across_close` 在不同历史截点证明交付隔离。`SKPool.open_return` 和 `SKPool.reloan` 分别刻画归还与再次借出。见[条件与见证](sk-ii-b.md)。
+<!-- entry results-main 1901 -->
+- **[HTTP/1.1 直连的无失步保证 SK-Q7](sk-q7-t4.md)**　部分正式解释允许服务器在请求到达前生成空闲超时响应，客户端按顺序关联规则会把它归给随后到达的请求，所以无条件保证不成立（S₂-生成单独为 OPEN）。没收到请求就不生成答案，并且三项内容契约成立时，任何时刻都没有 SD 2.2 失步。
+<!-- entry roadmap-done 2705 -->
+| SK-Q7 HTTP/1.1 直连（P0） | 合规推出线上无失步与两端计数一致，端点责任下的条件保证，空闲 408 的反例，K2。HTTP/2 与 HTTP/3 待推进 | [责任与裁决](sk-q7-t4.md) |
+<!-- entry limitations-scope 4205 -->
+- **[SK-Q7 HTTP/1.1](sk-q7-t4.md)**　只有直连的一条连接，不含代理与连接共享。条件保证依赖端点契约：调用者只用交给自己的内容，答案来自对应请求的处理过程，来源登记忠实（`Grounded`，来源解释假设）。反例同样以最后一项为前提。失步的充要条件不含 S₀ 且客户端仅达到 MUST 级的情形。没有核对任何真实服务器是否满足。
+<!-- entry architecture-relations 7719 -->
+| SK-Q7 HTTP/1.1 合规与 SD 2.2 | 由合规推出边界与次序，由端点责任推出来源与使用 | `theories/SKH1Ends.v`、`theories/SKH1Duty.v` | 直连；端点契约没有对应到真实程序 |
+<!-- entry guide-paths 9134 -->
+
+### HTTP/1.1 协议的无失步保证 SK-Q7
+
+先看[四项责任](sk-q7-t4.md#conditions)，再从 SKH1Ends 的 ends_sent 读到 wire_fine。然后在 SKH1Duty 中对照 duty_safe 与 no_any，viol_exact 在客户端达到 SHOULD 级或采用 S₂ 时，说明两者之间只差生成的时机。
+<!-- entry theorems-lines 4399 -->
+
+## HTTP/1.1 直连的无失步保证 SK-Q7
+
+`SKH1Ends.formal_fine` 从合规推出连接上没有失步、两端计数一致，覆盖全部正式解释，只除去 S₀ 下仅达到 MUST 级的客户端；那一种由 `SKH1Duty.heard_straight` 承担。`SKH1Duty.slot_is` 与 `SKH1Duty.queue_files` 从两端各自的事件得到答案的序号与归档。`SKH1Duty.duty_safe` 是条件保证，`SKH1Duty.viol_exact` 给出失步的精确条件（客户端达到 SHOULD 级，或采用 S₂ 的任一正式解释），`SKH1Duty.make_safe` 是 S₂-生成下的形式。`SKH1Duty.no_any` 与 `SKH1Duty.no_server` 是执行层与服务器层的反例。`SKH1Duty.used_safe`、`SKH1Duty.used_pending` 与 `SKH1Duty.make_there` 说明条件不空。见[适用范围](sk-q7-t4.md)。
