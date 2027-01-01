@@ -1,19 +1,23 @@
 (** * SK-Q7-T44: three HTTP/2 connections that the domain is asked about
 
     The report (docs/sk-q7-t41.md) goes through what the domain of the
-    three guarantees is said to leave out.  For HTTP/2 three of the
-    questions have an answer in the theorems there are:
+    three guarantees is said to leave out.  Each of these is one connection;
+    none says that the model holds all that the target domain does:
 
     - [tunnel2_safe]: a CONNECT that is answered 200, and DATA both ways
       after it.  [SKH2Duty.duty_safe] holds of it: every prefix is safe.
       [Conf21] says nothing of the method, and [MessageConf21] leaves the
       messages of a CONNECT out of its rules but not out of its domain;
     - [early2_safe]: a request that is written, and that arrives, before
-      the server has said anything at all, as in TLS early data that the
-      server takes.  [SKH2Duty.duty_safe] holds of it too;
+      the server has said anything at all.  [SKH2Duty.duty_safe] holds of it
+      too.  It is given [Conf21], not [MessageConf21], and nothing of TLS:
+      that early data is such a run is not shown;
     - [held2_viol]: a GET that is made again with If-None-Match is
       answered 304, and the client takes the content of the first response
-      for it, as RFC 9111 §4.3.3 and §4.3.4 have a cache do.  The
+      for it, written down as a second use of the same octets.  RFC 9111
+      §4.3.3 and §4.3.4 let a cache use what it has stored; how a cache
+      chooses and validates is not here, nor that its use must be written
+      down so.  The
       connection conforms, messages and all, and the server keeps every
       condition of [SKH2Duty.duty_safe]; [SKH2Duty.Uses_stream] is what
       fails, and the verdict of SD 2.2 is a desync.  SD 2.2 as it is
