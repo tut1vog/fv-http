@@ -253,7 +253,7 @@ SK-Q6 的工作仍为暂缓，HS690 按 K3 归档。
 
 - **IV-O606**（nginx 的 C 程序与模型步骤对应）是 P2，暂停。它决定结论能否说到程序，不是上表各行的首要义务。其他实现的源码对应同样处理。
 - 各报告中其余的编号继续有效。它们成为某一行的首要障碍时，再加入上表。
-- FS 当前先补全[基本义务](#fs-work)。补全之后，只承接已经写明会影响裁决的表达或解释缺口。
+- FS 已冻结并转入按需维护（2027-01-01），只承接已经写明会影响裁决的表达或解释缺口，条件见 [`fs-final.md`](fs-final.md#restart)。
 
 <a id="pending"></a>
 ### 待验收证据
@@ -367,7 +367,7 @@ flowchart LR
     F --> K
 ```
 
-**证明需求主要由 SK 决定。** DELTA 可以主动建立不同实现的差分语义，但不必为每个新模型提前完成所有可能用到的证明。FS 目前处于主动补全阶段，先完成[基本义务](#fs-work)，之后回到按需维护：SD 2.1 保持稳定，出现无法表达的现实安全性质时才修改；HF 按 SK 与 DELTA 的实际需求补充。其他支持理论按需维护。
+**证明需求主要由 SK 决定。** DELTA 可以主动建立不同实现的差分语义，但不必为每个新模型提前完成所有可能用到的证明。FS 已完成主动补全并冻结（2027-01-01），转入按需维护：HF 与 [SD 2.2](sd2-2.md) 是稳定的研究基础，重新启动的条件见 [`fs-final.md`](fs-final.md#restart)。其他支持理论按需维护。
 
 已有的研究线按下表归入三条支线。已有的理论、证明、裁决与冻结范围全部保留。
 
@@ -503,7 +503,7 @@ flowchart LR
 | FS-S6 | HTTP/3 多解释接入联合执行 | 连接部分由 [FS-III-A](fs-iii-a.md) 交付，已闭合（2027-01-01）（`theories/FSH3Conf.v`、`theories/FSH3Early.v`、`theories/FSH3Use.v`）。消息部分由 [FS-III-B](fs-iii-b.md) 交付，已闭合（2027-01-01）（`theories/FSH3Msg.v`、`theories/FSH3Done.v`、`theories/FSH3Full.v`）；HSD-H3-G5 已裁决，完成义务 `Read_out` 为 Required；不含推送、隧道与 0-RTT | P0 |
 | FS-S7 | HTTP/2、HTTP/3 请求与响应关联的规范义务 | HTTP/2 部分由 [FS-II](fs-ii.md) 交付，FS-F08 至 FS-F10 整改后闭合（2027-01-01）：`By_filing` 已作逻辑分解，响应语义与来源登记已分开。HTTP/3 部分由 [FS-III-B](fs-iii-b.md) 交付，已闭合（2027-01-01）：`By_stream` 已作同样的分解，来源定理按单个响应陈述。复用的合法条件（RFC 9111）没有形式化 | P0 |
 | FS-S8 | 跨角色、跨解释的组合执行 | 部分完成。HTTP/1.1 单连接已由 [FS-I-B](fs-i-b.md) 交付，HTTP/2 单连接由 [FS-II](fs-ii.md) 交付，HTTP/3 单连接由 [FS-III-A](fs-iii-a.md) 交付，已闭合（2027-01-01）。三个版本的统一接口由 [FS-III-B](fs-iii-b.md#delivery) 交付，已闭合（2027-01-01）（`theories/FSThree22.v`，判定采用 SD 2.2）。代理组合归 FS-S9 | P0 |
-| FS-S9 | 协议转换的多解释语义 | 部分完成 | P1 |
+| FS-S9 | 协议转换的多解释语义 | 部分完成，随 FS 冻结暂缓，按需恢复 | P1 |
 | FS-S10 | SD 表达能力维护 | 支线闭合，恢复按需维护。[SD 2.2](sd2-2.md) 已正式冻结（2027-01-01）。HTTP/3 请求流上只到达未知帧时的作答，在 G-字节 下合规而 SD 2.1 判为失步（`FSH3Use.ahead_astray`，见 [FS-III-A](fs-iii-a.md#七接到-sd-21fs52)），已在 SD 2.2 中修正 | 持续 |
 | <a id="fs-s10-a"></a>FS-S10-A | 响应边界承诺审查：冻结的 SD 以生成文本的终点为响应边界，与主解释 H₁-发送不相容（`FSHead.sent_counter`、`FSHead21.sent21`） | 完成。[三层方案](fs-s10-a.md)已由用户采纳（2026-12-31），SD 2.1 保持冻结，SD 2.2 候选版本由下一行承接 | P0 |
 | <a id="fs-s10-b"></a>FS-S10-B | SD 2.2 的 HTTP/1.1 候选定义与核心等价。只替换响应边界 | 完成。[候选定义与证明](fs-s10-b.md)已通过用户评审（2027-01-01），批准进入代理组合迁移，由下一行承接 | P0 |
@@ -513,7 +513,7 @@ flowchart LR
 | <a id="fs-v-a"></a>FS-V-A | SD 2.2 的判定是否依赖请求承诺（`TRPledge.Bound_in`）、配置与 RFC 解释（FS77–FS82）。支撑 SK 各问题使用的安全定义 | 已闭合（2027-01-01，FS-F20、FS-F21 已整改）。[标准读取规则下不依赖请求承诺](fs-v-a.md)；同一条登记执行在两组标准配置下都可达时，状态相同；非标准规则下，判定不同当且仅当 `FSPledge.Misbound` 成立而去掉承诺后没有失步；SD 2.2 不需要修订 | P0 |
 | <a id="fs-v-c"></a>FS-V-C | SD 2.2 的实际取材与登记取材（FS89 至 FS94，FS-SD-I4）：多登记时哪些结论可信，报告的失步怎样核实。支撑 SK 各问题中依赖来源登记的结论 | 完成，已通过用户评审（2027-01-01）：[FS-V-C](fs-v-c.md)（`theories/FSTake.v`、`theories/FSTakeNine.v`、`theories/FSTakeEx.v`）。`FSTake.Registers22` 认可为实现模型的正式来源对应接口；上游为 HTTP/3 时，DELTA 须保留转交与上游请求开始的[相对时序](fs-v-c.md#order)。SD 2.2 未改动。没有为任何实现证明取材登记完整 | P0 |
 | <a id="fs-v-b"></a>FS-V-B | HF 与 DELTA 从各自来源提取的安全事实是否相同（FS83 至 FS88，FS-SD-I3），以及丢失的信息会不会改变 SD 2.2 的裁决。支撑 SK 各问题中由实现模型得到的结论 | [FS-V-B](fs-v-b.md) 评审为 A−，FS-F24 至 FS-F26（评审中的 FS-F22 至 FS-F24）已整改（2027-01-01）（`implementations/whole/Fact*.v`）。nginx 接 nginx 的限定共同域内，安全事实逐项对应，允许不影响裁决的局部差异，三种状态分别等价。DELTA-O50 [拆为四项](fs-v-b.md#o50)：A 至 C 关闭，O50-D（支持中间响应的实现接入）开放；`LineDuty.inter_ok` 是充分条件，没有证明是最弱的。SD 2.2 未改动，总裁决不变 | P0 |
-| <a id="fs-v-d"></a>FS-V-D | SD 2.2 与 HF 的共同依赖，以及 FS 的最终交付（FS95、FS96，FS-SD-I5）：共用的响应文法会不会掩盖错误，DELTA 须提供什么证据。支撑 SK 各问题使用的安全定义 | 完成，待用户评审。[FS-V-D](fs-v-d.md)（`theories/FSGrammar.v`、`theories/FSGrammarNine.v`、`theories/FSGrammarEx.v`、`implementations/whole/FactWhole.v`）：给定执行时，响应文法至多在一条响应上影响裁决；补充方法相关的完整性事实后，HEAD 误报消失。[最终交付](fs-final.md)：没有发现需要修改 HF 或 SD 2.2 的证据，建议冻结 FS 并转入按需维护，由用户裁决 | P0 |
+| <a id="fs-v-d"></a>FS-V-D | SD 2.2 与 HF 的共同依赖，以及 FS 的最终交付（FS95、FS96，FS-SD-I5）：共用的响应文法会不会掩盖错误，DELTA 须提供什么证据。支撑 SK 各问题使用的安全定义 | 已闭合（2027-01-01）：[FS-V-D](fs-v-d.md) 评审为 A−，FS-F27 至 FS-F29（评审中的 FS-F25 至 FS-F27）已整改（`theories/FSGrammar.v`、`theories/FSGrammarNine.v`、`theories/FSGrammarEx.v`、`implementations/whole/FactWhole.v`）。每条 HTTP/1.1 连接上，响应文法至多通过一条响应影响裁决；补充方法相关的完整性事实后，HEAD 误报消失。**FS 已冻结，转入按需维护**，[最终交付](fs-final.md) | P0 |
 
 HS 支线不再单独立项，原有的定理、证明与编号全部保留，遗留问题的移交见 [HS690](hs-vi-d-sum-v1.md)。
 

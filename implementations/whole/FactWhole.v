@@ -9,8 +9,8 @@
     - [SeenW]: the same facts, but of such a response the account may say
       that it is whole where the writing stopped.  [seen_w]: [Seen22] is a
       case of it;
-    - [states_whole]: then the three states are the same.  No execution is
-      left out for the sake of it;
+    - [states_whole]: then the three states are the same.  [Cut_there] is
+      not asked; the other facts of [SeenW] are;
     - [acct_by W]: the account of [FactBack.acct] with [W] for its word on
       what is whole.  [by_states]: the states are the same if [W] is right;
     - [blank_states]: [FSGrammar.by_blank] is right: the method, the status

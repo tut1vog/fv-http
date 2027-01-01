@@ -1,25 +1,32 @@
 # FS-V-D　SD 2.2 与 HF 的共同依赖（FS95）
 
-**状态：已完成，待用户评审。** 按 [FS-V-B](fs-v-b.md) 评审第五节的验收要求完成，对应 FS-SD-I5，登记为 [FS-V-D](research-goals.md#fs-v-d)。最终交付与冻结建议（FS96）见 [`fs-final.md`](fs-final.md)。[SD 2.2](sd2-2.md) 与 HF 的定义都没有改动，没有发现需要修改它们的反例。总裁决不变。
+**状态：用户评审 A−（2027-01-01），三项整改已完成，见 [`fs-final.md` 第十节](fs-final.md#rework)。** 按 [FS-V-B](fs-v-b.md) 评审第五节的验收要求完成，对应 FS-SD-I5，登记为 [FS-V-D](research-goals.md#fs-v-d)。最终交付与冻结记录（FS96）见 [`fs-final.md`](fs-final.md)。[SD 2.2](sd2-2.md) 与 HF 的定义都没有改动，没有发现需要修改它们的反例。总裁决不变。
 
 ## 一、问题与结论
 
 HF 的服务器用 `HFOctets.RspOctets rstrict` 写响应，SD 2.2 用同一个关系判断响应在哪里结束、是否完整。这个关系若有错误，两边会一起错。**哪些错误能够实际改变安全裁决？**
 
-**给定一条执行，它至多在一条响应上影响裁决。** 只有下面三件事同时发生时，它才参与判定：
+**对给定的单条 HTTP/1.1 连接，响应文法至多通过一条满足特定关闭条件的响应影响裁决。** 只有下面三件事同时发生时，它才参与判定：
 
 1. 服务器已经关闭；
 2. 客户端恰好在已写出内容的末尾结束了一条响应；
 3. 服务器为这条响应生成的内容还有没写出的部分。
 
-在这条响应上，能改变裁决的错误只有两种：把请求方法弄错，或者把“已写出的部分恰好到头部为止”弄错。长度字段、分块编码与其他字段的解释都不参与。
+代理组合中有多条连接，每条 HTTP/1.1 连接各自至多有一条这样的响应，所以一次联合执行可能涉及**多条不同连接**上的候选响应（`FSGrammarNine.final_ends`）。
+
+**设“生成的内容有自己的终点”（`TRHop.Framed`）以及生成的文本、状态码等事实都已经正确。** 这时，在这条响应上能改变裁决的错误只有两种：
+
+- 弄错响应是否本来就没有内容。它由请求方法决定；方法是 CONNECT 时，还取决于状态码是否为 2xx；
+- 弄错已写出的部分是否恰好到头部为止。
+
+长度字段、分块编码与其他字段的解释，在这一步不再参与。它们仍然影响 `Framed` 是否成立，见[第三节的可信前提](#trust)。
 
 | 验收项 | 结果 | 主要定理 |
 | --- | --- | --- |
-| FS95-A 影响范围 | 精确到一条响应，单条连接与九种代理组合 | `FSGrammar.by_split`、`FSGrammar.off_close`、`FSGrammarNine.final_ends` |
+| FS95-A 影响范围 | 每条 HTTP/1.1 连接精确到至多一条响应；九种代理组合按连接分别计算 | `FSGrammar.by_split`、`FSGrammar.off_close`、`FSGrammarNine.final_ends` |
 | FS95-B 三项对照 | HEAD 正常完成、HEAD 只写头部后关闭、普通响应截断，裁决分别为没有失步、没有失步、失步 | `FSGrammarEx.three_apart` |
 | FS95-C 独立的判断 | 只用方法、状态码与第一个空行，不展开 `RspOctets`，与 SD 2.2 逐项相同 | `FSGrammar.whole_is`、`FSGrammar.blank_deeds` |
-| FS95-D `closed_head` | 补充完整性事实后误报消失，真实截断仍判为失步，不再需要排除任何执行 | `FactWhole.states_whole`、`FactWhole.closed_fixed`、`FactWhole.short_kept` |
+| FS95-D `closed_head` | 补充完整性事实后误报消失，真实截断仍判为失步。在原有其他适用条件下，不再需要 `FactBack.Cut_there` | `FactWhole.states_whole`、`FactWhole.closed_fixed`、`FactWhole.short_kept` |
 | FS95-E 证据清单 | 三项，注明充分性与必要性的范围 | [第五节](#evidence) |
 
 证明在 `theories/FSGrammar.v`、`theories/FSGrammarNine.v`、`theories/FSGrammarEx.v` 与 `implementations/whole/FactWhole.v`，不依赖公理，没有未完成的证明。
@@ -34,14 +41,14 @@ HF 的服务器用 `HFOctets.RspOctets rstrict` 写响应，SD 2.2 用同一个�
 | 结论 | 定理 | 前提 |
 | --- | --- | --- |
 | 用 `Fr` 与 `J` 判出失步 ⇔ `Bare`，或者第一节那条响应被判为放弃（`FSGrammar.Given_up`） | `FSGrammar.by_split` | 任意 `Solid` 规则，`RRun` 的执行 |
-| 这样的响应至多一条 | `FSGrammar.one_response` | 同上 |
+| 一条连接上，这样的响应至多一条 | `FSGrammar.one_response` | 同上 |
 | SD 2.2 失步 ⇔ `Bare` 或 `Given_up` | `FSGrammar.bare_exact` | 标准读取规则 |
 | 同上，另加 `FSPledge.Misbound` | `FSGrammar.bare_split` | 任意 `Solid` 规则 |
 | 没有那条响应时，三种状态都只由动作决定 | `FSGrammar.off_close` | 标准读取规则 |
 | 有那条响应而 `Bare` 不成立时，SD 2.2 失步 ⇔ 它有自己的终点并且被判为放弃 | `FSGrammar.close_asks` | 标准读取规则 |
-| 九种代理组合上的对应形式 | `FSGrammarNine.final_ends`、`FSGrammarNine.final_off` | `JRun` 与 `Goods`，标准读取规则 |
+| 九种代理组合：失步 ⇔ 动作本身失步，或下游连接有被判为放弃的那条响应，或**某条上游连接**有。各条连接分别计算 | `FSGrammarNine.final_ends`、`FSGrammarNine.final_off` | `JRun` 与 `Goods`，标准读取规则 |
 
-第六行说明这个判断在那里不可缺少：没有其他错误时，裁决就是它的答案。
+表中 `FSGrammar.close_asks` 一行说明这个判断在那里不可缺少：没有其他错误时，裁决就是它的答案。
 
 **HF 自己的客户端**只在一种情形下会使这条响应被判为放弃：它把这条响应当作**另一个编号**的请求的响应（`FSGrammar.std_cut_other`）。在 HF 的执行中，这一项总是伴随着一次请求对应错误。
 
@@ -72,25 +79,38 @@ HF 的服务器用 `HFOctets.RspOctets rstrict` 写响应，SD 2.2 用同一个�
 | 方法取错：把 HEAD 当作 GET | 第二条误报为失步 | `FSGrammarEx.judge_decides` |
 | 写出多少都算完整，或者认为没有内容有自己的终点 | 第三条漏报 | `FSGrammarEx.loose_misses` |
 
-**剩余的可信前提。** 下面两项没有独立核查：
+<a id="trust"></a>
+**剩余的可信前提。** 三个问题须分开：给定执行后，响应是否完整，已能在上述前提下独立判断。下面两项没有独立核查：
 
 - **“生成的内容有自己的终点”仍由 `TRHop.Framed` 表达，它引用 `RspOctets`。** 它只在那一条响应上被问到。生成的内容若没有自己的终点，关闭就是它的正常结束，不算放弃。
-- **文法仍然决定哪些执行存在。** 服务器能生成什么、客户端读到哪里算结束，都由 HF 的文法规定。文法有误会改变执行域，由 HF 的条文审查负责。
+- **文法仍然决定哪些执行存在。** 服务器能生成什么、客户端读到哪里算结束，都由 HF 的文法规定。文法有误会改变执行域，由 HF 的条文审查负责。即使 SD 与 HF 完全分开，也不能由此证明 HF 的执行域忠实于 RFC。
+
+没有发现实际的语义反例，这两项作为可信前提保留，不阻塞冻结。
 
 <a id="closed"></a>
 ## 四、`closed_head` 的误报能否消除（FS95-D）
 
 [FS-V-B](fs-v-b.md) 中，`FactBack.acct` 构造的记录不说明已写出的部分对请求的方法是否完整，所以 `head8s` 在记录上判为失步，而 SD 2.2 判为 `Safe`。原定理用前提 `FactBack.Cut_there` 排除了这类执行。
 
-**补充这一项事实后，误报消失，也不再需要排除执行。**
+**补充这一项事实后，误报消失。在原有其他适用条件下，不再需要通过 `Cut_there` 排除已经写出的部分对请求方法而言完整的执行。**
 
 | 结论 | 定理 |
 | --- | --- |
 | 新的事实对应 `FactWhole.SeenW`：记录可以说明某条响应在写停处已经完整。原来的 `FactSame.Seen22` 是它的特例 | `FactWhole.seen_w` |
 | 满足它时，三种状态分别等价 | `FactWhole.states_whole` |
-| 记录按 `by_blank` 填写这项事实，就满足它。另需请求方法可以取得，以及来源与使用取自 HF 自己的登记 | `FactWhole.blank_states` |
+| 记录按 `by_blank` 填写这项事实时，三种状态分别等价，前提见下 | `FactWhole.blank_states` |
 | `head8s`：原来的记录判为失步，补充后判为 `Safe`，与 SD 2.2 一致 | `FactWhole.closed_fixed` |
 | `trunc`：补充后仍判为失步 | `FactWhole.short_kept` |
+
+`FactWhole.blank_states` 的其他前提：
+
+- 标准读取规则，执行可达（`RRun`）；
+- 服务器中途关闭时，所答请求已经开始，方法可以取得（`FactWhole.Method_there`）；
+- 响应的生成登记依次进行（`Made_in_turn`），客户端的使用与它自己的归档一致；
+- 每条生成的响应都有自己的终点（`TRHop.Framed`）；
+- 没有相关的协议切换。
+
+所以它**没有**说任意实现、任意响应历史都已完成对应。
 
 这些记录由 HF 的执行构造，用来说明接口需要什么事实，**不是**某个实现已经提供了它。`SeenW` 本身不提任何实现，DELTA 可以用自己的程序记录去满足它。结论只涉及 `IVPair.ConnSide.conn_side` 这条读出路径。
 
