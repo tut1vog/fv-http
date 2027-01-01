@@ -647,6 +647,8 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - 想知道 HTTP/2 的“两端合规”准确指什么，以及它为什么不保证响应归属：读 [`fs-ii.md`](fs-ii.md)，定义在 `theories/FSH2Conf.v`，带消息格式的入口在 `theories/FSH2Entry.v`。
 - 想知道怎样登记缓存复用的响应来源：读 [`fs-ii.md` 第六节](fs-ii.md#六语义来源与复用fs42)与 `theories/FSH2Reuse.v`。
 - 想知道 HTTP/3 服务器可以多早作答、为什么“不依赖未收到的内容”不能从一条连接上看出来：读 [`fs-iii-a.md`](fs-iii-a.md)，定义在 `theories/FSH3Early.v`，反例在 `theories/FSH3Peek.v`。
+- 想知道 HTTP/3 读方何时可以认定消息完整：读 [`fs-iii-b.md` 第五节](fs-iii-b.md#g5)，证明在 `theories/FSH3Done.v` 与 `theories/FSH3Full.v`。
+- 想从任一 HTTP 版本的合规开始证明组合安全：从 `theories/FSThree22.v` 与 [`fs-iii-b.md` 第八节](fs-iii-b.md#delivery)开始。
 <!-- END entry guide-paths -->
 
 
