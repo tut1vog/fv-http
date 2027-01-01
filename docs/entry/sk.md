@@ -128,3 +128,14 @@
 ## HTTP/3 直连的无失步保证 SK-Q7
 
 `SKH3Duty.conf22_verdict` 说明判定只需要连接规则与完成义务，`SKH3Duty.never_pending3`、`viol_stays3` 与 `prefix_safe3` 给出三种状态的前缀保持关系。`SKH3Duty.open_safe` 与 `SKH3Duty.servers_safe3` 是条件保证及其服务器层形式，前提比 `FSH3DutyEx.filed_safe` 弱（`SKH3Duty.filed_weaker`、`filed_strict`）。`SKH3Duty.viol_exact3` 给出失步的充要条件，`SKH3Duty.used_begun` 与 `opened_frame` 说明执行规则已经给出的部分。`SKH3Duty.early_record`、`rebind3` 与 `bound_early` 说明提前绑定来自执行模型、并且在独立服务器的可达域内，`SKH3Duty.ahead_split` 给出未知类型帧上 SD 2.1 与 SD 2.2 的分界（它的前提是 `Conf21` 与 `Read_out`，不含完整消息合规与 `Bound`，证据边界见报告第七节），`SKH3Duty.right_safe3` 说明条件不空。见[适用范围](sk-q7-t31.md)。
+<!-- entry results-main 1905 -->
+- **[三个版本的事务安全保证与目标域审计 SK-Q7](sk-q7-t41.md)**　严格实现 HTTP 之外，还需要三件本地行为：客户端把内容只用于读到它的位置对应的请求，服务器把响应只写到它所答复的请求的位置，服务器看到请求之后才为它创建响应。HTTP/2 上带隧道数据的 CONNECT、请求先于服务器首次写出到达，各有一条安全实例；完整覆盖与 TLS 对应没有证明。304 之后复用存储内容在 SD 2.2 下判为失步，已裁定为适用边界与判据的潜在误报，不计作 NO。
+<!-- entry roadmap-done 2709 -->
+| SK-Q7 目标域审计（FINAL-A，有条件通过并整改） | 三个版本的证明域、额外责任、解释与缺口；共同的三项工程条件；缓存复用的判据边界 | [审计与交付](sk-q7-t41.md) |
+<!-- entry limitations-scope 4207 -->
+- **[SK-Q7 三个版本](sk-q7-t41.md)**　保证只谈论连接上交付的内容，不含缓存复用，并以不启用推送为条件。普通 CONNECT 只有 HTTP/2 的实例，完整对应没有证明；扩展 CONNECT 没有覆盖。0-RTT 的 TLS 对应没有证明，HTTP/3 另缺沿用非零动态表容量的情形。SHOULD 级只形式化了一部分。没有核对真实实现是否兑现三项条件。
+<!-- entry theorems-lines 4403 -->
+
+## 目标域缺口的三条见证 SK-Q7
+
+`SKH2Reach.tunnel2_safe` 与 `SKH2Reach.early2_safe` 各给出一条安全实例：带双向隧道数据的 HTTP/2 普通 CONNECT，以及服务器还没写出任何内容时请求已经到达。它们不证明 CONNECT 的完整覆盖，也不证明 TLS 早期数据的对应。`SKH2Reach.held2_viol` 把收到 304 之后的复用登记为再次使用原线路位置：服务器责任全部满足，客户端的使用条件不满足，SD 2.2 判为失步。它标出判据没有表达授权复用，登记为潜在误报，不计作 NO；缓存的选择与验证过程没有形式化。见[审计](sk-q7-t41.md)。
