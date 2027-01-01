@@ -5670,6 +5670,19 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `FSTakeNine.reg_safe`、`FSTakeNine.reg_source`、`FSTakeNine.reg_found`、`FSTakeNine.reg_same` | 程序事实与登记满足 `FSTake.Registers22` 时，安全、来源与违反的迁移 | 后两条另需能判断是否发生过提前转交 |
 | `FSTakeNine.timeless` | 上游不是 HTTP/3 时，取材发生的先后不影响裁决 | 连接、发送对象相同，取材包含 |
 | `FSTakeEx.nine_takings`、`FSTakeEx.moment_matters`、`FSTakeEx.soon_only` | 多登记的额外违反、缺失与未登记的漏报、时刻改变裁决 | 具体执行；后两条两侧为 HTTP/3 |
+## HF 与 DELTA 的安全事实对应（FS-V-B）
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `FactRead.rows_once`、`FactRead.reads_requests`、`FactRead.reads_rows` | 同一段八位组的两次划分，在已写出的范围内相同；HF 自己的读取因此与程序的记录相同 | 每段文本符合 HF 的文法 |
+| `FactConn.conn_seen`、`FactConn.conn_states` | 任意 HF 执行与程序记录逐项对应；三种状态分别等价 | 八位组、读完的位置与关闭状态相同（`Same_line`）；服务器不为尚未开始的请求作答（`ServerIdled`）；HEAD 的响应不带内容（`H1`）；没有协议切换，未写完的响应有自己的终点（`Plain`）；HF 的标签来自它自己的登记（`Own_tags`）；程序记录满足 `Lined`、`Firm`、`Seen_so` |
+| `FactNgx.ngx_seen`、`FactNgx.ngx_states`、`FactNgx.ngx_safe` | 同上，用于 nginx 接 nginx 的任意历史与任意截断时刻；两边都是 `Safe` | 同上一行关于 HF 执行的各项前提（`On_line` 代替 `Same_line`）；`Domain_w`；单个客户端；上游只含第一条连接，且请求符合严格文法 |
+| `FactNgx.ngx_there`、`FactNgx.ngx_case` | 对应的 HF 执行存在；一段只读到一半的具体历史 | 前者另需两端使用持久连接、服务器为 `Must` 一级（`k_lv sc = Must`）与 `Keeps_part` |
+| `FactSame.states_same` | 事实相同推出 SD 2.2 的三种状态相同，不假设安全 | `Seen22`、`Read_fair` |
+| `FactBack.viol_case`、`FactBack.pending_case`、`FactBack.closed_head` | `Viol` 与 `Pending` 的例子；记录缺少方法相关的完整性事实时误报 | 具体执行；记录由 `FactBack.acct` 从 HF 执行读出，不作独立性证据，也不代表所有 DELTA 接口 |
+| `FactO50.lost`、`FactO50.no_judge` | 读出相同而 SD 2.2 在响应方向的判断相反；没有只看读出的判断方法 | DELTA 的单位模型；读出是 `DMAttr.ConnSide.conn_side` |
+| `FactO50.enough`、`FactO50.needed`、`FactO50.kept_none` | `inter_ok` 是两种判断等价的充分条件；没有失步时，它在读取方已越过的单位上必定成立，最后一个已读单位与全局最弱条件没有证明；来源与请求方向不需要它 | 单位历史满足 `Sound` |
+| `FactOut.odd_out`、`FactOut.odd_apart` | 严格文法之外的一段历史：HF 没有对应的执行，DELTA 的较宽接口仍判为没有失步 | 具体配置 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

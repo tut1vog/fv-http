@@ -750,6 +750,8 @@ F365 也在本轮：`HSH3Made.grounded_not_from_wire` 说「生成之前读过�
 - **标准读取规则下，SD 2.2 的判定不依赖假设的后续执行（FS-V-A，已闭合）。** HTTP/1.1 的冻结定义登记“请求承诺”，它由没有发生的后续执行、读取规则和双方配置决定。去掉承诺后，标准读取规则下每条执行的 `Viol`、`Pending`、`Safe` 都不变（`FSPledge.free_exact`、`FSPledge.free_states`），九种代理组合同样成立（`FSPledgeNine.final_free_states`）。任意 `Solid` 规则下，判定不同，当且仅当 `FSPledge.Misbound` 成立而且去掉承诺后没有失步（由 `FSPledge.free_split`）；`Misbound` 指服务器被约束取走的区间，与任何一个已开始的请求都不能在起点和长度上同时相等。三个版本的正式合规入口上，RFC 解释只决定哪些执行进入讨论范围：被一种解释拒绝的执行里，`Safe` 与失步都有（`FSVerdictH1.h1_apart`、`FSVerdictH2.h2_apart`、`FSVerdictH3.h3_apart`）；HTTP/3 的对照包含尚未正式认可的解释。冻结定义没有改动。见[报告](fs-v-a.md)。
 
 - **SD 2.2 的取材可以保守地多登记（FS-V-C）。** 固定其他事实与时刻，只增加代理登记的取材，失步不会消失（`FSTakeNine.take_viol`）；因此登记覆盖了全部实际取材时，登记为 `Safe` 推出实际为 `Safe`（`FSTakeNine.take_safe`、`FSTakeNine.reg_safe`）。反过来，登记中的失步只有在它指出的错误取材确实发生，或者某条连接自身失步时，才是实际的失步（`FSTake.viol_back`）。取材登记缺失或来源未登记时，`Safe` 可以是错的（`FSTakeEx.nine_takings`）。上游为 HTTP/3 时，取材集合相同而先后不同，裁决可以相反（`FSTakeEx.moment_matters`）。见[报告](fs-v-c.md)。
+
+- **HF 与 nginx 函数模型的安全事实对应（FS-V-B）。** 在限定的共同执行域内，两套模型提取的安全事实满足逐项对应关系，允许不影响裁决的局部差异，并由此证明 SD 2.2 的三种状态分别等价（`FactNgx.ngx_seen`、`FactNgx.ngx_states`），截断、中止的历史也在内。两边共享两个方向的八位组、读完的位置和是否关闭；来源与使用以 HF 的标签来自它自己的登记为前提（`FactConn.Own_tags`）。DELTA 单位模型的读出 `DMAttr.ConnSide.conn_side` 不区分中间响应与最终响应（DELTA-O50），这会改变 SD 2.2 在响应方向的判断（`FactO50.lost`）；`LineDuty.inter_ok` 是已证明的充分补充条件（`FactO50.enough`），没有证明是最弱的。本结果使用的 `IVPair.ConnSide.conn_side` 没有这项丢失。见[报告](fs-v-b.md)。
 <!-- END entry results-main -->
 
 **已经证明的。** 以下都是 Rocq 定理，不含 `Admitted`，不依赖公理：

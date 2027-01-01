@@ -601,6 +601,7 @@ flowchart TD
 | SD 2.2 的请求承诺 → 实际发生的事实 | 已证：标准读取规则下判定与承诺无关（`FSPledge.free_exact`），九种代理组合同样成立 | `theories/FSPledge.v`、`theories/FSPledgeNine.v`、`theories/FSPledgeEx.v` | 实现的读取规则是否标准，由 DELTA 提供 |
 | RFC 解释 → 执行范围；SD → 判定 | 已证：三个版本上，被解释拒绝与失步互不蕴含 | `theories/FSVerdictH1.v`、`theories/FSVerdictH2.v`、`theories/FSVerdictH3.v` | 无 |
 | 程序的实际取材 → SD 2.2 的登记 | 已证：实际取材都已登记时，登记没有失步推出实际没有失步；反方向须核实所指的取材 | `theories/FSTake.v`、`theories/FSTakeNine.v`、`theories/FSTakeEx.v` | 各实现满足 `FSTake.Registers22` 的证明由 DELTA 提供，目前没有 |
+| nginx 函数模型的事实 ↔ HF 执行的事实 | 已证：限定的共同域内，SD 2.2 所用的事实逐项对应，允许不影响裁决的局部差异，三种状态分别等价 | `implementations/whole/FactConn.v`、`implementations/whole/FactSame.v`、`implementations/whole/FactNgx.v` | 来源与使用取自各自的登记；其他实现须自己证明 `PartConn.Seen_so` |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分

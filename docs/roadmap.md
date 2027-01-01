@@ -216,7 +216,7 @@
 | 具体实现验证 IV-XVII（IV1262–IV1267） | 裁决 A，限定源站拒绝子任务，IV-O603 关闭：源站拒绝请求之后，上游连接与代理内部的 SD 2.0 判定（IV-O603）。余下的 IV-O608（拒绝之前没有读取事实时，错误响应的归属）与 IV-O607（客户端一侧）分别由 IV-XVIII、IV-XIX 关闭 | `implementations/pair/`、[`iv-xvii.md`](iv-xvii.md) |
 | 实现差分语义库 DELTA-IV-B1（选题 B 第一阶段） | 用户裁决 A：跨实现的组合安全定理，两种源站保证与各自足够的代理规则，较弱一类的准确界线；Node.js 作为第一个源站接入；三个性质任何两个推不出第三个。余下的部分登记为 DELTA-O43 至 DELTA-O47。到 SD 2.1 的对应见 DELTA-IV-B2 | `implementations/models/source/`、[`delta-iv-b1.md`](delta-iv-b1.md) |
 | 实现差分语义库 DELTA-IV-B2（选题 B 第二阶段） | 用户裁决 A：单连接归属到 SD 2.1 的映射与失步分解，两条充分性定理的提升，已有见证的判定保持，供多客户端使用的单连接定理。DELTA-O43、DELTA-O44 有了准确的统一接口；新登记 DELTA-O50 | `implementations/models/attribution/`、[`delta-iv-b2.md`](delta-iv-b2.md) |
-| 实现差分语义库 DELTA-IV-B3（选题 B 第三阶段） | 用户裁决 A：O43、O44 分解为逐项义务；从实现状态到单连接历史的一般定理；nginx + nginx 满足全部义务，它的单连接结论不再假设边界一致；较弱源站的较弱条件与反例。DELTA-O43、DELTA-O44 在 nginx + nginx 的当前单连接域内关闭，其他实现接入时仍须证明；DELTA-O50 保持开放；DELTA-O51 列为 P2，暂缓；DELTA-O52 列为 P0 | `implementations/conn/`、`implementations/models/attribution/`、[`delta-iv-b3.md`](delta-iv-b3.md) |
+| 实现差分语义库 DELTA-IV-B3（选题 B 第三阶段） | 用户裁决 A：O43、O44 分解为逐项义务；从实现状态到单连接历史的一般定理；nginx + nginx 满足全部义务，它的单连接结论不再假设边界一致；较弱源站的较弱条件与反例。DELTA-O43、DELTA-O44 在 nginx + nginx 的当前单连接域内关闭，其他实现接入时仍须证明；DELTA-O50 后来拆为四项，只有 O50-D 仍开放（[FS-V-B](fs-v-b.md#o50)）；DELTA-O51 列为 P2，暂缓；DELTA-O52 列为 P0 | `implementations/conn/`、`implementations/models/attribution/`、[`delta-iv-b3.md`](delta-iv-b3.md) |
 | 实现差分语义库 DELTA-IV-B4（统一 nginx 实现证明） | 用户裁决 A：IV-XXIV 的执行都在 DELTA-IV-B3 的适用域内；整链执行使用 B3 的上游连接历史与 nginx 自己的来源记录；单个客户端、第一条上游连接上 `Registers` 五项成立。DELTA-O52 在当前单连接域内完成，多连接部分继续开放。`one_real_source` 单独登记，供安全知识研究引用 | `implementations/whole/`、[`delta-iv-b4.md`](delta-iv-b4.md) |
 
 | HTTP 标准安全性 HS-IV-N：HS292（客户端侧条件局部化到一步） | `HSIdle.should_level`、`HSIdle.Drifts`、`HSIdle.JRunD`、`HSIdle.jrund_jrun`、`HSIdle.should_no_drift`、`HSIdle.should_jrund`、`HSIdle.client_step_nodrift`、`HSIdle.jrund_minvc`、`HSIdle.strict_attrib_nodrift`、`HSIdle.strict_attrib_head_nodrift`、`HSIdle.exception_attrib_nodrift`、`HSIdle.siminv_nodrift`、`HSIdle.sim_attrib_nodrift`、`HSIdle.strict_attrib_should_again`、`HSIdle.sim_attrib_should_again`、`HSIdle.no_drift_blank`、`HSIdle.no_drift_wait`、`HSIdle.smug_wrote`、`HSIdle.plain_lax_run`、`HSIdle.nodrift_not_should` | 充分条件从合规等级换成一步的禁令，涵盖旧条件且严格更弱 |
@@ -503,6 +503,7 @@
 | FS-IV-B：HTTP/3 消息层与服务器行为的对应 | 加上消息规则与完成义务后的执行域、来源登记的组合、SD 2.2 接口；闭合 | [报告](fs-iv-b.md) |
 | FS-V-A：SD 2.2 的判定不依赖请求承诺 | 标准读取规则下的等价与三种状态保持、非标准规则下的精确条件、三个版本上解释与判定的分离；已闭合 | [报告](fs-v-a.md) |
 | FS-V-C：SD 2.2 的实际取材与登记取材 | 违反单调性、安全反向迁移、违反的核实条件、来源对应接口与九种组合的反向对照；已评审 | [报告](fs-v-c.md) |
+| FS-V-B：HF 与 DELTA 提取的安全事实 | 评审 A−，FS-F24 至 FS-F26 已整改：共同执行域、逐项对应及其强度、三种状态的等价、最终差异清单；DELTA-O50 的 A 至 C 关闭，O50-D 开放 | [报告](fs-v-b.md) |
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度
