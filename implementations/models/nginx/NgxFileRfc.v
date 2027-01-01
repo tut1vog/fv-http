@@ -3,26 +3,30 @@
     [NgxFile.conds] against [Conditional.eval_pre], the reference of HF-I for
     RFC 9110, 13.2.2.  [Reads] says that both read the same request: the same
     tags match, and the same dates are meant; a date that is none is -1 for
-    nginx and absent for the reference.
+    nginx and absent for the reference.  It is a hypothesis on the two readers
+    of tags and dates, not proved of them.
 
-    - [verdicts]: for GET and HEAD the two differ in exactly four situations,
-      [AlsoUnmod], [BadDate], [AlsoMod] and [LaterDate]:
-      [AlsoUnmod]: If-Match holds and If-Unmodified-Since, which is to be
-      ignored beside it, does not: 412;
-      [BadDate]: If-Unmodified-Since is no date, and is to be ignored: 412;
-      [AlsoMod]: If-None-Match gives 304, and If-Modified-Since, which is to be
-      ignored beside it, says "modified": the file is sent;
-      [LaterDate]: If-Modified-Since is later than Last-Modified: the file is
-      sent ("if_modified_since exact");
-    - [four_ways]: what each does in the two;
-    - [head_range]: a Range is used for HEAD too; the reference ignores it;
-    - [asked_single]: for one range "a-z" that begins in the file, the part is
-      the one of HF ([Range.resolve]);
-    - [backward_416]: a range that ends before it begins gives 416.
+    - [verdicts]: for GET and HEAD the two agree unless one of these holds,
+      and then they differ:
+      [AlsoUnmod]: If-Match holds, and If-Unmodified-Since, which is to be
+      ignored beside it, does not.  nginx: 412;
+      [BadDate]: If-Unmodified-Since is no date, which is to be ignored.
+      nginx: 412;
+      [AlsoMod]: If-None-Match asks for a 304, and If-Modified-Since, which is
+      to be ignored beside it, says "modified".  nginx: the file;
+      [LaterDate]: If-Modified-Since is later than Last-Modified, and there is
+      no If-None-Match.  nginx: the file ("if_modified_since exact");
+    - [all_four]: each of them happens;
+    - [head_range]: nginx uses Range for HEAD too; for the reference it has a
+      meaning for GET alone;
+    - [asked_single]: for one range "a-z" that begins in the file, nginx sends
+      the part that HF gives ([Range.satisfiable]);
+    - [backward]: "5-2" gives 416; for the reference it is no range, and is
+      ignored (RFC 9110, 14.2 allows both).
 
     These are facts of the transcription, not of the C code.  No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia.
-From FvHttp Require Import Bytes Abnf Grammar H1Ser Conditional Range.
+From FvHttp Require Import Bytes Abnf Grammar Response H1Ser Conditional Range HFPartial.
 From DMNginx Require Import NgxFile.
 Import ListNotations.
 Local Open Scope list_scope.
@@ -126,3 +130,70 @@ Proof.
       * intros Q. apply B. split; [split; [reflexivity|intros (d1 & Y & _); discriminate Y]|exact Q].
 Qed.
 End RFC.
+
+(** ** The four do happen *)
+Definition date0 (u : bytes) : Z := match read_pos u with Some (n, []) => Z.of_nat n | _ => -1 end.
+Definition tag0 : bytes := [x22; x78; x22].                                   (* "x" *)
+Definition v0 : valid := Valid (Some tag0) 5.
+Definition r0 : rep := mkRep true (Some (mkEtag false [x78])) (Some 5%nat) false.
+Definition list0 : option (option (list Conditional.etag)) := Some (Some [mkEtag false [x78]]).
+Definition a_unmod : ask := Ask Get false (Some tag0) (Some [x34]) None None None None.
+Definition a_bad : ask := Ask Get false None (Some [x61]) None None None None.
+Definition a_mod : ask := Ask Get false None None (Some tag0) (Some [x34]) None None.
+Definition a_later : ask := Ask Get false None None None (Some [x36]) None None.
+Definition c_unmod := mkConds list0 (Some 4%nat) None None None false.
+Definition c_bad := mkConds None None None None None false.
+Definition c_mod := mkConds None None list0 (Some 4%nat) None false.
+Definition c_later := mkConds None None None (Some 6%nat) None false.
+Theorem all_four :
+  (Reads date0 0 v0 a_unmod r0 c_unmod /\ conds date0 v0 a_unmod = NgxFile.Failed /\ eval_pre s_GET r0 c_unmod = PProceed false) /\
+  (Reads date0 0 v0 a_bad r0 c_bad /\ conds date0 v0 a_bad = NgxFile.Failed /\ eval_pre s_GET r0 c_bad = PProceed false) /\
+  (Reads date0 0 v0 a_mod r0 c_mod /\ conds date0 v0 a_mod = Goes /\ eval_pre s_GET r0 c_mod = PNotModified) /\
+  (Reads date0 0 v0 a_later r0 c_later /\ conds date0 v0 a_later = Goes /\ eval_pre s_GET r0 c_later = PNotModified).
+Proof. repeat split; try (exists 5%nat; split; reflexivity); try (vm_compute; reflexivity); vm_compute; discriminate. Qed.
+
+(** ** Ranges *)
+Definition digs (u : bytes) : Prop := Forall (fun b => exists d, dig b = Some d) u.
+Definition no_dig (u : bytes) : Prop := match u with b :: _ => dig b = None | [] => True end.
+Lemma dig_val b d : dig b = Some d -> (bnat b - 48 = d)%nat.
+Proof. unfold dig. destruct (_ && _); [intros [= <-]; reflexivity|discriminate]. Qed.
+Lemma fold_ge u : forall k, (k <= fold_left (fun acc b => acc * 10 + (bnat b - 48)) u k)%nat.
+Proof. induction u as [|b u IH]; intros k; cbn [fold_left]; [lia|]. specialize (IH (k * 10 + (bnat b - 48))%nat). lia. Qed.
+Lemma number_digs u t : digs u -> no_dig t -> forall k, Z.of_nat (fold_left (fun acc b => acc * 10 + (bnat b - 48))%nat u k) <= off_max -> number (Z.of_nat k) (u ++ t) = Some (Z.of_nat (fold_left (fun acc b => acc * 10 + (bnat b - 48))%nat u k), t).
+Proof.
+  intros D N. induction D as [|b u (d & E) _ IH]; intros k B; cbn [fold_left app number] in *.
+  - destruct t as [|b t]; [reflexivity|]. cbn in *. rewrite N. reflexivity.
+  - rewrite E, <- (dig_val _ _ E). pose proof (fold_ge u (k * 10 + (bnat b - 48))) as G. cbv zeta. replace (Z.of_nat k * 10 + Z.of_nat (bnat b - 48)) with (Z.of_nat (k * 10 + (bnat b - 48))) by lia. destruct (Z.leb_spec (Z.of_nat (k * 10 + (bnat b - 48))) off_max); [|lia]. exact (IH _ B).
+Qed.
+Lemma dec_digs n : digs (dec n) /\ exists b r, dec n = b :: r /\ has (dig b) = true.
+Proof.
+  destruct (dec_digits n) as (F & N & _). assert (D : digs (dec n)) by (eapply Forall_impl; [|exact F]; exact dig_DIGIT). split; [exact D|]. destruct D as [|b r (d & E) _]; [contradiction|]. exists b, r. rewrite E. auto.
+Qed.
+Lemma number_dec n t : no_dig t -> Z.of_nat n <= off_max -> number 0 (dec n ++ t) = Some (Z.of_nat n, t).
+Proof. intros N B. destruct (dec_digits n) as (_ & _ & V). pose proof (number_digs (dec n) t (proj1 (dec_digs n)) N 0%nat) as Q. unfold decimal_value in V. rewrite V in Q. exact (Q B). Qed.
+Lemma no_blank b r : has (dig b) = true -> blanks (b :: r) = b :: r /\ byte_eqb b x2d = false /\ byte_eqb b COMMA = false.
+Proof. destruct b; cbn; try discriminate; auto. Qed.
+Lemma one_closed len a z : 0 <= len -> Z.of_nat a <= off_max -> Z.of_nat z <= off_max -> one len (print_range (a, z)) = Some (Z.of_nat a, clamp len (Z.of_nat z), []).
+Proof.
+  intros L A Z0. unfold print_range. cbn [fst snd]. destruct (dec_digs a) as (_ & b & r & E & D), (dec_digs z) as (_ & c & q & F & G). destruct (no_blank b (r ++ x2d :: dec z) D) as (B1 & B2 & _), (no_blank c q G) as (C1 & _ & C3).
+  pose proof (number_dec a (x2d :: dec z) eq_refl A) as Na. pose proof (number_dec z [] I Z0) as Nz. rewrite app_nil_r in Nz. rewrite E in *. rewrite F in *. cbn [app] in *. unfold one. rewrite B1, B2. cbn [starts_digit]. rewrite D, Na. cbn [blanks]. change (byte_eqb x2d SP) with false. cbv iota. change (byte_eqb x2d x2d) with true. cbv iota.
+  unfold ends at 1. rewrite C1, C3. cbv zeta. cbn [starts_digit]. rewrite G, Nz. reflexivity.
+Qed.
+(** One range "bytes=a-z" that begins in the file. *)
+Theorem asked_single date v (len a z : nat) q : a_range q = Some (range_value [(a, z)]) -> a_ifr q = None -> (a <= z)%nat -> (a < len)%nat -> Z.of_nat len <= off_max -> Z.of_nat z <= off_max ->
+  exists p, ranges date v (Z.of_nat len) q = RParts [(Z.of_nat (fst p), Z.of_nat (snd p) + 1)] /\ range_decision true true s_GET [range_value [(a, z)]] len = RPartial [p].
+Proof.
+  intros R I Az Al Lm Zm. exists (a, Nat.min z (len - 1)). cbn [fst snd]. split.
+  - unfold ranges. rewrite R, I. assert (Ln : (length (range_value [(a, z)]) <? 7)%nat = false).
+    { apply Nat.ltb_ge. unfold range_value. cbn [print_set]. unfold print_range. cbn [fst snd]. rewrite length_app. cbn [length]. rewrite length_app. cbn [length]. change (length s_bytes) with 5%nat. lia. }
+    rewrite Ln. change (firstn 6 (range_value [(a, z)])) with s_bytes_eq. change (bytes_eqb (lower s_bytes_eq) s_bytes_eq) with true. cbn [orb negb]. cbv zeta. change (skipn 6 (range_value [(a, z)])) with (print_range (a, z)). cbn [go].
+    rewrite one_closed by lia. assert (C : clamp (Z.of_nat len) (Z.of_nat z) = Z.of_nat (Nat.min z (len - 1)) + 1) by (unfold clamp; destruct (Z.leb_spec (Z.of_nat len) (Z.of_nat z)); lia). rewrite C.
+    destruct (Z.ltb_spec (Z.of_nat a) (Z.of_nat (Nat.min z (len - 1)) + 1)); [|lia]. destruct (Z.ltb_spec (off_max - (Z.of_nat (Nat.min z (len - 1)) + 1 - Z.of_nat a)) 0); [lia|]. reflexivity.
+  - unfold range_decision. change (negb (true && true && bytes_eqb s_GET s_GET)) with false. cbv iota. rewrite range_value_read; [|discriminate|cbn; rewrite (proj2 (Nat.leb_le a z) Az); reflexivity]. destruct (Nat.eqb_spec len 0); [lia|]. cbn [map satisfiable closed fst snd]. unfold closed, resolve. cbn [fst snd]. rewrite (proj2 (Nat.ltb_lt a len) Al), (proj2 (Nat.leb_le a z) Az). reflexivity.
+Qed.
+(** The method is not looked at. *)
+Theorem head_range date page media mark etag a f : serve date page media mark etag a f = serve date page media mark etag (Ask Head (a_dir a) (a_im a) (a_ius a) (a_inm a) (a_ims a) (a_range a) (a_ifr a)) f /\
+  forall supports honor vals len, range_decision supports honor Response.s_HEAD vals len = RFull.
+Proof. split; [reflexivity|]. intros s h vals len. unfold range_decision. rewrite andb_false_r. reflexivity. Qed.
+Theorem backward date v q : a_range q = Some (range_value [(5, 2)]%nat) -> a_ifr q = None -> ranges date v 9 q = RNo /\ range_decision true true s_GET [range_value [(5, 2)]%nat] 9 = RFull.
+Proof. intros R I. split; [unfold ranges; rewrite R, I|]; vm_compute; reflexivity. Qed.
