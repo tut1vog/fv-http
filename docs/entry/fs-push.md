@@ -19,13 +19,13 @@
 | `FSPush23Ex.told_apart` | 两条合规执行，略去推送的使用之后相同，候选一条判失步、一条判安全 | 具体执行 |
 
 <!-- entry limitations-scope 4260 -->
-- **HTTP/2 推送与 SD 2.3 候选（FS-VI-A）**：推送的安全判定使用候选事实提取，不是正式版本的裁决。只覆盖 HTTP/2。不含推送内容的存储、匹配与复用，也不含代理怎样处理承诺。“客户端须重置不合规的承诺”只表达为不使用其内容。GOAWAY 之后“打开新的流”保留两种解释（D12），不影响判定；两者不可比的见证只到 `SKH2Push.PConf`。身份冲突的域外裁决没有解决（SD23-O1）。来源登记是否如实，仍是对应假设。
+- **HTTP/2 推送与 SD 2.3 候选（FS-VI-A）**：推送的安全判定使用候选事实提取，不是正式版本的裁决。本条只覆盖 HTTP/2，HTTP/3 见 FS-VI-B。不含推送内容的存储、匹配与复用，也不含代理怎样处理承诺。“客户端须重置不合规的承诺”只表达为不使用其内容。GOAWAY 之后“打开新的流”保留两种解释（D12），不影响判定；两者不可比的见证只到 `SKH2Push.PConf`。身份冲突的域外裁决没有解决（SD23-O1）。来源登记是否如实，仍是对应假设。
 
 <!-- entry roadmap-done 2860 -->
 | FS-VI-A：HTTP/2 推送与 SD 2.3 候选 | 推送的合规执行域与消息语义；请求身份；两种登记时刻的精确差别；候选事实提取与 SD 2.2 的对应；方案 B 获批为 SD 2.3 候选设计；已闭合 | [报告](fs-vi-a.md) |
 
 <!-- entry architecture-relations 7895 -->
-| SD 2.2 的 HTTP/2 判定 ↔ SD 2.3 的推送候选（FS-VI-A） | 已证：两者的差别恰好是同一条流既由客户端请求又被承诺的执行；合规连接上三种状态相同 | `theories/FSPush23.v`、`theories/FSPush23Ex.v` | 身份冲突的域外裁决（SD23-O1）；HTTP/3 推送（FS-VI-B） |
+| SD 2.2 的 HTTP/2 判定 ↔ SD 2.3 的推送候选（FS-VI-A） | 已证：两者的差别恰好是同一条流既由客户端请求又被承诺的执行；合规连接上三种状态相同 | `theories/FSPush23.v`、`theories/FSPush23Ex.v` | 身份冲突的域外裁决（SD23-O1） |
 
 <!-- entry guide-paths 9310 -->
 - 想知道 HTTP/2 推送的响应属于哪个请求，以及 SD 2.2 为什么不够：读 [`fs-vi-a.md`](fs-vi-a.md)，合规域在 `theories/FSH2Push.v`，身份、登记时刻与判定在 `theories/FSPush23.v`，具体连接在 `theories/FSPush23Ex.v`。
