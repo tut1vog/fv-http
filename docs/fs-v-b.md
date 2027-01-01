@@ -48,6 +48,8 @@
 - 三种状态的等价从事实推出（`FactSame.Seen22`），没有先假设裁决相同，也没有先假设任何一侧安全。
 - 有一处例外须说明：`FactBack` 中演示 `Viol` 与 `Pending` 的记录是从 HF 执行读出的。它只说明 `states_same` 的前提在三种状态下都能满足，**不是**两个来源一致的证据。
 
+- `FactConn` 与 `FactNgx` 引用了语义差分试点中的两个文件（`DeltaPath`、`DeltaSerial`），只用其中关于 HF 请求与响应文本的引理。`scripts/check-iv-xi.sh` 原来不允许 `implementations/whole/` 引用它们，现在只对这两个文件放开这两项引用，其余限制不变。
+
 ## 四、截断、中止与 `Pending`
 
 - **部分写出。** 已写出的前缀、起点、编号都相同。还没写出的部分由 HF 的执行自行选择，所以只比较已写出的部分。
