@@ -272,4 +272,4 @@ FS-V 的接口对任意两种连接成立，九种组合可以直接使用（`th
 
 ## 十四、检查
 
-在 `nix develop`（Rocq 9.3.0）中编译全部十一个文件，并运行公理检查。完整检查以 GitHub 上同一提交的运行为准。
+在 `nix develop`（Rocq 9.3.0）中编译全部十一个文件，并对本文引用的 85 个名称运行 `Print Assumptions`，结果都是 “Closed under the global context”。完整检查以 GitHub 上同一提交的运行为准。
