@@ -4,7 +4,9 @@
     Over HTTP/2 the candidate asks that the promise is there when the octet
     is sent ([SKH2PushDuty.PRight false], [FSPush23.At_sending]).  Over
     HTTP/3 the candidate asks that it is there when the octet is used
-    ([FSH3Push.RUse]).  Here the second is put on both.
+    ([FSH3Push.RUse]).  Here the second is put beside the first over HTTP/2
+    too.  [FSPush23.Viol23] is not changed: it goes by the time of sending,
+    and [UAstray] is to compare with it.
 
     HTTP/2:
     - [UAstray]: a use of a wrong source, by the time of the use;
