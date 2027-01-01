@@ -2,7 +2,7 @@
       and what can be wrong with one
 
     Small connections, with a few octets each.  They are of the interface and
-    no record of a program; [IVWhole.OuterSeenWit] has one that is.
+    no record of a program; the file OuterSeenWit has one that is.
 
     - [quiet_client]: it never spoke the grammar, and has its answer:
       nothing is wrong and nothing is open;
