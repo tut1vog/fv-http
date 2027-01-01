@@ -6,9 +6,9 @@
 
 | 目标 | 优先级 | 研究方向 |
 | --- | --- | --- |
-| A　协议安全 | P0 | [协议执行域](hs-domain-audit-v1.md)中还有哪些行为没有进入证明？附加条件来自条文、条文解释还是部署策略？ |
+| A　协议安全 | P0 | [SK-Q7](research-goals.md#q7)：双方遵守规范时，三个 HTTP 版本各自能否保证没有失步？还需要端点兑现哪些责任？ |
 | B　实现对应 | P2，按需提升 | [具体实现](delta-i.md)中的读取、转发和响应生成如何给出 SD 所需的事实？哪些仍由人工合同提供？ |
-| C　组合安全 | P0，核心主线 | [域内证明](iv-xv.md)用了哪些实现假设？更换提取规则或扩大执行域后，哪些原结论仍成立？ |
+| C　组合安全 | P1，所需的默认配置差分语义为 P0 | [域内证明](iv-xv.md)用了哪些实现假设？更换提取规则或扩大执行域后，哪些原结论仍成立？ |
 
 优先扩大能够得到可靠安全结论的现实行为范围，其次提高这些结论的形式化可信度。一条线遇到缺口时，先判断它是否可能改变安全结论；会改变的，找出可以消除该前提的模块，其余的登记为假设。研究分为 SK（安全知识）、DELTA（差分语义）与 FS（形式化基础）三条支线。安全问题与新任务的编号见[安全问题与编号](research-goals.md#安全问题与编号)。下文各表保留阶段结论与原编号。
 
@@ -246,6 +246,7 @@
 | 多客户端与连接池语义 DELTA-V（第一阶段） | 用户裁决 A，七项验收标准通过。多客户端、共享连接池与多个源站的执行模型；借用记录确定归属；单客户端嵌入；两客户端见证；来源事实的交付边界。整体安全命题由 SK 协同确定 | `implementations/pair/`、[`delta-v.md`](delta-v.md) |
 | 多客户端联合执行与实际取材 DELTA-V-B | 执行域内每个执行的联合 SD 执行，没有失步；双客户端实例满足前提；实际取材与 `Registers` 五项；给 SK 的接口。nginx 连接池方向此后由 SK 的具体问题驱动 | `implementations/pair/`、[`delta-v.md`](delta-v.md#handover) |
 | 去掉上游请求的严格文法前提 DELTA-V-C | DELTA-O52 剩余义务的一部分：多客户端的无失步、`Registers` 与实际来源不再要求代理写出的请求严格，也不要求上游的消息文本保持连接；SK-II-B 的两项逐连接条件已证，跨客户端归属对模型的每个执行成立 | `implementations/whole/`、[`delta-v.md`](delta-v.md#v-c) |
+| 多客户端拒绝语义 DELTA-D1-A | 评审为 A−，D1-A-F01、F02 已整改（2027-01-01）。代理与源站的拒绝进入多客户端执行；被拒绝请求的身份（源站拒绝时有条件）、错误页由谁产生、每个字节的来源，能从每个时刻的状态读出；旧执行原样嵌入；两种拒绝各有多客户端实例；SD 2.2 六项接口逐项核对。余下 DELTA-O65 至 O68 | `implementations/pair/`、[`delta-d1-a.md`](delta-d1-a.md) |
 - **HS-IV-R 第一批（HS369–HS371）**：分帧条件对不变量与严格归属都不必要（`HSNeed.need_not_framings`）；性质只用到 `GotInv`；`GotInv` 的破坏面缩到归档步骤与答复步骤。见 [`hs-iv-r-need-v1.md`](hs-iv-r-need-v1.md)。
 - **HS-IV-R 第二批（HS372–HS374）**：`GotInv` 按序号拆分与合回；末尾序号无记录且未被走过时该条款为空；超时项正是这个形状。见 [`hs-iv-r-tail-v1.md`](hs-iv-r-tail-v1.md)。
 - **HS-IV-R 第三批**：判定「存在满足 `StrictAttrib` 却不满足完整 `MInvC` 的可达运行」为**是**（`HSStrong.strict_without_minvc`），并否定「运行上 `GotInv` 蕴涵 `MInvC`」（`gotinv_not_minvc`）；同时修正 HS-F170、HS-F171。见 [`hs-iv-r-strong-v1.md`](hs-iv-r-strong-v1.md)。
@@ -481,6 +482,8 @@
 | SK-I-B 事务归属（K3 归档） | 已对齐两次 GET 的完整 HF 历史与 SD 2.1 裁决。交叉交付的 RFC 合规性与独立安全影响仍开放 | [证明范围](sk-i-b.md) |
 | SK-II-A HTTP 组合安全（P0） | nginx 双端已用响应内容的交付隔离与复用前提，K2。SK-I-C 暂停 | [验收标准与优先级](sk.md)、[条件与边界](sk-ii-a.md) |
 | SK-II-B 共享连接（P0） | 交付隔离的条件定理、归还与再次借出、断开后的归属保持，K2。逐连接条件已由 DELTA-V-C 证明 | [交接与断开](sk-ii-b.md) |
+| SK-Q7 HTTP/1.1 直连（P0） | 合规推出线上无失步与两端计数一致，端点责任下的条件保证，空闲 408 的反例，K2。HTTP/3 待推进 | [责任与裁决](sk-q7-t4.md) |
+| SK-Q7 HTTP/2 直连（P0，S2-A 闭合） | 合规推出没有边界失步、没有未定状态、发送在读到请求之后；端点责任下的条件保证与失步的充要条件；无条件裁决 OPEN，K2 | [责任与裁决](sk-q7-t15.md) |
 - HS672（提前声明的直接判定，F362；`One_way` 的消除，F363 第一项）：`HSH3Early.decodes_dlv`、`HSH3Early.declare_short_desync`、`HSH3Early.part_early_put`、`HSH3Early.part_early_got`、`HSH3Early.part_early_message`、`HSH3Early.part_early_desync`、`HSH3Early.part_early_desync3`、`HSH3Early.part_early_full_frames`、`HSH3Early.part_early_not_core`、`HSH3Early.part_early_verdict`、`HSH3Early.cut_zero_no_span`、`HSH3Early.cut_no_stray_zero`、`HSH3Early.one_way_from_fit`。
 - HS673（提取与生成来源的对照，F365、F366）：`HSH3Made.ahead_is_a_run`、`HSH3Made.ahead_split`、`HSH3Made.ahead_starts`、`HSH3Made.ahead_unread`、`HSH3Made.ahead_stray`、`HSH3Made.any_source_over`、`HSH3Made.read_then_answers`、`HSH3Made.unread_then_stray`、`HSH3Made.grounded_not_from_wire`、`HSH3Made.no_desync_from_domain`（F363 的简化路线）、`HSH3Made.ahead_not_in_domain`（F370）、`HSH3Made.fit_split`、`HSH3Made.mix_split`、`HSH3Made.mix_other_request`（F371）。
 - HS675（HS-VI-C）：消除 YES 判定的两项剩余前提——`HFXH3End.Prompted` 换成协议义务 `HSH3Turn.Settled` 并重证判定（`HSH3Turn.settled_no_desync`）；`TRConn3.In_turn` 的内容证清为「读取而非到达」，域内违反收窄为「未解码即作答」（`HSH3Turn.unasked_undelivered`），该项仍 OPEN。
@@ -505,6 +508,7 @@
 | FS-V-C：SD 2.2 的实际取材与登记取材 | 违反单调性、安全反向迁移、违反的核实条件、来源对应接口与九种组合的反向对照；已评审 | [报告](fs-v-c.md) |
 | FS-V-D：SD 2.2 的共同依赖 | 评审 A−，FS-F27 至 FS-F29 已整改：响应文法的影响限定到每条连接至多一条响应，九种组合、三项对照、HEAD 误报的消除与 DELTA 的证据清单。**FS 已冻结，转入按需维护** | [报告](fs-v-d.md)、[最终交付](fs-final.md) |
 | FS-V-B：HF 与 DELTA 提取的安全事实 | 评审 A−，FS-F24 至 FS-F26 已整改：共同执行域、逐项对应及其强度、三种状态的等价、最终差异清单；DELTA-O50 的 A 至 C 关闭，O50-D 开放 | [报告](fs-v-b.md) |
+| FS-S12：SD 2.2 的多客户端组合接口 | DELTA-O66-A：复用 `TRMany`，不修改定义；三种状态、提前转交、未定边界与 `Registers22` 按客户端分解；单客户端一致；已评审（A） | [报告](fs-s12.md) |
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度

@@ -204,7 +204,7 @@
 
 | 接口 | 表达 | 提取 | 实例 | 一般对应 |
 | --- | --- | --- | --- | --- |
-| `FSTake.Registers22` | 能。D1-A 登记的缺口已由 DELTA-O66-A 解决（[PR #1124](https://github.com/tut1vog/fv-http/pull/1124)），见[下文](#many)。分块本身没有带来新的缺口 | 能。替谁发送：`PoolChunk.body_loans`；响应取自哪里：`RefuseWorld.made_by`，由 `ChunkWorld.made_for_c` 对到借用 | 有 | 未证，DELTA-O70 |
+| `FSTake.Registers22` | 能。D1-A 登记的缺口已由 DELTA-O66-A 解决（[FS-S12](fs-s12.md)），见[下文](#many)。分块本身没有带来新的缺口 | 能。替谁发送：`PoolChunk.body_loans`；响应取自哪里：`RefuseWorld.made_by`，由 `ChunkWorld.made_for_c` 对到借用 | 有 | 未证，DELTA-O70 |
 | `FactConn.Own_tags` | 能 | 能。源站为第几个请求作答取自它自己的计数，由 `ChunkFacts.origin_read` 对到客户端的请求 | 有 | 未证，DELTA-O70 |
 | `LineDuty.inter_ok` | 能 | 能。读正文时代理可以写 `100 Continue`（`NgxSide.NHundred`），记录为中间响应，与最终响应分开 | 没有含 100 的实例，只在空的情形上满足 | 未证，DELTA-O70 |
 | `FactWhole.SeenW` | 能 | 能。停在正文中间时，方法已在请求对象中 | 有，方法是 `HEAD` 与 `POST` | 未证，DELTA-O70 |
@@ -222,7 +222,7 @@
 | E5 读取规则满足 `Solid` | 待证。D1-A 引用的 `RefuseRun.refusing_solid` 没有对分块正文的读取核对过 |
 
 <a id="many"></a>
-**多客户端的对接依据。** DELTA-O66-A 的结论是 SD 2.2 原有的组合结构够用，只需取多客户端的实例：PR #1124 的 `FSManyNine`，实现侧的对应关系是其中的 `ManyRegisters`。它评审为 A，写作时尚未合入，所以本文只按它的陈述核对，没有加载它。它要求保留的四项，在 `phist_c` 中都直接存在：
+**多客户端的对接依据。** DELTA-O66-A 的结论是 SD 2.2 原有的组合结构够用，只需取多客户端的实例：`FSManyNine`（[FS-S12](fs-s12.md)），实现侧的对应关系是 `FSManyNine.ManyRegisters`。本文按它的陈述核对，模型没有加载它。它要求保留的四项，在 `phist_c` 中都直接存在：
 
 | 需要同时保留 | 本模型中的事实 |
 | --- | --- |
@@ -231,7 +231,7 @@
 | 代理实际从哪个响应取材 | `RefuseWorld.made_by`；逐字节的说明在含分块的执行中仍成立，分块步骤本身不向客户端写任何字节（`ChunkFacts.each_octet_c`） |
 | 客户端实际用于哪个请求 | 每个客户端自己的 `w_ev`、`w_cl` |
 
-`ManyRegisters` 推出每个客户端视角的 `Registers22`，反方向没有证明，所以 DELTA-O70 须直接证明整体的对应，不能逐个客户端分别证明后合并。本轮没有发现新的接口缺口。
+`ManyRegisters` 推出每个客户端视角的 `Registers22`，反方向没有证明（[单向性](fs-s12.md#oneway)），所以 DELTA-O70 须直接证明整体的对应，不能逐个客户端分别证明后合并。本轮没有发现新的接口缺口。
 
 <a id="o52"></a>
 ### DELTA-O52 的剩余覆盖（D1-20）
