@@ -1,5 +1,5 @@
 (** * SK-Q7-T62 to T69: what a server that pushes has to do, and what the
-      protocol does for it
+      order of the protocol spares it
 
     [SKH2PushDuty] has the guarantee for one execution.  Here it is for
     servers, by what a server can check as it goes.  The facts are the
@@ -20,7 +20,10 @@
     - [bound_at_send]: when a frame goes out its response is bound to the
       request of the stream, and that request is there.
 
-    What of it the protocol does (T64, T69):
+    What of it the protocol does (T64, T69).  The protocol does not fix
+    when a response is made inside the server; in the later reading of R3
+    it puts the promise before the response is sent, and so the proof asks
+    nothing of when a pushed response is made:
     - [timing_exactly]: with [By_filing] and [Sends_own], a desync in the
       later reading is exactly a used response to a request of the
       client's own, made before that request had begun.  A pushed response
