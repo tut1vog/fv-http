@@ -3224,7 +3224,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
 | `TryRule.default_again` | 再试一次，当且仅当用的是缓存连接、以 ERROR 失败，并且请求还没有开始发送或方法不是 `POST`、`LOCK`、`PATCH` | 源码判断的人工转写；默认配置、单个地址 |
-| `TryRule.rule_sound`、`TryRule.rule_full`、`TryRule.retry_only` | 模型的重试步骤与这条转写出的规则双向对应，没有别的步骤能重试 | 函数模型；不是程序与模型的行为等价（DELTA-O77） |
+| `TryRule.rule_sound`、`TryRule.rule_full`、`TryRule.retry_only` | 模型的重试步骤与这条转写出的规则双向对应，没有别的步骤能重试 | 函数模型；不是程序与模型的行为等价；更精确的一层见 D2-C2-A |
 | `TryBook.one_end`、`TryBook.end_says` | 每次尝试正在进行，或恰好有一种结束方式；每种结束方式的状态事实以后一直成立 | 代理的任意执行 |
 | `TryBook.tried_again`、`TryBook.all_but_last`、`TryBook.other_conn` | 后一次尝试只在前一次被放弃以后开始；各次在不同的连接上 | 同上 |
 | `TryBook.next_after_whole`、`TryBook.given_up` | 同一连接的下一次尝试只在响应读完以后；被放弃的尝试在用过的连接上，`POST` 等方法没有写出任何字节 | 同上 |
@@ -3249,6 +3249,24 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `ServeJoint.made_once`、`ServeJoint.made_for`、`ServeJoint.never_before` | 每个响应恰由一步产生，产生时它所回答的请求已开始写出并开始到达 | 后两项另需 `Sendable` |
 | `ServeJoint.late_unused`、`ServeJoint.later_waits` | 已放弃的尝试得到的响应，没有登记为任何客户端响应的转发来源；源站不越过没有读完的请求 | 联合执行 |
 | `ServeTwo.serve_beside`、`ServeTwo.may_end` | 正文没有到齐就回答，连接被另一个客户端复用并失败，源站此后读完两个请求并迟到地回答；也可以直接关闭，永远读不完 | 模型的具体执行，`return 200` 配置 |
+
+## 传输、重试与关闭 DELTA-D2-C2-A
+
+见 [`delta-d2-c2-a.md`](delta-d2-c2-a.md)。执行模型 `TcpWorld.lhist`；nginx 代理与 nginx 源站的函数模型；客户端可以发送任意字节；机制前提 `PoolView.Alone`。没有无失步的结论。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TcpWorld.lay_under`、`TcpLift.lift` | 每个执行都是任意客户端联合执行的一个执行；反方向对一类执行成立 | 反方向：最后状态没有察觉过结束 |
+| `TcpWorld.fit_all`、`TcpFacts.lines`、`TcpFacts.waits_there` | 读取 ≤ 到达 ≤ 写出；到达的结束确实发生过；已到达的字节一直可读 | 任意执行 |
+| `TcpLine.one_end_moves`、`TcpFacts.end_is_local`、`TcpFacts.line_silent` | 没有一步同时改变连接两端的程序；一端的关闭不改变另一端；到达与路径失败不改变任何程序 | 同上 |
+| `TcpFacts.comes_later`、`TcpFacts.found_later` | 关闭、关闭到达、nginx 察觉，是严格先后的三个时刻 | 同上 |
+| `TcpFacts.other_then_pool`、`TcpFacts.pool_then_other` | 客户端或源站的一步与代理的一步可以交换，记录相同 | 两步在同一状态下都能走 |
+| `TcpFail.again_iff`、`TcpFail.next_rule`、`TcpFail.retry_gate` | 重试的充要条件，共四项：缓存连接、原因是连接的结束、没有察觉客户端离开、没有调用写出或方法不受限制；旧模型的重试中恰好留下符合条件的 | 源码判断的人工转写；默认配置、单个地址 |
+| `TcpFail.log_book`、`TcpFail.log_true`、`TcpFail.fail_note` | 每次尝试的结束都有记录，写下时模型对那种原因规定的条件成立；失败的都记有一种原因 | 任意执行；不说明具体程序原因已精确恢复 |
+| `TcpFail.again_note`、`TcpFail.own_note`、`TcpFail.timed_note`、`TcpFail.eof_note` | 重试只因连接的结束；超时不引起重试；读到关闭为止的响应，源站确已结束发送并且内容已全部读取 | 同上 |
+| `TcpTwo.two_rules` | 程序状态相同、传输或观察不同的状态，重试的裁决不同 | 模型的具体执行 |
+| `TcpTwo.half_closed` | 客户端半关闭，nginx 放弃而不回答，源站仍读完请求并回答 | 同上 |
+| `TcpTwo.timer_race` | 响应已到达而没有读取时，读取与读取计时器触发都可以是下一步 | 同上；没有时钟 |
 
 ## HTTP 标准安全性 HS-IV-F（HS171–HS180）
 
