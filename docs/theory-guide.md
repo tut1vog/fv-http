@@ -361,6 +361,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - [`delta-v.md`](delta-v.md)：多个客户端共享上游连接的执行语义。先读第二节与第四节。代码先读 `PoolWorld.v` 的 `pstep_w`，再读 `PoolLoans.v` 的 `deals` 与 `loans_requests`，最后读 `PoolGive.v`、`PoolSeen.v` 的 `Fit` 与 `Joint_sd`、`PoolTaken.v` 的 `pool_real`。
 - [`delta-d1-a.md`](delta-d1-a.md)：多个客户端共享连接时的拒绝。先读第一节与第四节。代码先读 `RefuseWorld.v` 的 `pstep_r` 与 `made_by`，再读 `RefuseFacts.v` 的 `gives`，最后读 `RefuseTwo.v` 的两个定理陈述。
 - [`delta-d1-b.md`](delta-d1-b.md)：多个客户端的分块请求。先读第一节与第七节。代码先读 `ChunkWorld.v` 的 `pstep_c` 与 `Sendable`，再读 `ChunkFacts.v` 的 `one_body` 与 `mid_body`，最后读 `ChunkTwo.v` 的定理陈述。
+- [`delta-o72-a.md`](delta-o72-a.md)：发送任意字节的客户端怎样用 SD 2.2 裁决。先读第二、三节，再读第六节。代码先读 `implementations/models/attribution/OuterConn.v`，再读 `implementations/whole/OuterSeen.v`。
 
 24. [`hs-iv-k-v1.md`](hs-iv-k-v1.md)：HS-IV-K 报告。第 2 节是区间里的 `Wrote` 见证，第 3 节是解析与消费偏移，**第 4 节是「存在一条运行原样记下」及其三条「要说准」**，第 6 节是解析确定性与 `SentAs` 的差距，**第 7 节是 HS-O48 的分项判定表（含 HS-O48b 的语义一致／字面相等两项）与剩余条件**，第 9 节是 OPEN。第 3 节另有消费终点的四种强度表。
 
