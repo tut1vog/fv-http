@@ -129,19 +129,30 @@
 
 `SKH3Duty.conf22_verdict` 说明判定只需要连接规则与完成义务，`SKH3Duty.never_pending3`、`viol_stays3` 与 `prefix_safe3` 给出三种状态的前缀保持关系。`SKH3Duty.open_safe` 与 `SKH3Duty.servers_safe3` 是条件保证及其服务器层形式，前提比 `FSH3DutyEx.filed_safe` 弱（`SKH3Duty.filed_weaker`、`filed_strict`）。`SKH3Duty.viol_exact3` 给出失步的充要条件，`SKH3Duty.used_begun` 与 `opened_frame` 说明执行规则已经给出的部分。`SKH3Duty.early_record`、`rebind3` 与 `bound_early` 说明提前绑定来自执行模型、并且在独立服务器的可达域内，`SKH3Duty.ahead_split` 给出未知类型帧上 SD 2.1 与 SD 2.2 的分界（它的前提是 `Conf21` 与 `Read_out`，不含完整消息合规与 `Bound`，证据边界见报告第七节），`SKH3Duty.right_safe3` 说明条件不空。见[适用范围](sk-q7-t31.md)。
 <!-- entry results-main 1905 -->
-- **[三个版本的事务安全保证与目标域审计 SK-Q7](sk-q7-t41.md)**　严格实现 HTTP 之外，还需要三件本地行为：客户端把内容只用于读到它的位置对应的请求，服务器把响应只写到它所答复的请求的位置，服务器看到请求之后才为它创建响应。HTTP/2 上带隧道数据的 CONNECT、请求先于服务器首次写出到达，各有一条安全实例；完整覆盖与 TLS 对应没有证明。304 之后复用存储内容在 SD 2.2 下判为失步，已裁定为适用边界与判据的潜在误报，不计作 NO。
+- **[三个版本的事务安全保证与目标域审计 SK-Q7](sk-q7-t41.md)**　严格实现 HTTP 之外，还需要三件本地行为：客户端把内容只用于读到它的位置对应的请求，服务器把响应只写到它所答复的请求的位置，服务器看到请求之后才为它创建响应。HTTP/2 上带隧道数据的 CONNECT、请求先于服务器首次写出到达，各有一条安全实例；完整覆盖与 TLS 对应没有证明。304 之后复用存储内容在 SD 2.2 下判为失步，已初步裁定为判据的潜在误报，不计作 NO，完整证明由 SK-Q7-E3 承接。
 <!-- entry roadmap-done 2709 -->
 | SK-Q7 目标域审计（FINAL-A，有条件通过并整改） | 三个版本的证明域、额外责任、解释与缺口；共同的三项工程条件；缓存复用的判据边界 | [审计与交付](sk-q7-t41.md) |
 <!-- entry limitations-scope 4207 -->
-- **[SK-Q7 三个版本](sk-q7-t41.md)**　保证只谈论连接上交付的内容，不含缓存复用，并以不启用推送为条件。普通 CONNECT 只有 HTTP/2 的实例，完整对应没有证明；扩展 CONNECT 没有覆盖。0-RTT 的 TLS 对应没有证明，HTTP/3 另缺沿用非零动态表容量的情形。SHOULD 级只形式化了一部分。没有核对真实实现是否兑现三项条件。
+- **[SK-Q7 三个版本](sk-q7-t41.md)**　保证只谈论连接上交付的内容，不含缓存复用；HTTP/2 的推送见 [SK-Q7-T52](sk-q7-t52.md)，HTTP/3 的推送没有覆盖。普通 CONNECT 只有 HTTP/2 的实例，完整对应没有证明；扩展 CONNECT 没有覆盖。0-RTT 的 TLS 对应没有证明，HTTP/3 另缺沿用非零动态表容量的情形。SHOULD 级只形式化了一部分。没有核对真实实现是否兑现三项条件。
 <!-- entry theorems-lines 4403 -->
 
 ## 目标域缺口的三条见证 SK-Q7
 
 `SKH2Reach.tunnel2_safe` 与 `SKH2Reach.early2_safe` 各给出一条安全实例：带双向隧道数据的 HTTP/2 普通 CONNECT，以及服务器还没写出任何内容时请求已经到达。它们不证明 CONNECT 的完整覆盖，也不证明 TLS 早期数据的对应。`SKH2Reach.held2_viol` 把收到 304 之后的复用登记为再次使用原线路位置：服务器责任全部满足，客户端的使用条件不满足，SD 2.2 判为失步。它标出判据没有表达授权复用，登记为潜在误报，不计作 NO；缓存的选择与验证过程没有形式化。见[审计](sk-q7-t41.md)。
 <!-- entry results-main 1906 -->
-- **[HTTP 事务安全：给外部读者的摘要](sk-q7-summary.md)**　在允许空闲时生成 408 的规范解释下，仅靠 HTTP/1.1 的响应顺序，不能保证响应是为当前请求生成的。三项端点充分条件在限定域内为三个版本提供保证。[验收报告](sk-q7-t48.md)给出目标域与证明域的差集、前提的三种性质和每项缺口的裁决。限定域成果已验收，原始协议层 P0 部分完成。
+- **[HTTP 事务安全：给外部读者的摘要](sk-q7-summary.md)**　在允许空闲时生成 408 的规范解释下，仅靠 HTTP/1.1 的响应顺序，不能保证响应是为当前请求生成的。三项端点充分条件在限定域内为三个版本提供保证。[验收报告](sk-q7-t48.md)给出目标域与证明域的差集、前提的三种性质和每项缺口的裁决。限定域成果已验收，原始协议层 P0 部分完成，正在补齐目标域。
 <!-- entry roadmap-done 2710 -->
 | SK-Q7 协议层验收（FINAL-B，限定域闭合，原始 P0 部分完成） | 冻结目标域、证明域与差集；区分 RFC 义务、工程契约与对应假设；限定域验收表与外部摘要 | [验收报告](sk-q7-t48.md) |
 <!-- entry limitations-scope 4208 -->
-- **[SK-Q7 的限定域](sk-q7-t48.md)**　比目标基线小，原始 P0 因此只是部分完成。推送、扩展 CONNECT、经授权的缓存复用与 HTTP/3 沿用非零动态表容量没有结论；普通 CONNECT 与早期数据的完整对应没有证明。
+- **[SK-Q7 的限定域](sk-q7-t48.md)**　比目标基线小，原始 P0 因此只是部分完成。HTTP/2 的推送由 [SK-Q7-T52](sk-q7-t52.md) 补上条件保证；HTTP/3 的推送、扩展 CONNECT、经授权的缓存复用与沿用非零动态表容量没有结论；普通 CONNECT 与早期数据的完整对应没有证明。缺口全部按 P0 继续，由 SK-Q7-E1 至 E5 承接。
+<!-- entry results-main 1907 -->
+- **[HTTP/2 服务器推送下的无失步保证 SK-Q7](sk-q7-t52.md)**　推送的响应属于 `PUSH_PROMISE` 中的请求，不属于承诺所在流上的客户端请求。客户端按流使用、服务器按流写出，并且先读到请求或先发出承诺再创建响应，则带推送的合规连接在每个前缀都没有失步。SD 2.2 目前不认被承诺的请求，这里用冻结的抽象核心加上扩展的事实提取，尚待 FS 采用。把推送内容用于另一个请求仍判为失步，留给缓存复用的研究。
+<!-- entry roadmap-done 2711 -->
+| SK-Q7 HTTP/2 推送（E1-A，待评审） | 带推送的合规连接；承诺的事务身份；条件保证与失步的精确条件；五个实例；三项 FS 维护需求 | [审计与证明](sk-q7-t52.md) |
+<!-- entry limitations-scope 4209 -->
+- **[SK-Q7 的 HTTP/2 推送](sk-q7-t52.md)**　条件保证使用扩展的事实提取，不是 SD 2.2 的正式裁决。没有覆盖推送内容的存储、匹配与复用，也没有独立服务器这一层次。承诺须先于响应的创建还是发送，两种登记解释的结论不同，尚待裁定。没有核对真实软件。
+<!-- entry theorems-lines 4404 -->
+
+## HTTP/2 服务器推送 SK-Q7
+
+`SKH2Push.pconf_old` 与 `SKH2Push.conf_no_promise` 说明带推送的合规连接是原有合规连接的保守扩展，原有连接中没有完整的承诺。`SKH2Push.said_standing`、`promise_parent`、`promise_once` 与 `promise_apart` 只用协议事件给出推送的归属。`SKH2PushDuty.push_exact` 与 `push_desync` 在冻结的核心上给出扩展事实提取的等价，`SKH2PushDuty.old_exact` 与 `old_kept` 说明普通请求的裁决不变，`SKH2PushDuty.old_wrong` 标出 SD 2.2 的提取在哪里不够。`SKH2PushDuty.push_safe` 是条件保证，`push_exactly`、`late_exactly` 是失步的精确条件，`late_safe` 说明在较晚的登记解释下推送不需要时机条件。`SKH2PushEx.push_normal`、`push_before`、`push_reused`、`push_refused` 与 `plain_kept` 是五个实例。见[适用范围](sk-q7-t52.md)。
