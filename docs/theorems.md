@@ -5626,6 +5626,19 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `FSThree22.relay_rest` | 九种代理组合中，各连接都没有失步时，余下的失步只来自代理 | 见陈述 |
 | `FSThree.h1_delivers`、`FSThree.h2_delivers`、`FSThree.h3_delivers` | SD 2.1 上的同一接口，保留历史对应 | 无 |
 | `FSThree.h2_quiet`、`FSThree.h3_quiet`、`FSThree.h3_open` | 连接本身是否显示失步：HTTP/2 不会，HTTP/3 取决于完整声明 | 连接合规 |
+## 提前响应的独立性（FS-IV）
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `FSEarly.independent_iff`、`FSEarly.same_acts`、`FSEarly.first_difference` | 独立的服务器恰好由可见历史与动作的关系给出；可见历史相同则允许的动作相同；没有自由选择时，第一处差别是到达的内容 | 可见历史满足 `FSEarly.Lawful` |
+| `FSEarly.served_only`、`FSEarly.served`、`FSEarly.over_exact` | 独立并总是履行某项义务的服务器，恰好产生“每一时刻、所有看起来相同的执行都履行义务”的执行 | 到达的内容不破坏义务 |
+| `FSH1Seen.acts_local`、`FSH1Seen.conf_blind` | HTTP/1.1 服务器可做的动作与自己的合规只取决于可见历史 | 接受请求与放弃内容要求请求内容相同 |
+| `FSH1Seen.answered_kind`、`FSH1Seen.early_kind` | 每个响应作出决定时已经到达了什么 | HF 运行 |
+| `FSH1Early.early_pair`、`FSH1Early.peeks_dependent`、`FSH1Early.label_leak`、`FSH1Early.unread_counts` | 提前响应的合规见证；偷看的服务器；只按事件名字比较会漏判；已到达而没有读取的内容可以影响响应 | 无 |
+| `FSH1Early.blind_exact`、`FSH1Early.blind_strict`、`FSH1Early.blind_used` | 总是合规的独立服务器的连接域，以及它与 `Conf`、H₂ 的严格关系；非空 | 每种等级与解释；严格性针对 H₁-发送 |
+| `FSH2Seen.acts_local2`、`FSH2Seen.end_exact`、`FSH2Seen.message_exact` | HTTP/2 服务器可做的动作只取决于可见历史；独立性不改变单条连接的合规域 | 后两项分别对连接规则与消息规则 |
+| `FSH2Early.early_streams`、`FSH2Early.cross_stream`、`FSH2Early.early_served` | 两条流上的提前响应见证；参考其他流已到达的内容仍然独立；见证来自总是合规的独立服务器 | 无 |
+| `FSServer.servers1_is`、`FSServer.Two.servers2_is`、`FSServer.Three.servers3_is` | 对所有总是合规的独立服务器陈述的结论，等价于哪个连接域上的结论 | 单条连接的性质 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
