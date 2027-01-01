@@ -811,6 +811,7 @@
 | `docs/fs-v-d.md`、`docs/entry/fs-grammar.md`、`theories/FSGrammar.v`、`theories/FSGrammarNine.v`、`theories/FSGrammarEx.v`、`implementations/whole/FactWhole.v`、`docs/fs-final.md`、`scripts/sd2-deps.py` | FS-V-D：SD 2.2 与 HF 共用的响应文法对判定的影响；单条连接与九种代理组合，方法取错与判断过宽的对照；HEAD 误报的消除与 DELTA 的证据清单；四项重点依赖的清单与提取脚本；FS 的最终交付、冻结记录与重新启动条件 |
 | `docs/sk-q7-t4.md`、`theories/SKH1Ends.v`、`theories/SKH1Duty.v` | SK-Q7-T4 至 T14：HTTP/1.1 直连的无失步保证。合规推出线上无失步与两端计数一致；两端各自的责任、条件保证与精确条件；空闲 408 的反例；满足条件的 `Safe` 与 `Pending` 实例 |
 | `docs/sk-q7-t15.md`、`theories/SKH2Duty.v` | SK-Q7-T15 至 T24：HTTP/2 直连的无失步保证。合规推出没有边界失步、没有未定状态、发送在读到请求之后；两端各自的责任、条件保证与失步的充要条件；去掉生成时机条件的模型反例；满足全部条件的 `Safe` 实例 |
+| `docs/sk-q7-t25.md`、`theories/SKH2Bind.v` | SK-Q7-T25 至 T30：HTTP/2 响应实例的绑定时机。HTTP/1.1 与 HTTP/2 登记规则的差异；采用 HTTP/1.1 规则后的条件保证与精确条件；同样字节只差绑定时刻的对照；每条合规连接都有满足服务器责任的登记 |
 | `docs/hs-domain-iv-a-v1.md`、`theories/HSDSd21.v` | HSD-IV-A（评审通过）：HTTP/1.1 的 S₂ + H₁ 迁到 SD 2.1，SD 2.1 失步 ⇔ Astray，加上两项来源前提后为有条件的 YES |
 | `docs/qa-i.md` | QA-I 报告：现有语义能力审计，QA01–QA10 与 QA-F01–F08，Q1–Q6 的正式裁决与剩余义务 |
 | `docs/qa-ii-a.md` | QA-II-A 报告：请求读取规则的局部替换，QA11–QA20，保守性、边界偏差、结构不变量与裁决 |
