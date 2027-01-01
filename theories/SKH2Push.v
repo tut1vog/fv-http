@@ -31,11 +31,12 @@
       promised stream.  So the identifier of a stream is of one request:
       the client's, or the promised one.
 
-    Wider than RFC 9113, so that what is proved here holds of more: a
-    client is not asked to refuse a promise after its ENABLE_PUSH=0 was
-    acknowledged, the message rules of §8.4 are kept apart ([Promises],
-    [Push_answers]), and a server that has read GOAWAY may still
-    promise.  No axiom. *)
+    Wider than RFC 9113, so that what is proved here holds of more: the
+    message rules of §8.4 are kept apart ([Promises], [Push_answers]), and
+    a server that has read GOAWAY may still promise.  That a client refuse
+    a promise after its ENABLE_PUSH=0 was acknowledged makes it no wider:
+    that rule is never broken in [PConf] ([FSH2Push.never_off]).  No
+    axiom. *)
 From Stdlib Require Import List Bool Arith NArith ZArith Lia.
 From FvHttp Require Import Bytes Spec HFH2Push HFH2Control HFH2ControlSettings HFH2State HFH2EnvelopeSignals HFH2DebtHistory HFH2FlowHistory HFXH2Unit HFXH2Wire HFXH2Same HFXH2Free HFXH2Accept HFXH2Into TRFreeTwo TRFreeRun TRTurn2 TRMade2 FSH2Local FSH2Conf.
 From FvHttp Require HFH2Frames HFH2Envelope HFHpack HFH2Fields HFH2Message FSH2Msg.
