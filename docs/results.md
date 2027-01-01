@@ -733,6 +733,8 @@ F365 也在本轮：`HSH3Made.grounded_not_from_wire` 说「生成之前读过�
 
 - **SD 2.2 候选定义：HTTP/1.1 单条连接（FS-S10-B，待评审；SD 2.1 仍是正式版本）。** 响应边界只由写出的字节、连接是否关闭和实际请求的方法确定。核心成立当且仅当没有失步，包括来源与使用（`FSCandSide.exact22`）；失步不会撤销（`FSCandSide.stays22`）；SD 2.1 的失步恰好等于候选的失步或 `Edge`（`FSCandSide.old_new`）。核心成立不等于安全：还没有确定的边界单独报告为 `Pending`（`FSCandState.safe_is`、`FSCandEx.head8r_state`）。见[报告](fs-s10-b.md)。
 - **HTTP/1.1 的多解释合规语义（FS-I-B）。** 客户端、服务器、字节传递和联合的 HEAD 义务分开定义，合起来与 HF 的执行恰好相同（`FSLocal.run_ends`）。160 种解释组合都有完整的交换。带配置的执行之间包含关系已完全确定（`FSApart.conf_exact`）；只看行为时，两端等级不变，各种读法之间的次序仍然精确（`FSApart.runs_exact`）。允许全部合法登记时，每种组合下都有 SD 2.1 失步（`FSUse.never_all21`），原因是登记可以写错，不是 RFC 的缺陷。历史 24 格与 S₂-生成是其中的特例。“对实际的 HEAD 请求没有发送内容”不能只由服务器自己的事件判断（`FSApart.head_not_local`）。见[报告](fs-i-b.md)。
+
+- **HTTP/2 的合规域与来源执行域已统一（FS-II，已评审，整改待复验）。** 任意两端的执行中，两端都合规等价于去掉拒绝事件后属于 HF-X 的线路执行（`FSH2Dom.exact_own`），登记来源之后仍然成立（`FSH2Src.source_exact`），HS-F387 由此完成，引用时须写明[三项限定](fs-ii.md#hsf387)。每一端可以各选负窗口的读法与规范等级，流量控制、SETTINGS 与并发流上限已进入合规定义（`FSH2Conf.conf_exact`）。遵守已建模的全部规则仍不足以保证响应归属：同一条合规连接上，来源或使用任一项出错都会失步（`FSH2Use.conf21_open`），消息全部正确时也是如此（`FSH2Entry.msg_source`）。任一合规执行中，已使用的字节所属响应登记的来源不是使用它的请求，就有失步（`FSH2Reuse.other_source`）；只改一个来源时，裁决怎样变化也已完全确定（`FSH2Reuse.retag_exact`）。见[报告](fs-ii.md)。
 <!-- END entry results-main -->
 
 **已经证明的。** 以下都是 Rocq 定理，不含 `Admitted`，不依赖公理：
