@@ -47,7 +47,8 @@
 
     That a server's early answer does not look at what has not come is of
     two executions ([FSH3Early.Independent]) and cannot be a field here
-    ([FSH3Peek.no_trace_property]).  No axiom. *)
+    ([FSH3Peek.no_trace_property]).  Claims on servers are in [FSServer],
+    and for HTTP/3 with its messages in [FSH3Duty].  No axiom. *)
 From Stdlib Require Import List Bool Arith ZArith Lia.
 From FvHttp Require Import Bytes Spec TRCommon TRDesync TRUnits TRRelay TRLinks.
 From FvHttp Require HFHpack HFH2Fields HFH2Control HFXH2Unit HFXH2Free HFXH2Ex TRFreeTwo TRFreeRun TRMade2Ex FSH2Local FSH2Resp HFH3Control HFXH3Free HFXH3Units HFXH3Plays HFXH3End HXMade3 TRHop HFServerConn HFClientConn HFConn TRTalk HFXRun HFXInst HFXOctets TRMade1 TRMade2 TRMade3 TRUnits2 TRConn3 TRUnits3 TRDesyncThree TRLinkOld TRJust TRVia3Ex TRMade3Ex QARead QABound HSDInterp HSDH1 HSIdle HSRefuse FSInterp FSUse HSDSd21 FSH3Runs FSH2Conf FSH2Msg FSH2Use FSH2Entry FSH3Local FSH3Conf FSH3Msg FSH3Use FSH3Done FSH3Entry.

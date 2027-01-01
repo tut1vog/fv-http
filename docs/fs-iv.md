@@ -166,7 +166,7 @@ HTTP/2 没有前三行的区别：服务器总是已经读到请求头部（`FSH
 | HTTP/2 加消息规则 | 能 | 与 `Conf` 加消息规则相同 | `FSH2Seen.message_exact` |
 | HTTP/3 | 能 | 与 `Conf` 相同 | `FSH3Serve.conf_served` |
 
-HTTP/3 一行只含连接规则。[FS-III-B](https://github.com/tut1vog/fv-http/pull/1110) 的 `SentR` 与 H₁ 同类，预计会有与 HTTP/1.1 相同的差别，本阶段没有证明。
+HTTP/3 一行只含连接规则。加上消息规则与完成义务后执行域严格变小，见 [FS-IV-B 第三节](fs-iv-b.md#domain)。
 
 **HTTP/1.1 的差别从哪里来。** 服务器只收到 `HE` 两个字节就作出带内容的 408：
 
@@ -201,7 +201,7 @@ HTTP/3 一行只含连接规则。[FS-III-B](https://github.com/tut1vog/fv-http/
 
 - **在 HTTP/1.1 上先选定执行域**，见[下一小节](#scope)。
 - **证明单条连接的性质时，不需要引入服务器。** 对 `Conf` 证明的结论可以直接用于服务器（`FSServer.within_servers1`）。
-- **这里的等价只适用于连接性质。** 涉及来源与使用的命题，还要说明来源登记怎样与服务器行为组合，不能直接套用上表。
+- **这里的等价只适用于连接性质。** 涉及来源与使用的命题，还要说明来源登记怎样与服务器行为组合，不能直接套用上表。HTTP/3 的组合方式见 [FS-IV-B 第五节](fs-iv-b.md#source)。
 - 比较两次执行的结论必须对服务器陈述，用 `FSEarly.same_acts` 与 `FSEarly.first_difference`。
 - 三个版本共用一套定义：`FSServer.Three.view3_lawful`、`FSServer.Three.serving3`、`FSServer.Three.independent3` 说明原有的 HTTP/3 定义就是这套定义。
 
@@ -237,12 +237,12 @@ FS-III-B 的统一交付表中，下面两行改为：
 
 | 层次 | HTTP/1.1 | HTTP/2 | HTTP/3 |
 | --- | --- | --- | --- |
-| **服务器行为合规** | `FSH1Early.Kept`；可见历史 `FSH1Seen.view1` | `FSH2Seen.Kept2`，加消息规则 `FSH2Seen.KeptM`；可见历史 `FSH2Seen.view2` | `FSH3Serve.Good`；可见历史 `FSServer.Three.view3` |
-| **它与连接合规的关系** | 正式解释下执行域变小，为 `FSH1Early.Blind` | 不变 | 不变（只含连接规则） |
+| **服务器行为合规** | `FSH1Early.Kept`；可见历史 `FSH1Seen.view1` | `FSH2Seen.Kept2`，加消息规则 `FSH2Seen.KeptM`；可见历史 `FSH2Seen.view2` | `FSH3Serve.Good`，加消息规则与完成义务 `FSH3Duty.Kept3`；可见历史 `FSServer.Three.view3` |
+| **它与连接合规的关系** | 正式解释下执行域变小，为 `FSH1Early.Blind` | 不变 | 只含连接规则时不变；加上消息规则与完成义务后变小（[FS-IV-B](fs-iv-b.md#domain)） |
 
 **仍未形式化**：复用的合法条件（RFC 9111，P1，暂缓）；HTTP/1.1 的其他消息语义；推送、CONNECT 与 0-RTT。
 
-**FS-IV 闭合。** FS61 至 FS70 都已通过评审，HTTP/1.1 的分类已经裁决。HTTP/3 加上消息规则后的对应由 FS-IV-B（FS71–FS76）承接。
+**FS-IV 闭合。** FS61 至 FS70 都已通过评审，HTTP/1.1 的分类已经裁决。HTTP/3 加上消息规则后的对应由 [FS-IV-B](fs-iv-b.md)（FS71–FS76）完成，评审为 A−，整改后一并闭合。
 
 ## 八、四个问题
 
@@ -256,7 +256,7 @@ FS-III-B 的统一交付表中，下面两行改为：
 
 1. HTTP/1.1 的独立性依赖环境假设：服务器没有模型以外的途径得知未到达的内容。假设不成立时，只有对 `Conf` 证明的结论仍然适用。
 2. 时间、随机选择与外部应用状态的演化都没有形式化。关于“服务器会不会在同一时刻超时”的问题，本文没有结论。
-3. HTTP/3 加上 `SentR` 之后的执行域没有证明。若它与 HTTP/1.1 一样变小，第六节 HTTP/3 一行要相应修改；只含连接规则的结论不变。
+3. 本文的 HTTP/3 结论只含连接规则。加上消息规则与完成义务后的结论不同，见 [FS-IV-B](fs-iv-b.md)。
 
 <a id="fs-f18-19"></a>
 ## 九、评审整改（FS-F18、FS-F19）
