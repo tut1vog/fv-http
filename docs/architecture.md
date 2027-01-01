@@ -576,7 +576,7 @@ flowchart TD
 | SK-I-B 双请求交付与 SD 2.1 | 由实际取值任务和回调产生逐字节登记 | `theories/SKTransaction.v`、`theories/SKTransactionSD.v` | 单一主机、静态目标、无缓存 |
 | SK-II-A nginx 双端交付 | 将客户端使用、代理写出步骤与源站响应区间对齐 | `implementations/whole/SKDelivery.v` | 单客户端、定长请求正文、第一条上游连接 |
 | SK-II-B 共享连接交付 | 客户端读取、代理写出注解和 DELTA-V 借用记录 | `implementations/whole/SKPool.v` | 逐连接响应解释与实际程序对应 |
-| SK-Q7 HTTP/1.1 合规与 SD 2.2 | 由合规推出边界与次序，由端点责任推出来源与使用 | `theories/SKH1Ends.v`、`theories/SKH1Duty.v` | 直连；端点契约没有对应到真实程序 |
+| SK-Q7 HTTP/1.1 合规与 SD 2.2 | 由合规推出边界与次序，由端点责任推出来源与使用 | `theories/SKH1Ends.v`、`theories/SKH1Duty.v`、`theories/SKH1Born.v` | 直连；端点契约没有对应到真实程序 |
 | SK-Q7 HTTP/2 合规与 SD 2.2 | 由合规推出边界、未定状态与发送时刻，由端点责任推出来源与使用 | `theories/SKH2Duty.v` | 直连；端点契约没有对应到真实程序 |
 | SK-Q7 HTTP/2 两种登记规则 | HTTP/1.1 的绑定规则移用到 HTTP/2 后，时机条件不再是额外的端点策略 | `theories/SKH2Bind.v` | 直连；只比较登记规则，FS 定义未改 |
 `theories/HSH3Why.v`（HS671）只做归属这一件事：归属事实与其旁条件全部来自 `theories/TRConn3.v`（`Conn3` 的 `N_for`、`conn3_answers`、`Asked_by`、`Asked_whole`、`Starts_at`、`Unasked_at`、`made_asked`、`early_asked`、`in_turn_at`、`turnb`、`msgs`、`full3`），四条连接与 `cx_no_done` 取自 `theories/HSH3Core.v`，`theories/HSH3Safe.v` 只为接着 HS670 的判定而引入。生成来源不在这些模块里：HTTP/3 直连一侧（`theories/HFXH3Free.v`、`theories/HFXH3End.v`、`theories/HFXBackH3.v`）没有记录来源的事件，而代理一侧的 `theories/HFXBack.v`（`BGive`）与 HTTP/1.1 的 `theories/HXOrder.v`（`Made_for`）有，缺口因此只登记在 HTTP/3 直连这条路径上。
