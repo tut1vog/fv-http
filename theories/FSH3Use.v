@@ -33,8 +33,10 @@
       SD 2.1 and the two wider readings part here.  Neither is changed.
 
     For SK: [Within], [Within21], [Given21] and their monotony;
-    [all_formal21]: what holds under [ByteG] holds under every reading
-    that is not the open one.  For DELTA: [FSH3Conf.ends_conf]. *)
+    [Formal]: the readings that
+    were ruled to be ones, by [FSInterp.ruled]; here [ByteG] alone.
+    [Settled] has the two policies besides, and [all_settled21]: what
+    holds under [ByteG] holds under each of the three.  For DELTA: [FSH3Conf.ends_conf]. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Spec HFH3ControlWire HFH3Control HFH3Transport HFQpackTable HFQpackSection HFQpackState HFQpackDecode HFHpackWire HFXH3Free HFXH3Units HFXH3Plays HFXH3JointEx HFXH3End HFXBackH3 HXMade3 HSH3Fit HFXPairEx TRConn3 TRUnits3 TRVia3Ex TRMade3 TRMade3Ex FSH3Local FSH3Conf FSH3Runs FSH3Stage FSH3Src.
 From FvHttp Require FSInterp.
@@ -43,15 +45,16 @@ Local Open Scope nat_scope.
 Set Default Goal Selector "!".
 Local Abbreviation len := List.length.
 
-Definition Conf21 (v : side -> level) (r : timing) (cfg : config) (t : list wev) : Prop := (exists s, WRun t s) /\ Conf v r cfg (conn t).
-Theorem conf21_onto v r cfg c N g h : Conf v r cfg c -> (forall i a, g i a < N) -> (forall n, Named (h n)) ->
-  exists t, Conf21 v r cfg t /\ conn t = c /\ makes (inner t) = map h (seq 0 N) /\ forall i a n, Frame_of (inner t) i a n -> n = g i a.
+Definition Conf21_ (o : bool) (v : side -> level) (r : timing) (cfg : config) (t : list wev) : Prop := (exists s, WRun t s) /\ Conf_ o v r cfg (conn t).
+Abbreviation Conf21 := (Conf21_ true).
+Theorem conf21_onto {ord : bool} v r cfg c N g h : Conf_ ord v r cfg c -> (forall i a, g i a < N) -> (forall n, Named (h n)) ->
+  exists t, Conf21_ ord v r cfg t /\ conn t = c /\ makes (inner t) = map h (seq 0 N) /\ forall i a n, Frame_of (inner t) i a n -> n = g i a.
 Proof.
-  intros C G H. pose proof C as ((s & R) & _). destruct (up_ _ _ _ _ _ R G H) as (m & M & U & K & F). destruct (mrun_w _ _ M) as [W E]. exists (map WOf m). unfold Conf21, conn. rewrite E, U. split; [split; [now exists s|exact C]|]. auto.
+  intros C G H. pose proof C as ((s & R) & _). destruct (up_ _ _ _ _ _ R G H) as (m & M & U & K & F). destruct (mrun_w _ _ M) as [W E]. exists (map WOf m). unfold Conf21_, conn. rewrite E, U. split; [split; [now exists s|exact C]|]. auto.
 Qed.
-Theorem conf21_sound v r cfg t : Conf21 v r cfg t -> forall w, Sound3 w (xs (conn t)).
+Theorem conf21_sound {ord : bool} v r cfg t : Conf21_ ord v r cfg t -> forall w, Sound3 w (xs (conn t)).
 Proof. intros (_ & C). exact (conf_sound _ _ _ _ C). Qed.
-Theorem conf21_verdict v r cfg t : Conf21 v r cfg t -> Prompted (conn t) -> (Desync_plus t <-> Astray t).
+Theorem conf21_verdict {ord : bool} v r cfg t : Conf21_ ord v r cfg t -> Prompted (conn t) -> (Desync_plus t <-> Astray t).
 Proof. intros C P. pose proof (conf21_sound _ _ _ _ C) as Sd. destruct C as ((s & W) & _). exact (sound_desync _ _ W Sd P). Qed.
 (** A server declares a request complete of which it has heard nothing. *)
 Definition hasty_ : list cev := greet ++ [CDone AtServer 0].
@@ -111,9 +114,9 @@ Qed.
 Theorem grounded_timely t s : WRun t s -> (forall w, Sound3 w (xs (conn t))) -> Grounded (inner t) -> Timely (inner t).
 Proof. intros W Sd G m1 j m2 E. exact (heard_evident _ _ W Sd _ _ _ _ E (G _ _ _ E)). Qed.
 (** [t] extends the sources found by any uses. *)
-Theorem read_fine v cfg c : Conf v ReadG cfg c -> exists m s, MRun m s /\ under m = c /\ Own_stream m /\ Timely m /\ forall t, Conf21 v ReadG cfg t -> inner t = m -> By_stream t -> ~ Astray t /\ (Prompted c -> ~ Desync_plus t).
+Theorem read_fine {ord : bool} v cfg c : Conf_ ord v ReadG cfg c -> exists m s, MRun m s /\ under m = c /\ Own_stream m /\ Timely m /\ forall t, Conf21_ ord v ReadG cfg t -> inner t = m -> By_stream t -> ~ Astray t /\ (Prompted c -> ~ Desync_plus t).
 Proof.
-  intros C. assert (C' : Conf v ByteG cfg c) by (refine (conf_mono _ _ _ _ _ _ _ C); split; [intros w; apply lle_refl|reflexivity]). destruct (proj1 (read_iff _ _ _ C') C) as (m & s & M & U & G & O). exists m, s. split; [exact M|]. split; [exact U|]. split; [exact O|].
+  intros C. assert (C' : Conf_ ord v ByteG cfg c) by (refine (conf_mono _ _ _ _ _ _ _ C); split; [intros w; apply lle_refl|reflexivity]). destruct (proj1 (read_iff _ _ _ C') C) as (m & s & M & U & G & O). exists m, s. split; [exact M|]. split; [exact U|]. split; [exact O|].
   destruct (mrun_w _ _ M) as [W E]. assert (T : Timely m) by (rewrite <- E; apply (grounded_timely _ _ W); [unfold conn; rewrite E, U; exact (conf_sound _ _ _ _ C)|now rewrite E]). split; [exact T|].
   intros t Ct Et B. pose proof Ct as ((s' & W') & _). assert (A : ~ Astray t) by (apply (timely_fine _ _ W'); [now rewrite Et|now rewrite Et|exact B]). split; [exact A|]. intros P D. apply A. apply (conf21_verdict _ _ _ _ Ct); [unfold conn; now rewrite Et, U|exact D].
 Qed.
@@ -161,13 +164,22 @@ Proof. intros L W cfg t (R & C). exact (W cfg t (conj R (conf_mono _ _ _ _ _ _ L
 (** The user's ruling D8 (docs/fs-i-a.md): [StreamG] is open, [ByteG] may
     be taken, and the other two are policies, which only leave out. *)
 Definition timing_standing (r : timing) : FSInterp.standing := match r with StreamG => FSInterp.Unresolved | ByteG => FSInterp.Admissible | ReadG | DecodeG => FSInterp.Policy end.
-Definition Formal (r : timing) : Prop := timing_standing r <> FSInterp.Unresolved.
-Lemma formal_is r : Formal r <-> rle r ByteG = true.
-Proof. destruct r; cbn; split; intros H; try reflexivity; try discriminate; try (intros X; discriminate X). now destruct H. Qed.
+Definition Formal (r : timing) : Prop := FSInterp.ruled (timing_standing r).
+Lemma formal_is r : Formal r <-> r = ByteG.
+Proof. unfold Formal, FSInterp.ruled. destruct r; cbn; split; intros H; try discriminate H; try reflexivity; try (destruct H; discriminate); now right. Qed.
 Theorem all_formal v P : (forall r, Formal r -> Within v r P) <-> Within v ByteG P.
-Proof. split; [intros H; apply H; now apply formal_is|]. intros W r F. refine (within_mono _ _ _ _ _ _ W). split; [intros w; apply lle_refl|now apply formal_is]. Qed.
+Proof. split; [intros H; apply H; now apply formal_is|]. intros W r F. apply formal_is in F as ->. exact W. Qed.
 Theorem all_formal21 v P : (forall r, Formal r -> Within21 v r P) <-> Within21 v ByteG P.
-Proof. split; [intros H; apply H; now apply formal_is|]. intros W r F. refine (within21_mono _ _ _ _ _ _ W). split; [intros w; apply lle_refl|now apply formal_is]. Qed.
+Proof. split; [intros H; apply H; now apply formal_is|]. intros W r F. apply formal_is in F as ->. exact W. Qed.
+(** Apart from that, the formal reading with the two policies, which are
+    choices of a server and no readings of the text. *)
+Definition Settled (r : timing) : Prop := timing_standing r <> FSInterp.Unresolved.
+Lemma settled_is r : Settled r <-> rle r ByteG = true.
+Proof. destruct r; cbn; split; intros H; try reflexivity; try discriminate; try (intros X; discriminate X). now destruct H. Qed.
+Theorem all_settled v P : (forall r, Settled r -> Within v r P) <-> Within v ByteG P.
+Proof. split; [intros H; apply H; now apply settled_is|]. intros W r F. refine (within_mono _ _ _ _ _ _ W). split; [intros w; apply lle_refl|now apply settled_is]. Qed.
+Theorem all_settled21 v P : (forall r, Settled r -> Within21 v r P) <-> Within21 v ByteG P.
+Proof. split; [intros H; apply H; now apply settled_is|]. intros W r F. refine (within21_mono _ _ _ _ _ _ W). split; [intros w; apply lle_refl|now apply settled_is]. Qed.
 (** A theorem of this form for every reading, the open one included. *)
 Theorem given21 v r : Given21 v r (fun t => Prompted (conn t) /\ Timely (inner t) /\ Own_stream (inner t) /\ By_stream t) (fun t => ~ Desync_plus t).
 Proof. intros cfg t C (P & T & O & B) D. apply (conf21_verdict _ _ _ _ C P) in D. destruct C as ((s & W) & _). exact (timely_fine _ _ W T O B D). Qed.

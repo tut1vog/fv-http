@@ -22,23 +22,24 @@ Local Open Scope nat_scope.
 Set Default Goal Selector "!".
 Local Abbreviation len := List.length.
 
-Definition Conf (v : side -> level) (r : timing) (cfg : config) (c : list cev) : Prop := (exists s, CRun c s) /\ forall w, EndConf (v w) r cfg w (own w c).
+Definition Conf_ (o : bool) (v : side -> level) (r : timing) (cfg : config) (c : list cev) : Prop := (exists s, CRun c s) /\ forall w, EndConf_ o (v w) r cfg w (own w c).
+Abbreviation Conf := (Conf_ true).
 
-Theorem conf_front v r cfg a b : Conf v r cfg (a ++ b) -> Conf v r cfg a.
+Theorem conf_front {ord : bool} v r cfg a b : Conf_ ord v r cfg (a ++ b) -> Conf_ ord v r cfg a.
 Proof. intros ((s & R) & C). split; [exact (crun_split _ _ _ R)|]. intros w. specialize (C w). rewrite own_app in C. exact (end_front _ _ _ _ _ _ C). Qed.
-Theorem ends_conf v r cfg c s : CRun c s -> EndConf (v AtClient) r cfg AtClient (own AtClient c) -> EndConf (v AtServer) r cfg AtServer (own AtServer c) -> Conf v r cfg c.
+Theorem ends_conf {ord : bool} v r cfg c s : CRun c s -> EndConf_ ord (v AtClient) r cfg AtClient (own AtClient c) -> EndConf_ ord (v AtServer) r cfg AtServer (own AtServer c) -> Conf_ ord v r cfg c.
 Proof. intros R A B. split; [now exists s|]. intros []; [exact A|exact B]. Qed.
-Theorem conf_mix v r v' r' cfg c : Conf v r cfg c -> Conf v' r' cfg c -> Conf (fun w => match w with AtClient => v AtClient | AtServer => v' AtServer end) r' cfg c.
+Theorem conf_mix {ord : bool} v r v' r' cfg c : Conf_ ord v r cfg c -> Conf_ ord v' r' cfg c -> Conf_ ord (fun w => match w with AtClient => v AtClient | AtServer => v' AtServer end) r' cfg c.
 Proof. intros (R & A) (_ & B). split; [exact R|]. intros []; [exact (client_any _ _ _ _ _ (A AtClient))|exact (B AtServer)]. Qed.
 Definition conf_le (v : side -> level) (r : timing) (v' : side -> level) (r' : timing) : Prop := (forall w, lle (v w) (v' w) = true) /\ rle r r' = true.
-Theorem conf_mono v r v' r' cfg c : conf_le v r v' r' -> Conf v r cfg c -> Conf v' r' cfg c.
+Theorem conf_mono {ord : bool} v r v' r' cfg c : conf_le v r v' r' -> Conf_ ord v r cfg c -> Conf_ ord v' r' cfg c.
 Proof. intros [V R] (X & C). split; [exact X|]. intros w. exact (end_wider _ _ _ _ _ _ _ (V w) R (C w)). Qed.
 
 (** ** What an end's own events say of the whole *)
-Lemma end_parts v r cfg w c : EndConf v r cfg w (own w c) -> exists m b, (exists p q o, Out p q m b w (xs c) o) /\ (exists p q i, In_ p q (fst (cfg w)) (snd (cfg w)) w (xs c) i) /\ Final w (xs c) /\ EarlyStatic w (xs c) /\
-  each (step_ok v r m b (fst (cfg w)) (snd (cfg w)) w) [] (own w c) = true.
+Lemma end_parts {ord : bool} v r cfg w c : EndConf_ ord v r cfg w (own w c) -> exists m b, (exists p q o, Out p q m b w (xs c) o) /\ (exists p q i, In_ p q (fst (cfg w)) (snd (cfg w)) w (xs c) i) /\ Final w (xs c) /\ EarlyStatic w (xs c) /\
+  each (step_ok_ ord v r m b (fst (cfg w)) (snd (cfg w)) w) [] (own w c) = true.
 Proof.
-  unfold EndConf. destruct (cfg w) as [d e]. rewrite xs_own. intros (m & b & (p & q & o & O) & (p' & q' & i & I) & F & E & S). exists m, b. pose proof (proj1 (out_own _ _ _ _ _ _ _) O) as O1. pose proof (proj1 (in_own _ _ _ _ _ _ _) I) as I1. cbn [fst snd]. split; [exists p, q, o; exact O1|]. split; [exists p', q', i; exact I1|]. split; [exact (final_own _ _ F)|]. split; [exact (early_own _ _ E)|exact S].
+  unfold EndConf_. destruct (cfg w) as [d e]. rewrite xs_own. intros (m & b & (p & q & o & O) & (p' & q' & i & I) & F & E & S). exists m, b. pose proof (proj1 (out_own _ _ _ _ _ _ _) O) as O1. pose proof (proj1 (in_own _ _ _ _ _ _ _) I) as I1. cbn [fst snd]. split; [exists p, q, o; exact O1|]. split; [exists p', q', i; exact I1|]. split; [exact (final_own _ _ F)|]. split; [exact (early_own _ _ E)|exact S].
 Qed.
 Lemma each_event f w x c : each f [] (own w c) = true -> by_x w x = true -> In x (xs c) -> exists a b, own w c = a ++ CX x :: b /\ f a (CX x) = true.
 Proof.
@@ -69,16 +70,17 @@ Qed.
 Lemma own_heard_ w sid c : heard w sid (xs (own w c)) = heard w sid (xs c). Proof. rewrite xs_own. apply ownx_heard. Qed.
 Lemma own_said_ w sid c : said w sid (xs (own w c)) = said w sid (xs c). Proof. rewrite xs_own. apply ownx_said. Qed.
 Section Steps.
+Context {ord : bool}.
 Variables (v : level) (r : timing) (m b d e : nat) (w : side) (c : list cev).
-Hypothesis S : each (step_ok v r m b d e w) [] (own w c) = true.
+Hypothesis S : each (step_ok_ ord v r m b d e w) [] (own w c) = true.
 Lemma sets_read sid txt pairs : In (XRead w sid txt (UFrame (FSettings pairs))) (xs c) -> on_control (heard w sid (xs c)) pairs /\ adopts m b pairs = true.
 Proof.
-  intros I. destruct (each_event _ _ (XRead w sid txt (UFrame (FSettings pairs))) _ S (same_side_refl w) I) as (a & z & E & K). cbn [step_ok] in K. unfold read_ok in K. cbv zeta in K. apply andb_true_iff in K as [_ K]. apply frame_sets in K as (K & L & A).
+  intros I. destruct (each_event _ _ (XRead w sid txt (UFrame (FSettings pairs))) _ S (same_side_refl w) I) as (a & z & E & K). cbn [step_ok_] in K. unfold read_ok in K. cbv zeta in K. apply andb_true_iff in K as [_ K]. apply frame_sets in K as (K & L & A).
   destruct (control_kind _ _ L K) as (x0 & H). split; [|exact A]. exists x0, txt. rewrite <- own_heard_, E, xs_app, heard_app, H. change (xs (CX (XRead w sid txt (UFrame (FSettings pairs))) :: z)) with ([XRead w sid txt (UFrame (FSettings pairs))] ++ xs z). rewrite heard_app, heard_one, same_side_refl, Nat.eqb_refl. auto.
 Qed.
 Lemma sets_said sid txt pairs fs : In (XSay w sid txt (UFrame (FSettings pairs)) fs) (xs c) -> on_control (said w sid (xs c)) pairs /\ announces d e pairs = true.
 Proof.
-  intros I. destruct (each_event _ _ (XSay w sid txt (UFrame (FSettings pairs)) fs) _ S (same_side_refl w) I) as (a & z & E & K). cbn [step_ok] in K. unfold say_ok in K. cbv zeta in K. rewrite !andb_true_iff in K. destruct K as [[[_ K] _] _]. apply frame_sets in K as (K & L & A).
+  intros I. destruct (each_event _ _ (XSay w sid txt (UFrame (FSettings pairs)) fs) _ S (same_side_refl w) I) as (a & z & E & K). cbn [step_ok_] in K. unfold say_ok in K. cbv zeta in K. rewrite !andb_true_iff in K. destruct K as [[[_ K] _] _]. apply frame_sets in K as (K & L & A).
   destruct (control_kind _ _ L K) as (x0 & H). split; [|exact A]. exists x0, txt. rewrite <- own_said_, E, xs_app, said_app, H. change (xs (CX (XSay w sid txt (UFrame (FSettings pairs)) fs) :: z)) with ([XSay w sid txt (UFrame (FSettings pairs)) fs] ++ xs z). rewrite said_app, said_one, same_side_refl, Nat.eqb_refl. auto.
 Qed.
 Lemma on_read sid pairs : on_control (heard w sid (xs c)) pairs -> adopts m b pairs = true.
@@ -89,7 +91,7 @@ Lemma cx_in x l : In x (xs l) -> In (CX x) l.
 Proof. intros H. unfold xs in H. apply in_flat_map in H as ([y|? ?|? ?] & H & J); cbn in J; try tauto. destruct J as [->|[]]. exact H. Qed.
 Lemma first_ctl l1 l2 i x fs j y fs' : own w c = l1 ++ CX (XSay w i x (UType 0) fs) :: l2 -> ~ In (XSay w j y (UType 0) fs') (xs l1).
 Proof.
-  intros E K. rewrite E in S. pose proof (each_at _ _ _ _ S) as H. cbn [step_ok] in H. unfold say_ok in H. cbv zeta in H. rewrite !andb_true_iff in H. destruct H as [[[_ H] _] _]. cbn in H. apply negb_true_iff in H.
+  intros E K. rewrite E in S. pose proof (each_at _ _ _ _ S) as H. cbn [step_ok_] in H. unfold say_ok in H. cbv zeta in H. rewrite !andb_true_iff in H. destruct H as [[[_ H] _] _]. cbn in H. apply negb_true_iff in H.
   apply Bool.diff_true_false. rewrite <- H. symmetry. apply existsb_exists. eexists. split; [exact K|]. cbn. now rewrite same_side_refl.
 Qed.
 Lemma one_ctl : OneControl w (xs c).
@@ -131,16 +133,16 @@ Proof.
 Qed.
 (** What an end writes under is what its peer announced, from the moment
     it has read it. *)
-Lemma settled v r cfg w c m b m' b' : (exists s, CRun c s) -> each (step_ok (v w) r m b (fst (cfg w)) (snd (cfg w)) w) [] (own w c) = true ->
+Lemma settled {ord : bool} v r cfg w c m b m' b' : (exists s, CRun c s) -> each (step_ok_ ord (v w) r m b (fst (cfg w)) (snd (cfg w)) w) [] (own w c) = true ->
   (exists p q i, In_ p q (fst (cfg w)) (snd (cfg w)) w (xs c) i) -> (exists p q o, Out p q m' b' (opposite w) (xs c) o) ->
-  each (step_ok (v (opposite w)) r m' b' (fst (cfg (opposite w))) (snd (cfg (opposite w))) (opposite w)) [] (own (opposite w) c) = true ->
+  each (step_ok_ ord (v (opposite w)) r m' b' (fst (cfg (opposite w))) (snd (cfg (opposite w))) (opposite w)) [] (own (opposite w) c) = true ->
   reads_sets w (xs c) = true -> m = fst (cfg (opposite w)) /\ b = snd (cfg (opposite w)) /\ exists sid pairs, on_control (heard w sid (xs c)) pairs /\ on_control (said (opposite w) sid (xs c)) pairs.
 Proof.
   intros (s & R) S (p & q & i & I) (p' & q' & o & O) S' N. apply reads_one in N as (sid & txt & pairs & N). destruct (sets_read _ _ _ _ _ _ _ _ S _ _ _ N) as [Ch A].
   rewrite <- (opposite_twice w) in I. pose proof (units_agree _ _ _ _ _ _ _ _ _ _ _ _ _ (crun_x _ _ R) O I sid) as U. rewrite opposite_twice in U.
   pose proof (on_control_prefix _ _ _ U Ch) as Ca. destruct (told_same _ _ _ _ _ (on_said _ _ _ _ _ _ _ _ S' _ _ Ca) A) as [-> ->]. eauto 6.
 Qed.
-Theorem conf_consistent v r cfg c : Conf v r cfg c -> forall w, Consistent3 w (xs c).
+Theorem conf_consistent {ord : bool} v r cfg c : Conf_ ord v r cfg c -> forall w, Consistent3 w (xs c).
 Proof.
   intros (R & C) w. destruct (end_parts _ _ _ _ _ (C w)) as (m & b & O & I & F & E & S), (end_parts _ _ _ _ _ (C (opposite w))) as (m' & b' & O' & I' & F' & E' & S').
   destruct (reads_sets w (xs c)) eqn:N.
@@ -150,11 +152,11 @@ Proof.
 Qed.
 Lemma units_full p k l x : Units p k l -> In x l -> fst x <> [].
 Proof. intros U. induction U as [|k txt u l H U IH]; [intros []|]. intros [<-|I]; [|auto]. cbn. intros ->. exact (unit_nonempty _ _ _ _ H). Qed.
-Lemma said_full v r cfg w c : EndConf v r cfg w (own w c) -> forall i x, In x (said w i (xs c)) -> fst x <> [].
+Lemma said_full {ord : bool} v r cfg w c : EndConf_ ord v r cfg w (own w c) -> forall i x, In x (said w i (xs c)) -> fst x <> [].
 Proof. intros C i x I. destruct (end_parts _ _ _ _ _ C) as (m & b & (p & q & o & O) & _). exact (units_full _ _ _ _ (proj1 (out_units _ _ _ _ _ _ _ O i)) I). Qed.
-Lemma heard_full v r cfg w c : EndConf v r cfg w (own w c) -> forall i x, In x (heard w i (xs c)) -> fst x <> [].
+Lemma heard_full {ord : bool} v r cfg w c : EndConf_ ord v r cfg w (own w c) -> forall i x, In x (heard w i (xs c)) -> fst x <> [].
 Proof. intros C i x I. destruct (end_parts _ _ _ _ _ C) as (m & b & _ & (p & q & o & O) & _). exact (units_full _ _ _ _ (proj1 (in_units _ _ _ _ _ _ _ O i)) I). Qed.
-Theorem conf_sound v r cfg c : Conf v r cfg c -> forall w, Sound3 w (xs c).
+Theorem conf_sound {ord : bool} v r cfg c : Conf_ ord v r cfg c -> forall w, Sound3 w (xs c).
 Proof. intros C w. split; [exact (conf_consistent _ _ _ _ C w)|]. destruct C as (_ & C). exact (said_full _ _ _ _ _ (C w)). Qed.
 
 (** ** When both SETTINGS have been read *)
@@ -176,21 +178,21 @@ Lemma says_both_ w sid t d e pairs : on_control (said w sid t) pairs -> announce
 Proof.
   intros Ca A. unfold announces in A. rewrite !andb_true_iff in A. destruct A as [[[N Cl] D] E]. apply nodupb_is in N. exists pairs, True. split; [exact Ca|]. split; [split; [exact N|]; split; [exact (clean_is _ Cl)|now right]|]. split; [exact (takes_is _ _ _ N D)|exact (takes_is _ _ _ N E)].
 Qed.
-Lemma ids_ok v r cfg c : Conf v r cfg c -> forall i, In i (sids (xs c)) -> in_range i.
+Lemma ids_ok {ord : bool} v r cfg c : Conf_ ord v r cfg c -> forall i, In i (sids (xs c)) -> in_range i.
 Proof.
   intros (_ & C) i I. unfold sids in I. apply in_flat_map in I as (x & I & J). destruct (sid_of x) as [j|] eqn:E; [|destruct J]. destruct J as [->|[]].
-  assert (H : exists w, by_x w x = true /\ (forall a w' r' m b d e, step_ok w' r' m b d e w a (CX x) = true -> lane_ok w i = true \/ lane_ok (opposite w) i = true)).
+  assert (H : exists w, by_x w x = true /\ (forall a w' r' m b d e, step_ok_ ord w' r' m b d e w a (CX x) = true -> lane_ok w i = true \/ lane_ok (opposite w) i = true)).
   { destruct x; try discriminate E; injection E as ->;
-      [exists who|exists (opposite w)|exists who|exists who|exists who|exists who]; (split; [cbn; rewrite ?opposite_twice; apply same_side_refl|]); intros a w' r' m' b' d' e' K; cbn [step_ok] in K; unfold say_ok, read_ok in K; cbv zeta in K; rewrite ?opposite_twice; rewrite ?andb_true_iff in K; tauto. }
+      [exists who|exists (opposite w)|exists who|exists who|exists who|exists who]; (split; [cbn; rewrite ?opposite_twice; apply same_side_refl|]); intros a w' r' m' b' d' e' K; cbn [step_ok_] in K; unfold say_ok, read_ok in K; cbv zeta in K; rewrite ?opposite_twice; rewrite ?andb_true_iff in K; tauto. }
   destruct H as (w & B & H). destruct (end_parts _ _ _ _ _ (C w)) as (m & b & _ & _ & _ & _ & S). destruct (each_event _ _ _ _ S B I) as (a & z & _ & K). apply H in K.
   assert (L : forall w', lane_ok w' i = true -> in_range i) by (intros w' L; unfold lane_ok in L; apply andb_true_iff in L as [L _]; apply Z.ltb_lt in L; unfold in_range; lia). destruct K as [K|K]; exact (L _ K).
 Qed.
-Theorem conf_fit v r cfg c s : Conf v r cfg c -> CRun c s -> (forall w, reads_sets w (xs c) = true) -> H3Fit (xs c) s (fst (cfg AtServer)) (snd (cfg AtServer)) (fst (cfg AtClient)) (snd (cfg AtClient)).
+Theorem conf_fit {ord : bool} v r cfg c s : Conf_ ord v r cfg c -> CRun c s -> (forall w, reads_sets w (xs c) = true) -> H3Fit (xs c) s (fst (cfg AtServer)) (snd (cfg AtServer)) (fst (cfg AtClient)) (snd (cfg AtClient)).
 Proof.
   intros C R N. assert (B : forall w, H3Budgeted w (xs c) (fst (cfg (opposite w))) (snd (cfg (opposite w))) (fst (cfg w)) (snd (cfg w))).
   { intros w. destruct C as (_ & C). destruct (end_parts _ _ _ _ _ (C w)) as (m & b & O & I & F & E & S), (end_parts _ _ _ _ _ (C (opposite w))) as (m' & b' & O' & I' & F' & E' & S').
     destruct (settled _ _ _ _ _ _ _ _ _ (ex_intro _ s R) S I O' S' (N w)) as (-> & -> & sid & pairs & Ch & _).
-    assert (O2 : exists p q o, Out p q (fst (cfg (opposite w))) (snd (cfg (opposite w))) (opposite (opposite w)) (xs c) o) by (rewrite opposite_twice; exact O). assert (S2 : each (step_ok (v (opposite (opposite w))) r (fst (cfg (opposite w))) (snd (cfg (opposite w))) (fst (cfg (opposite (opposite w)))) (snd (cfg (opposite (opposite w)))) (opposite (opposite w))) [] (own (opposite (opposite w)) c) = true) by (rewrite opposite_twice; exact S).
+    assert (O2 : exists p q o, Out p q (fst (cfg (opposite w))) (snd (cfg (opposite w))) (opposite (opposite w)) (xs c) o) by (rewrite opposite_twice; exact O). assert (S2 : each (step_ok_ ord (v (opposite (opposite w))) r (fst (cfg (opposite w))) (snd (cfg (opposite w))) (fst (cfg (opposite (opposite w)))) (snd (cfg (opposite (opposite w)))) (opposite (opposite w))) [] (own (opposite (opposite w)) c) = true) by (rewrite opposite_twice; exact S).
     destruct (settled _ _ _ _ _ _ _ _ _ (ex_intro _ s R) S' I' O2 S2 (N (opposite w))) as (_ & _ & sid' & pairs' & _ & Ca). rewrite opposite_twice in Ca.
     split; [exact O|]. split; [exact I|]. split; [exact F|]. split; [exact (one_ctl _ _ _ _ _ _ _ _ S)|].
     split; [exists sid'; exact (says_both_ _ _ _ _ _ _ Ca (on_said _ _ _ _ _ _ _ _ S _ _ Ca))|]. split; [exists sid; exact (adopts_both_ _ _ _ _ _ _ Ch (on_read _ _ _ _ _ _ _ _ S _ _ Ch))|exact E]. }

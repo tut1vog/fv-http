@@ -84,15 +84,15 @@ Qed.
 Definition mark (r : timing) : list cev := match r with StreamG => open_ | ByteG => come_ | ReadG => got_ | DecodeG => full_ end.
 Theorem mark_conf v r : Conf v r plain (mark r).
 Proof. destruct r; [apply plain_conf; [vm_compute; reflexivity|exact open_plays|all_fit]|apply plain_conf; [vm_compute; reflexivity|exact come_plays|all_fit]|apply plain_conf; [vm_compute; reflexivity|exact got_plays|all_fit]|apply there_is]. Qed.
-Lemma need_at v r cfg c a i txt u fs b : Conf v r cfg c -> own AtServer c = a ++ CX (XSay AtServer i txt u fs) :: b -> on_request i = true -> message_frame u = true -> opened i a = true /\ need r i a = true.
+Lemma need_at {ord : bool} v r cfg c a i txt u fs b : Conf_ ord v r cfg c -> own AtServer c = a ++ CX (XSay AtServer i txt u fs) :: b -> on_request i = true -> message_frame u = true -> opened i a = true /\ need r i a = true.
 Proof.
-  intros (_ & C) E Q M. destruct (end_parts _ _ _ _ _ (C AtServer)) as (m & k & _ & _ & _ & _ & S). rewrite E in S. apply each_at in S. cbn [step_ok] in S. unfold say_ok in S. cbv zeta in S. rewrite Q, M, !andb_true_iff in S. tauto.
+  intros (_ & C) E Q M. destruct (end_parts _ _ _ _ _ (C AtServer)) as (m & k & _ & _ & _ & _ & S). rewrite E in S. apply each_at in S. cbn [step_ok_] in S. unfold say_ok in S. cbv zeta in S. rewrite Q, M, !andb_true_iff in S. tauto.
 Qed.
-Lemma leave_at v r cfg c w a b : Conf v r cfg c -> v w = LShould -> own w c = a ++ CX (XLeave w) :: b -> byes_said w (xs a) <> [].
+Lemma leave_at {ord : bool} v r cfg c w a b : Conf_ ord v r cfg c -> v w = LShould -> own w c = a ++ CX (XLeave w) :: b -> byes_said w (xs a) <> [].
 Proof.
-  intros (_ & C) V E N. destruct (end_parts _ _ _ _ _ (C w)) as (m & k & _ & _ & _ & _ & S). rewrite V, E in S. apply each_at in S. cbn [step_ok] in S. rewrite N in S. discriminate S.
+  intros (_ & C) V E N. destruct (end_parts _ _ _ _ _ (C w)) as (m & k & _ & _ & _ & _ & S). rewrite V, E in S. apply each_at in S. cbn [step_ok_] in S. rewrite N in S. discriminate S.
 Qed.
-Theorem timing_apart r r' : rle r r' = false -> forall v cfg, ~ Conf v r' cfg (mark r).
+Theorem timing_apart {ord : bool} r r' : rle r r' = false -> forall v cfg, ~ Conf_ ord v r' cfg (mark r).
 Proof.
   intros N v cfg C. assert (K : exists b, r <> DecodeG /\ own AtServer (mark r) = removelast (removelast (own AtServer (mark r))) ++ say_h 0 :: b) by (destruct r; try (exists [fin_ 0]; split; [discriminate|vm_compute; reflexivity]); destruct r'; discriminate N).
   destruct K as (b & Nd & E). pose proof (proj2 (need_at _ _ _ _ _ _ _ _ _ _ C E eq_refl eq_refl)) as Q. destruct r, r'; try discriminate N; vm_compute in Q; discriminate Q.
@@ -101,7 +101,7 @@ Theorem leave_conf w v r : v w = LMust -> Conf v r plain (leave_ w).
 Proof.
   intros V. apply plain_conf; [destruct w; vm_compute; reflexivity|exact (leave_plays w)|]. unfold fits. destruct w; rewrite V; [generalize (v AtServer)|generalize (v AtClient)]; intros a; destruct a, r; vm_compute; reflexivity.
 Qed.
-Theorem leave_apart w v r cfg : v w = LShould -> ~ Conf v r cfg (leave_ w).
+Theorem leave_apart {ord : bool} w v r cfg : v w = LShould -> ~ Conf_ ord v r cfg (leave_ w).
 Proof. intros V C. refine (leave_at _ _ _ _ w (removelast (own w (leave_ w))) [] C V _ _); destruct w; vm_compute; reflexivity. Qed.
 Lemma conf_part v r v' r' : ~ conf_le v r v' r' -> exists c, Conf v r plain c /\ forall cfg, ~ Conf v' r' cfg c.
 Proof.

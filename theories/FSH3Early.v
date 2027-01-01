@@ -162,8 +162,8 @@ Proof.
     inversion S as [x0 s1 X| |]; subst. inversion X; subst. cbn. rewrite length_firstn, length_skipn. do 3 f_equal. lia.
 Qed.
 (** Whether the next act conforms goes by what the server has seen. *)
-Theorem duty_blind v r cfg h1 s1 h2 s2 e : SRun h1 s1 -> SRun h2 s2 -> seen h1 = seen h2 ->
-  (EndConf v r cfg AtServer (own AtServer (wire (h1 ++ [e]))) <-> EndConf v r cfg AtServer (own AtServer (wire (h2 ++ [e])))).
+Theorem duty_blind {ord : bool} v r cfg h1 s1 h2 s2 e : SRun h1 s1 -> SRun h2 s2 -> seen h1 = seen h2 ->
+  (EndConf_ ord v r cfg AtServer (own AtServer (wire (h1 ++ [e]))) <-> EndConf_ ord v r cfg AtServer (own AtServer (wire (h2 ++ [e])))).
 Proof. intros R1 R2 E. now rewrite !wire_app, !own_app, (seen_own _ _ R1), (seen_own _ _ R2), E. Qed.
 Theorem written_same h1 s1 h2 s2 : SRun h1 s1 -> SRun h2 s2 -> seen h1 = seen h2 -> makes (bare h1) = makes (bare h2) /\ forall i, said AtServer i (xs (wire h1)) = said AtServer i (xs (wire h2)).
 Proof.

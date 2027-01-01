@@ -30,7 +30,7 @@ Local Abbreviation len := List.length.
 Theorem down_ m s : MRun m s -> CRun (under m) s. Proof. exact (under_run m s). Qed.
 Theorem up_ c s N g h : CRun c s -> (forall i a, g i a < N) -> (forall n, Named (h n)) -> exists m, MRun m s /\ under m = c /\ makes m = map h (seq 0 N) /\ forall i a n, Frame_of m i a n -> n = g i a.
 Proof. apply any_labels. Qed.
-Theorem conf_fibre v r cfg m m' s : MRun m s -> under m = under m' -> (Conf v r cfg (under m) <-> Conf v r cfg (under m')). Proof. intros _ ->. reflexivity. Qed.
+Theorem conf_fibre {ord : bool} v r cfg m m' s : MRun m s -> under m = under m' -> (Conf_ ord v r cfg (under m) <-> Conf_ ord v r cfg (under m')). Proof. intros _ ->. reflexivity. Qed.
 
 (** ** The reading that sources show *)
 Lemma each_all f l : (forall a e b, l = a ++ e :: b -> f a e = true) -> each f [] l = true.
@@ -50,19 +50,19 @@ Lemma taken_is i c : taken_up i c = true <-> Heard_of i c.
 Proof. unfold taken_up, Heard_of. apply existsb_exists. Qed.
 Lemma writes_own c c1 i : Writes c c1 i -> exists a txt u fs b, own AtServer c = own AtServer c1 ++ CX (XSay AtServer i txt u fs) :: b /\ on_request i = true /\ message_frame u = true /\ a = own AtServer c1.
 Proof. intros (txt & u & fs & c2 & -> & Q & M). eexists _, txt, u, fs, _. rewrite own_app. cbn [own filter by_c by_x same_side]. split; [reflexivity|]. auto. Qed.
-Theorem raised v cfg c : Conf v ByteG cfg c -> (forall c1 i, Writes c c1 i -> Heard_of i c1) -> Conf v ReadG cfg c.
+Theorem raised {ord : bool} v cfg c : Conf_ ord v ByteG cfg c -> (forall c1 i, Writes c c1 i -> Heard_of i c1) -> Conf_ ord v ReadG cfg c.
 Proof.
-  intros (R & C) H. split; [exact R|]. intros []; [exact (client_any _ _ _ _ _ (C AtClient))|]. specialize (C AtServer). unfold EndConf in *. destruct (cfg AtServer) as [d e]. destruct C as (m & b & O & I & F & E & S). exists m, b. do 4 (split; [assumption|]).
+  intros (R & C) H. split; [exact R|]. intros []; [exact (client_any _ _ _ _ _ (C AtClient))|]. specialize (C AtServer). unfold EndConf_ in *. destruct (cfg AtServer) as [d e]. destruct C as (m & b & O & I & F & E & S). exists m, b. do 4 (split; [assumption|]).
   apply each_all. intros a x z Ex. pose proof S as K. rewrite Ex in K. apply each_at in K. destruct x as [x|w i|w i]; try exact K. destruct x as [w i txt u fs| | | | | | | |]; try exact K.
-  destruct (own_split _ _ _ _ _ Ex) as (c1 & c2 & Ec & E1 & Q). cbn in Q. destruct w; [discriminate Q|]. cbn [step_ok] in *. unfold say_ok in *. cbv zeta in *. destruct (on_request i) eqn:Rq; [|exact K]. destruct (message_frame u) eqn:M; [|exact K].
+  destruct (own_split _ _ _ _ _ Ex) as (c1 & c2 & Ec & E1 & Q). cbn in Q. destruct w; [discriminate Q|]. cbn [step_ok_] in *. unfold say_ok in *. cbv zeta in *. destruct (on_request i) eqn:Rq; [|exact K]. destruct (message_frame u) eqn:M; [|exact K].
   rewrite !andb_true_iff in *. cbn [need] in *. destruct K as [[[K1 K2] K3] [K4 K5]]. repeat split; try assumption. apply andb_true_iff. split; [exact K5|]. rewrite <- E1, own_taken. apply taken_is. apply (H c1 i). exists txt, u, fs, c2. auto.
 Qed.
-Lemma read_writes v cfg c c1 i : Conf v ReadG cfg c -> Writes c c1 i -> Heard_of i c1.
+Lemma read_writes {ord : bool} v cfg c c1 i : Conf_ ord v ReadG cfg c -> Writes c c1 i -> Heard_of i c1.
 Proof.
-  intros (_ & C) W. destruct (writes_own _ _ _ W) as (a & txt & u & fs & b & E & Q & M & _). destruct (end_parts _ _ _ _ _ (C AtServer)) as (m & k & _ & _ & _ & _ & S). rewrite E in S. apply each_at in S. cbn [step_ok] in S. unfold say_ok in S. cbv zeta in S. rewrite Q, M in S. cbn [need] in S. rewrite !andb_true_iff in S. apply taken_is. rewrite <- own_taken. tauto.
+  intros (_ & C) W. destruct (writes_own _ _ _ W) as (a & txt & u & fs & b & E & Q & M & _). destruct (end_parts _ _ _ _ _ (C AtServer)) as (m & k & _ & _ & _ & _ & S). rewrite E in S. apply each_at in S. cbn [step_ok_] in S. unfold say_ok in S. cbv zeta in S. rewrite Q, M in S. cbn [need] in S. rewrite !andb_true_iff in S. apply taken_is. rewrite <- own_taken. tauto.
 Qed.
 Definition itself (i : nat) : option nat := if on_request i then Some i else None.
-Theorem read_iff v cfg c : Conf v ByteG cfg c -> (Conf v ReadG cfg c <-> exists m s, MRun m s /\ under m = c /\ Grounded m /\ Own_stream m).
+Theorem read_iff {ord : bool} v cfg c : Conf_ ord v ByteG cfg c -> (Conf_ ord v ReadG cfg c <-> exists m s, MRun m s /\ under m = c /\ Grounded m /\ Own_stream m).
 Proof.
   intros C. split.
   - intros D. destruct C as ((s & R) & _). destruct (grounded_lanes c s itself R) as (m & M & U & G & S & _).

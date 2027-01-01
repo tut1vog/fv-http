@@ -134,23 +134,28 @@ Definition taken_up (i : nat) (c : list cev) : bool := existsb (fun x => message
 Definition decoded (i : nat) (c : list cev) : bool := existsb (fun e => match e with CX (XDec AtServer (Deliver s _ _) _) => stream s =? i | _ => false end) c.
 Definition need (r : timing) (i : nat) (c : list cev) : bool := match r with StreamG => true | ByteG => arrived i c | ReadG => arrived i c && taken_up i c | DecodeG => arrived i c && taken_up i c && decoded i c end.
 
-Definition say_ok (r : timing) (d e : nat) (w : side) (past : list cev) (sid : nat) (u : unit3) : bool := let t := xs past in
+(** [o]: whether its own SETTINGS are asked to be written before any frame
+    of a message.  RFC 9114 has them sent "as soon as the transport is
+    ready to send data" (§7.2.4.2); that this orders the writing on two
+    streams is how it is read here, and [FSH3Order] has what hangs on it. *)
+Definition say_ok (o : bool) (r : timing) (d e : nat) (w : side) (past : list cev) (sid : nat) (u : unit3) : bool := let t := xs past in
   lane_ok w sid && unit_ok w (said_kind w sid t) (len (said w sid t)) (negb (ctl_said w t)) (announces d e) (byes_said w t) u &&
-  (if message_frame u then set_said w t else true) &&
+  (if message_frame u then negb o || set_said w t else true) &&
   (if on_request sid then match w with
     | AtClient => negb (len (said w sid t) =? 0) || (len (byes_heard w t) =? 0)
     | AtServer => opened sid past && (if message_frame u then need r sid past else true) end else true).
 Definition read_ok (c b : nat) (w : side) (past : list cev) (sid : nat) (u : unit3) : bool := let t := xs past in
   lane_ok (opposite w) sid && unit_ok (opposite w) (heard_kind w sid t) (len (heard w sid t)) (negb (ctl_heard w t)) (adopts c b) (byes_heard w t) u.
 Inductive level := LMust | LShould.
-Definition step_ok (v : level) (r : timing) (c b d e : nat) (w : side) (past : list cev) (x : cev) : bool := match x with
-  | CX (XSay _ sid _ u _) => say_ok r d e w past sid u
+Definition step_ok_ (o : bool) (v : level) (r : timing) (c b d e : nat) (w : side) (past : list cev) (x : cev) : bool := match x with
+  | CX (XSay _ sid _ u _) => say_ok o r d e w past sid u
   | CX (XRead _ sid _ u) => read_ok c b w past sid u
   | CX (XFin _ sid) | CX (XReset _ sid) => lane_ok w sid && negb (crit (said_kind w sid (xs past)))
   | CX (XStop _ sid) | CEnd _ sid => lane_ok (opposite w) sid && negb (crit (heard_kind w sid (xs past)))
   | CX (XArrive v sid _) => lane_ok v sid
   | CX (XLeave _) => match v with LMust => true | LShould => negb (len (byes_said w (xs past)) =? 0) end
   | CX (XDec _ _ _) | CX (XRefuse _ _) | CDone _ _ => true end.
+Abbreviation step_ok := (step_ok_ true).
 Fixpoint each (f : list cev -> cev -> bool) (past l : list cev) : bool := match l with [] => true | e :: r => f past e && each f (past ++ [e]) r end.
 Lemma each_app f a b : forall p, each f p (a ++ b) = each f p a && each f (p ++ a) b.
 Proof. induction a as [|e a IH]; intros p; cbn [app each]; [now rewrite app_nil_r|]. rewrite IH, <- app_assoc, andb_assoc. reflexivity. Qed.
@@ -163,16 +168,17 @@ Proof. intros H. induction l as [|e l IH]; intros p; [reflexivity|]. cbn [each].
 (** [cfg w]: the table capacity and the number of blocked streams that [w]
     announces.  What it writes under is what it has read. *)
 Definition config := side -> nat * nat.
-Definition EndConf (v : level) (r : timing) (cfg : config) (w : side) (l : list cev) : Prop := let (d, e) := cfg w in
-  exists c b, (exists p q o, Out p q c b w (xs l) o) /\ (exists p q i, In_ p q d e w (xs l) i) /\ Final w (xs l) /\ EarlyStatic w (xs l) /\ each (step_ok v r c b d e w) [] l = true.
+Definition EndConf_ (o : bool) (v : level) (r : timing) (cfg : config) (w : side) (l : list cev) : Prop := let (d, e) := cfg w in
+  exists c b, (exists p q o, Out p q c b w (xs l) o) /\ (exists p q i, In_ p q d e w (xs l) i) /\ Final w (xs l) /\ EarlyStatic w (xs l) /\ each (step_ok_ o v r c b d e w) [] l = true.
+Abbreviation EndConf := (EndConf_ true).
 
 Lemma early_front w a b : EarlyStatic w (a ++ b) -> EarlyStatic w a.
 Proof. intros H t1 t2 E. apply (H t1 (t2 ++ b)). now rewrite E, app_assoc. Qed.
 Lemma final_front w a b : Final w (a ++ b) -> Final w a.
 Proof. intros F t1 t2 id f j txt blk E I. apply (F t1 (t2 ++ b) id f j txt blk); [now rewrite E, <- app_assoc|apply in_or_app; now left]. Qed.
-Theorem end_front v r cfg w a b : EndConf v r cfg w (a ++ b) -> EndConf v r cfg w a.
+Theorem end_front {ord : bool} v r cfg w a b : EndConf_ ord v r cfg w (a ++ b) -> EndConf_ ord v r cfg w a.
 Proof.
-  unfold EndConf. destruct (cfg w) as [d e]. intros (c & bb & (p & q & o & O) & (p' & q' & i & I) & F & E & S). rewrite xs_app in O, I, F, E. rewrite each_app in S. apply andb_true_iff in S as [S _].
+  unfold EndConf_. destruct (cfg w) as [d e]. intros (c & bb & (p & q & o & O) & (p' & q' & i & I) & F & E & S). rewrite xs_app in O, I, F, E. rewrite each_app in S. apply andb_true_iff in S as [S _].
   exists c, bb. destruct (out_prefix _ _ _ _ _ _ _ _ O) as (o0 & O0). destruct (in_prefix _ _ _ _ _ _ _ _ I) as (i0 & I0). split; [eauto|]. split; [eauto|]. split; [exact (final_front _ _ _ F)|]. split; [exact (early_front _ _ _ E)|exact S].
 Qed.
 
@@ -184,20 +190,20 @@ Lemma rle_refl r : rle r r = true. Proof. destruct r; reflexivity. Qed.
 Lemma lle_refl v : lle v v = true. Proof. destruct v; reflexivity. Qed.
 Lemma need_wider r r' i c : rle r r' = true -> need r i c = true -> need r' i c = true.
 Proof. destruct r, r'; try discriminate; intros _; cbn [need]; rewrite ?andb_true_iff; tauto. Qed.
-Lemma step_wider v v' r r' c b d e w p x : lle v v' = true -> rle r r' = true -> step_ok v r c b d e w p x = true -> step_ok v' r' c b d e w p x = true.
+Lemma step_wider {ord : bool} v v' r r' c b d e w p x : lle v v' = true -> rle r r' = true -> step_ok_ ord v r c b d e w p x = true -> step_ok_ ord v' r' c b d e w p x = true.
 Proof.
-  intros V R. destruct x as [x|u i|u i]; cbn [step_ok]; auto. destruct x; auto.
+  intros V R. destruct x as [x|u i|u i]; cbn [step_ok_]; auto. destruct x; auto.
   - unfold say_ok. cbv zeta. rewrite !andb_true_iff. intros [A B]. split; [exact A|]. destruct (on_request sid); [|exact B]. destruct w; [exact B|]. apply andb_true_iff in B as [B C]. rewrite B. cbn [andb]. destruct (message_frame u); [|exact C]. exact (need_wider _ _ _ _ R C).
   - destruct v, v'; first [discriminate V|auto].
 Qed.
-Theorem end_wider v v' r r' cfg w l : lle v v' = true -> rle r r' = true -> EndConf v r cfg w l -> EndConf v' r' cfg w l.
+Theorem end_wider {ord : bool} v v' r r' cfg w l : lle v v' = true -> rle r r' = true -> EndConf_ ord v r cfg w l -> EndConf_ ord v' r' cfg w l.
 Proof.
-  intros V R. unfold EndConf. destruct (cfg w) as [d e]. intros (c & b & O & I & F & E & S). exists c, b. do 4 (split; [assumption|]). refine (each_wider _ _ _ _ _ S). intros p x. now apply step_wider.
+  intros V R. unfold EndConf_. destruct (cfg w) as [d e]. intros (c & b & O & I & F & E & S). exists c, b. do 4 (split; [assumption|]). refine (each_wider _ _ _ _ _ S). intros p x. now apply step_wider.
 Qed.
 (** The reading is the server's. *)
-Theorem client_any v r r' cfg l : EndConf v r cfg AtClient l -> EndConf v r' cfg AtClient l.
+Theorem client_any {ord : bool} v r r' cfg l : EndConf_ ord v r cfg AtClient l -> EndConf_ ord v r' cfg AtClient l.
 Proof.
-  unfold EndConf. destruct (cfg AtClient) as [d e]. intros (c & b & O & I & F & E & S). exists c, b. do 4 (split; [assumption|]). refine (each_wider _ _ _ _ _ S). intros p x. destruct x as [x|u i|u i]; auto.
+  unfold EndConf_. destruct (cfg AtClient) as [d e]. intros (c & b & O & I & F & E & S). exists c, b. do 4 (split; [assumption|]). refine (each_wider _ _ _ _ _ S). intros p x. destruct x as [x|u i|u i]; auto.
 Qed.
 
 (** ** An end that uses no table *)
@@ -208,5 +214,5 @@ Lemma final_by w t : gives_up w t = false -> Final w t.
 Proof.
   intros G t1 t2 id f j txt blk E _. apply Bool.diff_true_false. rewrite <- G. symmetry. apply existsb_exists. exists (XDec w (Abandon id f) j). split; [rewrite E; apply in_or_app; right; now left|apply same_side_refl].
 Qed.
-Theorem end_static v r w l cfg p q o p' q' i : cfg w = (0, 0) -> Out p q 0 0 w (xs l) o -> In_ p' q' 0 0 w (xs l) i -> gives_up w (xs l) = false -> each (step_ok v r 0 0 0 0 w) [] l = true -> EndConf v r cfg w l.
-Proof. intros C O I G S. unfold EndConf. rewrite C. exists 0, 0. split; [eauto|]. split; [eauto|]. split; [exact (final_by _ _ G)|]. split; [exact (early_zero _ _ _ _ _ O)|exact S]. Qed.
+Theorem end_static {ord : bool} v r w l cfg p q o p' q' i : cfg w = (0, 0) -> Out p q 0 0 w (xs l) o -> In_ p' q' 0 0 w (xs l) i -> gives_up w (xs l) = false -> each (step_ok_ ord v r 0 0 0 0 w) [] l = true -> EndConf_ ord v r cfg w l.
+Proof. intros C O I G S. unfold EndConf_. rewrite C. exists 0, 0. split; [eauto|]. split; [eauto|]. split; [exact (final_by _ _ G)|]. split; [exact (early_zero _ _ _ _ _ O)|exact S]. Qed.

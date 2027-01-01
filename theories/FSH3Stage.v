@@ -59,14 +59,14 @@ Proof.
 Qed.
 Lemma cx_in_xs x c : In (CX x) c <-> In x (xs c).
 Proof. split; [intros I; unfold xs; apply in_flat_map; exists (CX x); split; [exact I|now left]|apply cx_in]. Qed.
-Theorem read_arrived v r cfg c s i : CRun c s -> EndConf v r cfg AtServer (own AtServer c) -> taken_up i c = true -> arrived i c = true.
+Theorem read_arrived {ord : bool} v r cfg c s i : CRun c s -> EndConf_ ord v r cfg AtServer (own AtServer c) -> taken_up i c = true -> arrived i c = true.
 Proof.
   intros R C T. apply existsb_exists in T as (x & I & _). pose proof (heard_full _ _ _ _ _ C i x I) as N. pose proof (carried _ _ (crun_x _ _ R) AtClient i) as [_ K _ L]. cbn [opposite] in K.
   destruct (come_by _ _ AtClient i (crun_x _ _ R)) as (m & J).
   { apply in_split in I as (a & b & E). rewrite E in K. change (octets (a ++ x :: b)) with (octets (a ++ [x] ++ b)) in K. assert (O1 : octets [x] = fst x) by (cbn; apply app_nil_r). rewrite !octets_app, !length_app, O1 in K. destruct (fst x) as [|y z]; [now destruct N|]. cbn [List.length] in K. lia. }
   apply existsb_exists. exists (CX (XArrive AtClient i m)). split; [now apply cx_in_xs|apply Nat.eqb_refl].
 Qed.
-Theorem decoded_read v r cfg c i : EndConf v r cfg AtServer (own AtServer c) -> decoded i c = true -> taken_up i c = true.
+Theorem decoded_read {ord : bool} v r cfg c i : EndConf_ ord v r cfg AtServer (own AtServer c) -> decoded i c = true -> taken_up i c = true.
 Proof.
   intros C D. destruct (end_parts _ _ _ _ _ C) as (m & b & _ & (p & q & z & I) & _). apply existsb_exists in D as (e & J & Q). destruct e as [[| | |[] op j| | | | |]|w x|w x]; try discriminate Q. destruct op as [| |s fs f| |]; try discriminate Q. apply Nat.eqb_eq in Q as <-.
   apply cx_in_xs, in_split in J as (t1 & t2 & E). rewrite E in I. change (XDec AtServer (Deliver s fs f) j :: t2) with ([XDec AtServer (Deliver s fs f) j] ++ t2) in I. rewrite app_assoc in I. apply in_prefix in I as (z1 & I). apply in_last_deliver in I as (z0 & rest & d' & I & T & _).
@@ -75,11 +75,11 @@ Proof.
 Qed.
 Theorem arrived_opened c i : on_request i = true -> arrived i c = true -> opened i c = true.
 Proof. intros Q A. apply existsb_exists in A as (e & I & H). apply existsb_exists. exists e. split; [exact I|]. destruct e as [[|[] j m| | | | | | |]|w x|w x]; try discriminate H. apply Nat.eqb_eq in H as ->. unfold on_request in Q. now rewrite Q, Nat.leb_refl. Qed.
-Theorem moments_nest v r cfg c s i : CRun c s -> EndConf v r cfg AtServer (own AtServer c) -> on_request i = true ->
+Theorem moments_nest {ord : bool} v r cfg c s i : CRun c s -> EndConf_ ord v r cfg AtServer (own AtServer c) -> on_request i = true ->
   (decoded i c = true -> taken_up i c = true) /\ (taken_up i c = true -> arrived i c = true) /\ (arrived i c = true -> opened i c = true).
 Proof. intros R C Q. split; [exact (decoded_read _ _ _ _ _ C)|]. split; [exact (read_arrived _ _ _ _ _ _ R C)|exact (arrived_opened _ _ Q)]. Qed.
 Definition moment (r : timing) (i : nat) (c : list cev) : bool := match r with StreamG => opened i c | ByteG => arrived i c | ReadG => taken_up i c | DecodeG => decoded i c end.
-Theorem need_is v r0 cfg c s i r : CRun c s -> EndConf v r0 cfg AtServer (own AtServer c) -> on_request i = true -> opened i c && need r i c = moment r i c.
+Theorem need_is {ord : bool} v r0 cfg c s i r : CRun c s -> EndConf_ ord v r0 cfg AtServer (own AtServer c) -> on_request i = true -> opened i c && need r i c = moment r i c.
 Proof.
   intros R C Q. destruct (moments_nest _ _ _ _ _ _ R C Q) as (A & B & D). destruct r; cbn [need moment]; destruct (opened i c), (arrived i c), (taken_up i c), (decoded i c); try reflexivity; intuition discriminate.
 Qed.
