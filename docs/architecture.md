@@ -598,6 +598,7 @@ flowchart TD
 | HTTP/3 消息规则 → 联合执行 → SD 2.2 | 已证：失步的精确条件（`FSThree22.full22_verdict`），来源与使用由端点提供 | `theories/FSH3Msg.v`、`theories/FSH3Done.v`、`theories/FSH3Ident.v`、`theories/FSH3Resp.v`、`theories/FSH3Reuse.v`、`theories/FSH3Entry.v`、`theories/FSH3Full.v` | FIN 与 RESET 的到达，复用的合法条件 |
 | HTTP/1.1、HTTP/2、HTTP/3 的合规 → 统一接口 → SK | 已证：三个版本在 SD 2.2 上都满足 `FSThree.Delivers` | `theories/FSThree.v`、`theories/FSThree22.v` | HTTP/1.1 与 HTTP/2 的提前响应独立性 |
 | 服务器的可见历史 → 提前响应的独立性 → 合规执行域 | 已证：HTTP/2 与 HTTP/3 的单条连接域不变，HTTP/1.1 在 H₁-发送 下变为 `FSH1Early.Blind` | `theories/FSEarly.v`、`theories/FSH1Seen.v`、`theories/FSH1Early.v`、`theories/FSH2Seen.v`、`theories/FSH2Early.v`、`theories/FSServer.v` | HTTP/3 加消息规则后的域 |
+| 程序的实际取材 → SD 2.2 的登记 | 已证：实际取材都已登记时，登记没有失步推出实际没有失步；反方向须核实所指的取材 | `theories/FSTake.v`、`theories/FSTakeNine.v`、`theories/FSTakeEx.v` | 各实现满足 `FSTake.Registers22` 的证明由 DELTA 提供，目前没有 |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分

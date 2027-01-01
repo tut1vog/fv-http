@@ -5639,6 +5639,18 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `FSH2Seen.acts_local2`、`FSH2Seen.end_exact`、`FSH2Seen.message_exact` | HTTP/2 服务器可做的动作只取决于可见历史；独立性不改变单条连接的合规域 | 后两项分别对连接规则与消息规则 |
 | `FSH2Early.early_streams`、`FSH2Early.cross_stream`、`FSH2Early.early_served` | 两条流上的提前响应见证；参考其他流已到达的内容仍然独立；见证来自总是合规的独立服务器 | 无 |
 | `FSServer.servers1_is`、`FSServer.Two.servers2_is`、`FSServer.Three.servers3_is` | 对所有总是合规的独立服务器陈述的结论，等价于哪个连接域上的结论 | 单条连接的性质 |
+## SD 2.2 的实际取材与登记取材（FS-V-C）
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `FSTake.desync_by`、`FSTake.bad_same` | 失步 ⇔ 某条连接自身失步，或登记中有一项错误取材；一项取材是否错误与其他取材无关 | `JRun` 与 `Goods`，同 SD 2.2 |
+| `FSTake.mis_wide`、`FSTake.early_wide`、`FSTake.sentf_flips` | 取错来源与提前转交各自保持；`SentF` 不单调 | `Widens`：逐事件相同，只有取材可以更多 |
+| `FSTakeNine.take_viol`、`FSTakeNine.take_safe`、`FSTakeNine.open_wide` | 九种组合上，实际失步推出登记失步，登记 `Safe` 推出实际 `Safe`；未定边界不变 | 同上 |
+| `FSTakeNine.take_bounds`、`FSTakeNine.take_attributed`、`FSTakeNine.take_always` | 消息边界安全与归属结论同样迁移；每个前缀上都成立 | 归属结论另需实际取材全部明确 |
+| `FSTake.viol_back`、`FSTake.viol_extra`、`FSTakeNine.take_same` | 登记中的失步何时是实际失步；只在登记中出现的失步是什么；三种状态何时相同 | 同 `take_viol` |
+| `FSTakeNine.reg_safe`、`FSTakeNine.reg_source`、`FSTakeNine.reg_found`、`FSTakeNine.reg_same` | 程序事实与登记满足 `FSTake.Registers22` 时，安全、来源与违反的迁移 | 后两条另需能判断是否发生过提前转交 |
+| `FSTakeNine.timeless` | 上游不是 HTTP/3 时，取材发生的先后不影响裁决 | 连接、发送对象相同，取材包含 |
+| `FSTakeEx.nine_takings`、`FSTakeEx.moment_matters`、`FSTakeEx.soon_only` | 多登记的额外违反、缺失与未登记的漏报、时刻改变裁决 | 具体执行；后两条两侧为 HTTP/3 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
