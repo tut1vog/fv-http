@@ -72,7 +72,7 @@
 | **协议事实提取** | 从标准执行中读出边界、来源、使用与时刻 | `FSCandSide.side22`、`TRSides.side2`、`FSH3Side.side3o`、`FSFinal.Early` | 读出规则改变，要评估 SD 2.3 |
 | **实现对应** | 从程序记录中得到同样的事实 | `FSTake.Registers22`、`IVPair.ConnSide.conn_side`、`FactWhole.SeenW` | 修改适配器，SD 的版本不变 |
 
-RFC 解释与合规条件不在这三层之内。它们只决定哪些执行进入讨论范围。第二层对底层定义的依赖及其影响范围见 [FS-V-D 第三、四节](fs-v-d.md#list)。
+RFC 解释与合规条件不在这三层之内。它们只决定哪些执行进入讨论范围。第二层对底层定义的依赖及其影响范围见 [FS-V-D 第六、七节](fs-v-d.md#list)。
 
 <a id="to-sk"></a>
 ## 五、交给 SK 的接口
@@ -115,7 +115,7 @@ RFC 解释与合规条件不在这三层之内。它们只决定哪些执行进�
 | 来源对应 `FSTake.Registers22` | 取材可以多登记，不能少登记；为谁生成、替谁发送须准确 | 登记 `Safe` 推出实际 `Safe`（`FSTakeNine.reg_safe`）。没有为任何实现证明 |
 | 独立登记 `FactConn.Own_tags` | 用 HF 执行比较时，标签须来自 HF 服务器与客户端自己的处理记录 | 前提，不是结论。它不说明实际程序的因果来源 |
 | 中间响应 `LineDuty.inter_ok` | 代理看作中间响应的单位，恰好是源站写成中间响应的单位 | 充分（`FactO50.enough`）。没有失步时，在读取方**已经越过**的单位上必要（`FactO50.needed`）。最后一个已读单位与全局最弱条件没有证明 |
-| 方法相关的完整性 | 服务器中途关闭时，对请求的方法，已写出的部分是否已经完整。最小证据见 [FS-V-D 第五节](fs-v-d.md#evidence) | 充分（`FactWhole.states_whole`、`FactWhole.blank_states`）。只在客户端恰好停在那里的响应上必要 |
+| 方法相关的完整性 | 服务器中途关闭时，对请求的方法，已写出的部分是否已经完整。最小证据见 [FS-V-D 第五节](fs-v-d.md#evidence) | 充分（`FactWhole.states_whole`、`FactWhole.blank_states`）。在那条响应上必要（`FSGrammar.close_asks`），其他响应不需要 |
 | HTTP/3 的时序 | 上游为 HTTP/3 时，保留转交与上游请求开始的先后 | 必要（`FSTakeEx.moment_matters`）。上游不是 HTTP/3 时不需要（`FSTakeNine.timeless`） |
 | HTTP/3 的流结束 | 实现若能以其他方式可靠得知流已结束，须重新检查它与 `CEnd` 的对应 | 见 [FS-IV-B](fs-iv-b.md) |
 | 读取规则 | 证明它是标准规则；否则检查 `FSPledge.Misbound` | 精确（`FSPledge.free_split`） |

@@ -808,7 +808,7 @@
 | `docs/fs-v-a.md`、`docs/entry/fs-v.md`、`theories/FSPledge.v`、`theories/FSPledgeNine.v`、`theories/FSPledgeEx.v`、`theories/FSVerdictH1.v`、`theories/FSVerdictH2.v`、`theories/FSVerdictH3.v` | FS-V-A：SD 2.2 的判定不依赖请求承诺；单条连接与九种代理组合，任意读取规则下的精确条件，三个 HTTP 版本上 RFC 解释与判定的分离，配置保持性 |
 | `docs/fs-v-c.md`、`docs/entry/fs-take.md`、`theories/FSTake.v`、`theories/FSTakeNine.v`、`theories/FSTakeEx.v` | FS-V-C：SD 2.2 的实际取材与登记取材；取材扩张关系、违反单调性与安全反向迁移、违反的核实条件、来源对应接口、九种组合的反向对照与 HTTP/3 的时刻反例 |
 | `docs/fs-v-b.md`、`docs/entry/fs-match.md`、`implementations/whole/FactRead.v`、`FactSame.v`、`FactConn.v`、`FactNgx.v`、`FactBack.v`、`FactO50.v`、`FactOut.v` | FS-V-B：HF 与 DELTA 的安全事实对应；HF 自己的读取、SD 2.2 三种状态的迁移、nginx 实例与具体历史、`Viol` 与 `Pending` 的例子、DELTA-O50 与严格文法之外的对照 |
-| `docs/fs-v-d.md`、`docs/entry/fs-grammar.md`、`theories/FSGrammar.v`、`theories/FSGrammarNine.v`、`theories/FSGrammarEx.v`、`scripts/sd2-deps.py` | FS-V-D：SD 2.2 与 HF 共用的响应文法对判定的影响；单条连接与九种代理组合，方法取错与判断过宽的对照；四项重点依赖的清单与提取脚本；最终独立性审查（草案） |
+| `docs/fs-v-d.md`、`docs/entry/fs-grammar.md`、`theories/FSGrammar.v`、`theories/FSGrammarNine.v`、`theories/FSGrammarEx.v`、`implementations/whole/FactWhole.v`、`docs/fs-final.md`、`scripts/sd2-deps.py` | FS-V-D：SD 2.2 与 HF 共用的响应文法对判定的影响；单条连接与九种代理组合，方法取错与判断过宽的对照；HEAD 误报的消除与 DELTA 的证据清单；四项重点依赖的清单与提取脚本；FS 的最终交付与冻结建议 |
 | `docs/hs-domain-iv-a-v1.md`、`theories/HSDSd21.v` | HSD-IV-A（评审通过）：HTTP/1.1 的 S₂ + H₁ 迁到 SD 2.1，SD 2.1 失步 ⇔ Astray，加上两项来源前提后为有条件的 YES |
 | `docs/qa-i.md` | QA-I 报告：现有语义能力审计，QA01–QA10 与 QA-F01–F08，Q1–Q6 的正式裁决与剩余义务 |
 | `docs/qa-ii-a.md` | QA-II-A 报告：请求读取规则的局部替换，QA11–QA20，保守性、边界偏差、结构不变量与裁决 |
