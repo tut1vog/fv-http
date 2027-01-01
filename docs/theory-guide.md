@@ -652,6 +652,8 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - 想知道服务器提前作答时可以参考什么、为什么“没有收到”与“没有读取”不同，以及这项要求何时改变合规执行域：读 [`fs-iv.md`](fs-iv.md)，共用的定义在 `theories/FSEarly.v`，给 SK 的接口在 `theories/FSServer.v`。HTTP/3 加上消息规则后的结论读 [`fs-iv-b.md`](fs-iv-b.md)。
 - 想知道 SD 2.2 的判定是否取决于假设的后续执行、配置或 RFC 解释：读 [`fs-v-a.md`](fs-v-a.md)，证明从 `theories/FSPledge.v` 的 `pledge_asked` 读起，非标准读取规则的例外见同一文件的 `free_split`。
 - 想知道代理来源登记得不精确时，SD 2.2 的结论还能不能信：读 [`fs-v-c.md`](fs-v-c.md)，定义与一般定理在 `theories/FSTake.v`，反例在 `theories/FSTakeEx.v`。
+- 想知道 HF 与 SD 共用的定义会不会让两边一起出错，或者修改底层定义后要复核什么：读 [`fs-v-d.md`](fs-v-d.md)，证明从 `theories/FSGrammar.v` 的 `ends_split` 读起，依赖清单由 `scripts/sd2-deps.py` 提取。
+- 想引用 FS 的成果：从 [`fs-final.md`](fs-final.md) 开始，它列出 RFC 解释的分类、三个版本的合规域、交给 SK 与 DELTA 的接口、剩余义务，以及何时重新启动 FS。
 - 想知道 HF 与实现模型的安全事实怎样对应，以及哪些信息会丢失：读 [`fs-v-b.md`](fs-v-b.md)，差异清单在第六节。代码先读 `implementations/whole/FactSame.v` 的 `Seen22`。
 <!-- END entry guide-paths -->
 

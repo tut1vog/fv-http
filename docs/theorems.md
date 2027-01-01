@@ -5670,6 +5670,21 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `FSTakeNine.reg_safe`、`FSTakeNine.reg_source`、`FSTakeNine.reg_found`、`FSTakeNine.reg_same` | 程序事实与登记满足 `FSTake.Registers22` 时，安全、来源与违反的迁移 | 后两条另需能判断是否发生过提前转交 |
 | `FSTakeNine.timeless` | 上游不是 HTTP/3 时，取材发生的先后不影响裁决 | 连接、发送对象相同，取材包含 |
 | `FSTakeEx.nine_takings`、`FSTakeEx.moment_matters`、`FSTakeEx.soon_only` | 多登记的额外违反、缺失与未登记的漏报、时刻改变裁决 | 具体执行；后两条两侧为 HTTP/3 |
+## SD 2.2 与响应文法的共同依赖（FS-V-D）
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `FSGrammar.by_split`、`FSGrammar.bare_exact`、`FSGrammar.bare_split` | 无论怎样规定“有自己的终点”与“是否完整”，失步 ⇔ 动作本身失步，或那条响应被判为放弃；后两条是 SD 2.2 的实例 | `RRun` 的执行；`bare_exact` 要求标准读取规则，其余要求 `Solid` |
+| `FSGrammar.one_response`、`FSGrammar.off_close`、`FSGrammar.states_any` | 一条连接上这样的响应至多一条；没有它时三种状态都与文法无关 | 同上 |
+| `FSGrammar.whole_is` | 真前缀对某个方法完整 ⇔ 该方法的响应没有内容，并且前缀恰好到第一个空行 | 整条内容有自己的终点 |
+| `FSGrammar.close_asks` | 有那条响应而没有其他错误时，失步 ⇔ 它有自己的终点并且被判为放弃 | 标准读取规则 |
+| `FSGrammar.blank_deeds`、`FSGrammar.blank_verdict` | 换成只看方法、状态码与第一个空行的判断，提取的动作逐项相同，三种状态不变 | 前一条无；后一条要求标准读取规则 |
+| `FSGrammar.std_cut_other` | HF 的客户端只有把这条响应用于另一个编号的请求，才会使它被判为放弃 | HF 的执行 |
+| `FSGrammarNine.final_ends`、`FSGrammarNine.final_off` | 九种代理组合上的对应形式，每条连接各自至多一条 | `JRun` 与 `Goods`，标准读取规则 |
+| `FSGrammarEx.three_apart` | HEAD 正常完成、HEAD 只写头部后关闭、普通响应截断，用上述判断即可区分 | 具体执行 |
+| `FSGrammarEx.judge_decides`、`FSGrammarEx.loose_misses` | 方法取错会误报，判断过宽会漏报 | 具体执行 |
+| `FactWhole.states_whole`、`FactWhole.blank_states` | 实现的记录说明哪条响应在写停处已经完整时，三种状态分别等价，不再需要 `FactBack.Cut_there` | 单条 HTTP/1.1 连接。前一条要求 `FactWhole.SeenW` 与 `Solid` 规则；后一条要求标准读取规则、`FactWhole.Method_there`、`Made_in_turn`、使用与归档一致、响应有自己的终点、没有协议切换 |
+| `FactWhole.closed_fixed`、`FactWhole.short_kept` | HEAD 误报消失，真实截断仍判为失步 | 具体执行，记录由 HF 的执行构造 |
 ## HF 与 DELTA 的安全事实对应（FS-V-B）
 
 | 定理 | 内容 | 前提 |
