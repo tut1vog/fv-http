@@ -13,7 +13,8 @@
       on servers as well;
     - HTTP/2, [servers2_is], [servers2_msg]; HTTP/3, [servers3_is]: it is
       the claim on all that conforms, with or without the rules on messages
-      (HTTP/3: [FSH3Serve.served] is from the connection alone);
+      (HTTP/3: [FSH3Serve.served] is from the connection alone).  With the
+      rules on messages HTTP/3 is not so: [FSH3Duty.servers3_msg];
     - [view3_lawful], [serving3], [independent3]: [FSH3Early] is [FSEarly]
       for HTTP/3.  So what compares two executions is there once for all:
       [FSEarly.same_acts], [FSEarly.first_difference].

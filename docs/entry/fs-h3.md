@@ -39,7 +39,7 @@
 <!-- entry results-main 2036 -->
 
 - **HTTP/3 满足全部已建模的连接与消息规则，仍不保证响应归属；“已读够 `Content-Length`”也不等于消息已经完整（FS-III-B）。** 合规定义 `FSH3Full.FullMessageConf21` 包含消息规则与完成义务：宣告消息完整时，流必须已经结束并且已经读完（`FSH3Done.Read_out`，HSD-H3-G5 裁决为 Required）。在它上面，SD 2.2 失步就是有字节被用于错误的请求（`FSThree22.full22_verdict`）。读方在写方结束流之前宣告完整时，总有合规的后续使它失步（`FSH3Done.hasty_breaks`），长度相符也不例外（`FSH3Full.length_not_whole`）。这项义务涉及两端，读方单凭本地状态不能判断（`FSH3Full.read_out_not_local`）；等到传输层告知流结束再宣告，就能满足它（`FSH3Full.prompted_full`）。见[报告](fs-iii-b.md)。
-- **三个 HTTP 版本以同一个接口交付给组合证明（FS-III-B）。** HTTP/1.1、HTTP/2、HTTP/3 各有一条满足全部已建模规则的连接，同时有正确、来源错误、使用错误三种执行（`FSThree22.h1_final`、`FSThree22.h2_final`、`FSThree22.h3_final`，判定采用 SD 2.2），所以在允许任意内部来源与使用登记的合规执行域上，没有只看连接的性质能恰好挑出没有失步的执行（`FSThree22.h1_blind`、`FSThree22.h2_blind`、`FSThree22.h3_blind`）。这不是说某个具体实现的安全性无法判断，也不是说 RFC 允许错误的来源或使用。服务器提前响应的独立性目前只在 HTTP/3 上形式化。
+- **三个 HTTP 版本以同一个接口交付给组合证明（FS-III-B）。** HTTP/1.1、HTTP/2、HTTP/3 各有一条满足全部已建模规则的连接，同时有正确、来源错误、使用错误三种执行（`FSThree22.h1_final`、`FSThree22.h2_final`、`FSThree22.h3_final`，判定采用 SD 2.2），所以在允许任意内部来源与使用登记的合规执行域上，没有只看连接的性质能恰好挑出没有失步的执行（`FSThree22.h1_blind`、`FSThree22.h2_blind`、`FSThree22.h3_blind`）。这不是说某个具体实现的安全性无法判断，也不是说 RFC 允许错误的来源或使用。服务器提前响应的独立性见 [FS-IV](fs-iv.md) 与 [FS-IV-B](fs-iv-b.md)。
 
 <!-- entry theorems-lines 4536 -->
 ## HTTP/3 的消息语义、完成条件与三版本接口（FS-III-B）
