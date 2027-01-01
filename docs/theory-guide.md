@@ -661,6 +661,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - 想知道 HF 与 SD 共用的定义会不会让两边一起出错，或者修改底层定义后要复核什么：读 [`fs-v-d.md`](fs-v-d.md)，证明从 `theories/FSGrammar.v` 的 `ends_split` 读起，依赖清单由 `scripts/sd2-deps.py` 提取。
 - 想引用 FS 的成果：从 [`fs-final.md`](fs-final.md) 开始，它列出 RFC 解释的分类、三个版本的合规域、交给 SK 与 DELTA 的接口、剩余义务，以及何时重新启动 FS。
 - 想知道 HF 与实现模型的安全事实怎样对应，以及哪些信息会丢失：读 [`fs-v-b.md`](fs-v-b.md)，差异清单在第六节。代码先读 `implementations/whole/FactSame.v` 的 `Seen22`。
+- 想知道多个客户端共享上游连接时 SD 2.2 怎样裁决：读 [`fs-s12.md`](fs-s12.md)，一般定理在 `theories/FSMany.v`，九种组合在 `theories/FSManyNine.v`，共享连接与跨客户端错配的执行在 `theories/FSManyEx.v`。
 <!-- END entry guide-paths -->
 
 

@@ -18,10 +18,10 @@
 | `FSManyEx.nine_shared`、`FSManyEx.page_waiting`、`FSManyEx.nine_cross22` | 两个客户端共享一条上游连接的 `Safe` 执行；第二个响应尚未到达的执行；跨客户端错配 | 具体执行 |
 
 <!-- entry limitations-scope 4250 -->
-- **SD 2.2 的多客户端组合（FS-S12）**：只证明接口能够承载多客户端的事实。没有为任何实现证明它满足 `FSManyNine.ManyRegisters`（DELTA-O66-B），DELTA-D1-A 的拒绝执行因此还没有 SD 2.2 的裁决。一个代理；所有客户端使用同一协议版本；没有代理串联、推送、隧道与缓存。客户端一侧为 HTTP/3 时，SD 2.1 的多客户端结论不能直接继承。见 [`fs-s12.md`](fs-s12.md)。
+- **SD 2.2 的多客户端组合（FS-S12）**：只证明接口能够承载多客户端的事实。没有为任何实现证明它满足 `FSManyNine.ManyRegisters`（DELTA-O66-B），DELTA-D1-A 的拒绝执行因此还没有 SD 2.2 的裁决。整体的 `ManyRegisters` 推出各客户端的 `Registers22`，反方向没有证明。一个代理；所有客户端使用同一协议版本（混用版本登记为 DELTA-O69）；没有代理串联、推送、隧道与缓存。客户端一侧为 HTTP/3 时，SD 2.1 的多客户端结论不能直接继承。见 [`fs-s12.md`](fs-s12.md)。
 
 <!-- entry roadmap-done 2850 -->
-| FS-S12：SD 2.2 的多客户端组合接口 | DELTA-O66-A：复用 `TRMany`，不修改定义；三种状态、提前转交、未定边界与 `Registers22` 按客户端分解；单客户端一致；待评审 | [报告](fs-s12.md) |
+| FS-S12：SD 2.2 的多客户端组合接口 | DELTA-O66-A：复用 `TRMany`，不修改定义；三种状态、提前转交、未定边界与 `Registers22` 按客户端分解；单客户端一致；已评审（A） | [报告](fs-s12.md) |
 
 <!-- entry architecture-relations 7890 -->
 | SD 2.2 的单客户端裁决 ↔ 多客户端联合执行的裁决（FS-S12） | 已证：联合执行失步当且仅当某个客户端的视角失步；单客户端时两者相同；`Registers22` 按客户端分解 | `theories/FSMany.v`、`theories/FSManyNine.v`、`theories/FSManyEx.v` | 实现满足多客户端 `Registers22` 的证明由 DELTA 提供（DELTA-O66-B），目前没有 |
