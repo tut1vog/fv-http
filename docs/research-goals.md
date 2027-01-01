@@ -124,7 +124,7 @@ HAProxy 转发 `CONNECT` 与 `Upgrade` 在默认配置下可达，不排除。�
 | 执行 | 保持定理 | 前提 |
 | --- | --- | --- |
 | 直连，HTTP/1.1 | `FSCandSide.stays22` | 完整执行是 `RRun` |
-| 直连，HTTP/2 | 没有单独命名的定理；`TRLinks.lawful2` 中的 `TRLink.g_desync_stays` 一项陈述了它 | 完整执行在 `TRLinks.engine2` 的执行域内，并且满足该接口的 `g_good` |
+| 直连，HTTP/2 | `SKH2Duty.viol_stays`；此外 `TRLinks.lawful2` 中的 `TRLink.g_desync_stays` 一项也陈述了它 | `SKH2Duty.viol_stays`：完整执行满足 `FSH2Use.Conf21`。`g_desync_stays`：完整执行在 `TRLinks.engine2` 的执行域内，并且满足该接口的 `g_good` |
 | 直连，HTTP/3 | `FSH3Side.stays3o` | 完整执行是 `WRun`，并且它的连接满足 `Good3` |
 | 一个代理，九种组合 | `FSFinalNine.final_stays` | 完整执行是联合执行 `JRun`，并且满足 `Goods`。不能用于直连 |
 
@@ -180,7 +180,7 @@ SK-Q7 的各版本分别核对适用的保持定理，或者直接对每个前�
 | SK-Q6 | `BL-H2/1` | `OBS-2.1` | OPEN | 上面判为失步的那次执行，内容不是为使用它的请求产生的。它是否合规没有裁定，见证不能直接移到合规域 | SK-Q6-O1 | SK |
 | SK-Q6 | `BL-H3/1` | `OBS-2.1` | OPEN | 同上 | SK-Q6-O1 | SK |
 | SK-Q7 | `BL-H1/1` | `SD-2.2` | **NO** | [SK-Q7-T4](sk-q7-t4.md)：S₀ 与 S₂-发送两种正式解释下，请求到达之前生成的 408 被客户端用于该请求。两端可以都取 SHOULD 级，服务器层同样成立（`SKH1Duty.no_any`、`SKH1Duty.no_server`）。**条件保证**：没收到请求就不生成答案，并且三项内容契约成立时，全部正式解释的每个前缀都没有失步（`SKH1Duty.duty_safe`）。**S₂-生成单独的无条件裁决为 OPEN**，条件保证见 `SKH1Duty.make_safe`。NO 与条件保证都以来源解释 `SKH1Duty.Grounded` 为前提；服务器层依赖 [D11](fs-i-a.md#d11)（Admissible） | 无，裁决已定 | SK |
-| SK-Q7 | `BL-H2/1` | `SD-2.2` | OPEN | `FSThree22.h2_final`、`FSThree22.h2_safe`：合规执行上，来源与使用正确时没有失步，也没有未定的边界 | SK-Q6-O1 | SK |
+| SK-Q7 | `BL-H2/1` | `SD-2.2` | OPEN | [SK-Q7-T15](sk-q7-t15.md)：三种正式解释、两端两级下，合规推出没有边界失步，任何前缀都没有未定的边界（`SKH2Duty.never_pending`）。客户端按流使用、服务器按流写出并如实登记时，失步恰好是用到了在请求开始之前就绑定到它的响应实例的内容（`SKH2Duty.viol_exact`）。去掉绑定时机条件的反例只证明了执行模型的自由度，没有独立的行为依据（`SKH2Duty.timing_needed`），不计作 NO。**条件保证**：再加上绑定时机条件（`Grounded2` 或 `Prompt`），每个前缀都是 `Safe`，服务器层同样成立（`SKH2Duty.duty_safe`、`SKH2Duty.servers_safe`）。条件保证以来源解释 `SKH2Duty.Label_by`（D9 的 R-实例，Unresolved）为前提 | SK-Q7-O2 | SK |
 | SK-Q7 | `BL-H3/1` | `SD-2.2` | OPEN | `FSThree22.full22_verdict`、`FSThree22.h3_safe`：合规执行上，失步当且仅当有内容用于错误的请求 | SK-Q6-O1 | SK |
 
 SK-Q6 在 `BL-H2/1`、`BL-H3/1` 上的四行与 SK-Q7 的三行都合并了 MUST 与 SHOULD 两级：两级分别裁决，目前的裁决、证据与义务相同。
@@ -319,7 +319,8 @@ SK-Q6 的原问题、判据与裁决不变，HS690 按 K3 归档。它的合规�
 | COV-32 | 客户端用 HTTP/2 访问 HAProxy，以及到 HTTP/1.1 的转换，没有模型 | SK-Q1：`BL-HAP-NODE/1`、`BL-HAP-TOM/1`；SK-Q3：三个 HAProxy 基线 | DELTA | 未排期 |
 | COV-44 | 程序重载、退出与内存分配失败时的行为。它们可能在任意时刻截断请求或响应、关闭或更换连接，现有的无失步与归属证明没有说到这些执行。编号最初只为 HAProxy 接 nginx 登记，这里用于全部部署基线；nginx 一侧，分配失败时的静默结束[已在模型中（L31）](delta-iii-a.md)，重载与退出没有 | SK-Q1 至 SK-Q4：全部部署基线。不影响 SK-Q5 的 NO | DELTA | 未排期 |
 | SK-Q7-O1 | HTTP/1.1 的消息关联规则能否推出响应为哪个请求生成（`TRMade1.Made_in_turn`）、客户端把它用于哪个请求（`TRMade1.Used_as_filed`），以及两端计数一致。推不出时，须给出可以独立核对的端点责任 | SK-Q7：`BL-H1/1` | SK | 完成（2027-01-01 评审，[SK-Q7-T4](sk-q7-t4.md)）：次序与归档已由合规推出；计数一致除 S₀ 且客户端仅达到 MUST 级外由合规推出；其余给出四项条件：两项端点接口契约、一项来源解释假设、一项生成时机策略 |
-| SK-Q6-O1 | 从规范义务推出合规执行是否满足条件定理，并判断现有见证是否合规。规范本身要求什么，由 [FS-S7](#fs-work) 给出，已完成。HSD-H3-C1 的裁决与见证对 `BL-H3/1` 各行的影响也在这里判断 | SK-Q6、SK-Q7：`BL-H2/1`、`BL-H3/1` | SK | 不等待 FS；在 SK-Q7 中待推进，次序在 HTTP/1.1 之后 |
+| SK-Q6-O1 | 从规范义务推出合规执行是否满足条件定理，并判断现有见证是否合规。规范本身要求什么，由 [FS-S7](#fs-work) 给出，已完成。HSD-H3-C1 的裁决与见证对 `BL-H3/1` 各行的影响也在这里判断 | SK-Q6、SK-Q7：`BL-H2/1`、`BL-H3/1` | SK | 不等待 FS。HTTP/2 部分已推进（[SK-Q7-T15](sk-q7-t15.md)，2027-01-01 评审通过）：按流归档与发送时刻由合规推出，剩余部分拆成三项端点责任；条件定理中的来源解释能否由规范推出，转由 SK-Q7-O2 承接。HTTP/3 部分在 SK-Q7 中待推进 |
+| SK-Q7-O2 | HTTP/2 响应实例的来源（D9 的 R-实例，`SKH2Duty.Label_by`）与绑定时机。无条件 YES 需要证明目标域全部执行满足判据，或由正式的协议义务推出足够的安全条件（客户端使用 `Uses_stream` 仍是应用契约，来源登记与实际行为的对应尚需说明）。无条件 NO 需要一条具有独立行为依据、符合目标解释与合规等级的违反执行，不要求 RFC 逐字描述 | SK-Q7：`BL-H2/1` | SK；解释的正式分类由用户裁决 | S2-A 已评审（2027-01-01），S2-B（SK-Q7-T25 至 T30）承接。另须覆盖执行域外的推送、CONNECT 隧道、0-RTT 与缓存复用 |
 | FS-S7 | SK-Q6-O1 的规范部分：规范是否要求响应内容确实为同一条流上的请求生成，是否要求客户端按该流对应的请求使用响应。候选见 [FS-I-A](fs-i-a.md#assoc) | SK-Q6：`BL-H2/1`、`BL-H3/1` | FS | 分类已裁决（[D9、D10](fs-i-a.md#rulings)）；HTTP/2 部分已由 [FS-II](fs-ii.md) 交付并闭合（2027-01-01），HTTP/3 部分由 [FS-III-B](fs-iii-b.md) 交付并闭合（2027-01-01）。**规范分类与接口交付均已完成**，不再是任何一行的等待项；协议保证能否成立由 SK-Q6-O1 承接 |
 | HSD-H3-C1 | 服务器读到请求之前就响应是否合规。合规则给出 NO 的候选。规范解释的候选见 [FS-I-A](fs-i-a.md#h3) | SK-Q6：`BL-H3/1` | SK | 已裁决（[D8](fs-i-a.md#rulings)）：零字节作答为 Unresolved，至少一个字节为 Admissible。判断所需的合规定义与见证由 [FS-III-A](fs-iii-a.md) 给出，已闭合（2027-01-01）。**解释裁决已完成**，裁决与见证继续保留；见证对 SK-Q6、SK-Q7 是否适用由 SK-Q6-O1 承接 |
 | HS-F387 | HTTP/2 两个形式化执行域的对应。合规域上的结论需要它才能移到来源层 | SK-Q6：`BL-H2/1` | FS | 评审通过，闭合（2027-01-01）：[FS-II](fs-ii.md#hsf387)（`FSH2Dom.exact_any`、`FSH2Src.move_domain`），引用时写明三项限定 |
