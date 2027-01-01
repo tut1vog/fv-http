@@ -217,13 +217,13 @@ Proof.
       + intros i x q0 blk fs I. destruct (Np _ _ _ _ _ I).
       + intros i q0 L. destruct (head_rules _ _ _ _ _ _ _ _ (Cp AnyOrder) L) as [Q _]. rewrite pushes_none in Q. discriminate Q.
       + intros i u q0 fs T. apply in_map_iff in T as ([[src|k e|e]|i' p' n'] & Q & _); discriminate Q. }
-  split; [exact X|]. split; [exact (old_viol _ _ W Br G)|]. split; [exact (push_closed _ _ _ _ _ _ _ _ _ X)|]. exact (out_closed _ _ W Sd O).
+  split; [exact X|]. split; [exact (old_viol _ _ W Br G)|]. split; [exact (push_closed _ _ _ _ _ _ (full_linked _ _ _ _ _ _ _ _ _ X))|]. exact (out_closed _ _ W Sd O).
 Qed.
 (** And back: an execution in which pushes may be, and none is. *)
 Theorem full_old t : FullPushConf none o v r cfg q p f t -> Of_none (conn t) -> (forall i u n, Takes t i u n -> ~ Push_use i n) -> FullMessageConf22 q p v r cfg (old t) /\ (Viol23 t <-> Desync_on (side3o (old t))).
 Proof.
   intros F Nn Nu. pose proof F as [((s & R) & C & _ & ((As & Sh & An) & _) & _) O]. destruct (strip_none _ Nn) as [Es _]. rewrite Es in As, Sh, An. pose proof (push_conf _ _ _ _ _ C Nn) as Co. pose proof (old_run _ _ R) as W.
   assert (X : FullMessageConf22 q p v r cfg (old t)) by (split; [split; [split; [now exists s|now rewrite old_conn]|rewrite old_conn; auto]|now rewrite old_conn]).
-  split; [exact X|]. rewrite (push_verdict _ _ _ _ _ _ _ _ _ F), (no_push_same RUse _ _ R Nu), (full22_verdict _ _ _ _ _ _ X). reflexivity.
+  split; [exact X|]. rewrite (push_verdict _ _ _ _ _ _ (full_linked _ _ _ _ _ _ _ _ _ F)), (no_push_same RUse _ _ R Nu), (full22_verdict _ _ _ _ _ _ X). reflexivity.
 Qed.
 End Formal.

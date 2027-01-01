@@ -30,6 +30,8 @@
     first is of each end and of the two together as [PushConf] is, and the
     second is of the two ends as they run together.
 
+    [Linked]: [PushConf], [Labelled] and [Read_out], with no rule of messages.
+    The verdict needs no more, so the next ones are of it:
     - [push_verdict]: a desync of SD 2.3 is a wrong source, in every
       reading, with no premise; [push_closed]: and no end is open.
 
@@ -46,8 +48,8 @@
     [PromiseFirst] not by [RSend] either, and then [Waits] is not needed.
     [kept_make]: for [RMake] a server has to promise first and then make the
     response ([Made_after]).
-    [push_safe]: so such a connection is [Safe23], and [push_safe_always]: so
-    is every beginning of it that is [Read_out].
+    [linked_safe], [push_safe]: so such a connection is [Safe23], and so is every beginning
+    of it, for [full_push_front].
 
     No axiom. *)
 From Stdlib Require Import List Bool Arith ZArith Lia.
@@ -212,14 +214,14 @@ Lemma strip_fin w i c : In (XFin w i) (xs (strip P c)) -> In (XFin w i) (xs c).
 Proof. intros I. apply cx_in_xs in I. apply filter_In in I as [I _]. now apply cx_in_xs. Qed.
 Lemma fin_quiet w i a b s : CRun (a ++ b) s -> In (XFin w i) (xs a) -> said w i (xs b) = [].
 Proof. intros R I. destruct (fin_events _ _ _ _ _ R I) as [_ E]. unfold events in E. apply map_eq_nil in E. now rewrite said_sayings, E. Qed.
-Theorem msgs_front a b s : CRun (a ++ b) s -> Msgs (a ++ b) -> Msgs a.
+Lemma strip_fits a b s w i : CRun (a ++ b) s -> In (XFin w i) (xs (strip P a)) -> In (XFin w i) (xs (strip P a ++ strip P b)) /\ events w i (strip P b) = [].
+Proof. intros R I. split; [rewrite xs_app; apply in_or_app; now left|]. apply strip_events. exact (fin_quiet _ _ _ _ _ R (strip_fin _ _ _ I)). Qed.
+(** The server's part of it. *)
+Definition SMsgs (c : list cev) : Prop := (Shaped p (strip P c) /\ Answers qr p (strip P c)) /\ Promises3 (f AtServer) c /\ Pushed_fits c.
+Theorem smsgs_front a b s : CRun (a ++ b) s -> SMsgs (a ++ b) -> SMsgs a.
 Proof.
-  intros R ((A & S & N) & Pr & Pu). rewrite strip_app in A, S, N.
-  assert (F : forall w i, In (XFin w i) (xs (strip P a)) -> In (XFin w i) (xs (strip P a ++ strip P b)) /\ events w i (strip P b) = []).
-  { intros w i I. split; [rewrite xs_app; apply in_or_app; now left|]. apply strip_events. exact (fin_quiet _ _ _ _ _ R (strip_fin _ _ _ I)). }
-  split; [split; [|split]|split].
-  - intros i Rq. specialize (A i Rq). rewrite events_app in A. exact (fits_front _ _ _ _ _ _ (F AtClient i) A).
-  - intros i Rq. destruct (S i Rq) as (m & Nc & Fi). exists m. split; [exact Nc|]. rewrite events_app in Fi. exact (fits_front _ _ _ _ _ _ (F AtServer i) Fi).
+  intros R ((S & N) & Pr & Pu). rewrite strip_app in S, N. split; [split|split].
+  - intros i Rq. destruct (S i Rq) as (m & Nc & Fi). exists m. split; [exact Nc|]. rewrite events_app in Fi. exact (fits_front _ _ _ _ _ _ (strip_fits _ _ _ AtServer i R) Fi).
   - exact (answers_front _ _ _ _ N).
   - intros i txt q blk fs I. apply (Pr i txt q blk fs). apply in_or_app. now left.
   - intros i q L. pose proof L as [_ (x & y & l & El)]. assert (E : push_events i (a ++ b) = push_events i a ++ events AtServer i b).
@@ -227,6 +229,11 @@ Proof.
     assert (Fi : In (XFin AtServer i) (xs a) -> In (XFin AtServer i) (xs (a ++ b)) /\ events AtServer i b = []) by exact (fin_events _ _ _ _ _ R).
     destruct (Pu i q (push_lane_stays _ b _ _ L)) as [(m & Nc & X) Y]. rewrite E in X, Y. split; [exists m; split; [exact Nc|]; exact (fits_front _ _ _ _ _ _ Fi X)|].
     intros m0 (j & txt & blk & fs & I & M). apply (fits_front _ _ _ _ _ _ Fi), Y. exists j, txt, blk, fs. split; [apply in_or_app; now left|exact M].
+Qed.
+Theorem msgs_front a b s : CRun (a ++ b) s -> Msgs (a ++ b) -> Msgs a.
+Proof.
+  intros R ((A & S & N) & Q). destruct (smsgs_front _ _ _ R (conj (conj S N) Q)) as ((S' & N') & Q'). split; [|exact Q']. split; [|now split]. rewrite strip_app in A.
+  intros i Rq. specialize (A i Rq). rewrite events_app in A. exact (fits_front _ _ _ _ _ _ (strip_fits _ _ _ AtClient i R) A).
 Qed.
 Theorem pushmsg_front a b : PushMsg (a ++ b) -> PushMsg a.
 Proof.
@@ -237,22 +244,27 @@ Theorem full_push_front a b : FullPushConf (a ++ b) -> FullPushConf a.
 Proof. intros (M & O). split; [exact (pushmsg_front _ _ M)|]. rewrite conn_app in O. intros w i x y E. apply (O w i x (y ++ conn b)). now rewrite E, <- app_assoc. Qed.
 
 (** ** The verdict *)
-Theorem push_good t : FullPushConf t -> Good3 (wc t).
+(** It needs the layer of the connection only: what a response says is no
+    part of it. *)
+Definition Linked (t : list qev) : Prop := (exists s, QRun t s) /\ PConf (conn t) /\ Labelled t /\ Read_out (conn t).
+Theorem full_linked t : FullPushConf t -> Linked t.
+Proof. intros ((R & C & L & _) & O). exact (conj R (conj C (conj L O))). Qed.
+Theorem push_good t : Linked t -> Good3 (wc t).
 Proof.
-  intros (((s & R) & C & L & _) & O). destruct (lw_run _ _ R) as (s' & _ & _ & Rc & _). exact (out_good _ _ Rc (wc_sound _ _ R C L) (proj2 (read_out_wc t) O)).
+  intros ((s & R) & C & L & O). destruct (lw_run _ _ R) as (s' & _ & _ & Rc & _). exact (out_good _ _ Rc (wc_sound _ _ R C L) (proj2 (read_out_wc t) O)).
 Qed.
-Theorem push_verdict_by rd t : FullPushConf t -> (Desync_on (side23 rd t) <-> AstrayQ rd t).
+Theorem push_verdict_by rd t : Linked t -> (Desync_on (side23 rd t) <-> AstrayQ rd t).
 Proof.
-  intros F. pose proof (push_good _ F) as G. destruct F as (((s & R) & C & L & _) & O). destruct (lw_run _ _ R) as (s' & _ & _ & Rc & _). pose proof (wc_sound _ _ R C L) as Sd.
+  intros F. pose proof (push_good _ F) as G. destruct F as ((s & R) & C & L & O). destruct (lw_run _ _ R) as (s' & _ & _ & Rc & _). pose proof (wc_sound _ _ R C L) as Sd.
   destruct (proj1 (unmet_exact _ _ Rc Sd) (out_unmet _ _ Rc Sd (proj2 (read_out_wc t) O))) as (Nm & Ns & _). exact (sound23 rd _ _ R G Sd Nm Ns).
 Qed.
-Corollary push_verdict t : FullPushConf t -> (Viol23 t <-> AstrayQ RUse t).
+Corollary push_verdict t : Linked t -> (Viol23 t <-> AstrayQ RUse t).
 Proof. exact (push_verdict_by RUse t). Qed.
-Theorem push_closed t : FullPushConf t -> ~ Open23 t.
+Theorem push_closed t : Linked t -> ~ Open23 t.
 Proof.
-  intros (((s & R) & C & L & _) & O). destruct (lw_run _ _ R) as (s' & W & _). apply (out_closed _ _ W); rewrite lw_conn; [exact (wc_sound _ _ R C L)|now apply read_out_wc].
+  intros ((s & R) & C & L & O). destruct (lw_run _ _ R) as (s' & W & _). apply (out_closed _ _ W); rewrite lw_conn; [exact (wc_sound _ _ R C L)|now apply read_out_wc].
 Qed.
-Corollary push_settled_ t : FullPushConf t -> ~ Pending23 t.
+Corollary push_settled_ t : Linked t -> ~ Pending23 t.
 Proof. intros F (_ & O). exact (push_closed _ F O). Qed.
 
 (** ** What each end has to do *)
@@ -318,9 +330,11 @@ Proof.
   intros Ma (i & u & n & k & T & O & N). destruct (kept_for _ _ _ _ T O) as (t0 & M & H). apply N. exists t0. split; [exact M|]. destruct n as [j|q]; [exact H|]. pose proof M as (b & E & _). pose proof (Ma _ _ _ E) as Pr. split; [|now intros Z]. cbn. rewrite E, conn_app. now apply promised_stays.
 Qed.
 End Kept.
-Theorem push_safe t : FullPushConf t -> Filed t -> Timely_open_ t -> By_lane t -> Waits t \/ o = PromiseFirst -> Safe23 t.
+Theorem linked_safe t : Linked t -> Filed t -> Timely_open_ t -> By_lane t -> Waits t \/ o = PromiseFirst -> Safe23 t.
 Proof.
-  intros F Fi Ti By W. split; [|exact (push_closed _ F)]. rewrite (push_verdict _ F). destruct F as (((s & R) & C & _) & _). destruct W as [W|W]; [exact (kept_use _ _ R C Fi Ti By W)|]. intros A. exact (kept_send _ _ R C Fi Ti By W (proj1 (astray_chain _ _ R) A)).
+  intros F Fi Ti By W. split; [|exact (push_closed _ F)]. rewrite (push_verdict _ F). destruct F as ((s & R) & C & _). destruct W as [W|W]; [exact (kept_use _ _ R C Fi Ti By W)|]. intros A. exact (kept_send _ _ R C Fi Ti By W (proj1 (astray_chain _ _ R) A)).
 Qed.
+Corollary push_safe t : FullPushConf t -> Filed t -> Timely_open_ t -> By_lane t -> Waits t \/ o = PromiseFirst -> Safe23 t.
+Proof. intros F. exact (linked_safe t (full_linked _ F)). Qed.
 End Msgs.
 End Dom.
