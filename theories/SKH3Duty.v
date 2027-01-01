@@ -42,8 +42,11 @@
       client wrote a frame of an unknown type first and the server answered
       on that stream, the response is bound to a stream that is opened and
       whose request has not begun.  SD 2.1 has a desync; SD 2.2 has none,
-      and every prefix is [Safe3].  This is the one behaviour of HTTP/3
-      with a ground of its own in the text, and SD 2.2 does not count it;
+      and every prefix is [Safe3].  Of the answers before the request that
+      were looked at, this one has a ground of its own in the text, and SD
+      2.2 does not count it.  What it is given is [Conf21] and [Read_out],
+      not [FullMessageConf22] and not [Bound]: docs/sk-q7-t31.md says what
+      is shown of it and what is not;
     - [right_safe3]: the execution that meets every condition, whose
       content is used, is [Safe3] on every prefix, under every reading and
       every method rule.
