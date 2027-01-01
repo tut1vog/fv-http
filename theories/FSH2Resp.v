@@ -15,7 +15,11 @@
       §2.4, of a client that takes the other end to be in error;
     - [Uses_by A]: what the client uses, it uses by its association.
       This is of its inside: no rule has it;
-    - [filing_split]: [By_filing] is the last two with nothing in [ex].
+    - [filing_split]: [By_filing] is the last two with nothing in [ex],
+      for some [A].  [filing_from]: for an [A] that is given, the two give
+      [By_filing].  [filing_by_map]: for the [A] that the connection
+      gives they are the same as [By_filing], so this is a way to say it
+      and no weaker premise;
       [exempt_marked]: with some, every use that does not go by the stream
       is on one of them, and [exempt_seen] has such a one.
 
@@ -33,12 +37,14 @@
       [i] used for [i], the verdict is only whether the source that is
       registered is [i].  So for a response made for [i] out of content
       that was made for [j]: [reuse_for] with the request it is made FOR
-      registered, no desync, whether the reuse is allowed or not;
-      [reuse_from] with the request that the content comes FROM, always a
-      desync, whether it is allowed or not; [reuse_judged] with the first
+      registered, there is a run without desync;
+      [reuse_from] with the request that the content comes FROM, there is
+      one with a desync; [reuse_judged] with the first
       if it is allowed and the second if not, a desync exactly if it is
       not.  SD 2.1 judges what is registered: that a reuse is allowed is
-      to be shown before.
+      to be shown before.  These say that there is such a run, with one
+      source for all its responses; for what holds of every run, see
+      [FSH2Reuse].
 
     No axiom, and no definition of SD is changed. *)
 From Stdlib Require Import List Bool Arith NArith ZArith Lia.
@@ -89,6 +95,22 @@ Proof.
 Qed.
 Theorem exempt_marked ex A t p n : Per_stream ex A -> Uses_by A t -> Takes t p n -> On_stream t p n \/ exists i, ex i /\ On_stream t p i.
 Proof. intros P U T. destruct (U _ _ T) as (i & H & K). destruct (P _ _ K) as [->|X]; [now left|right; now exists i]. Qed.
+(** With an association that is given beforehand.  [A] is a parameter: no
+    run in HF-X or SD 2.1 has a record of what the client takes a stream
+    to be, so nothing here says that a client has such an [A]. *)
+Theorem filing_from A t : Per_stream nowhere A -> Uses_by A t -> By_filing t.
+Proof. intros P U. apply filing_split. now exists A. Qed.
+(** The one association that the connection itself gives: a stream is for
+    the request begun on it. *)
+Definition stream_map (c : list iev) : assoc := fun i n => n = i /\ Begun2 i c.
+Theorem map_per_stream c : Per_stream nowhere (stream_map c).
+Proof. intros i n [-> _]. now left. Qed.
+(** To use by that one is [By_filing] again, and no less. *)
+Theorem filing_by_map v r pol limit rt : Conf21 v r pol limit rt -> (Uses_by (stream_map (conn rt)) rt <-> By_filing rt).
+Proof.
+  intros C. split; [exact (filing_from _ _ (map_per_stream _))|]. intros F p n T. exists n. split; [exact (F _ _ T)|]. split; [reflexivity|].
+  destruct (used_on _ _ _ _ _ _ _ C T) as (i & _ & One & B). now rewrite (One _ (F _ _ T)).
+Qed.
 (** Any uses at all are by some association: only the two duties
     together say something. *)
 Theorem some_assoc t s : RRun t s -> Uses_by (fun _ _ => True) t /\ Per_stream (fun _ => True) (fun _ _ => True).
