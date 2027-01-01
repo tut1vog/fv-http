@@ -3163,6 +3163,24 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `RefuseFacts.gives_all`、`RefuseFacts.each_octet`、`RefuseFacts.refusal_own` | 写给客户端的每个字节都有来源说明；代理拒绝页的每个字节都是自产 | 同上；取材按函数模型定义 |
 | `RefuseTwo.beside_a_refusal`、`RefuseTwo.refused_by_origin` | 代理拒绝一个客户端，另一个客户端照常复用连接；源站在共享连接上拒绝，代理转发错误页并关闭连接 | 具体执行 |
 
+## 多个客户端的分块请求语义 DELTA-D1-B
+
+见 [`delta-d1-b.md`](delta-d1-b.md)。nginx 代理与 nginx 源站的函数模型，默认的请求缓冲；机制前提 `PoolView.Alone`。没有无失步的结论。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `ChunkWorld.phist_chunks`、`ChunkWorld.step_kinds_c` | D1-A 的执行原样嵌入；新模型的一步要么是旧步骤，要么是分块步骤 | `RefuseWorld.phist_r`；`ChunkWorld.phist_c` |
+| `ChunkWorld.new_is_proxy`、`ChunkWorld.no_origin_chunk` | 新的步骤只在代理的客户端一侧；源站从不进入分块读取 | 函数模型的契约、上游名字非空、`ChunkWorld.Sendable` |
+| `ChunkWorld.sendable_sized`、`ChunkFacts.sendable_told` | `Sendable` 归结为分块内容短于 $2^{63}$ 字节，客户端每条消息的内容如此即可 | 配置的上游名字能写进字段行 |
+| `PoolChunk.chunk_apart`、`PoolChunk.body_loans` | 读分块正文不改动连接、借出记录与其他客户端；借出记录仍确定上游请求为谁发出 | 代理的执行 |
+| `ChunkFacts.client_read` | 代理读完的第 i 个请求就是客户端发出的第 i 个，起点、长度与内容相同 | 函数模型的契约 |
+| `ChunkFacts.proxy_wrote`、`ChunkFacts.origin_read`、`ChunkFacts.one_body` | 上游请求是定长，没有 trailer；源站读完的请求对回借出记录、客户端、请求次序与内容 | 同 `new_is_proxy` |
+| `ChunkFacts.mid_body`、`ChunkFacts.moment_body` | 正文未完时：已解码的内容与位置、是第几个请求；没有借用连接，没有写出；已有的最终响应由代理自产 | 函数模型的契约；任意时刻 |
+| `ChunkFacts.each_octet_c` | 含分块的执行中，写给客户端的每个字节仍有自产、转发或改写的说明 | 任意执行；取材按函数模型定义 |
+| `PoolChunk.stopped_unsent`、`PoolChunk.cut_unsent` | 停止或拒绝读取以后，这个请求永远不会有上游字节 | 代理的执行 |
+| `ChunkTwo.chunks_beside`、`ChunkTwo.chunks_told` | 一个客户端停在分块正文中间，另一个完成分块交换并复用连接；上面的一般定理用在它的终点 | 具体执行 |
+| `ChunkTwo.bad_beside` | 在同一个连接池上，又一个客户端的块长度不合法，代理以 400 拒绝，连接不变 | 代理一层的具体执行，不含客户端的规则 |
+
 ## HTTP 标准安全性 HS-IV-F（HS171–HS180）
 
 见 [`hs-iv-f-v1.md`](hs-iv-f-v1.md)。
