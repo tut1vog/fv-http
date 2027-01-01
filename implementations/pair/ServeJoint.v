@@ -30,10 +30,13 @@
     - [made_for]: in that step the request that it is for was an attempt on
       this connection, for one request of one client, and had begun to arrive;
     - [never_before]: so, at each moment, no origin has a response to a request
-      that nginx had not begun to write.  This is what [FSTake.Soon_at] asks
-      for, and it does not rest on how much of the request was read;
+      that nginx had not begun to write.  [FSTake.Soon_at] asks about the
+      moment when nginx writes an octet to the client, and from what it took
+      it: this is one of the facts for that, and not the judgement;
     - [late_unused]: a response to an attempt that was given up, made at any
-      time, is the source of no answer.
+      time, is the source of no answer: no [made_by] with [Passed] has it.
+      This is what the model registers as passed on.  That each octet of an
+      answer was taken from where the registers say is DELTA-O70.
 
     That the response which nginx took is the one that the origin made for the
     same number is not proved here for clients that send anything (DELTA-O73).
