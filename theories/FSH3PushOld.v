@@ -11,7 +11,7 @@
       safe execution are the same in the two.  No rule of HTTP/3 is asked
       for, only what SD 2.2 itself asks for, [TRDesyncPair.Good3];
     - [conf_new]: what conforms for SD 2.2 conforms with pushes, in either
-      order, under any of the rules;  [conf_bare]: and is [Bare_uni];
+      order, under any of the rules, and is [Bare_uni];
     - [full_new]: so on the formal domain [FSThree22.FullMessageConf22]
       nothing changes; [full_old]: and an execution with pushes allowed, and
       none there, is one of that domain.

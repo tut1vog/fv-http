@@ -39,8 +39,11 @@
     sending HEADERS or DATA frames that reference the promised responses",
     which is about the response that refers to the pushed one; and the
     client has to be ready for push streams that come before their promise.
-    [PromiseFirst] asks for the promise first, [AnyOrder] does not.  What is
-    proved here is proved of both.
+    [PromiseFirst] asks for the promise first, [AnyOrder] does not.  That no
+    "MUST" was found is not that the RFC allows the other order: §4.6 also
+    has the Push ID "then included with the push stream that ultimately
+    fulfills those promises".  Which of the two is the RFC's is left open
+    (F-H3-5), and what is proved here is proved of both.
 
     - [push_front]: every beginning conforms;
     - [units_alike]: in every execution the client reads the units that the

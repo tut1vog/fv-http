@@ -33,8 +33,9 @@
     ([FSJoinState.Open_end]).  [Waiting] and [Unproved] are states of the
     client, and are apart from it: content of a push stream has come and no
     promise has, or one has and its fields are not decoded.
-    [waiting_silent], [waiting_safe]: neither is a desync or [Pending], for
-    nothing is used.
+    [waiting_silent]: neither is a desync, for nothing is used;
+    [decode_silent], [take_silent]: and neither makes anything [Pending].
+    [FSH3Push23Ex.waits_here] has both in a safe execution.
 
     FS114, SD 2.2:
     - [old], [old_run]: what SD 2.2 can hold of an execution: pushed
