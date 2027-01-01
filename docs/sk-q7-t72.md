@@ -1,6 +1,6 @@
 # SK-Q7-T72 至 T81　HTTP/3 服务器推送的事务身份与条件安全保证
 
-**状态：有条件通过（2027-01-01 评审），本版完成 SK-Q7-F24 至 F26 整改后 E2-A 闭合；E2-B（T82–T91）已启动。** 属于 [SK-Q7](research-goals.md#q7)，是 [SK-Q7-E2](research-goals.md#q7e) 的第一部分（E2-A），接续 HTTP/2 推送的 [SK-Q7-T52](sk-q7-t52.md) 与 [SK-Q7-T62](sk-q7-t62.md)。证明在 `theories/SKH3Push.v` 与 `theories/SKH3PushEx.v`，不依赖公理，没有未完成的证明。HF、HF-X、FS 与 SD 2.2 的冻结定义没有改动，传输仍是冻结的 `HFXH3End.CRun`。
+**状态：有条件通过（2027-01-01 评审），本版完成 SK-Q7-F24 至 F26 整改后 E2-A 闭合；E2-B（T82–T91）见 [SK-Q7-T82](sk-q7-t82.md)。** 属于 [SK-Q7](research-goals.md#q7)，是 [SK-Q7-E2](research-goals.md#q7e) 的第一部分（E2-A），接续 HTTP/2 推送的 [SK-Q7-T52](sk-q7-t52.md) 与 [SK-Q7-T62](sk-q7-t62.md)。证明在 `theories/SKH3Push.v` 与 `theories/SKH3PushEx.v`，不依赖公理，没有未完成的证明。HF、HF-X、FS 与 SD 2.2 的冻结定义没有改动，传输仍是冻结的 `HFXH3End.CRun`。
 
 **所用判据。** 本文关于推送的结论都使用 **SK 的候选接口**（事务身份 `tx`、登记执行 `QRun`、候选裁决 `QAstray`），不是 SD 2.2 的正式裁决，也不是 FS 的正式合规域。候选接口的名字与 FS-VI-B 对齐：FS 的正式定义（`theories/FSH3Push.v`、`theories/FSH3Push23.v`）沿用这里的 `tx`、`QMake`、`QPut`、`QConn`、`QTake` 与四种时刻解释，正式定义可用后由迁移阶段（E2-C）核对，核对项同 F23（见第九节）。
 
@@ -202,7 +202,7 @@ SD 2.2 的 HTTP/3 执行 `TRMade3.WRun` 经 `SKH3Push.emb` 映射为候选执行
 
 **迁移前提（F23 同样适用）。** 正式接入时核对：正式合规执行映射到候选执行；映射保持响应来源、使用事实与前缀判定；这两项支持 `push_safe3`、`timing_exactly3` 的迁移。本阶段没有服务器层与存在性定理，相应部分留给 E2-B。
 
-**没有覆盖：** 独立服务器层、客户端局部责任（读取、解码、验证、使用）与登记存在性（E2-B，T82–T91，可复用 `SKH2PushServe.duty_exact`、`duty_served`）；推送内容的存储、匹配与复用（E3）；代理转发推送；QPACK 动态表对承诺字段的影响；具体软件。
+**没有覆盖：** 独立服务器层、客户端局部责任（读取、解码、验证、使用）与登记存在性（E2-B，见 [SK-Q7-T82](sk-q7-t82.md)）；推送内容的存储、匹配与复用（E3）；代理转发推送；QPACK 动态表对承诺字段的影响；具体软件。
 
 **四个问题：**
 
