@@ -1,6 +1,10 @@
 <!-- entry results-main 2021 -->
 
-- **SD 的响应边界承诺（FS-S10-A，方案待用户裁决，冻结定义未改）。** 在 HTTP/1.1 单条连接上，冻结的失步恰好等于“按最终有效边界的失步”，或者一种边缘情形：客户端在服务器写停处结束响应，而生成的文本更长（`FSEnd.run_split`）。自定界的响应都写完时两种判定相同（`FSEnd.finished_same`）。有效边界取实际请求的方法时，只写出响应头的 HEAD 响应不再是失步（`FSEndEx.head8s_calm`），被截断的响应仍是（`FSEndEx.trunc_seen`、`FSEndEx.chop_seen`）；直接取写停处会漏掉后者（`FSEndEx.trunc_missed`）。见[方案与保守性分析](fs-s10-a.md)。
+- **SD 的响应边界承诺（FS-S10-A，三层方案已采纳，冻结定义未改）。** 在 HTTP/1.1 单条连接上，冻结的失步恰好等于“按最终有效边界的失步”，或者一种边缘情形：客户端在服务器写停处结束响应，而生成的文本更长（`FSEnd.run_split`）。自定界的响应都写完时两种判定相同（`FSEnd.finished_same`）。有效边界取实际请求的方法时，只写出响应头的 HEAD 响应不再是失步（`FSEndEx.head8s_calm`），被截断的响应仍是（`FSEndEx.trunc_seen`、`FSEndEx.chop_seen`）；直接取写停处会漏掉后者（`FSEndEx.trunc_missed`）。见[方案与保守性分析](fs-s10-a.md)。
+
+<!-- entry results-main 2022 -->
+
+- **SD 2.2 候选定义：HTTP/1.1 单条连接（FS-S10-B，待评审；SD 2.1 仍是正式版本）。** 响应边界只由写出的字节、连接是否关闭和实际请求的方法确定。核心成立当且仅当没有失步，包括来源与使用（`FSCandSide.exact22`）；失步不会撤销（`FSCandSide.stays22`）；SD 2.1 的失步恰好等于候选的失步或 `Edge`（`FSCandSide.old_new`）。核心成立不等于安全：还没有确定的边界单独报告为 `Pending`（`FSCandState.safe_is`、`FSCandEx.head8r_state`）。见[报告](fs-s10-b.md)。
 
 <!-- entry theorems-lines 4519 -->
 ## 响应的最终有效边界（FS-S10-A）
@@ -17,14 +21,43 @@
 | `FSEnd21.split21`、`FSEnd21.finished21` | SD 2.1 上的对应结论 | `RRun` 的执行 |
 | `FSEnd21.head8s_calm21` | 来源与使用登记正确时，`head8s` 在有效边界下没有失步，冻结的 SD 2.1 判失步 | 具体执行 |
 
+<!-- entry theorems-lines 4520 -->
+## SD 2.2 候选定义：HTTP/1.1（FS-S10-B）
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `FSCandSide.exact22` | 候选核心 ⇔ 没有候选失步，包括来源与使用 | `RRun` 的执行，读取规则满足 `Solid` |
+| `FSCandSide.stays22`、`FSCandSide.facts22_more` | 执行延长后，失步与事实都保留 | 同上 |
+| `FSCandSide.old_new`、`FSCandSide.withdrawn22` | SD 2.1 的失步 ⇔ 候选失步或 `Edge`；撤销的旧判定恰好是 `Edge` 且没有候选失步 | 同上 |
+| `FSCandSide.finished22`、`FSCandSide.core_kept` | 响应都写完时判定相同；SD 2.1 的核心成立，则候选核心成立 | 同上 |
+| `FSCandSide.lawful22` | 满足 `TRLink.Lawful` 对一条连接的要求 | `Solid`；不含任何代理组合 |
+| `FSCandState.safe_is`、`FSCandState.state_apart` | `Safe` ⇔ 核心成立且没有未定边界；三种状态两两互斥 | 同 `exact22` |
+| `FSCandState.withdrawn_is` | 撤销的旧判定是 `Pending`，或响应对实际请求的方法完整 | 同上 |
+| `FSCandAsk.ask_there` | 响应的编号所指的请求，就是字节生成时所在的请求 | 标准读取规则，不在空闲连接上作答 |
+| `FSCandAsk.lenient_none`、`FSCandAsk.cut_any` | 自定界响应的真前缀，宽松文法下完整则严格文法下也完整；放弃的内容在两种文法下都不完整 | 各见陈述 |
+| `FSCandEx.past_both`、`FSCandEx.heads_both`、`FSCandEx.idle_both`、`FSCandEx.order_both` | 既有失步见证带完整登记后判定不变 | 具体执行 |
+| `FSCandEx.head8s_state`、`FSCandEx.head8r_state` | HEAD 只写响应头：关闭后为 `Safe`，关闭前为 `Pending`；SD 2.1 都判失步 | 具体执行 |
+
 <!-- entry limitations-scope 4206 -->
-- **响应的最终有效边界（FS-S10-A）**：只是方案，SD 2.0 与 SD 2.1 都没有改动。只覆盖 HTTP/1.1 直连的响应方向，没有给出对应的核心条件，也没有经过代理的版本。没有证明 S₂ 与 H₁-发送合用时没有失步。服务器写停而没有关闭时，边缘情形（`FSEnd.Edge`）还没有定论，不能写作“没有失步”。见 [`fs-s10-a.md`](fs-s10-a.md)。
+- **响应的最终有效边界（FS-S10-A）**：SD 2.0 与 SD 2.1 都没有改动。只覆盖 HTTP/1.1 直连的响应方向，没有经过代理的版本；对应的核心条件见下一条。没有证明 S₂ 与 H₁-发送合用时没有失步。服务器写停而没有关闭时，边缘情形（`FSEnd.Edge`）还没有定论，不能写作“没有失步”。见 [`fs-s10-a.md`](fs-s10-a.md)。
+
+<!-- entry limitations-scope 4207 -->
+- **SD 2.2 候选定义（FS-S10-B）**：待评审，SD 2.1 仍是正式版本。只覆盖 HTTP/1.1 单条连接，没有任何经过代理的结论。核心成立时还可能有未定的边界（`Pending`），不能写作安全。取哪个请求的方法，在标准读取规则下已证明；其他读取规则要另外证明 `FSCandAsk.Numbered`。不属于严格文法的响应文本，与以关闭定界的响应按同一规则处理，与 SD 2.1 相同。见 [`fs-s10-b.md`](fs-s10-b.md)。
 
 <!-- entry roadmap-done 2809 -->
-| FS-S10-A：响应边界承诺审查 | 原始设计理由、三层表达、保守性定理与四种其他改法的反例；是否开新版本待用户裁决 | [报告](fs-s10-a.md) |
+| FS-S10-A：响应边界承诺审查 | 原始设计理由、三层表达、保守性定理与四种其他改法的反例；方案已采纳 | [报告](fs-s10-a.md) |
+
+<!-- entry roadmap-done 2810 -->
+| FS-S10-B：SD 2.2 的 HTTP/1.1 候选定义 | 核心等价、不可撤销、保守性、三种判定状态与完整登记下的回归；是否进入代理组合迁移待用户裁决 | [报告](fs-s10-b.md) |
 
 <!-- entry architecture-relations 7839 -->
 | SD 的 HTTP/1.1 行为 → 最终有效边界 | 分开生成承诺、发送进度与最终有效边界，并与冻结的失步比较 | `theories/FSEnd.v`、`theories/FSEndEx.v`、`theories/FSEnd21.v` | 不修改 SD 定义 |
 
+<!-- entry architecture-relations 7840 -->
+| SD 2.1 → SD 2.2 候选（HTTP/1.1 单条连接） | 替换响应边界的登记与核心承诺，重新证明等价，并给出未定状态 | `theories/FSCand.v`、`theories/FSCandSide.v`、`theories/FSCandState.v`、`theories/FSCandAsk.v`、`theories/FSCandEx.v` | 候选，不替代 SD 2.1 |
+
 <!-- entry guide-paths 9254 -->
 - 想知道 SD 为什么把线路一致的 HEAD 响应判为失步、可以怎样改：读 [`fs-s10-a.md`](fs-s10-a.md)，定义在 `theories/FSEnd.v`，反例在 `theories/FSEndEx.v`。
+
+<!-- entry guide-paths 9255 -->
+- 想知道 SD 2.2 候选定义与 SD 2.1 差在哪里：读 [`fs-s10-b.md`](fs-s10-b.md)，核心承诺在 `theories/FSCand.v`，三种判定状态在 `theories/FSCandState.v`。
