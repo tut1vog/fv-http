@@ -335,6 +335,7 @@ flowchart TD
 | 单客户端整条链路的执行（IV-XV）→ 多客户端执行模型 → `TRMany` 上的 `TRLink.JRun`（DELTA-V） | 前一步无前提；后一步在 `PoolWide.Fit_any` 内；函数模型 | `PoolOne.one_client`、`PoolGive.given`、`PoolSeen.pool_sd21`、`PoolTaken.pool_registers`、`PoolWide.wide_whole`、`PoolApart.pool_apart`；见证 `PoolTwo.two_clients`、`PoolTakenWit.two_taken` | 建立在 `PoolView` 与 SD 研究线的 `TRMany` 之上；`PoolLink` 不使用实现的常量，见 [`delta-v.md`](delta-v.md) |
 
 | `HFMulti.final_case` 的两支定界划分 ⇄ 末条响应的记录（HS260、HS261） | 已证：左支不约束客户端如何收尾，排除右支只需 `HSGot.opens`（`HSGot.sim_client_step_open`、`HSGot.steady_siminv_open`），协议切换收尾进入结论 | `theories/HSGot.v` | HS262 的运行级前提、`ByClose` 一支（HF-III-H3） |
+| 多客户端执行模型（DELTA-V）→ 含拒绝的多客户端执行（DELTA-D1-A） | 嵌入无前提，状态相同；去掉拒绝后回到原模型，前提 `No_nine`；函数模型 | `RefuseWorld.phist_wide`、`PoolRefuse.unrefused`；见证 `RefuseTwo.beside_a_refusal`、`RefuseTwo.refused_by_origin` | 代理用 `NgxProxyWide.pwide`，源站用 `NgxRefuse.wide`，没有新的程序规则；不接 SD，见 [`delta-d1-a.md`](delta-d1-a.md) |
 
 | `HFMulti.conn_log_split` 的 `l ++ o` 分解 ⇄ `HFMulti.Steady` 的那个界（HS274 的第一步） | 已证：界只有在服务器**回答了**连接级记录时才被破坏，条件弱化为 `HSFree.IdleUnanswered`（`HSFree.jrun_steady_idle_unanswered`） | `theories/HSFree.v` | HS274 本身的判定 |
 
@@ -576,6 +577,8 @@ flowchart TD
 | SK-II-A nginx 双端交付 | 将客户端使用、代理写出步骤与源站响应区间对齐 | `implementations/whole/SKDelivery.v` | 单客户端、定长请求正文、第一条上游连接 |
 | SK-II-B 共享连接交付 | 客户端读取、代理写出注解和 DELTA-V 借用记录 | `implementations/whole/SKPool.v` | 逐连接响应解释与实际程序对应 |
 | SK-Q7 HTTP/1.1 合规与 SD 2.2 | 由合规推出边界与次序，由端点责任推出来源与使用 | `theories/SKH1Ends.v`、`theories/SKH1Duty.v` | 直连；端点契约没有对应到真实程序 |
+| SK-Q7 HTTP/2 合规与 SD 2.2 | 由合规推出边界、未定状态与发送时刻，由端点责任推出来源与使用 | `theories/SKH2Duty.v` | 直连；端点契约没有对应到真实程序 |
+| SK-Q7 HTTP/2 两种登记规则 | HTTP/1.1 的绑定规则移用到 HTTP/2 后，时机条件不再是额外的端点策略 | `theories/SKH2Bind.v` | 直连；只比较登记规则，FS 定义未改 |
 `theories/HSH3Why.v`（HS671）只做归属这一件事：归属事实与其旁条件全部来自 `theories/TRConn3.v`（`Conn3` 的 `N_for`、`conn3_answers`、`Asked_by`、`Asked_whole`、`Starts_at`、`Unasked_at`、`made_asked`、`early_asked`、`in_turn_at`、`turnb`、`msgs`、`full3`），四条连接与 `cx_no_done` 取自 `theories/HSH3Core.v`，`theories/HSH3Safe.v` 只为接着 HS670 的判定而引入。生成来源不在这些模块里：HTTP/3 直连一侧（`theories/HFXH3Free.v`、`theories/HFXH3End.v`、`theories/HFXBackH3.v`）没有记录来源的事件，而代理一侧的 `theories/HFXBack.v`（`BGive`）与 HTTP/1.1 的 `theories/HXOrder.v`（`Made_for`）有，缺口因此只登记在 HTTP/3 直连这条路径上。
 `theories/HSH3Early.v`（HS672）直接用冻结的失步定义判定：失步的各支来自 `theories/TRDesync.v`（`Desync`、`D_message` 及其 `DM_short`），事实的读法来自 `theories/TRDesyncThree.v`（`deeds3` 及其 `T_put`、`T_done`），`Core` 一侧的前向半边来自 `theories/TRExact3.v`（`exact_no_desync`）而不是等价式，核心的下降来自 `theories/TRCommon.v`（`core_less`）、`theories/TRGate.v`（`re_core`）与 `theories/TRUnits.v`（`U_old`、`left_inj`）。被判定的执行是 `theories/HSH3Safe.v` 的 `part_early`，读方的解码见证用 `theories/HSH3Read.v` 的 `dlv_of`，域内义务（`Full_frames`、`One_way`）经 `theories/HSH3Core.v` 的 `full_frames_from_fit` 与 `one_way_pair` 从 `theories/HSH3Fit.v` 的 `H3Fit`、`theories/HFXBudget.v` 的 `H3Budgeted` 推出。
 `theories/HSH3Made.v`（HS673）是 HS 线与 HF 线 G10 之间的接口：来源模型来自 `theories/HXMade3.v`（`MRun`、`under`、`makes`、`Source_of`、`Grounded`、`Named`、`any_labels`）与 `theories/HXMade3Ex.v`（`ahead`、`ahead_all`），冻结提取仍是 `theories/TRConn3.v` 的 `Conn3`（`Answers`、`Stray`、`Starts_at`、`Asked_by`、`Unasked_at`、`msgs`、`full3`），未读取一侧的见证由 `theories/HSH3Fit.v` 的 `fit_events` 重排而来并经 `theories/HFXH3Free.v` 的 `xgo` 与 `theories/HFXH3End.v` 的 `xrun_c` 证可达，`Stray` 一步用 `theories/HSH3Why.v` 的 `stray_from_any_unread`，已读取一侧直接用 `theories/HSH3Core.v` 的 `fit_c` 与 `theories/HSH3Why.v` 的 `fit_answers`。
@@ -604,6 +607,7 @@ flowchart TD
 | 程序的实际取材 → SD 2.2 的登记 | 已证：实际取材都已登记时，登记没有失步推出实际没有失步；反方向须核实所指的取材 | `theories/FSTake.v`、`theories/FSTakeNine.v`、`theories/FSTakeEx.v` | 各实现满足 `FSTake.Registers22` 的证明由 DELTA 提供，目前没有 |
 | HF 的响应文法 → SD 2.2 的判定 | 已证：给定执行时，每条 HTTP/1.1 连接至多在服务器中途关闭的一条响应上参与判定；生成的内容有自己的终点时，只需方法、状态码与第一个空行 | `theories/FSGrammar.v`、`theories/FSGrammarNine.v`、`theories/FSGrammarEx.v`、`implementations/whole/FactWhole.v` | 文法对执行域的影响由 HF 的条文审查负责 |
 | nginx 函数模型的事实 ↔ HF 执行的事实 | 已证：限定的共同域内，SD 2.2 所用的事实逐项对应，允许不影响裁决的局部差异，三种状态分别等价 | `implementations/whole/FactConn.v`、`implementations/whole/FactSame.v`、`implementations/whole/FactNgx.v` | 来源与使用取自各自的登记；其他实现须自己证明 `PartConn.Seen_so` |
+| SD 2.2 的单客户端裁决 ↔ 多客户端联合执行的裁决（FS-S12） | 已证：联合执行失步当且仅当某个客户端的视角失步；单客户端时两者相同；`Registers22` 按客户端分解 | `theories/FSMany.v`、`theories/FSManyNine.v`、`theories/FSManyEx.v` | 实现满足多客户端 `Registers22` 的证明由 DELTA 提供（DELTA-O66-B），目前没有 |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分

@@ -98,6 +98,7 @@
 | 来源缺失与来源错误 | [`delta-iv-b2.md`](delta-iv-b2.md) | 前者是响应不为代理的任何请求产生，后者是为代理的另一个请求产生。两者与消息边界失步合起来，就是这个映射下 SD 2.1 在一条连接上的全部失步 |
 | 实现义务 | [`delta-iv-b3.md`](delta-iv-b3.md) | 实现的模型为使用单连接定理要证明的五项内容：状态的外观逐步合规、两条线切分相合、取用记录、来源记录、没有无来源的内容。都不提归属正确 |
 | 借用记录 | [`delta-v.md`](delta-v.md) | 从连接的借出、归还、关闭读出，不看模型旁注的归属。它确定归属是定理 |
+| 响应由谁产生 | [`delta-d1-a.md`](delta-d1-a.md) | 代理自产，或者由某条连接上的第几个响应产生。由写出响应的那一步记下，不看错误页的内容；还没有响应时，没有产生者 |
 <!-- END entry guide-concepts -->
 
 ## 3. 阅读路径
@@ -357,6 +358,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - [`iv-xxii.md`](iv-xxii.md)：多个客户端共用上游连接。先读开头的两部分保证与第三节，再读第五节（登记的覆盖方向）与第七节（没有证明的）。代码先读 `PoolSource.v` 与 `PoolRight.v`，两者都不涉及实现；再读 `PoolView.v` 的 `mrun`。
 - [`iv-xxiv.md`](iv-xxiv.md)：两个 nginx 的拒绝执行迁移到 SD 2.1。先读第二节（规则 `refusing`）与第五节（没有说什么）。代码先读 `RefuseRun.v` 开头的说明，再读 `RefuseConn.v` 的 `conn_refused`、`RefuseNgx.v` 的 `both_link`、`RefuseTaken.v` 的 `both_registers`，最后读 `RefuseWit.v` 与 `RefuseTakenWit.v`。
 - [`delta-v.md`](delta-v.md)：多个客户端共享上游连接的执行语义。先读第二节与第四节。代码先读 `PoolWorld.v` 的 `pstep_w`，再读 `PoolLoans.v` 的 `deals` 与 `loans_requests`，最后读 `PoolGive.v`、`PoolSeen.v` 的 `Fit` 与 `Joint_sd`、`PoolTaken.v` 的 `pool_real`。
+- [`delta-d1-a.md`](delta-d1-a.md)：多个客户端共享连接时的拒绝。先读第一节与第四节。代码先读 `RefuseWorld.v` 的 `pstep_r` 与 `made_by`，再读 `RefuseFacts.v` 的 `gives`，最后读 `RefuseTwo.v` 的两个定理陈述。
 
 24. [`hs-iv-k-v1.md`](hs-iv-k-v1.md)：HS-IV-K 报告。第 2 节是区间里的 `Wrote` 见证，第 3 节是解析与消费偏移，**第 4 节是「存在一条运行原样记下」及其三条「要说准」**，第 6 节是解析确定性与 `SentAs` 的差距，**第 7 节是 HS-O48 的分项判定表（含 HS-O48b 的语义一致／字面相等两项）与剩余条件**，第 9 节是 OPEN。第 3 节另有消费终点的四种强度表。
 
@@ -631,6 +633,10 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 ### HTTP/1.1 协议的无失步保证 SK-Q7
 
 先看[四项责任](sk-q7-t4.md#conditions)，再从 SKH1Ends 的 ends_sent 读到 wire_fine。然后在 SKH1Duty 中对照 duty_safe 与 no_any，viol_exact 在客户端达到 SHOULD 级或采用 S₂ 时，说明两者之间只差生成的时机。
+
+### HTTP/2 协议的无失步保证 SK-Q7
+
+先看[三项责任](sk-q7-t15.md#conditions)，再读 SKH2Duty 的 never_pending 与 said_heard，了解合规已经给出的部分。然后对照 duty_safe 与 timing_needed，viol_exact 说明两者之间只差响应实例的绑定时机。
 - 想知道「HTTP/3 的响应到底凭什么算作某个请求的响应」：读 `theories/HSH3Why.v` 的 `answers_same_stream`（同一流号）、`answers_request_first`（响应开始时请求已读到一个单元）与 `answers_from_any_request`（**这就是全部前提，所以它不是生成关系**），归属与「请求已读完」的界线看 `asked_by_needs_one_unit` 与 `asked_by_without_done`，四条执行的具体事实看 `fit_answers` 一组与 `cut_no_answer_zero`，再看 [`hs-vi-c-h3why-v1.md`](hs-vi-c-h3why-v1.md) 第三节与第五节（缺口的范围与规范审查）。
 - 想知道「读方提前宣告消息完整算不算失步」：读 `theories/HSH3Early.v` 的 `part_early_desync3`（算，YES）与 `part_early_not_core`（核心不成立，NO），一般形式看 `declare_short_desync`，判定点看 `part_early_put` 与 `part_early_got`（12 个八位组对 9 个），为什么不需要等价式看 `part_early_full_frames` 一段，再看 [`hs-vi-c-h3early-v1.md`](hs-vi-c-h3early-v1.md) 第一节到第三节——**它是 SD 2.0 定义下的失步判定，不是规范违反判定**。
 - 想知道「冻结的归属提取到底能不能看出响应是为谁生成的」：读 `theories/HSH3Made.v` 的 `read_then_answers` 与 `unread_then_stray`（三种来源、同一条投影、同一个事实），未读取那一侧的执行怎么造的看 `ahead_events` 与 `ahead_is_a_run`，写出时间与生成时间的区别看 `grounded_not_from_wire`，再看 [`hs-vi-c-h3made-v1.md`](hs-vi-c-h3made-v1.md) 第四节——**哪些已证、哪些未证、为什么不改冻结定义**。
@@ -659,6 +665,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - 想知道 HF 与 SD 共用的定义会不会让两边一起出错，或者修改底层定义后要复核什么：读 [`fs-v-d.md`](fs-v-d.md)，证明从 `theories/FSGrammar.v` 的 `ends_split` 读起，依赖清单由 `scripts/sd2-deps.py` 提取。
 - 想引用 FS 的成果：从 [`fs-final.md`](fs-final.md) 开始，它列出 RFC 解释的分类、三个版本的合规域、交给 SK 与 DELTA 的接口、剩余义务，以及何时重新启动 FS。
 - 想知道 HF 与实现模型的安全事实怎样对应，以及哪些信息会丢失：读 [`fs-v-b.md`](fs-v-b.md)，差异清单在第六节。代码先读 `implementations/whole/FactSame.v` 的 `Seen22`。
+- 想知道多个客户端共享上游连接时 SD 2.2 怎样裁决：读 [`fs-s12.md`](fs-s12.md)，一般定理在 `theories/FSMany.v`，九种组合在 `theories/FSManyNine.v`，共享连接与跨客户端错配的执行在 `theories/FSManyEx.v`。
 <!-- END entry guide-paths -->
 
 

@@ -99,7 +99,7 @@ Qed.
 Definition Held_by (s : mst) (c : nat) (t : option X.tx) : Prop :=
   (exists k, X.tx_on (q_tx (m_cl s k)) = Some c /\ t = moved 0 (q_tx (m_cl s k))) \/ ((forall k, X.tx_on (q_tx (m_cl s k)) <> Some c) /\ t = None).
 Lemma held_one s c t k : mrun cd1 (zs hostv) s -> Held_by s c t -> X.tx_on (q_tx (m_cl s k)) = Some c -> t = moved 0 (q_tx (m_cl s k)).
-Proof. intros R [(j & O & ->)|(N & _)] Ok; [|destruct (N _ Ok)]. now rewrite (po_one _ _ _ (pool_all _ _ _ R) _ _ _ O Ok). Qed.
+Proof. intros R [(j & O & ->)|(N & _)] Ok; [|destruct (N _ Ok)]. now rewrite (po_one _ _ (pool_all _ _ _ R) _ _ _ O Ok). Qed.
 Lemma held_free s c t k p' : mrun cd1 (zs hostv) s -> X.pstep cd1 (zs hostv) (as_one s k) p' -> Alone s k p' -> Held_by s c t -> X.tx_on (q_tx (m_cl s k)) = None -> X.tx_on (X.p_tx p') = Some c -> t = None.
 Proof. intros R S Al [(j & O & ->)|(_ & E)] N O'; [|exact E]. assert (j <> k) by congruence. destruct (proj2 (Al _ _ H O) O'). Qed.
 Lemma after_at s k p' : m_cl (after s k p') k = Cl (X.p_n p') (X.p_tx p') (X.p_src p'). Proof. cbn. now rewrite Nat.eqb_refl. Qed.
@@ -117,7 +117,7 @@ Proof.
   intros R S Al Hb. split.
   - intros Ha. destruct (on_dec c (X.p_tx p')) as [O'|O'].
     + left. exists k. rewrite after_at. cbn [q_tx]. split; [exact O'|exact (only_on _ _ O')].
-    + right. split; [|exact (only_off _ _ O')]. intros j. destruct (Nat.eq_dec j k) as [->|N]; [rewrite after_at; exact O'|rewrite after_off by exact N]. intros Oj. destruct Ha as [O|(_ & O)]; [|contradiction]. exact (N (po_one _ _ _ (pool_all _ _ _ R) _ _ _ Oj O)).
+    + right. split; [|exact (only_off _ _ O')]. intros j. destruct (Nat.eq_dec j k) as [->|N]; [rewrite after_at; exact O'|rewrite after_off by exact N]. intros Oj. destruct Ha as [O|(_ & O)]; [|contradiction]. exact (N (po_one _ _ (pool_all _ _ _ R) _ _ _ Oj O)).
   - intros N N'. destruct Hb as [(j & O & ->)|(Nn & ->)].
     + assert (Nj : j <> k) by (intros ->; contradiction). split; [left; exists j; rewrite after_off by exact Nj; auto|right; exact (proj1 (Al _ _ Nj O))].
     + split; [|auto]. right. split; [|reflexivity]. intros j. destruct (Nat.eq_dec j k) as [->|Nj]; [rewrite after_at; exact N'|rewrite after_off by exact Nj; apply Nn].
@@ -249,7 +249,7 @@ Proof.
   pose proof (W.go_src _ _ (proj1 (run_good _ _ _ Rv))) as So.
   refine (fine_moves cd1 hostv _ (as_one s k) p' OF SF _ S _ (CO.rr_fine _ _ _ (ln_reads _ Ln k))).
   - intros i e E F U. pose proof (XL.so_all _ _ _ So i e (conj E F)) as I. apply in_map_iff in I as ([i0 [[v m]|]] & Ei & I); cbn [fst] in Ei; subst i0.
-    + cbn [as_one X.p_src]. rewrite (se_src _ _ _ _ _ _ _ _ _ _ Se). pose proof (se_rng _ _ _ _ _ _ _ _ _ _ Se _ _ _ I) as L. destruct (nth_error pl v) as [[c b]|] eqn:Pv; [|apply nth_error_None in Pv; lia]. exists c, (length (X.u_rd b) + m). apply in_map_iff. exists (i, Some (v, m)). split; [cbn; now rewrite Pv|exact I].
+    + cbn [as_one X.p_src]. rewrite (se_src _ _ _ _ _ _ _ _ _ Se). pose proof (se_rng _ _ _ _ _ _ _ _ _ Se _ _ _ I) as L. destruct (nth_error pl v) as [[c b]|] eqn:Pv; [|apply nth_error_None in Pv; lia]. exists c, (length (X.u_rd b) + m). apply in_map_iff. exists (i, Some (v, m)). split; [cbn; now rewrite Pv|exact I].
     + destruct (XL.so_own _ _ _ So _ I) as (e1 & (E1 & _) & W1). cbn [pv as_one X.p_n] in E, E1. congruence.
   - intros i c m e I E Up. assert (I' : In (i, Some (c, m)) (q_src (m_cl s' k))) by (rewrite after_at; exact I). assert (E' : nth_error (D.s_resp (q_n (m_cl s' k))) i = Some e) by (rewrite after_at; exact E).
     assert (J : In (i, Some (0, m)) (X.p_src (mine s' k c))) by (cbn [mine X.p_src]; apply src_in; auto). destruct (pool_passed k c _ _ _ J) as (_ & q & r & r' & Pa). destruct (pool_view cd1 hostv _ R' k) as (vs' & vt' & vr' & pl' & _ & Rv'). destruct (alone_run _ _ _ Rv') as (pb & Rpb & Epb).

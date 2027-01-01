@@ -94,10 +94,10 @@ Proof.
 Qed.
 Lemma pool_flowing s k : mrun cd host s -> Flowing (as_one s k).
 Proof.
-  intros R c x w f co cl Et Ph E. destruct (pool_seen _ _ _ k R) as (vs & vt & vr & pl & A & X & _ & _). cbn [as_one p_tx p_cs p_n p_src] in *. pose proof (se_tx _ _ _ _ _ _ _ _ _ _ A) as Ht. rewrite Et in Ht. cbn [tx_on] in Ht. rewrite Ph in Ht. destruct Ht as (v & b & u & Pv & Vv & Cc & ->).
+  intros R c x w f co cl Et Ph E. destruct (pool_seen _ _ _ k R) as (vs & vt & vr & pl & A & X & _ & _). cbn [as_one p_tx p_cs p_n p_src] in *. pose proof (se_tx _ _ _ _ _ _ _ _ _ A) as Ht. rewrite Et in Ht. cbn [tx_on] in Ht. rewrite Ph in Ht. destruct Ht as (v & b & u & Pv & Vv & Cc & ->).
   assert (w = sh b u) as -> by congruence. destruct (xrun_flowing _ X v _ u f co cl eq_refl) as (i & e & l & r & Q & I & F & U & N & B); [cbn; now rewrite Ph|exact Vv|]. cbn [p_n p_src] in *.
   exists i, e, (u_rd b ++ map (sh_rd b) l), (sh_rd b r). split; [cbn; rewrite Q, map_app, app_assoc; reflexivity|]. split; [|split; [exact F|split; [exact U|split; [cbn; now rewrite N|cbn; lia]]]].
-  rewrite (se_src _ _ _ _ _ _ _ _ _ _ A). apply in_map_iff. exists (i, Some (v, length l)). split; [|exact I]. cbn. rewrite Pv, length_app, length_map. reflexivity.
+  rewrite (se_src _ _ _ _ _ _ _ _ _ A). apply in_map_iff. exists (i, Some (v, length l)). split; [|exact I]. cbn. rewrite Pv, length_app, length_map. reflexivity.
 Qed.
 (** IV1350 *)
 Theorem pool_drawn s k p' pos c y q : mrun cd host s -> Pstep (as_one s k) p' -> Alone s k p' ->

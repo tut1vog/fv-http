@@ -60,13 +60,13 @@ Lemma pool_turns k : XL.Turns (q_n (m_cl s k)).
 Proof. destruct (pool_view k) as (vs & vt & vr & pl & _ & B). exact (proj2 (run_good _ _ _ B)). Qed.
 Lemma pool_nd k : NoDup (map fst (q_src (m_cl s k))).
 Proof.
-  destruct (pool_view k) as (vs & vt & vr & pl & A & B). rewrite (se_src _ _ _ _ _ _ _ _ _ _ A), map_map. pose proof (XL.so_nd _ _ _ (W.go_src _ _ (proj1 (run_good _ _ _ B)))) as N. cbn [X.p_src] in N.
+  destruct (pool_view k) as (vs & vt & vr & pl & A & B). rewrite (se_src _ _ _ _ _ _ _ _ _ A), map_map. pose proof (XL.so_nd _ _ _ (W.go_src _ _ (proj1 (run_good _ _ _ B)))) as N. cbn [X.p_src] in N.
   replace (map (fun x => fst (src_at pl x)) vr) with (map fst vr); [exact N|]. apply map_ext. intros [i [[v m]|]]; [|reflexivity]. cbn. destruct (nth_error pl v) as [[? ?]|]; reflexivity.
 Qed.
 (** The transaction of the client, in its own view. *)
 Lemma view_tx k c x : q_tx (m_cl s k) = Some x -> X.tx_on (q_tx (m_cl s k)) = Some c -> exists vs vr pl v b u, Seen cd host (m_cs s) (m_who s) k (m_cl s k) vs (moved v (Some x)) vr pl /\ xrun cd host (X.P (q_n (m_cl s k)) vs (moved v (Some x)) vr) /\ nth_error pl v = Some (c, b) /\ nth_error vs v = Some u /\ nth_error (m_cs s) c = Some (sh b u).
 Proof.
-  intros E O. destruct (pool_view k) as (vs & vt & vr & pl & A & B). pose proof (se_tx _ _ _ _ _ _ _ _ _ _ A) as T. rewrite O in T. destruct T as (v & b & u & P & V & C & ->). rewrite E in *. exists vs, vr, pl, v, b, u. auto.
+  intros E O. destruct (pool_view k) as (vs & vt & vr & pl & A & B). pose proof (se_tx _ _ _ _ _ _ _ _ _ A) as T. rewrite O in T. destruct T as (v & b & u & P & V & C & ->). rewrite E in *. exists vs, vr, pl, v, b, u. auto.
 Qed.
 Lemma pool_body k x c f d cl u : q_tx (m_cl s k) = Some x -> X.t_ph x = X.TBody c f d cl -> nth_error (m_cs s) c = Some u ->
   X.over f = false /\ exists i e l r, X.u_rd u = l ++ [r] /\ In (i, Some (c, length l)) (q_src (m_cl s k)) /\ XL.FE (q_n (m_cl s k)) i e /\ D.e_upto e = D.Open.
@@ -74,7 +74,7 @@ Proof.
   intros E Ph C. assert (O : X.tx_on (q_tx (m_cl s k)) = Some c) by (rewrite E; cbn; now rewrite Ph). destruct (view_tx k c x E O) as (vs & vr & pl & v & b & w & A & B & P & V & C'). rewrite C in C'. injection C' as ->.
   assert (Ph' : X.t_ph (X.Tx (X.t_no x) (X.t_text x) (X.t_put x) (on_conn v (X.t_ph x))) = X.TBody v f d cl) by (cbn; now rewrite Ph).
   split; [exact (view_open _ B _ _ _ _ _ eq_refl Ph')|]. destruct (PO.flowing _ _ _ _ _ _ _ _ (proj1 (run_good _ _ _ B)) eq_refl Ph' V) as (i & e & l & r & Q & I & F & U). exists i, e, (X.u_rd b ++ map (sh_rd b) l), (sh_rd b r).
-  split; [cbn; now rewrite Q, map_app, app_assoc|]. split; [|auto]. rewrite (se_src _ _ _ _ _ _ _ _ _ _ A). apply in_map_iff. exists (i, Some (v, length l)). split; [|exact I]. cbn. now rewrite P, length_app, length_map.
+  split; [cbn; now rewrite Q, map_app, app_assoc|]. split; [|auto]. rewrite (se_src _ _ _ _ _ _ _ _ _ A). apply in_map_iff. exists (i, Some (v, length l)). split; [|exact I]. cbn. now rewrite P, length_app, length_map.
 Qed.
 Lemma pool_waits k x c ca : q_tx (m_cl s k) = Some x -> X.t_ph x = X.THead c ca -> XF.Awaits (q_n (m_cl s k)) (X.t_no x).
 Proof.
@@ -85,7 +85,7 @@ Lemma pool_last k c u : X.tx_on (q_tx (m_cl s k)) = Some c -> nth_error (m_cs s)
 Proof.
   intros O C. destruct (q_tx (m_cl s k)) as [x|] eqn:E; [|discriminate O]. rewrite <- E in O. destruct (view_tx k c x E O) as (vs & vr & pl & v & b & w & A & B & P & V & C'). rewrite C in C'. injection C' as ->. rewrite E in O.
   destruct (XF.iv_conn _ _ (W.go_inv _ _ (proj1 (run_good _ _ _ B))) _ _ V) as ((l & a & q & (E1 & _) & _) & _). exists (X.u_att b ++ map (sh_att b) l), (sh_att b a). split; [cbn; now rewrite E1, map_app, app_assoc|].
-  rewrite length_app, length_map. apply (se_who _ _ _ _ _ _ _ _ _ _ A _ _ _ _ _ P V). rewrite E1, length_app. cbn. lia.
+  rewrite length_app, length_map. apply (se_who _ _ _ _ _ _ _ _ _ A _ _ _ _ _ P V). rewrite E1, length_app. cbn. lia.
 Qed.
 (** A response that is still open is the one that its transaction is in. *)
 Lemma pool_open k i c m e x c' f d cl u : In (i, Some (c, m)) (q_src (m_cl s k)) -> nth_error (D.s_resp (q_n (m_cl s k))) i = Some e -> D.e_final e = true -> D.e_upto e = D.Open ->
