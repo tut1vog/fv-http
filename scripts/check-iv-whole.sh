@@ -11,6 +11,8 @@
 # - with many clients on shared connections (DELTA-V-C, docs/delta-v.md) nothing
 #   is asked of the requests to the origins: not the strict grammar
 #   (OverNgx.Writes), nor that they keep the connection open (PoolSeen.Fit);
+# - Fact*.v (FS-V-B, docs/fs-v-b.md) set the facts of this history next to those
+#   of any execution of HF with the same octets;
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."

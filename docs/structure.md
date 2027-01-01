@@ -805,6 +805,7 @@
 | `docs/fs-s10-c.md`、`theories/FSJoin.v`、`theories/FSJoinState.v`、`theories/FSJoinAsk.v`、`theories/FSJoinEx.v`、`theories/FSJoinGap.v` | FS-S10-C：SD 2.2 的代理组合迁移；九种组合的核心等价与版本差异，组合层三种状态，请求方法对应与格式的适用条件，回归，HTTP/3 未知帧先到时的误判 |
 | `docs/fs-s10-d.md`、`docs/sd2-2.md`、`theories/FSH3Side.v`、`theories/FSFinal.v`、`theories/FSFinalNine.v`、`theories/FSFinalEx.v`、`theories/FSFinalHist.v` | FS-S10-D：SD 2.2 的 HTTP/3 修正、九种组合的最终定义与证明、回归，以及 SD 2.2 发布记录 |
 | `docs/fs-v-c.md`、`docs/entry/fs-take.md`、`theories/FSTake.v`、`theories/FSTakeNine.v`、`theories/FSTakeEx.v` | FS-V-C：SD 2.2 的实际取材与登记取材；取材扩张关系、违反单调性与安全反向迁移、违反的核实条件、来源对应接口、九种组合的反向对照与 HTTP/3 的时刻反例 |
+| `docs/fs-v-b.md`、`docs/entry/fs-match.md`、`implementations/whole/FactRead.v`、`FactSame.v`、`FactConn.v`、`FactNgx.v`、`FactBack.v`、`FactO50.v`、`FactOut.v` | FS-V-B：HF 与 DELTA 的安全事实对应；HF 自己的读取、SD 2.2 三种状态的迁移、nginx 实例与具体历史、`Viol` 与 `Pending` 的例子、DELTA-O50 与严格文法之外的对照 |
 | `docs/hs-domain-iv-a-v1.md`、`theories/HSDSd21.v` | HSD-IV-A（评审通过）：HTTP/1.1 的 S₂ + H₁ 迁到 SD 2.1，SD 2.1 失步 ⇔ Astray，加上两项来源前提后为有条件的 YES |
 | `docs/qa-i.md` | QA-I 报告：现有语义能力审计，QA01–QA10 与 QA-F01–F08，Q1–Q6 的正式裁决与剩余义务 |
 | `docs/qa-ii-a.md` | QA-II-A 报告：请求读取规则的局部替换，QA11–QA20，保守性、边界偏差、结构不变量与裁决 |

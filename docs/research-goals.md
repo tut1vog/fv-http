@@ -511,6 +511,7 @@ flowchart LR
 | <a id="fs-s10-d"></a>FS-S10-D | SD 2.2 的 HTTP/3 修正与最终发布评审：请求从何时起存在、九种组合的重新证明、与 SD 2.1 的精确差异、正式版本文档。支撑 SK 各问题使用的安全定义 | 完成。[证明与评审材料](fs-s10-d.md)已通过用户评审（2027-01-01），SD 2.2 成为[正式版本](sd2-2.md) | P0 |
 | <a id="fs-s11"></a>FS-S11 | HTTP/1.1 与 HTTP/2 提前响应的行为合规，以及三个版本对服务器量化的接口 | [FS-IV](fs-iv.md) 评审为 A−，FS-F18、FS-F19 整改后闭合（2027-01-01）（`theories/FSEarly.v`、`theories/FSH1Early.v`、`theories/FSH2Early.v`、`theories/FSServer.v`）。HTTP/1.1 的独立性裁定为 Admissible，主解释（[D11](fs-i-a.md#d11)）。HTTP/3 加上消息规则后的对应由 FS-IV-B（FS71–FS76）承接 | P0 |
 | <a id="fs-v-c"></a>FS-V-C | SD 2.2 的实际取材与登记取材（FS89 至 FS94，FS-SD-I4）：多登记时哪些结论可信，报告的失步怎样核实。支撑 SK 各问题中依赖来源登记的结论 | 完成，已通过用户评审（2027-01-01）：[FS-V-C](fs-v-c.md)（`theories/FSTake.v`、`theories/FSTakeNine.v`、`theories/FSTakeEx.v`）。`FSTake.Registers22` 认可为实现模型的正式来源对应接口；上游为 HTTP/3 时，DELTA 须保留转交与上游请求开始的[相对时序](fs-v-c.md#order)。SD 2.2 未改动。没有为任何实现证明取材登记完整 | P0 |
+| <a id="fs-v-b"></a>FS-V-B | HF 与 DELTA 从各自来源提取的安全事实是否相同（FS83 至 FS88，FS-SD-I3），以及丢失的信息会不会改变 SD 2.2 的裁决。支撑 SK 各问题中由实现模型得到的结论 | 待评审：[FS-V-B](fs-v-b.md)（`implementations/whole/Fact*.v`）。nginx 接 nginx 的共同域上逐项相同，三种状态等价。DELTA-O50 会改变 SD 2.2 的判断，补充 `LineDuty.inter_ok` 即可；义务对转发中间响应的实现仍开放。SD 2.2 未改动，总裁决不变 | P0 |
 
 HS 支线不再单独立项，原有的定理、证明与编号全部保留，遗留问题的移交见 [HS690](hs-vi-d-sum-v1.md)。
 
