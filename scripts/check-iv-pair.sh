@@ -44,6 +44,10 @@
 # - DELTA-D1-B (docs/delta-d1-b.md): the same history where a client may send a
 #   body in chunks, and what was read and written of a body at each of its four
 #   places: no judgement is used for these either (ChunkWorld, ChunkFacts);
+# - DELTA-D2-A (docs/delta-d2-a.md): the same history where a client may send
+#   any octets: what a line lets it do and what the program did with the octets
+#   uses no grammar and no client of HF (OuterClient.Can, OuterFacts.Took);
+#   what was sent, read, meant and used is said without a judgement;
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -66,7 +70,8 @@ own = {"ClientRun.v": ["wstep"], "ConnSide.v": ["Conn_facts", "Conn_deeds"], "On
        "PoolView.v": ["xstep", "xrun", "mrun"], "PoolRule.v": ["step", "run", "qstep", "qrun"], "PoolSource.v": ["wstep", "wrun"], "PoolWit.v": ["psteps"],
        "PoolLoans.v": ["deal", "stand", "lrun"], "PoolWorld.v": ["pstep_w"], "PoolRefuse.v": ["xwstep", "xwrun", "wrun", "wlrun", "goes_w"],
        "RefuseWorld.v": ["pstep_r", "New_step", "maker"], "RefuseFacts.v": ["gives"],
-       "PoolChunk.v": ["xbstep", "xbrun", "brun", "blrun", "goes_b"], "ChunkWorld.v": ["pstep_c", "Chunk_step"], "OneEnd.v": ["Nginx_at"]}
+       "PoolChunk.v": ["xbstep", "xbrun", "brun", "blrun", "goes_b"], "ChunkWorld.v": ["pstep_c", "Chunk_step", "pstep_any"],
+       "OuterClient.v": ["xdo"], "OuterWorld.v": ["pstep_o", "same_deed"], "OuterFacts.v": ["told"], "OneEnd.v": ["Nginx_at"]}
 bad = []
 for f in sorted(glob.glob("implementations/pair/*.v")):
     s = open(f, encoding="utf-8").read()
@@ -171,5 +176,14 @@ uses RefuseMany "$hap" 'RefuseWorld\.phist_r' "From IVPair Require RefuseFacts R
   IVPair.RefuseWorld.or_refusal_of IVPair.RefuseFacts.each_octet IVPair.RefuseTwo.beside_a_refusal IVPair.RefuseTwo.refused_by_origin
 uses ChunkMany "$hap" 'ChunkWorld\.phist_c' "From IVPair Require ChunkFacts ChunkTwo." \
   IVPair.ChunkFacts.one_body IVPair.ChunkFacts.moment_body IVPair.ChunkFacts.each_octet_c IVPair.ChunkTwo.chunks_beside IVPair.ChunkTwo.chunks_told
+
+uses OuterSteps "TRCommon|TRDesync|TRUnits|TRTwice|TRRelay|TRLink|TRMany|PoolRight|PoolRule|PoolNgx|PoolJoin" 'PoolView\.Alone' "From IVPair Require OuterFacts." \
+  IVPair.OuterWorld.phist_o IVPair.OuterFacts.Took IVPair.OuterFacts.what_meant IVPair.OuterFacts.used_for IVPair.OuterFacts.At_hand
+# sending: no message that parses, no client of HF
+uses OuterSends "$roles|$bridge|HFOctets|HFClientConn|HFClientRead|HFXRun|ClientRun" 'OuterClient\.sent' "From IVPair Require OuterClient." IVPair.OuterClient.Can IVPair.OuterClient.sent
+# and what the program took is said without a client of HF
+uses OuterTook "HFXRun|HFClientRead|HFClientConn|ClientRun" '[A-Za-z.]+\.s_lives' "From IVPair Require OuterFacts." IVPair.OuterFacts.Took
+uses OuterMany "$hap" 'OuterWorld\.phist_o' "From IVPair Require OuterFacts OuterTwo." \
+  IVPair.OuterFacts.three_names IVPair.OuterFacts.strict_means IVPair.OuterTwo.outside_beside IVPair.OuterTwo.loose_through
 
 finish_checks

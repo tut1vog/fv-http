@@ -165,7 +165,7 @@ SK-Q7 的各版本分别核对适用的保持定理，或者直接对每个前�
 | SK-Q1 | `BL-HAP-NODE/1` | `ATTR-2.1` | OPEN | [DELTA-IV-Q1](delta-iv-q1.md)：条件同 nginx 一行，另以 llhttp 接受每个请求的完整文本为前提（`NodeNgx.node_whole`）。HAProxy 首请求空闲时的 408 是归属错误的[候选](iv-xiv-a.md#408)，只有源码阅读 | COV-18 | DELTA |
 | SK-Q1 | `BL-HAP-TOM/1` | `ATTR-2.1` | OPEN | 同 `BL-NGX-TOM/1` 的 `TomcatSource.tomcat_right`；408 候选同上一行 | COV-18 | DELTA |
 | SK-Q2 | `BL-NGX-NGX/1` | `END-2.1` | OPEN | [DELTA-III-D](delta-iii-d.md)：单个客户端发送任意字节，**第一条**上游连接上请求边界一致（`NgxAnyClient.same_ends`） | DELTA-O9 | DELTA |
-| SK-Q3 | `BL-NGX-NGX/1` | `XATTR-2.1` | OPEN | [DELTA-V-C](delta-v.md#v-c)：对多客户端模型 `PoolWorld.phist_w` 的每个执行，两个客户端的请求不会用到同一份上游响应的内容（`PoolApart.pool_apart`），前提只有配置的上游名字与函数模型的契约；[SK-II-B](sk-ii-b.md) 的两项逐连接条件由此已证。[DELTA-V-B](delta-v.md)（#1091、#1097）与 DELTA-V-C 另给出没有失步与完整登记，见[下文](#shared)。`phist_w` 不是全部目标执行：客户端严格，不含拒绝请求与分块的上游请求。含拒绝请求与客户端分块请求的执行已有模型与来源事实（[DELTA-D1-A](delta-d1-a.md)、[DELTA-D1-B](delta-d1-b.md)），还没有安全结论 | DELTA-O52 | DELTA |
+| SK-Q3 | `BL-NGX-NGX/1` | `XATTR-2.1` | OPEN | [DELTA-V-C](delta-v.md#v-c)：对多客户端模型 `PoolWorld.phist_w` 的每个执行，两个客户端的请求不会用到同一份上游响应的内容（`PoolApart.pool_apart`），前提只有配置的上游名字与函数模型的契约；[SK-II-B](sk-ii-b.md) 的两项逐连接条件由此已证。[DELTA-V-B](delta-v.md)（#1091、#1097）与 DELTA-V-C 另给出没有失步与完整登记，见[下文](#shared)。`phist_w` 不是全部目标执行：客户端严格，不含拒绝请求与分块的上游请求。含拒绝请求与客户端分块请求的执行已有模型与来源事实（[DELTA-D1-A](delta-d1-a.md)、[DELTA-D1-B](delta-d1-b.md)），客户端可以发送任意字节（[DELTA-D2-A](delta-d2-a.md)），还没有安全结论 | DELTA-O52 | DELTA |
 | SK-Q3 | `BL-HAP-NGX/1` | `XATTR-2.1` | OPEN | 没有 HAProxy 连接池的模型。[IV-XXII](iv-xxii.md) 的一般条件可用，尚未对 HAProxy 证明 | COV-29 | DELTA |
 | SK-Q3 | `BL-NGX-NODE/1` | `XATTR-2.1` | OPEN | [IV-XXII](iv-xxii.md)：单条连接上的归属错误在共享时会跨客户端。它的 Node.js 实例用抽象代理，不是 nginx | DELTA-O53 | DELTA |
 | SK-Q3 | `BL-NGX-TOM/1` | `XATTR-2.1` | OPEN | 同上的一般条件；单连接证据同 SK-Q1 | DELTA-O48 | DELTA |
@@ -205,6 +205,7 @@ SK-Q2、SK-Q3、SK-Q4 使用同一条基线 `BL-NGX-NGX/1`，不各自筛选执�
 | [DELTA-V-C](delta-v.md#v-c) | 同 #1091 一行；没有失步与登记另加 `PoolWide.Fit_any` | `Fit_any` 内：联合执行、没有失步、`Registers` 五项（`PoolWide.wide_whole`），不再要求上游请求符合严格文法，也不要求上游的消息文本保持连接。不加 `Fit_any`：`DownAgree` 与 `UpAgree` 成立，跨客户端归属正确（`PoolApart.pool_apart`）。有一个执行不满足 `PoolSeen.Fit` 而满足 `Fit_any`（`PoolWideWit.odd_strict`），所以覆盖范围确实扩大 | 客户端连接的保持条件（SK-Q4-O1）；客户端严格（DELTA-O61）；不含拒绝请求与分块的上游请求 |
 | [DELTA-D1-A](delta-d1-a.md) | `RefuseWorld.phist_r`，包含 `phist_w` | 代理与源站都可以拒绝请求。每个事务的身份、响应由谁产生、每个字节的来源，可以从每个时刻的状态读出（`RefuseWorld.made_known`、`RefuseFacts.each_octet`）；两种拒绝各有多客户端实例 | 支撑工作，没有无失步或归属的安全结论（DELTA-O66-B）；客户端严格；不含分块的上游请求 |
 | [DELTA-D1-B](delta-d1-b.md) | `ChunkWorld.phist_c`，包含 `phist_r` | 客户端可以用分块发送正文，代理缓冲后以定长写出。客户端发送、代理读取、代理写出、源站读取四处正文各有记录，已读完的请求可以从源站一路对回客户端（`ChunkFacts.one_body`）；正文未完时没有借用连接，也没有写出（`ChunkFacts.mid_body`）；一个执行中同时有完整的分块交换、停在中途的正文与连接复用 | 支撑工作，没有无失步或归属的安全结论（DELTA-O70）；客户端严格；对应以分块内容短于 $2^{63}$ 为条件（DELTA-O41） |
+| [DELTA-D2-A](delta-d2-a.md) | `OuterWorld.phist_o`，包含 `phist_c`（`OuterWorld.strict_outer`） | 客户端可以发送任意字节，接收规则是独立的参数。客户端的自述、nginx 读到的请求与上游尝试是三种身份；源站读完的请求可以对回客户端发送的字节（`OuterFacts.three_names`）；自述不影响代理与源站（`OuterWorld.words_apart`）；正在读取的正文被拒绝（400、413）与连接复用在同一个执行中（`OuterTwo.outside_beside`） | 支撑工作，没有安全结论（DELTA-O70）；客户端连接不能直接代入 HF-X 的客户端执行，接口适用性待核对（DELTA-O72-A） |
 
 #1091 与 #1097 只在这里计一次，DELTA-V-C 去掉了其中的一部分前提。三个部分的现状是：
 
@@ -301,17 +302,21 @@ SK-Q6 的原问题、判据与裁决不变，HS690 按 K3 归档。它的合规�
 
 | 义务 | 缺什么，为何影响裁决 | 影响的行 | 负责 | 工作状态 |
 | --- | --- | --- | --- | --- |
-| DELTA-O52 | 多条上游连接、多个客户端在同一次执行上的共同历史，以及 `Registers` 五项。缺少它，逐连接的结论合不成整体结论，漏登的取材也不会被判出。**部分完成**：两项都已证（#1097），上游请求的严格文法与上游连接的保持条件已去掉（[DELTA-V-C](delta-v.md#v-c)）。拒绝请求已进入多客户端执行，事务身份与来源事实可以提取（[DELTA-D1-A](delta-d1-a.md)），但那些执行还没有无失步的结论（DELTA-O66-B）。客户端的分块请求也已纳入（[DELTA-D1-B](delta-d1-b.md#o52)）；默认配置下代理总以定长写出，所以分块的上游请求不可达（`ChunkWorld.no_origin_chunk`，以 DELTA-O41 为条件）。**剩余**：含拒绝、含分块的执行的安全结论（DELTA-O66-B、O70） | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 部分完成，下一步由项目负责人选定 |
+| DELTA-O52 | 多条上游连接、多个客户端在同一次执行上的共同历史，以及 `Registers` 五项。缺少它，逐连接的结论合不成整体结论，漏登的取材也不会被判出。**部分完成**：两项都已证（#1097），上游请求的严格文法与上游连接的保持条件已去掉（[DELTA-V-C](delta-v.md#v-c)）。拒绝请求已进入多客户端执行，事务身份与来源事实可以提取（[DELTA-D1-A](delta-d1-a.md)），但那些执行还没有无失步的结论（DELTA-O66-B）。客户端的分块请求也已纳入（[DELTA-D1-B](delta-d1-b.md#o52)）；默认配置下代理总以定长写出，所以分块的上游请求不可达（`ChunkWorld.no_origin_chunk`，以 DELTA-O41 为条件）。D1 的建模部分由此关闭（评审 2027-01-01）：共享连接、共同历史、拒绝与客户端分块正文已完成；上游的默认分块行为有条件完成（DELTA-O41）。**剩余**：一般的 SD 2.2 对应与安全结论（DELTA-O66-B、O70） | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 部分完成，下一步由项目负责人选定 |
 | DELTA-O65 | 多客户端拒绝执行中，由严格客户端推出 `PoolRefuse.No_nine`（没有请求以 HTTP/0.9 形式读完）与 `RefuseWorld.Passable`（每个客户端读完的请求都能转发），以及源站当前的请求不是 HTTP/0.9 形式。它们是“被源站拒绝的是哪个客户端的请求”（`RefuseWorld.or_refusal_of`）的前提 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 未排期 |
 | DELTA-O66-A | SD 2.2 的组合接口能否承载多客户端的事实（问题与见证见 [DELTA-D1-A](delta-d1-a.md#sd22)）。**能**：复用 `TRMany`，定义不变，见 [FS-S12](fs-s12.md)。只扩大“替谁发送”的取值不够，还须保留每个客户端的取材与使用。对应关系为 `FSManyNine.ManyRegisters`，由实现证明它属于 DELTA-O66-B。P0 接口维护，不阻塞 DELTA-D1-B | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | FS | 关闭（2027-01-01，评审为 A） |
 | DELTA-O66-B | 所有多客户端拒绝执行满足完整的 `Registers22` 对应，以及 SD 2.2 其余各接口的一般对应。要证明的是整体的 `FSManyNine.ManyRegisters`；分别证明各客户端的 `Registers22` 不能代替它（[单向性](fs-s12.md#oneway)）。缺少它，拒绝执行没有 SD 2.2 的裁决。P1 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 依赖已解除（[FS-S12](fs-s12.md)），保留，未排期 |
 | DELTA-O67 | 源站拒绝之后，代理从不把这条连接放回连接池。目前只有实例（`RefuseTwo.refused_by_origin`），没有一般定理 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 未排期 |
-| DELTA-O68 | HTTP/0.9 形式的请求在多客户端联合执行中是否可达，**待核对**。模型有相应的步骤，单个代理有见证（`NgxProxyVersions.proxy_nine`）；联合执行中的客户端是严格的，既没有见证，也没有证明不可达 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 随 D2 的任意输入建模处理（DELTA-O61） |
+| DELTA-O68 | HTTP/0.9 形式的请求在多客户端联合执行中是否可达。**可达**，客户端须发送没有版本号的请求行（`OuterTwo.outside_beside` 的客户端 7）；它只能是一条连接上的最后一个请求（`OuterFacts.nine_last`）。严格客户端不会触发，证明仍属 DELTA-O65。见 [DELTA-D2-A](delta-d2-a.md#witness) | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 已关闭（2027-01-01，用户评审） |
 | DELTA-O69 | 接口适用性检查：不同协议版本的客户端共享上游连接时，SD 2.2 的多客户端组合是否适用。[FS-S12](fs-s12.md) 要求所有客户端使用同一版本。对 nginx 的 HTTP/1.1 基线没有直接阻碍；HAProxy 的不同协议入口共享上游连接时须核对。不要求 FS 现在扩展 | SK-Q3、SK-Q4：HAProxy 各条基线 | DELTA | 随 D3 核对 |
 | DELTA-O70 | `ChunkWorld.phist_c` 的每个执行满足 SD 2.2 各接口的一般对应，包含分块读取规则的 `Solid`，并由此得到裁决。缺少它，含分块请求的多客户端执行没有安全结论。要证明的是整体的 `FSManyNine.ManyRegisters`（[FS-S12](fs-s12.md#oneway)）。P1 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 未排期 |
-| DELTA-O71 | 多客户端联合执行中，代理拒绝正在读取的分块正文，**待核对**。内容超过 1 MiB（413）与编码开销过大（400）符合严格文法，预期可达，没有实例；格式错误（400）预期不会由严格客户端触发，没有证明。代理一层有实例（`ChunkTwo.bad_beside`） | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 未排期 |
+| DELTA-O71-A | 联合执行中，代理因正文过大拒绝正在读取的分块正文（`CutLarge`，413）。**可达**：比较的是声明的块长度，内容不必到达（`OuterTwo.outside_beside` 的客户端 4），见 [DELTA-D2-A](delta-d2-a.md#o71)。P0 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 已关闭（2027-01-01，用户评审） |
+| DELTA-O71-B | 联合执行中，代理因编码开销过大拒绝正在读取的分块正文（`CutFrames`，400）。**可达**（同一执行的客户端 5）。P0 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 已关闭（2027-01-01，用户评审） |
+| DELTA-O71-C | 严格客户端永远不会触发 `CutBad`（块格式错误，400），**待证明**。发送任意字节的客户端可以触发（同一执行的客户端 3）。P1 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 未排期 |
 | DELTA-O9 | 第一条以外的上游连接上有字节到达时的执行，包括重试与任意字节的客户端。边界结论现在只到第一条连接 | SK-Q2、SK-Q4：`BL-NGX-NGX/1` | DELTA | 未排期 |
-| DELTA-O61 | 任意字节的客户端没有整链历史，III-D 与 B4 因此不能合并。多客户端执行中的客户端同样是严格的 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 未排期 |
+| DELTA-O61 | 任意字节的客户端没有整链历史，III-D 与 B4 因此不能合并。**部分完成**：多客户端联合执行现在允许任意发送，旧执行原样嵌入，三种请求身份与观察接口已有（[DELTA-D2-A](delta-d2-a.md)）。**剩余**：安全结论（DELTA-O70、O72-A、O72-B） | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 部分完成 |
+| DELTA-O72-A | 接口适用性核对，**P0**。发送任意字节的客户端不能直接代入 HF-X 的客户端执行，但 SD 2.2 更一般的事实接口能否表达既定的保护要求还不清楚。须回答：哪些判据真正需要严格的发送端历史；哪些只需要实际发送、代理读取与客户端接收的事实；能否复用通用连接接口并保留请求方向不适用的情形；未知的发送意图是否影响响应方向的事实提取；若无法表达，最小缺口是什么。只要求定义对应、必要的接口引理与非空实例。**用户裁决（2027-01-01）**：SD 2.2 保持冻结，暂不重启 FS，也不缩减任意发送客户端的保护范围，见 [DELTA-D2-A](delta-d2-a.md#o72) | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 未完成，可与 D2-B 并行 |
+| DELTA-O72-B | 任意发送客户端的所有相关执行满足完整的对应关系，P1。缺少它，这些执行没有 `SD-2.2` 裁决 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | DELTA-O72-A 之后 |
 | SK-Q4-O1 | 客户端连接不满足 `Kept_down` 的历史，没有整链的 SD 2.1 结论。它是定理的前提，没有从基线推出。多客户端定理的 [`fa_down`](#fit) 是同一类前提，也是它对消息文本仅剩的前提。跨客户端归属已不需要它 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | SK | 未排期 |
 | DELTA-O53 | nginx 之后，请求能否在响应结束后 300 秒仍未收完。可达就有了归属错误的执行，不可达就去掉机制模型中仅剩的一个原因 | SK-Q1、SK-Q3：`BL-NGX-NODE/1` | DELTA | 按用户裁决暂缓 |
 | SK-Q1-O1 | 同一问题在 HAProxy 之后的情形。HAProxy 边收边发，DELTA-O53 的答案不能直接沿用 | SK-Q1、SK-Q3：`BL-HAP-NODE/1` | DELTA | 未排期 |

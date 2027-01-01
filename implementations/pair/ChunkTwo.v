@@ -247,7 +247,7 @@ Theorem chunks_beside : exists h n0 n1 n2 M L, hist h M /\ n0 <= n1 /\ n1 <= n2 
   (* client 1 has the response of the origin, and client 2 is where it was *)
   (w_ev (h M) 1 = uB /\ m_cs (w_px (h M)) = [both a2'] /\ m_who (w_px (h M)) 0 = [0; 1] /\ (exists l, Decoded (side_ (h M) 1) l) /\ len (s_lives (w_or (h M) 0)) = 2 /\ s_resp (w_or (h M) 0) = both_given /\
    made_by (h M) 1 0 (Passed 0 1 1) /\ Halted (h M)) /\
-  blrun cdp zsb (w_px (h M)) L /\ loans 0 L = [(0, 0); (1, 0)] /\ Sendable hostb (w_px (h M)) /\ m_cl (w_px (h M)) 3 = Cl s0 None [].
+  blrun cdp zsb (w_px (h M)) L /\ loans 0 L = [(0, 0); (1, 0)] /\ Sendable hostb (w_px (h M)) /\ forall k, 3 <= k -> w_ev (h M) k = [] /\ m_cl (w_px (h M)) k = Cl s0 None [].
 Proof.
   destruct (RT.first_done ro lv) as (h0 & n0 & A & o & H0 & F0). pose proof (phist_chunks _ _ _ _ _ _ H0) as Hc.
   destruct (half_sent _ _ _ F0) as (m0 & q & lh & tr & St0 & (a & Sa & Aa)). destruct (hist_on_c _ _ _ Hc Sa) as (h1 & n1' & H1 & L1 & E1 & E1').
@@ -283,7 +283,7 @@ Proof.
   { split; [exact (RT.at_ev _ _ _ _ _ _ _ _ _ Ac)|]. split; [exact Mc|]. split; [exact Wc|]. split; [exists l; rewrite Nc; exact Db|]. rewrite (RT.at_or _ _ _ _ _ _ _ _ _ Ac). split; [rewrite Lo; reflexivity|]. split; [exact Ro|].
     split; [|apply Hl; exact (RT.at_rest _ _ _ _ _ _ _ _ _ Ac 2 ltac:(discriminate))]. cbn [made_by]. rewrite (f_equal X.p_src Pc : q_src (m_cl (w_px c) 1) = [(0, Some (0, 1))]), Mc. split; [left; reflexivity|]. eexists _, rd2. repeat split. }
   split; [exact RL|]. split; [rewrite (body_loans _ _ _ _ 0 RL), Wc; unfold nos; rewrite Mc; reflexivity|].
-  split; [|rewrite (proj2 (proj2 (RT.at_rest _ _ _ _ _ _ _ _ _ Ac 3 ltac:(discriminate)))), (proj2 (proj2 (Ra 3 ltac:(discriminate)))); exact (proj2 (proj2 (RT.fi_rest _ _ _ F0 3 ltac:(discriminate))))].
+  split; [|intros k Lk; destruct (RT.at_rest _ _ _ _ _ _ _ _ _ Ac k ltac:(lia)) as (Y1 & _ & Y3), (Ra k ltac:(lia)) as (Z1 & _ & Z3), (RT.fi_rest _ _ _ F0 k ltac:(lia)) as (V1 & _ & V3); split; congruence].
   (* what was sent can be passed on *)
   apply (sendable_told cdp cdr hostb cdp_contracts c host_ok Bc). intros k i x Ex. unfold Began in Ex.
   assert (Ev : w_ev c k = uB \/ w_ev c k = uh \/ w_ev c k = tA \/ w_ev c k = []).
