@@ -5445,6 +5445,10 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ## HTTP/3 直连的无失步保证 SK-Q7
 
 `SKH3Duty.conf22_verdict` 说明判定只需要连接规则与完成义务，`SKH3Duty.never_pending3`、`viol_stays3` 与 `prefix_safe3` 给出三种状态的前缀保持关系。`SKH3Duty.open_safe` 与 `SKH3Duty.servers_safe3` 是条件保证及其服务器层形式，前提比 `FSH3DutyEx.filed_safe` 弱（`SKH3Duty.filed_weaker`、`filed_strict`）。`SKH3Duty.viol_exact3` 给出失步的充要条件，`SKH3Duty.used_begun` 与 `opened_frame` 说明执行规则已经给出的部分。`SKH3Duty.early_record`、`rebind3` 与 `bound_early` 说明提前绑定来自执行模型、并且在独立服务器的可达域内，`SKH3Duty.ahead_split` 给出未知类型帧上 SD 2.1 与 SD 2.2 的分界（它的前提是 `Conf21` 与 `Read_out`，不含完整消息合规与 `Bound`，证据边界见报告第七节），`SKH3Duty.right_safe3` 说明条件不空。见[适用范围](sk-q7-t31.md)。
+
+## 目标域缺口的三条见证 SK-Q7
+
+`SKH2Reach.tunnel2_safe` 与 `SKH2Reach.early2_safe` 各给出一条安全实例：带双向隧道数据的 HTTP/2 普通 CONNECT，以及服务器还没写出任何内容时请求已经到达。它们不证明 CONNECT 的完整覆盖，也不证明 TLS 早期数据的对应。`SKH2Reach.held2_viol` 把收到 304 之后的复用登记为再次使用原线路位置：服务器责任全部满足，客户端的使用条件不满足，SD 2.2 判为失步。它标出判据没有表达授权复用，登记为潜在误报，不计作 NO；缓存的选择与验证过程没有形式化。见[审计](sk-q7-t41.md)。
 ### `theories/HSH3Why.v`
 
 `HSH3Why.answers_same_stream`、`HSH3Why.answers_request_first`、`HSH3Why.asked_by_needs_one_unit`、`HSH3Why.answers_from_any_request`、`HSH3Why.asked_by_without_done`、`HSH3Why.stray_from_any_unread`、`HSH3Why.fit_answers`、`HSH3Why.part_answers`、`HSH3Why.mix_answers_zero`、`HSH3Why.mix_answers_four`、`HSH3Why.cut_no_answer_zero`、`HSH3Why.cut_answers_four`。
