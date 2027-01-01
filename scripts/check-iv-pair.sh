@@ -41,6 +41,9 @@
 # - DELTA-D1-A (docs/delta-d1-a.md): the same steps where the proxy and the
 #   origins refuse requests, and who made an answer and each octet of it: no
 #   judgement is used for these either (RefuseWorld, RefuseFacts);
+# - DELTA-D1-B (docs/delta-d1-b.md): the same history where a client may send a
+#   body in chunks, and what was read and written of a body at each of its four
+#   places: no judgement is used for these either (ChunkWorld, ChunkFacts);
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -62,7 +65,8 @@ own = {"ClientRun.v": ["wstep"], "ConnSide.v": ["Conn_facts", "Conn_deeds"], "On
        "SameHead.v": ["eats"], "TakenFrom.v": ["from", "ann_field", "ann_fields", "ann_frame", "ann_head", "eat_from", "wrote"], "RefuseTaken.v": ["wide_wrote"], "RefusePage.v": ["part"],
        "PoolView.v": ["xstep", "xrun", "mrun"], "PoolRule.v": ["step", "run", "qstep", "qrun"], "PoolSource.v": ["wstep", "wrun"], "PoolWit.v": ["psteps"],
        "PoolLoans.v": ["deal", "stand", "lrun"], "PoolWorld.v": ["pstep_w"], "PoolRefuse.v": ["xwstep", "xwrun", "wrun", "wlrun", "goes_w"],
-       "RefuseWorld.v": ["pstep_r", "New_step", "maker"], "RefuseFacts.v": ["gives"], "OneEnd.v": ["Nginx_at"]}
+       "RefuseWorld.v": ["pstep_r", "New_step", "maker"], "RefuseFacts.v": ["gives"],
+       "PoolChunk.v": ["xbstep", "xbrun", "brun", "blrun", "goes_b"], "ChunkWorld.v": ["pstep_c", "Chunk_step"], "OneEnd.v": ["Nginx_at"]}
 bad = []
 for f in sorted(glob.glob("implementations/pair/*.v")):
     s = open(f, encoding="utf-8").read()
@@ -153,6 +157,8 @@ uses PoolNginx "$hap|HFClientConn|HFClientRead|HFXRun|HFConn|ClientRun" 'PoolVie
 uses PoolSteps "TRCommon|TRDesync|TRUnits|TRTwice|TRRelay|TRLink|TRMany|PoolRight|PoolRule|PoolNgx|PoolJoin" 'PoolView\.Alone' "From IVPair Require PoolWorld." IVPair.PoolWorld.phist_w
 uses RefuseSteps "TRCommon|TRDesync|TRUnits|TRTwice|TRRelay|TRLink|TRMany|PoolRight|PoolRule|PoolNgx|PoolJoin" 'PoolView\.Alone' "From IVPair Require RefuseFacts." \
   IVPair.RefuseWorld.phist_r IVPair.RefuseWorld.made_by IVPair.RefuseFacts.gives IVPair.RefuseFacts.Answered
+uses ChunkSteps "TRCommon|TRDesync|TRUnits|TRTwice|TRRelay|TRLink|TRMany|PoolRight|PoolRule|PoolNgx|PoolJoin" 'PoolView\.Alone' "From IVPair Require ChunkFacts." \
+  IVPair.ChunkWorld.phist_c IVPair.ChunkWorld.Sendable IVPair.ChunkFacts.In_body IVPair.ChunkFacts.Attempt
 uses PoolEntries "PoolView" 'NgxProxy\.u_open' "From IVPair Require PoolLoans." IVPair.PoolLoans.deals IVPair.PoolLoans.loans
 uses PoolPut "$roles|$bridge|PoolView|PoolLoans" 'TRMany\.Sent_for|TRLink\.Rec_of' "From IVPair Require PoolLink." IVPair.PoolLink.multi_run IVPair.PoolLink.multi_rec IVPair.PoolLink.multi_sent
 uses PoolWhole "$hap" 'PoolWorld\.phist_w' "From IVPair Require PoolGive PoolOne PoolTwo." \
@@ -163,5 +169,7 @@ uses PoolReal "$hap" 'PoolWorld\.phist_w' "From IVPair Require PoolSeenWit PoolT
 
 uses RefuseMany "$hap" 'RefuseWorld\.phist_r' "From IVPair Require RefuseFacts RefuseTwo." \
   IVPair.RefuseWorld.or_refusal_of IVPair.RefuseFacts.each_octet IVPair.RefuseTwo.beside_a_refusal IVPair.RefuseTwo.refused_by_origin
+uses ChunkMany "$hap" 'ChunkWorld\.phist_c' "From IVPair Require ChunkFacts ChunkTwo." \
+  IVPair.ChunkFacts.one_body IVPair.ChunkFacts.moment_body IVPair.ChunkTwo.chunks_beside IVPair.ChunkTwo.chunks_told
 
 finish_checks

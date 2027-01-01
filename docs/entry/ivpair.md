@@ -33,6 +33,9 @@
 <!-- entry results-proved 1489 -->
 - DELTA-D1-A（多个客户端的拒绝语义，支撑工作）：nginx 代理与每条连接对面的 nginx 源站都可以拒绝请求，客户端数量不限，共享连接池（`RefuseWorld.phist_r`）。代理拒绝时不借用、不改动任何上游连接（`PoolRefuse.refusal_apart`）；源站拒绝的是哪个客户端的第几个请求，由代理的借出记录确定（`RefuseWorld.or_refusal_of`，前提是没有请求以 HTTP/0.9 形式读完并且请求都能转发）。每个最终响应恰好有一个产生者，代理自己或某条连接上的某个响应，任意中间时刻都能读出，以后不变（`RefuseWorld.made_known`、`RefuseWorld.made_one`、`RefuseFacts.answered_stays`）；写给客户端的每个字节都有自产、转发或改写的说明（`RefuseFacts.each_octet`）。不含拒绝的旧执行原样嵌入（`RefuseWorld.phist_wide`）。两种拒绝各有多客户端实例（`RefuseTwo.beside_a_refusal`、`RefuseTwo.refused_by_origin`）。没有证明这些执行无失步。见 [`delta-d1-a.md`](delta-d1-a.md)。
 
+<!-- entry results-proved 1489 -->
+- DELTA-D1-B（多个客户端的分块请求语义，支撑工作）：D1-A 的共同历史中，客户端还可以用分块发送正文（`ChunkWorld.phist_c`，旧执行原样嵌入：`ChunkWorld.phist_chunks`）。代理边读边解码，读完以后才借用上游连接并以定长写出，没有 `Transfer-Encoding`，也没有 trailer（`ChunkFacts.proxy_wrote`）；源站读完的请求经借出记录对回客户端、请求次序与内容（`ChunkFacts.one_body`，前提是分块内容短于 $2^{63}$ 字节，DELTA-O41）。正文未完时没有借用连接，也没有写出任何字节（`ChunkFacts.mid_body`）。一个执行中同时有完整的分块交换、停在正文中间的客户端与连接复用（`ChunkTwo.chunks_beside`）。没有证明这些执行无失步。见 [`delta-d1-b.md`](delta-d1-b.md)。
+
 <!-- entry roadmap-done 2076 -->
 | 具体实现验证 IV-XV（IV1200–IV1244） | 验收为 A，`WholeSafe.whole_safe` 冻结为第二个实现组合的安全定理：nginx 接 nginx 的 SD 2.0 映射覆盖与安全证明。第一步是上游连接与代理内部，第二步接上独立的客户端。验收后消除了代理与源站正文计数的条件（IV-O600、DELTA-O13）。登记的 IV-O603、IV-O604 由 IV-XVII、IV-XVI 完成，IV-O601、IV-O602 推迟 | `implementations/pair/`、[`iv-xv.md`](iv-xv.md) |
 
@@ -65,6 +68,7 @@
 | 多客户端联合执行与实际取材 DELTA-V-B | 执行域内每个执行的联合 SD 执行，没有失步；双客户端实例满足前提；实际取材与 `Registers` 五项；给 SK 的接口。nginx 连接池方向此后由 SK 的具体问题驱动 | `implementations/pair/`、[`delta-v.md`](delta-v.md#handover) |
 | 去掉上游请求的严格文法前提 DELTA-V-C | DELTA-O52 剩余义务的一部分：多客户端的无失步、`Registers` 与实际来源不再要求代理写出的请求严格，也不要求上游的消息文本保持连接；SK-II-B 的两项逐连接条件已证，跨客户端归属对模型的每个执行成立 | `implementations/whole/`、[`delta-v.md`](delta-v.md#v-c) |
 | 多客户端拒绝语义 DELTA-D1-A | 评审为 A−，D1-A-F01、F02 已整改（2027-01-01）。代理与源站的拒绝进入多客户端执行；被拒绝请求的身份（源站拒绝时有条件）、错误页由谁产生、每个字节的来源，能从每个时刻的状态读出；旧执行原样嵌入；两种拒绝各有多客户端实例；SD 2.2 六项接口逐项核对。余下 DELTA-O65 至 O68 | `implementations/pair/`、[`delta-d1-a.md`](delta-d1-a.md) |
+| 多客户端分块请求语义 DELTA-D1-B | 待用户评审。分块正文进入含拒绝与连接池的共同历史；客户端发送、代理读取、代理写出、源站读取四处分别可提取，已读完的请求互相对应；默认配置下上游请求总是定长；完整交换、未完前缀与连接复用在同一个实例中。余下 DELTA-O69、O70 | `implementations/pair/`、[`delta-d1-b.md`](delta-d1-b.md) |
 
 <!-- entry limitations-scope 3506 -->
 | 客户端、nginx、nginx 没有失步（IV-XV） | 只在函数模型上成立，执行域与 DELTA-II-B 相同。已删除两个连接总字节数前提。旧执行域包含于新执行域，尚未证明该包含关系为严格包含。只有一个客户端、一条客户端连接（IV-O601；多个客户端见 IV-XXII）。客户端按严格文法发请求，发送任意字节的客户端不在内（DELTA-O61）；代理到源站一侧已由 DELTA-III-D 去掉这个要求。代理与源站都没有正文计数的条件；响应正文的长度小于 $2^{63}$ 是源站角色自己的规则（DELTA-O13-D，见 [`delta-ii-a.md`](delta-ii-a.md#delta-o13)）。不含分块、以关闭定界的响应、拒绝之后的错误响应（另见 IV-XVII 与 IV-XIX）与 HTTP/0.9 形式的请求。响应的来源是模型在写出时记下的，它与 C 程序实际生成过程的对应是前提（IV-O606，见 [`iv-xvi.md`](iv-xvi.md)）；以冻结的 SD 2.0 为基线。101 与隧道在模型之外，所以两个 nginx “没有离开 HTTP”是模型范围。清单见 [`iv-xv.md`](iv-xv.md) 第七节 |
@@ -83,6 +87,9 @@
 
 <!-- entry limitations-scope 3511 -->
 | 多个客户端的拒绝语义（DELTA-D1-A） | nginx 函数模型，只有执行模型与事实，没有“拒绝执行无失步”的结论。模型允许拒绝，不表示程序一定拒绝；规则、上限与错误页文本的依据同 DELTA-III-B。机制前提 `PoolView.Alone`。确定“被源站拒绝的是哪个客户端的请求”另需 `No_nine`、`Passable`（两者都约束所有客户端）以及源站当前的请求不是 HTTP/0.9 形式，尚未由模型推出（DELTA-O65）。HTTP/0.9 形式的请求在联合执行中是否可达尚未确定（DELTA-O68）。SD 2.2 的组合接口只有一条客户端连接，这些执行还不能整体写成它的执行（DELTA-O66-A、O66-B）。源站拒绝之后连接不再放回连接池，只有实例（DELTA-O67）。见 [`delta-d1-a.md`](delta-d1-a.md) |
+
+<!-- entry limitations-scope 3511 -->
+| 多个客户端的分块请求语义（DELTA-D1-B） | nginx 函数模型，默认的请求缓冲。只有执行模型与事实，没有“无失步”或“所有正文一致”的结论（DELTA-O70）。对应定理限于源站已读完的请求，并以分块内容短于 $2^{63}$ 字节为条件（DELTA-O41）。关闭 `proxy_request_buffering` 时代理可以边读边以分块写出，不在模型内。正文被拒绝只有代理一层的实例，联合执行中是否可达尚未核对（DELTA-O69）。没有 trailer 非空的实例。机制前提 `PoolView.Alone`。见 [`delta-d1-b.md`](delta-d1-b.md) |
 
 <!-- entry limitations-scope 3512 -->
 | 多个客户端共享上游连接的执行语义（DELTA-V） | nginx 函数模型，HTTP/1.1，不含错误页（见上一行）、分块的上游请求与升级；HAProxy 没有做。`PoolView.Alone` 与 C 程序的对应来自源码阅读。客户端按严格文法发请求。没有失步与 `Registers` 的结论限于 `PoolWide.Fit_any`：客户端连接上的消息文本说明连接保持（没有从基线推出），SD 2.1 一侧的服务器等级取 `Must`；对代理写给源站的请求没有要求。跨客户端归属的结论（`PoolApart.pool_apart`）不需要这两项，但只说归属，不说边界一致，也不给出 `Registers`。实际取材是模型的取材，不是 C 程序内存中的取材；nginx 重写的头部字段允许取自头部的任何位置；只决定读多远的字节不算取材。单客户端的嵌入是单向的，连接建立之前源站的状态不要求相同。见 [`delta-v.md`](delta-v.md) 第四至第六节 |
@@ -120,6 +127,9 @@
 <!-- entry architecture-relations 7105 -->
 | 多客户端执行模型（DELTA-V）→ 含拒绝的多客户端执行（DELTA-D1-A） | 嵌入无前提，状态相同；去掉拒绝后回到原模型，前提 `No_nine`；函数模型 | `RefuseWorld.phist_wide`、`PoolRefuse.unrefused`；见证 `RefuseTwo.beside_a_refusal`、`RefuseTwo.refused_by_origin` | 代理用 `NgxProxyWide.pwide`，源站用 `NgxRefuse.wide`，没有新的程序规则；不接 SD，见 [`delta-d1-a.md`](delta-d1-a.md) |
 
+<!-- entry architecture-relations 7105 -->
+| 含拒绝的多客户端执行（DELTA-D1-A）→ 含客户端分块请求的多客户端执行（DELTA-D1-B） | 嵌入无前提，状态相同；新的步骤只在代理的客户端一侧，以 `Sendable` 为前提；函数模型 | `ChunkWorld.phist_chunks`、`ChunkWorld.new_is_proxy`；见证 `ChunkTwo.chunks_beside` | 代理用 `NgxProxyChunk.pbody`，源站用 `NgxChunk.body_step`，没有新的程序规则；不接 SD，见 [`delta-d1-b.md`](delta-d1-b.md) |
+
 <!-- entry guide-concepts 6026 -->
 | 各自数出的归属 | [`iv-xv.md`](iv-xv.md) | 客户端只用自己的计数决定响应属于哪个请求，代理用自己的记录。两者相同是定理，不能由一方继承另一方的结果 |
 
@@ -131,6 +141,9 @@
 
 <!-- entry guide-concepts 6031 -->
 | 响应由谁产生 | [`delta-d1-a.md`](delta-d1-a.md) | 代理自产，或者由某条连接上的第几个响应产生。由写出响应的那一步记下，不看错误页的内容；还没有响应时，没有产生者 |
+
+<!-- entry guide-concepts 6031 -->
+| 四处正文 | [`delta-d1-b.md`](delta-d1-b.md) | 客户端发送的、代理读到并解码的、代理写出的、源站读到的，各由自己的记录读出。它们相符是定理，上游的格式不能由客户端的格式推断 |
 
 <!-- entry guide-paths 8435 -->
 - [`iv-xv.md`](iv-xv.md)：客户端、nginx 代理、nginx 源站没有 SD 2.0 失步。先读第一节的前提与第五节的覆盖表。代码先读 `implementations/pair/PairLined.v` 的 `Lined`，再读 `ClientRun.v` 的 `wstep` 与 `client_facts`，然后读 `WholeSafe.v` 开头的说明，最后读 `WholeWit.v`。
@@ -164,6 +177,9 @@
 
 <!-- entry guide-paths 8446 -->
 - [`delta-d1-a.md`](delta-d1-a.md)：多个客户端共享连接时的拒绝。先读第一节与第四节。代码先读 `RefuseWorld.v` 的 `pstep_r` 与 `made_by`，再读 `RefuseFacts.v` 的 `gives`，最后读 `RefuseTwo.v` 的两个定理陈述。
+
+<!-- entry guide-paths 8446 -->
+- [`delta-d1-b.md`](delta-d1-b.md)：多个客户端的分块请求。先读第一节与第七节。代码先读 `ChunkWorld.v` 的 `pstep_c` 与 `Sendable`，再读 `ChunkFacts.v` 的 `one_body` 与 `mid_body`，最后读 `ChunkTwo.v` 的定理陈述。
 
 <!-- entry theorems-lines 3629 -->
 
@@ -386,3 +402,20 @@
 | `RefuseFacts.answered_one`、`RefuseFacts.answered_stays`、`RefuseFacts.not_yet` | 每个事务至多一个响应与一个产生者，以后不变；等待响应头部时没有产生者 | 同上 |
 | `RefuseFacts.gives_all`、`RefuseFacts.each_octet`、`RefuseFacts.refusal_own` | 写给客户端的每个字节都有来源说明；代理拒绝页的每个字节都是自产 | 同上；取材按函数模型定义 |
 | `RefuseTwo.beside_a_refusal`、`RefuseTwo.refused_by_origin` | 代理拒绝一个客户端，另一个客户端照常复用连接；源站在共享连接上拒绝，代理转发错误页并关闭连接 | 具体执行 |
+
+## 多个客户端的分块请求语义 DELTA-D1-B
+
+见 [`delta-d1-b.md`](delta-d1-b.md)。nginx 代理与 nginx 源站的函数模型，默认的请求缓冲；机制前提 `PoolView.Alone`。没有无失步的结论。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `ChunkWorld.phist_chunks`、`ChunkWorld.step_kinds_c` | D1-A 的执行原样嵌入；新模型的一步要么是旧步骤，要么是分块步骤 | `RefuseWorld.phist_r`；`ChunkWorld.phist_c` |
+| `ChunkWorld.new_is_proxy`、`ChunkWorld.no_origin_chunk` | 新的步骤只在代理的客户端一侧；源站从不进入分块读取 | 函数模型的契约、上游名字非空、`ChunkWorld.Sendable` |
+| `ChunkWorld.sendable_sized`、`ChunkFacts.sendable_told` | `Sendable` 归结为分块内容短于 $2^{63}$ 字节，客户端每条消息的内容如此即可 | 配置的上游名字能写进字段行 |
+| `PoolChunk.chunk_apart`、`PoolChunk.body_loans` | 读分块正文不改动连接、借出记录与其他客户端；借出记录仍确定上游请求为谁发出 | 代理的执行 |
+| `ChunkFacts.client_read` | 代理读完的第 i 个请求就是客户端发出的第 i 个，起点、长度与内容相同 | 函数模型的契约 |
+| `ChunkFacts.proxy_wrote`、`ChunkFacts.origin_read`、`ChunkFacts.one_body` | 上游请求是定长，没有 trailer；源站读完的请求对回借出记录、客户端、请求次序与内容 | 同 `new_is_proxy` |
+| `ChunkFacts.mid_body`、`ChunkFacts.moment_body` | 正文未完时：已解码的内容与位置、是第几个请求；没有借用连接，没有写出；已有的最终响应由代理自产 | 函数模型的契约；任意时刻 |
+| `PoolChunk.stopped_unsent`、`PoolChunk.cut_unsent` | 停止或拒绝读取以后，这个请求永远不会有上游字节 | 代理的执行 |
+| `ChunkTwo.chunks_beside`、`ChunkTwo.chunks_told` | 一个客户端停在分块正文中间，另一个完成分块交换并复用连接；上面的一般定理用在它的终点 | 具体执行 |
+| `ChunkTwo.bad_beside` | 在同一个连接池上，又一个客户端的块长度不合法，代理以 400 拒绝，连接不变 | 代理一层的具体执行，不含客户端的规则 |

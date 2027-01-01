@@ -55,15 +55,21 @@ Module NF := DMNginx.NgxFacts.
 Module PW := DMNgxProxy.NgxProxyWide.
 
 (** ** The last request on each connection, in the executions of [PoolView] *)
-Theorem shape_all cd host s c : mrun cd (zs host) s -> exists t, Held_by s c t /\ forall u, nth_error (m_cs s) c = Some u -> Shape t u.
+(** [Lies]: the requests on [c] lie one behind the other, and the last is the
+    one that is written now.  One step keeps it, whatever steps were before,
+    if no two clients have one connection ([Single]). *)
+Definition Lies (s : mst) (c : nat) : Prop := exists t, Held_by s c t /\ forall u, nth_error (m_cs s) c = Some u -> Shape t u.
+Lemma lies_start c : Lies m0 c.
+Proof. exists None. split; [right; split; [intros k; discriminate|reflexivity]|intros u E; destruct c; discriminate E]. Qed.
+Lemma lies_step cd host s c k p' : Single s -> X.pstep cd (zs host) (as_one s k) p' -> Alone s k p' -> Lies s c -> Lies (after s k p') c.
 Proof.
-  induction 1 as [|s k p' R (t & Hb & Hc) S Al]; [exists None; split; [right; split; [intros k; discriminate|reflexivity]|intros u E; destruct c; discriminate E]|].
-  destruct (held_next cd host _ _ _ _ _ R S Al Hb) as (H1 & H2). destruct (has_or cd host _ _ _ c S) as [Ha|(N & N')].
+  intros R S Al (t & Hb & Hc).
+  destruct (held_next_by _ _ _ _ _ R Al Hb) as (H1 & H2). destruct (has_or cd host _ _ _ c S) as [Ha|(N & N')].
   - exists (only c (X.p_tx p')). split; [exact (H1 Ha)|]. cbn [after m_cs]. intros u' Eu'.
     assert (On : X.tx_on (q_tx (m_cl s k)) = Some c \/ X.tx_on (q_tx (m_cl s k)) = None) by (destruct Ha as [O|(O & _)]; auto).
     assert (Bf : forall u, nth_error (m_cs s) c = Some u -> Shape (moved 0 (q_tx (m_cl s k))) u).
-    { intros u Eu. pose proof (Hc _ Eu) as Q. destruct On as [O|O]; [now rewrite <- (held_one cd host _ _ _ _ R Hb O)|]. refine (shape_tx _ _ _ Q _ _); [|rewrite (moved_off _ O); discriminate].
-      destruct Ha as [O2|(_ & O2)]; [congruence|]. rewrite (held_free cd host _ _ _ _ _ R S Al Hb O O2). discriminate. }
+    { intros u Eu. pose proof (Hc _ Eu) as Q. destruct On as [O|O]; [now rewrite <- (held_one_by _ _ _ _ R Hb O)|]. refine (shape_tx _ _ _ Q _ _); [|rewrite (moved_off _ O); discriminate].
+      destruct Ha as [O2|(_ & O2)]; [congruence|]. rewrite (held_free_by _ _ _ _ _ Al Hb O O2). discriminate. }
     assert (Q1 : Shape (moved 0 (X.p_tx p')) u').
     { destruct (pick_step cd (zs host) c (as_one s k) p' S Ha) as [Q|Q].
       - assert (Q1 := f_equal X.p_cs Q). assert (Q2 := f_equal X.p_tx Q). cbn [pick X.p_cs X.p_tx as_one] in Q1, Q2. rewrite (con_there _ _ _ Eu') in Q1. unfold con_at in Q1. destruct (nth_error (m_cs s) c) as [u|] eqn:Eu; [|discriminate Q1]. injection Q1 as ->. rewrite Q2. exact (Bf _ eq_refl).
@@ -74,6 +80,8 @@ Proof.
     destruct Or as [->|Or]; [|rewrite Eu', Q in Or; assert (Cv : X.closed v = v) by congruence; rewrite Cv; exact (Hc _ Q)]. destruct (Hc _ Q) as (A1 & A2). split; [|exact A2].
     destruct A1 as (l & a & q & X1 & _). exists l, a, q. split; [exact X1|]. split; discriminate.
 Qed.
+Theorem shape_all cd host s c : mrun cd (zs host) s -> Lies s c.
+Proof. induction 1 as [|s k p' R IH S Al]; [apply lies_start|exact (lies_step _ _ _ _ _ _ (run_single _ _ _ R) S Al IH)]. Qed.
 
 Section WORLD.
 Variables (cc : nat -> ccfg) (cd1 cd2 : D.code) (hostv : bytes).
@@ -193,12 +201,14 @@ Proof.
 Qed.
 
 (** ** A refusal by an origin (D1-03, D1-04) *)
-Lemma or_before w c : Basic_r w -> ~ NR.Closing (w_or w c) -> O.origin_run cd2 (w_or w c).
+Lemma open_run s : NR.wide_run cd2 (sized_step cd2) s -> ~ NR.Closing s -> O.origin_run cd2 s.
 Proof.
-  intros B N. destruct (NR.wide_split _ _ (RJ.sized_wide cd2) _ (br_or _ B c)) as [R|(_ & _ & _ & _ & _ & C & _)]; [|contradiction]. induction R as [|s s' _ IH S]; [constructor|]. 
+  intros W N. destruct (NR.wide_split _ _ (RJ.sized_wide cd2) _ W) as [R|(_ & _ & _ & _ & _ & C & _)]; [|contradiction]. clear W. induction R as [|s s' _ IH S]; [constructor|].
   refine (O.ORS _ _ _ (IH _) S). intros C. apply N. destruct (RJ.sized_wide _ _ _ S) as [Sd|(h & b & u & A)]; [exact (proj1 (NR.side_closing _ _ _ Sd C))|].
   exfalso. destruct C as (o & E & Ho & _). destruct A. subst a. cbn in E. injection E as <-. discriminate Ho.
 Qed.
+Lemma or_before w c : Basic_r w -> ~ NR.Closing (w_or w c) -> O.origin_run cd2 (w_or w c).
+Proof. intros B. exact (open_run _ (br_or _ B c)). Qed.
 Lemma last_open s s' : NR.last cd2 s s' -> ~ NR.Closing s.
 Proof. intros L (o & E & _ & _ & So & _). destruct L; cbn in E; injection E as <-; discriminate So. Qed.
 (** The refusal: one whole final response, the last of that connection, for

@@ -169,14 +169,18 @@ Proof.
 Qed.
 
 (** ** The body on its way to the server *)
+(** Said of the client side alone ([life_forms], [life_content]): many clients
+    have one pool of servers (pair/PoolChunk), and each has its own side. *)
+Lemma life_forms n l : client_run cd n -> In l (s_lives n) -> Form (l_at l) (l_end l) /\ (whole (l_end l) \/ exists v, c_ph (l_end l) = PEnd (E09 v)) /\ SameAsk (l_at l) (l_end l).
+Proof. intros C I. destruct (bo_lives _ (body_forms _ _ C) _ I) as (F & W). split; [exact F|]. split; [exact W|exact (he_lives _ (heads_run _ _ C) _ I)]. Qed.
 Lemma read_forms s l : pbody_run s -> In l (s_lives (p_n s)) -> Form (l_at l) (l_end l) /\ (whole (l_end l) \/ exists v, c_ph (l_end l) = PEnd (E09 v)) /\ SameAsk (l_at l) (l_end l).
-Proof. intros R I. pose proof (pbody_client_run _ R) as C. destruct (bo_lives _ (body_forms _ _ C) _ I) as (F & W). split; [exact F|]. split; [exact W|exact (he_lives _ (heads_run _ _ C) _ I)]. Qed.
+Proof. intros R. exact (life_forms _ _ (pbody_client_run _ R)). Qed.
 (** What the writer takes as the body is the content of the request: the
     octets at its content places, in their order, and no other. *)
-Theorem sent_content s l o W p x : pbody_run s -> In l (s_lives (p_n s)) -> o_c o = l_end l -> o_at o = Some (l_at l) -> c_ph (l_end l) = PEnd (EAcc W p x) ->
+Theorem life_content n l o W p x : client_run cd n -> In l (s_lives n) -> o_c o = l_end l -> o_at o = Some (l_at l) -> c_ph (l_end l) = PEnd (EAcc W p x) ->
   body_octs o = map (fun z => nth (Z.to_nat z) W 0%Z) (content_places (l_at l) W) /\ body_octs o = x /\ Z.max 0 (up_len o) = Z.of_nat (length x) /\ body_chunked o = chunked (l_at l).
 Proof.
-  intros R I Eo Ea Ep. pose proof (content_whole _ _ _ _ _ _ (pbody_client_run _ R) I Ep) as Cw. destruct (read_forms _ _ R I) as (F & _ & (Rq & _)). rewrite <- Cw.
+  intros R I Eo Ea Ep. pose proof (content_whole _ _ _ _ _ _ R I Ep) as Cw. destruct (life_forms _ _ R I) as (F & _ & (Rq & _)). rewrite <- Cw.
   assert (Ch : body_chunked o = chunked (l_at l)) by (unfold body_chunked, chunked; rewrite Eo; destruct Rq as [->|(r & ->)]; reflexivity). assert (Cl : Q.rq_cl (c_rq (l_end l)) = Q.rq_cl (c_rq (l_at l))) by (destruct Rq as [->|(r & ->)]; reflexivity).
   assert (B : body_octs o = x).
   { assert (Es : stands (l_end l) = p) by (unfold stands; rewrite Ep; reflexivity). unfold body_octs. rewrite Ch, Eo, Ea, Es, Ep. destruct F as [v Pv Q|k _ Pk _|W1 p1 x1 C Pk _ _ _|e _ Pe N _|k _ Pk _ _ _ _ _|W1 p1 x1 C Pk L Q L' O]; try congruence.
@@ -185,6 +189,9 @@ Proof.
   split; [exact B|]. split; [exact B|]. split; [|exact Ch]. unfold up_len. rewrite B, Ch, Eo, Cl. destruct F as [v Pv Q|k _ Pk _|W1 p1 x1 C Pk _ _ _|e _ Pe N _|k _ Pk _ _ _ _ _|W1 p1 x1 C Pk L Q L' O]; try congruence; rewrite C; [lia|].
   rewrite Pk in Ep. injection Ep as -> -> ->. rewrite O, wire_len by (unfold the_len in Q; lia). unfold the_len in Q. lia.
 Qed.
+Theorem sent_content s l o W p x : pbody_run s -> In l (s_lives (p_n s)) -> o_c o = l_end l -> o_at o = Some (l_at l) -> c_ph (l_end l) = PEnd (EAcc W p x) ->
+  body_octs o = map (fun z => nth (Z.to_nat z) W 0%Z) (content_places (l_at l) W) /\ body_octs o = x /\ Z.max 0 (up_len o) = Z.of_nat (length x) /\ body_chunked o = chunked (l_at l).
+Proof. intros R. exact (life_content _ _ _ _ _ _ (pbody_client_run _ R)). Qed.
 (** Every request to a server is for a request of the client that was read to
     its end. *)
 Theorem sent_read s k u m a : pbody_run s -> nth_error (p_cs s) k = Some u -> nth_error (u_att u) m = Some a -> a_no a < length (s_lives (p_n s)) /\

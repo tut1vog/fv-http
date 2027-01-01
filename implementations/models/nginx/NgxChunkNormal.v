@@ -87,11 +87,18 @@ Proof. intros S. exact (BOld _ _ _ (WBase _ _ _ _ (OSide _ _ _ S)) (side_resp _ 
 Lemma csides_run cd a b : body_run cd a -> csides cd a b -> body_run cd b.
 Proof. intros A. induction 1 as [|b c _ IH S|b c _ IH S]; [exact A|exact (BdRS _ _ _ IH (side_body _ _ _ S))|exact (BdRS _ _ _ IH (BChunk _ _ _ S))]. Qed.
 
+(** The codes of these executions, with the values of ngx_http_set_keepalive
+    left open. *)
+Definition coded (K : SE.kept -> Prop) (L : SE.copied -> Prop) : code := Code Q.conf_default gHost (gCall 1001) (gDisp gT) gPrh gKeep (fun i => i = SI.new_request) K L (fun _ => False) [].
+(** No step up to the end of a body needs more of them, so these parts are
+    there for each. *)
+Section ANY.
+Variables (K0 : SE.kept -> Prop) (L0 : SE.copied -> Prop).
 Lemma lift_head a b lf sn rs mo kp bg at0 tb nx out g w t ls E F : quiet Quick a b ->
-  sides cdc (N (Some (Obj a false lf sn rs mo kp bg at0 tb)) nx out false g w t c0 ls E F) (N (Some (Obj b false lf sn rs mo kp bg at0 tb)) nx out false g w t c0 ls E F).
+  sides (coded K0 L0) (N (Some (Obj a false lf sn rs mo kp bg at0 tb)) nx out false g w t c0 ls E F) (N (Some (Obj b false lf sn rs mo kp bg at0 tb)) nx out false g w t c0 ls E F).
 Proof.
   intros R. induction R as [s|s s' s'' S P G R IH]; [apply Sd0|]. refine (sides_app _ _ _ _ (SdS _ _ _ _ (Sd0 _ _) _) IH).
-  pose proof (NRead cdc s s' lf sn rs mo kp bg at0 tb nx out g w t c0 ls E F [] S P ltac:(rewrite app_nil_r; exact G) eq_refl) as X. rewrite app_nil_r in X. exact X.
+  pose proof (NRead (coded K0 L0) s s' lf sn rs mo kp bg at0 tb nx out g w t c0 ls E F [] S P ltac:(rewrite app_nil_r; exact G) eq_refl) as X. rewrite app_nil_r in X. exact X.
 Qed.
 (** Up to the body: the handler has called the reader or the discarder. *)
 Definition cstate (o : obj) (g : list Z) (k : ctl) (ls : list life) (F : list oct_ev) : st := N (Some o) None [] false g [] false k ls [] F.
@@ -101,38 +108,50 @@ Record Start (w : list Z) (m0 : cst) (q : Q.req) (lh : list S.line) (tr : list c
   st_got : got (c_ph m0) = w; st_at : stands m0 = 54%Z; st_ch : chunked m0 = true; st_ch1 : Q.rq_ch (c_rq m0) = 1%Z; st_meth : forall p, Meth (St p q lh tr) wpost; st_line : LineShown q wline; st_ls : lh = cls; st_ch2 : Q.rq_ch q = 1%Z }.
 Definition cobj (w : list Z) (m0 : cst) (p : phase) (q : Q.req) (lh : list S.line) (tr : list call) (lf sn : bool) (rs : bytes) (mo kp : bool) : obj :=
   Obj (St p q lh tr) true lf sn rs mo kp (start_in [] w fresh0) (Some m0) w.
-Theorem to_reader w h : HeadRead w -> exists m0 q lh tr, Start w m0 q lh tr /\ csides cdc s0 (cstate (cobj w m0 (PChunk (k0 w)) q lh tr true false [] false true) w (catch h) [] []).
+Theorem to_reader w h : HeadRead w -> exists m0 q lh tr, Start w m0 q lh tr /\ csides (coded K0 L0) s0 (cstate (cobj w m0 (PChunk (k0 w)) q lh tr true false [] false true) w (catch h) [] []).
 Proof.
   intros (hd & k & q & lh & tr & R & G & Kr & Ch & Bo & Sm & Mt & Ln & Ls). exists (St (PClose hd k) q lh tr), (with_keep q 1), lh, (tr ++ [CaClose]). split.
   - split; [exact G|exact Sm|unfold chunked; cbn [c_rq]; rewrite Ch; reflexivity|exact Ch|intros p; apply Mt|destruct Ln as (f & a & e & L); exists f, a, e; exact L|exact Ls|exact Ch].
-  - eapply CsS; [|apply NCall; reflexivity]. eapply CsC; [|pose proof (CHandler cdc hd k q lh tr true false [] false false (start_in [] w fresh0) None w None [] w [] false c0 [] [] [] 1 Kr Ch eq_refl) as X; cbv zeta in X; rewrite Bo in X; exact X].
+  - eapply CsS; [|apply NCall; reflexivity]. eapply CsC; [|pose proof (CHandler (coded K0 L0) hd k q lh tr true false [] false false (start_in [] w fresh0) None w None [] w [] false c0 [] [] [] 1 Kr Ch eq_refl) as X; cbv zeta in X; rewrite Bo in X; exact X].
     apply sides_c. refine (sides_app _ _ _ _ _ (lift_head _ _ true false [] false false (start_in [] w fresh0) None w None [] w [] false [] [] [] R)).
-    eapply SdS; [apply Sd0|]. refine (NNew cdc None [] [] [] false c0 [] [] [] _ w _ eq_refl). apply (StFirst cdc SI.new_request); [reflexivity|]. repeat split.
+    eapply SdS; [apply Sd0|]. refine (NNew (coded K0 L0) None [] [] [] false c0 [] [] [] _ w _ eq_refl). apply (StFirst (coded K0 L0) SI.new_request); [reflexivity|]. repeat split.
 Qed.
 Lemma one_part w m0 q lh tr h c c' F : BSC.KStep c c' -> BSC.k_w c = w -> BSC.k_w c' = w -> (BSC.k_out c' = BSC.k_out c \/ held_in c + BSC.k_sz c <= max_body)%Z ->
-  chunk cdc (cstate (cobj w m0 (PChunk c) q lh tr true false [] false true) w (catch h) [] F) (cstate (cobj w m0 (PChunk c') q lh tr true false [] false true) w (catch h) [] (F ++ took 0 h (stands_k c) (stands_k c'))).
+  chunk (coded K0 L0) (cstate (cobj w m0 (PChunk c) q lh tr true false [] false true) w (catch h) [] F) (cstate (cobj w m0 (PChunk c') q lh tr true false [] false true) w (catch h) [] (F ++ took 0 h (stands_k c) (stands_k c'))).
 Proof.
-  intros S W W' L. pose proof (CBody cdc (St (PChunk c) q lh tr) (St (PChunk c') q lh tr) false [] false true (start_in [] w fresh0) m0 w None [] w [] false (catch h) [] [] F []) as X.
+  intros S W W' L. pose proof (CBody (coded K0 L0) (St (PChunk c) q lh tr) (St (PChunk c') q lh tr) false [] false true (start_in [] w fresh0) m0 w None [] w [] false (catch h) [] [] F []) as X.
   cbn [c_ph got] in X. rewrite W, W', !app_nil_r in X. unfold came in X. rewrite Z.ltb_irrefl in X. refine (X (SChunk _ _ _ _ _ _ _ _ _ _ _ S) eq_refl _ _ _ (work_in h)); [eexists; reflexivity|left; eexists; reflexivity|intros _; exact L].
 Qed.
 Definition cend (w : list Z) : phase := PEnd (EAcc w 66 chi).
 Lemma small_part : (held_in (k1 cfull) + 2 <= max_body)%Z. Proof. vm_compute. discriminate. Qed.
-Lemma last_part m0 q lh tr h F : stands m0 = 54%Z -> chunk cdc (cstate (cobj cfull m0 (PChunk (k2 cfull)) q lh tr true false [] false true) cfull (catch h) [] F) (cstate (cobj cfull m0 (cend cfull) q lh tr true false [] false true) cfull (catch h) [] (F ++ [Took 0 h 59 66])).
+Lemma last_part m0 q lh tr h F : stands m0 = 54%Z -> chunk (coded K0 L0) (cstate (cobj cfull m0 (PChunk (k2 cfull)) q lh tr true false [] false true) cfull (catch h) [] F) (cstate (cobj cfull m0 (cend cfull) q lh tr true false [] false true) cfull (catch h) [] (F ++ [Took 0 h 59 66])).
 Proof.
-  intros A. pose proof (CBody cdc (St (PChunk (k2 cfull)) q lh tr) (St (cend cfull) q lh tr) false [] false true (start_in [] cfull fresh0) m0 cfull None [] cfull [] false (catch h) [] [] F []) as X.
+  intros A. pose proof (CBody (coded K0 L0) (St (PChunk (k2 cfull)) q lh tr) (St (cend cfull) q lh tr) false [] false true (start_in [] cfull fresh0) m0 cfull None [] cfull [] false (catch h) [] [] F []) as X.
   cbn [c_ph got cend k2 BSC.k_w] in X. rewrite !app_nil_r in X. unfold came in X. rewrite Z.ltb_irrefl in X. refine (X _ eq_refl _ _ _ (work_in h)); [exact (SChunkEnd _ _ _ _ _ _ (k2 cfull) 65 0 q lh tr k2_done)|eexists; reflexivity|right; do 3 eexists; reflexivity|].
   intros _. cbn [c_ph cend]. rewrite A. vm_compute. discriminate.
 Qed.
 Definition cevents (h : how) : list oct_ev := [Took 0 h 54 57; Took 0 h 57 59; Took 0 h 59 66].
 Definition cback (h : how) : ctl := with_call c1 (Back h).
 (** The body is through, and the handler goes on. *)
-Theorem to_end h : exists m0 q lh tr, let s1 := St (cend cfull) q lh tr in Start cfull m0 q lh tr /\
-  csides cdc s0 (cstate (Obj s1 true false false [] false true (start_in [] cfull fresh0) (Some m0) cfull) cfull (cback h) [Life (start_in [] cfull fresh0) m0 s1 cfull cfull] (cevents h)).
+Theorem to_end_any h : exists m0 q lh tr, let s1 := St (cend cfull) q lh tr in Start cfull m0 q lh tr /\
+  csides (coded K0 L0) s0 (cstate (Obj s1 true false false [] false true (start_in [] cfull fresh0) (Some m0) cfull) cfull (cback h) [Life (start_in [] cfull fresh0) m0 s1 cfull cfull] (cevents h)).
 Proof.
   destruct (to_reader cfull h full_head) as (m0 & q & lh & tr & St0 & R). exists m0, q, lh, tr. cbv zeta. split; [exact St0|].
-  eapply CsS; [|refine (NBodyEnd cdc (St (cend cfull) q lh tr) false [] false true (start_in [] cfull fresh0) m0 cfull None [] cfull [] false (catch h) [] [] (cevents h) _ (work_in h)); do 3 eexists; reflexivity].
+  eapply CsS; [|refine (NBodyEnd (coded K0 L0) (St (cend cfull) q lh tr) false [] false true (start_in [] cfull fresh0) m0 cfull None [] cfull [] false (catch h) [] [] (cevents h) _ (work_in h)); do 3 eexists; reflexivity].
   refine (CsC _ _ _ _ (CsC _ _ _ _ (CsC _ _ _ _ R (one_part cfull m0 q lh tr h _ _ [] (to_k1 _ (or_introl eq_refl)) eq_refl eq_refl (or_introl eq_refl))) (one_part cfull m0 q lh tr h _ _ _ (to_k2 _ (or_introl eq_refl)) eq_refl eq_refl (or_intror small_part))) (last_part m0 q lh tr h _ (st_at _ _ _ _ _ St0))).
 Qed.
+(** In the middle of the body: one octet of the content was given to the
+    handler, and the other waits in the buffer.  The client is still there. *)
+Definition halfway (m0 : cst) (q : Q.req) (lh : list S.line) (tr : list call) : st := cstate (cobj cpart m0 (PChunk (kh cpart)) q lh tr true false [] false true) cpart (catch Processed) [] [Took 0 Processed 54 57; Took 0 Processed 57 58].
+Theorem to_halfway : exists m0 q lh tr, Start cpart m0 q lh tr /\ csides (coded K0 L0) s0 (halfway m0 q lh tr).
+Proof.
+  destruct (to_reader cpart Processed part_head) as (m0 & q & lh & tr & St0 & R). exists m0, q, lh, tr. split; [exact St0|].
+  exact (CsC _ _ _ _ (CsC _ _ _ _ R (one_part cpart m0 q lh tr Processed _ _ [] (to_k1 _ (or_intror (or_introl eq_refl))) eq_refl eq_refl (or_introl eq_refl))) (one_part cpart m0 q lh tr Processed _ _ _ to_kh eq_refl eq_refl (or_intror small_part))).
+Qed.
+End ANY.
+Theorem to_end h : exists m0 q lh tr, let s1 := St (cend cfull) q lh tr in Start cfull m0 q lh tr /\
+  csides cdc s0 (cstate (Obj s1 true false false [] false true (start_in [] cfull fresh0) (Some m0) cfull) cfull (cback h) [Life (start_in [] cfull fresh0) m0 s1 cfull cfull] (cevents h)).
+Proof. exact (to_end_any (fun _ => False) (fun x => x = ccop) h). Qed.
 
 (** ** What the content is *)
 Lemma content_two m0 w : chunked m0 = true -> stands m0 = 54%Z -> w = cfull \/ w = cpart \/ w = cbad -> content_places m0 w = [57; 58]%Z.
@@ -168,9 +187,9 @@ Definition HalfRead (s : st) : Prop := exists o m0, Stopped s o /\ o_at o = Some
   (RequestContentProcessed s 0 57 /\ RequestContentPending s 0 58) /\ (Covered (s_octs s) 0 Processed 54 /\ Classless s 54) /\ Untaken s 0 59 /\ Classless s 59.
 Theorem to_half : exists s, csides cdc s0 s /\ HalfRead s.
 Proof.
-  destruct (to_reader cpart Processed part_head) as (m0 & q & lh & tr & [A1 A2 A3 A4 A5 A6 A7 A8] & R).
+  destruct (to_halfway (fun _ => False) (fun x => x = ccop)) as (m0 & q & lh & tr & [A1 A2 A3 A4 A5 A6 A7 A8] & R).
   eexists. split.
-  - eapply CsS; [exact (CsC _ _ _ _ (CsC _ _ _ _ R (one_part cpart m0 q lh tr Processed _ _ [] (to_k1 _ (or_intror (or_introl eq_refl))) eq_refl eq_refl (or_introl eq_refl))) (one_part cpart m0 q lh tr Processed _ _ _ to_kh eq_refl eq_refl (or_intror small_part)))|apply NGone; [reflexivity|exact (work_in _)]].
+  - eapply CsS; [exact R|apply NGone; [reflexivity|exact (work_in _)]].
   - match goal with |- HalfRead ?s => assert (Pr : forall z, ContentPresent s 0 z <-> In z [57; 58]%Z) end.
     { intros z. rewrite <- (content_two _ cpart A3 A2 (or_intror (or_introl eq_refl))). apply present_in. eapply OfCur; [reflexivity|reflexivity|split; reflexivity|reflexivity|reflexivity]. }
     do 2 eexists. split; [split; [reflexivity|split; [split; reflexivity|right; right; left; reflexivity]]|]. split; [reflexivity|]. split; [eexists; reflexivity|]. do 3 (split; [reflexivity|]). split; [exact (content_two _ _ A3 A2 (or_intror (or_introl eq_refl)))|].
@@ -194,13 +213,16 @@ Qed.
 (** ** A body that is no body *)
 Definition wrefuse : resp := Resp 400 [x42; x61; x64] [] [] false [] [].
 Definition Refused (s : st) : Prop := exists o, s_cur s = Some o /\ c_ph (o_c o) = PEnd (EBody cbad) /\ o_keep o = false /\ s_lives s = [] /\ s_wire s = resp_text wpost wrefuse /\ s_resp s = [OutEv 0 true (resp_text wpost wrefuse) Whole].
-Theorem to_refusal : exists s, csides cdc s0 s /\ exists q lh tr m0, s = N (Some (Obj (St (PEnd (EBody cbad)) q lh tr) true true false [] false false (start_in [] cbad fresh0) (Some m0) cbad)) None [] false cbad [] false (ended (catch Processed)) [] [] [Took 0 Processed 54 57; Took 0 Processed 57 59] /\ forall p, Meth (St p q lh tr) wpost.
+(** The reader's last call, whatever the choices of [coded] are. *)
+Theorem to_bad K0 L0 : exists s1 s2, csides (coded K0 L0) s0 s1 /\ chunk (coded K0 L0) s1 s2 /\ exists q lh tr m0, s2 = N (Some (Obj (St (PEnd (EBody cbad)) q lh tr) true true false [] false false (start_in [] cbad fresh0) (Some m0) cbad)) None [] false cbad [] false (ended (catch Processed)) [] [] [Took 0 Processed 54 57; Took 0 Processed 57 59] /\ forall p, Meth (St p q lh tr) wpost.
 Proof.
-  destruct (to_reader cbad Processed bad_head) as (m0 & q & lh & tr & [A1 A2 A3 A4 A5 A6 A7 A8] & R). destruct k2_bad as (z & B).
-  eexists. split; [|exists q, lh, tr, m0; split; [reflexivity|exact A5]].
-  eapply CsC; [exact (CsC _ _ _ _ (CsC _ _ _ _ R (one_part cbad m0 q lh tr Processed _ _ [] (to_k1 _ (or_intror (or_intror eq_refl))) eq_refl eq_refl (or_introl eq_refl))) (one_part cbad m0 q lh tr Processed _ _ _ (to_k2 _ (or_intror (or_intror eq_refl))) eq_refl eq_refl (or_intror small_part)))|].
-  exact (CRefuse cdc (k2 cbad) _ 400 q lh tr false [] false true _ m0 cbad None [] cbad [] false (catch Processed) [] [] _ (CutBad _ _ _ _ B) (work_in _)).
+  destruct (to_reader K0 L0 cbad Processed bad_head) as (m0 & q & lh & tr & [A1 A2 A3 A4 A5 A6 A7 A8] & R). destruct k2_bad as (z & B).
+  do 2 eexists. split; [|split; [|exists q, lh, tr, m0; split; [reflexivity|exact A5]]].
+  - exact (CsC _ _ _ _ (CsC _ _ _ _ R (one_part _ _ cbad m0 q lh tr Processed _ _ [] (to_k1 _ (or_intror (or_intror eq_refl))) eq_refl eq_refl (or_introl eq_refl))) (one_part _ _ cbad m0 q lh tr Processed _ _ _ (to_k2 _ (or_intror (or_intror eq_refl))) eq_refl eq_refl (or_intror small_part))).
+  - exact (CRefuse (coded K0 L0) (k2 cbad) _ 400 q lh tr false [] false true _ m0 cbad None [] cbad [] false (catch Processed) [] [] _ (CutBad _ _ _ _ B) (work_in _)).
 Qed.
+Theorem to_refusal : exists s, csides cdc s0 s /\ exists q lh tr m0, s = N (Some (Obj (St (PEnd (EBody cbad)) q lh tr) true true false [] false false (start_in [] cbad fresh0) (Some m0) cbad)) None [] false cbad [] false (ended (catch Processed)) [] [] [Took 0 Processed 54 57; Took 0 Processed 57 59] /\ forall p, Meth (St p q lh tr) wpost.
+Proof. destruct (to_bad (fun _ => False) (fun x => x = ccop)) as (s1 & s2 & R & C & E). exists s2. split; [exact (CsC _ _ _ _ R C)|exact E]. Qed.
 Theorem chunk_refused : exists s, body_run cdc s /\ Refused s.
 Proof.
   destruct to_refusal as (s & R & q & lh & tr & m0 & -> & Mt). eexists. split.
@@ -213,9 +235,6 @@ Proof.
 Qed.
 
 (** ** The same octets, with more that a kept connection may leave *)
-(** The codes of these executions, with the values of ngx_http_set_keepalive
-    left open. *)
-Definition coded (K : SE.kept -> Prop) (L : SE.copied -> Prop) : code := Code Q.conf_default gHost (gCall 1001) (gDisp gT) gPrh gKeep (fun i => i = SI.new_request) K L (fun _ => False) [].
 Section MORE.
 Variables (K K' : SE.kept -> Prop) (L L' : SE.copied -> Prop).
 Hypothesis KK : forall x, K x -> K' x.

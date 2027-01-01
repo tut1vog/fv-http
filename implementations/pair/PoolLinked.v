@@ -20,7 +20,7 @@ From DMNginx Require NgxSide NgxFacts NgxOrigin NgxNormal.
 From DMNgxProxy Require NgxProxy NgxProxyFacts NgxProxyLife NgxProxyWide.
 From DMJoint Require Import NgxCorr NgxReadsAs PxReads ReqAgree RespAgree PartRead BodyFacts.
 From DMJoint Require PassOn.
-From IVPair Require Import ClientTexts ClientRun GoodText PoolView PoolAlone PoolPick PoolMade PoolSides PoolWorld.
+From IVPair Require Import ClientTexts ClientRun GoodText PoolView PoolLoans PoolAlone PoolPick PoolMade PoolSides PoolWorld.
 From IVPair Require ClientOwn.
 Import ListNotations.
 Local Open Scope list_scope.
@@ -98,10 +98,17 @@ Qed.
 (** ** Who has a connection *)
 Definition Held_by (s : mst) (c : nat) (t : option X.tx) : Prop :=
   (exists k, X.tx_on (q_tx (m_cl s k)) = Some c /\ t = moved 0 (q_tx (m_cl s k))) \/ ((forall k, X.tx_on (q_tx (m_cl s k)) <> Some c) /\ t = None).
+(** All that is asked of the state is that no two clients have one connection
+    ([Single]), so the same holds of executions with more steps
+    (ChunkWorld). *)
+Lemma held_one_by s c t k : Single s -> Held_by s c t -> X.tx_on (q_tx (m_cl s k)) = Some c -> t = moved 0 (q_tx (m_cl s k)).
+Proof. intros R [(j & O & ->)|(N & _)] Ok; [|destruct (N _ Ok)]. now rewrite (R _ _ _ O Ok). Qed.
 Lemma held_one s c t k : mrun cd1 (zs hostv) s -> Held_by s c t -> X.tx_on (q_tx (m_cl s k)) = Some c -> t = moved 0 (q_tx (m_cl s k)).
-Proof. intros R [(j & O & ->)|(N & _)] Ok; [|destruct (N _ Ok)]. now rewrite (po_one _ _ (pool_all _ _ _ R) _ _ _ O Ok). Qed.
+Proof. intros R. exact (held_one_by _ _ _ _ (run_single _ _ _ R)). Qed.
+Lemma held_free_by s c t k p' : Alone s k p' -> Held_by s c t -> X.tx_on (q_tx (m_cl s k)) = None -> X.tx_on (X.p_tx p') = Some c -> t = None.
+Proof. intros Al [(j & O & ->)|(_ & E)] N O'; [|exact E]. assert (j <> k) by congruence. destruct (proj2 (Al _ _ H O) O'). Qed.
 Lemma held_free s c t k p' : mrun cd1 (zs hostv) s -> X.pstep cd1 (zs hostv) (as_one s k) p' -> Alone s k p' -> Held_by s c t -> X.tx_on (q_tx (m_cl s k)) = None -> X.tx_on (X.p_tx p') = Some c -> t = None.
-Proof. intros R S Al [(j & O & ->)|(_ & E)] N O'; [|exact E]. assert (j <> k) by congruence. destruct (proj2 (Al _ _ H O) O'). Qed.
+Proof. intros _ _. exact (held_free_by _ _ _ _ _). Qed.
 Lemma after_at s k p' : m_cl (after s k p') k = Cl (X.p_n p') (X.p_tx p') (X.p_src p'). Proof. cbn. now rewrite Nat.eqb_refl. Qed.
 Lemma after_off s k p' j : j <> k -> m_cl (after s k p') j = m_cl s j. Proof. intros N. cbn. destruct (Nat.eqb_spec j k); [contradiction|reflexivity]. Qed.
 (** The client [k] has the connection now, or had it. *)
@@ -110,18 +117,22 @@ Lemma has_or s k p' c : X.pstep cd1 (zs hostv) (as_one s k) p' -> Has s k p' c \
 Proof.
   intros S. destruct (on_dec c (q_tx (m_cl s k))) as [O|O]; [left; left; exact O|]. destruct (on_dec c (X.p_tx p')) as [O'|O']; [|right; auto]. left. right. split; [|exact O']. destruct (on_from _ _ _ _ _ S O') as [Q|Q]; [contradiction|exact Q].
 Qed.
-Lemma held_next s c t k p' : mrun cd1 (zs hostv) s -> X.pstep cd1 (zs hostv) (as_one s k) p' -> Alone s k p' -> Held_by s c t ->
+Lemma held_next_by s c t k p' : Single s -> Alone s k p' -> Held_by s c t ->
   (Has s k p' c -> Held_by (after s k p') c (only c (X.p_tx p'))) /\
   (X.tx_on (q_tx (m_cl s k)) <> Some c -> X.tx_on (X.p_tx p') <> Some c -> Held_by (after s k p') c t /\ (t = None \/ nth_error (X.p_cs p') c = nth_error (m_cs s) c)).
 Proof.
-  intros R S Al Hb. split.
+  intros R Al Hb. split.
   - intros Ha. destruct (on_dec c (X.p_tx p')) as [O'|O'].
     + left. exists k. rewrite after_at. cbn [q_tx]. split; [exact O'|exact (only_on _ _ O')].
-    + right. split; [|exact (only_off _ _ O')]. intros j. destruct (Nat.eq_dec j k) as [->|N]; [rewrite after_at; exact O'|rewrite after_off by exact N]. intros Oj. destruct Ha as [O|(_ & O)]; [|contradiction]. exact (N (po_one _ _ (pool_all _ _ _ R) _ _ _ Oj O)).
+    + right. split; [|exact (only_off _ _ O')]. intros j. destruct (Nat.eq_dec j k) as [->|N]; [rewrite after_at; exact O'|rewrite after_off by exact N]. intros Oj. destruct Ha as [O|(_ & O)]; [|contradiction]. exact (N (R _ _ _ Oj O)).
   - intros N N'. destruct Hb as [(j & O & ->)|(Nn & ->)].
     + assert (Nj : j <> k) by (intros ->; contradiction). split; [left; exists j; rewrite after_off by exact Nj; auto|right; exact (proj1 (Al _ _ Nj O))].
     + split; [|auto]. right. split; [|reflexivity]. intros j. destruct (Nat.eq_dec j k) as [->|Nj]; [rewrite after_at; exact N'|rewrite after_off by exact Nj; apply Nn].
 Qed.
+Lemma held_next s c t k p' : mrun cd1 (zs hostv) s -> X.pstep cd1 (zs hostv) (as_one s k) p' -> Alone s k p' -> Held_by s c t ->
+  (Has s k p' c -> Held_by (after s k p') c (only c (X.p_tx p'))) /\
+  (X.tx_on (q_tx (m_cl s k)) <> Some c -> X.tx_on (X.p_tx p') <> Some c -> Held_by (after s k p') c t /\ (t = None \/ nth_error (X.p_cs p') c = nth_error (m_cs s) c)).
+Proof. intros R _. exact (held_next_by _ _ _ _ _ (run_single _ _ _ R)). Qed.
 
 (** ** What holds of all of them together *)
 Record Conn (w : world) (c : nat) : Prop := mkConn {

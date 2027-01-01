@@ -86,26 +86,45 @@ Proof.
 Qed.
 (** What the proxy takes for the body of a request that it read, of either
     kind. *)
-Theorem life_sized cd host p n l : Contracts cd -> Y.pbody_run cd host p -> nth_error (D.s_lives (X.p_n p)) n = Some l -> (X.body_chunked (life_obj l) = true -> (Z.of_nat (length (X.body_octs (life_obj l))) < 2 ^ 63)%Z) ->
+Theorem side_sized cd s n l : Contracts cd -> NB.client_run cd s -> nth_error (D.s_lives s) n = Some l -> (X.body_chunked (life_obj l) = true -> (Z.of_nat (length (X.body_octs (life_obj l))) < 2 ^ 63)%Z) ->
   (X.up_len (life_obj l) < 2 ^ 63)%Z /\ Z.of_nat (length (X.body_octs (life_obj l))) = Z.max 0 (X.up_len (life_obj l)) /\
   ((exists W e x, c_ph (D.l_end l) = PEnd (EAcc W e x) /\ X.body_octs (life_obj l) = x /\ x = map (fun z => nth (Z.to_nat z) W 0%Z) (KB.content_places (D.l_at l) W)) \/
    ((exists v, c_ph (D.l_end l) = PEnd (E09 v)) /\ X.body_octs (life_obj l) = [])).
 Proof.
-  intros Ct R El Bc. pose proof (nth_error_In _ _ El) as I. pose proof (Y.pbody_client_run _ _ _ R) as Rc.
+  intros Ct Rc El Bc. pose proof (nth_error_In _ _ El) as I.
   assert (Lh : D.whole (D.l_end l) \/ exists K R0 q v, Q.Fresh q /\ (exists V Call Disp PCall KR, CStar Q.conf_default V Call Disp PCall KR (start_in K R0 q) (D.l_end l)) /\ c_ph (D.l_end l) = PEnd (E09 v)).
   { destruct Ct as [on V Call Disp PCall KR IR BR CR K0 Expects CS IRm BRm BRi CRm Xf]. destruct (CR.life_headless V Call Disp PCall KR IR BR CR K0 Expects IRm BRm BRi CRm _ l Rc I) as [W|(_ & _ & _ & _ & (v & Ev) & (K & R0 & q & _ & Fq & St & _))]; [left; exact W|right]. exists K, R0, q, v. split; [exact Fq|]. split; [|exact Ev]. do 5 eexists. exact St. }
   destruct Lh as [Wh|(K & R0 & q & v & Fq & (V & Call & Disp & PCall & KR & St) & Ev)].
-  - pose proof Wh as (W & e & x & Ew). destruct (Y.sent_content _ _ _ l (life_obj l) W e x R I eq_refl eq_refl Ew) as (B1 & B2 & B3 & _). split; [|split; [rewrite B3, B2; reflexivity|]].
+  - pose proof Wh as (W & e & x & Ew). destruct (Y.life_content _ _ l (life_obj l) W e x Rc I eq_refl eq_refl Ew) as (B1 & B2 & B3 & _). split; [|split; [rewrite B3, B2; reflexivity|]].
     + unfold X.up_len. destruct (X.body_chunked (life_obj l)); [exact (Bc eq_refl)|exact (held_length _ _ _ Ct Rc I Wh)].
     + left. exists W, e, x. split; [exact Ew|]. split; [exact B2|congruence].
-  - destruct (NineLife.nine_blank V Call Disp PCall KR K R0 q _ v Fq St Ev) as (N1 & N2 & _). destruct (Y.read_forms _ _ _ _ R I) as (F & _).
+  - destruct (NineLife.nine_blank V Call Disp PCall KR K R0 q _ v Fq St Ev) as (N1 & N2 & _). destruct (Y.life_forms _ _ _ Rc I) as (F & _).
     assert (S0 : (0 <= D.stands (D.l_at l))%Z) by (destruct F as [v0 Pv Q0|k _ Pk _|W1 p1 x1 C Pk _ _ _|e _ Pe N X|k _ Pk _ _ _ _ _|W1 p1 x1 C Pk L Q0 L' O]; try congruence; [unfold D.stands; rewrite Pv; lia|apply X]).
     assert (Ch : X.body_chunked (life_obj l) = false) by (unfold X.body_chunked, life_obj; cbn [D.o_c]; rewrite N2; reflexivity).
     assert (B : X.body_octs (life_obj l) = []) by (unfold X.body_octs; rewrite Ch; unfold life_obj; cbn [D.o_at D.o_c]; unfold D.stands at 1; rewrite Ev; replace (Z.to_nat (0 - D.stands (D.l_at l))) with 0 by lia; reflexivity).
     assert (U : X.up_len (life_obj l) = (-1)%Z) by (unfold X.up_len; rewrite Ch; exact N1). rewrite B, U. split; [reflexivity|]. split; [reflexivity|]. right. eauto.
 Qed.
+Theorem life_sized cd host p n l : Contracts cd -> Y.pbody_run cd host p -> nth_error (D.s_lives (X.p_n p)) n = Some l -> (X.body_chunked (life_obj l) = true -> (Z.of_nat (length (X.body_octs (life_obj l))) < 2 ^ 63)%Z) ->
+  (X.up_len (life_obj l) < 2 ^ 63)%Z /\ Z.of_nat (length (X.body_octs (life_obj l))) = Z.max 0 (X.up_len (life_obj l)) /\
+  ((exists W e x, c_ph (D.l_end l) = PEnd (EAcc W e x) /\ X.body_octs (life_obj l) = x /\ x = map (fun z => nth (Z.to_nat z) W 0%Z) (KB.content_places (D.l_at l) W)) \/
+   ((exists v, c_ph (D.l_end l) = PEnd (E09 v)) /\ X.body_octs (life_obj l) = [])).
+Proof. intros Ct R. exact (side_sized _ _ _ _ Ct (Y.pbody_client_run _ _ _ R)). Qed.
 (** The body of the client's request, as nginx holds it. *)
 Definition body_held (l : D.life) : bytes := zoct (X.body_octs (life_obj l)).
+(** One request that the writer made for a client, whatever connection it is
+    written on. *)
+Theorem side_made cd hostv p a : Contracts cd -> hostv <> [] -> NB.client_run cd (X.p_n p) -> XF.Asked (zs hostv) (X.p_n p) (X.a_no a) (X.a_text a) ->
+  (forall l, nth_error (D.s_lives (X.p_n p)) (X.a_no a) = Some l -> InDomain hostv (D.l_end l) /\ (X.body_chunked (life_obj l) = true -> (Z.of_nat (length (X.body_octs (life_obj l))) < 2 ^ 63)%Z)) ->
+  exists q l, MadeOf hostv p a q /\ nth_error (D.s_lives (X.p_n p)) (X.a_no a) = Some l /\ req_body q = body_held l /\ req_trailers q = [] /\
+    ((exists W e x, c_ph (D.l_end l) = PEnd (EAcc W e x) /\ body_held l = zoct x /\ x = map (fun z => nth (Z.to_nat z) W 0%Z) (KB.content_places (D.l_at l) W)) \/
+     ((exists v, c_ph (D.l_end l) = PEnd (E09 v)) /\ body_held l = [])).
+Proof.
+  intros Ct Nh R (l & o & El & Eo & Ea & Tx) Dm.
+  destruct (Dm l El) as (Ind & Bc). pose proof (text_obj _ _ _ _ Eo Ea Tx) as Tx'. destruct (side_sized _ _ _ _ Ct R El Bc) as (B1 & B2 & B3).
+  destruct (made_whole hostv (life_obj l) (X.a_text a) Nh Ind Tx' B1 B2) as (m & t & fs & lo & M1 & M2 & M3 & M4 & _ & _ & cl & M5).
+  eexists. exists l. split; [split; [exists l, m, t, fs, lo; auto 10|exists cl; exact M5]|]. split; [exact El|]. split; [reflexivity|]. split; [reflexivity|]. unfold body_held.
+  destruct B3 as [(W & e & x & Ew & Bx & Cx)|(Ev & Bx)]; [left; exists W, e, x; split; [exact Ew|]; split; [rewrite Bx; reflexivity|exact Cx]|right; split; [exact Ev|rewrite Bx; reflexivity]].
+Qed.
 Theorem body_made cd hostv p : Contracts cd -> hostv <> [] -> Y.pbody_run cd (zs hostv) p -> Sent hostv p -> forall n a, nth_error (asked p) n = Some a -> X.a_beg a = length (concat (firstn n (map X.a_text (asked p)))) /\
   exists q l, MadeOf hostv p a q /\ nth_error (D.s_lives (X.p_n p)) (X.a_no a) = Some l /\ req_body q = body_held l /\ req_trailers q = [] /\
     ((exists W e x, c_ph (D.l_end l) = PEnd (EAcc W e x) /\ body_held l = zoct x /\ x = map (fun z => nth (Z.to_nat z) W 0%Z) (KB.content_places (D.l_at l) W)) \/
@@ -113,11 +132,8 @@ Theorem body_made cd hostv p : Contracts cd -> hostv <> [] -> Y.pbody_run cd (zs
 Proof.
   intros Ct Nh R Dm n a E. pose proof (nth_error_In _ _ E) as Ia.
   unfold Sent in Dm. unfold asked in E, Dm, Ia |- *. destruct (X.p_cs p) as [|u cs] eqn:Ec; [destruct n; discriminate E|]. assert (E0 : nth_error (X.p_cs p) 0 = Some u) by (rewrite Ec; reflexivity).
-  destruct (Y.pbody_request _ _ _ _ _ _ _ R E0 E) as ((l & o & El & Eo & Ea & Tx) & Bg). split; [rewrite Bg; unfold XF.whole_of; rewrite firstn_map; reflexivity|].
-  destruct (Dm a l Ia El) as (Ind & Bc). pose proof (text_obj _ _ _ _ Eo Ea Tx) as Tx'. destruct (life_sized _ _ _ _ _ Ct R El Bc) as (B1 & B2 & B3).
-  destruct (made_whole hostv (life_obj l) (X.a_text a) Nh Ind Tx' B1 B2) as (m & t & fs & lo & M1 & M2 & M3 & M4 & _ & _ & cl & M5).
-  eexists. exists l. split; [split; [exists l, m, t, fs, lo; auto 10|exists cl; exact M5]|]. split; [exact El|]. split; [reflexivity|]. split; [reflexivity|]. unfold body_held.
-  destruct B3 as [(W & e & x & Ew & Bx & Cx)|(Ev & Bx)]; [left; exists W, e, x; split; [exact Ew|]; split; [rewrite Bx; reflexivity|exact Cx]|right; split; [exact Ev|rewrite Bx; reflexivity]].
+  destruct (Y.pbody_request _ _ _ _ _ _ _ R E0 E) as (As & Bg). split; [rewrite Bg; unfold XF.whole_of; rewrite firstn_map; reflexivity|].
+  exact (side_made cd hostv p a Ct Nh (Y.pbody_client_run _ _ _ R) As (fun l => Dm a l Ia)).
 Qed.
 Lemma body_front cd host p : Y.pbody_run cd host p -> starts (X.up_gives p) (concat (map X.a_text (asked p))).
 Proof.

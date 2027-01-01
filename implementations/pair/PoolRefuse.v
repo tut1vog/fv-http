@@ -93,14 +93,17 @@ Theorem run_wide s : mrun s -> wrun s.
 Proof. induction 1 as [|s k p' R IH S A]; [constructor|]. exact (WRS _ _ _ IH (step_wide _ _ _ R S) A). Qed.
 
 (** ** What one client sees of a step *)
-Lemma view_wide cz who k q vs vt vr pl p' : SeenBy xwrun cz who k q vs vt vr pl -> Fits_ cz -> (forall c, length (who c) = asked_on cz c) -> Pwide (P (q_n q) cz (q_tx q) (q_src q)) p' ->
-  exists vs' vt' vr' pl', SeenBy xwrun (p_cs p') (who_next who k cz (p_cs p')) k (Cl (p_n p') (p_tx p') (p_src p')) vs' vt' vr' pl'.
+(** [Xr]: the executions that the client can see, as in [PoolView]; they are
+    [xwrun] here, and with chunked bodies ([PoolChunk]) there are more. *)
+Lemma sight_wide (Xr : pst -> Prop) (Xg : forall s, Xr s -> Good host s) cz who k q vs vt vr pl p' : SeenBy Xr cz who k q vs vt vr pl -> Fits_ cz -> (forall c, length (who c) = asked_on cz c) -> Pwide (P (q_n q) cz (q_tx q) (q_src q)) p' ->
+  exists vs' vt' vr' pl', (P (p_n p') vs' vt' vr' = P (q_n q) vs vt vr \/ xwstep (P (q_n q) vs vt vr) (P (p_n p') vs' vt' vr')) /\
+    (Xr (P (p_n p') vs' vt' vr') -> SeenBy Xr (p_cs p') (who_next who k cz (p_cs p')) k (Cl (p_n p') (p_tx p') (p_src p')) vs' vt' vr' pl').
 Proof.
   intros A Fi Lw W. pose proof (se_run _ _ _ _ _ _ _ _ _ A) as R0. pose proof (se_tx _ _ _ _ _ _ _ _ _ A) as Ht.
   assert (Aside : forall n' t' sr' vt' vr', Pwide (P (q_n q) vs vt vr) (P n' vs vt' vr') -> tx_on t' = None -> vt' = t' ->
     (exists x, sr' = q_src q ++ map (src_at pl) x /\ vr' = vr ++ x /\ forall i w m, In (i, Some (w, m)) x -> w < length pl) ->
-    exists vs' vt' vr' pl', SeenBy xwrun cz (who_next who k cz cz) k (Cl n' t' sr') vs' vt' vr' pl').
-  { intros n' t' sr' vt' vr' St T E X. exists vs, vt', vr', pl. assert (R : xwrun (P n' vs vt' vr')) by exact (XWS _ _ R0 (XwOne _ _ St)).
+    exists vs' vt' vr' pl', (P n' vs' vt' vr' = P (q_n q) vs vt vr \/ xwstep (P (q_n q) vs vt vr) (P n' vs' vt' vr')) /\ (Xr (P n' vs' vt' vr') -> SeenBy Xr cz (who_next who k cz cz) k (Cl n' t' sr') vs' vt' vr' pl')).
+  { intros n' t' sr' vt' vr' St T E X. exists vs, vt', vr', pl. split; [right; exact (XwOne _ _ St)|]. intros R.
     destruct A as [A1 A2 A3 A4 A5 A6 A7 A8]. destruct X as (x & -> & -> & Rx). assert (Wh : forall j, who_next who k cz cz j = who j) by (intros j; now apply who_same).
     split; cbn [q_n q_tx q_src]; auto.
     - now rewrite T.
@@ -111,23 +114,27 @@ Proof.
   destruct q as [qn qt qs]. cbn [q_n q_tx q_src] in *. remember (P qn cz qt qs) as p eqn:Ep.
   destruct W as [s s' S N9|n n' cs sr L N|n cs sr a b C Sh Go Lt Ea|n n' cs sr N|n n' cs sr no x p0 k0 ca u h d m o l c fr mk N E1 E2 E3 E4 E5 E6 E7 E8 E9 E10 f Aw|n n' cs sr N O|n n' cs sr no x p0 k0 ca u N E O|n n' cs sr no x p0 N O];
     [subst s|injection Ep as <- <- <- <-; cbn [p_n p_cs p_tx p_src tx_on] in *..].
-  - destruct (view_step cd host xwrun xw_good _ _ _ _ _ _ _ _ _ A Fi Lw S) as (vs' & vt' & vr' & pl' & M & B). exists vs', vt', vr', pl'. apply B. destruct M as [->|M]; [exact R0|]. refine (XWS _ _ R0 _).
-    exact (xstep_wide _ _ M N9).
+  - destruct (view_step cd host Xr Xg _ _ _ _ _ _ _ _ _ A Fi Lw S) as (vs' & vt' & vr' & pl' & M & B). exists vs', vt', vr', pl'. split; [|exact B]. destruct M as [->|M]; [left; reflexivity|right; exact (xstep_wide _ _ M N9)].
   - subst vt. refine (Aside _ None _ None (vr ++ [(length (s_resp n), None)]) (WRefuse _ _ _ _ _ _ L N) eq_refl eq_refl (own_src _ _ _ _)).
   - subst vt. exact (Aside _ None _ None vr (WDrain _ _ n vs vr a b C Sh Go Lt Ea) eq_refl eq_refl (no_src _ _ _)).
   - subst vt. exact (Aside _ None _ None vr (WNine _ _ _ _ vs vr N) eq_refl eq_refl (no_src _ _ _)).
-  - destruct Ht as (v & b & w & Pv & Vv & Cc & ->). assert (u = sh b w) as -> by congruence. destruct (good_on host xwrun xw_good _ _ _ _ _ _ _ R0 Vv eq_refl eq_refl) as (_ & Na). rewrite sh_there in *. rewrite (sh_pred _ _ Na).
+  - destruct Ht as (v & b & w & Pv & Vv & Cc & ->). assert (u = sh b w) as -> by congruence. destruct (good_on host Xr Xg _ _ _ _ _ _ _ R0 Vv eq_refl eq_refl) as (_ & Na). rewrite sh_there in *. rewrite (sh_pred _ _ Na).
     pose proof (WHead9 cd host n n' vs vr no x p0 v ca w h d m o l c fr mk N Vv E2 E3 E4 E5 E6 E7 E8 E9 E10 Aw) as W. cbv zeta in W. fold f in W.
     replace (Rd (u_used (sh b w)) (if over f then Some (u_used (sh b w) + uh_len h) else None) true (length (u_att b) + pred (length (u_att w)))) with (sh_rd b (Rd (u_used w) (if over f then Some (u_used w + uh_len h) else None) true (pred (length (u_att w))))) by (unfold sh_rd; cbn; destruct (over f); cbn; now rewrite ?Nat.add_assoc).
     rewrite sh_more, sh_reads. do 3 eexists. exists pl. pose proof (wide_con _ _ W _ _ Vv) as (w' & Ew & On). cbn [p_cs] in Ew. rewrite (setn_at _ _ _ _ Vv) in Ew. injection Ew as <-.
-    refine (goes_on xwrun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ A Pv Vv Cc On eq_refl (XWS _ _ R0 (XwOne _ _ W)) _ _).
+    split; [right; exact (XwOne _ _ W)|]. intros Rn. refine (goes_on Xr _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ A Pv Vv Cc On eq_refl Rn _ _).
     + destruct (over f); cbn; auto.
     + exists [(length (s_resp n), Some (v, length (u_rd w)))]. split; [|split; [reflexivity|]]. { cbn. rewrite Pv, length_app, length_map. reflexivity. } intros i j r [[= <- <- <-]|[]]. exact (nth_error_Some_lt _ _ _ Pv).
   - subst vt. refine (Aside _ None _ None (vr ++ [(length (s_resp n), None)]) (WOwn9 _ _ _ _ _ _ N O) eq_refl eq_refl (own_src _ _ _ _)).
   - destruct Ht as (v & b & w & Pv & Vv & Cc & ->). assert (u = sh b w) as -> by congruence. rewrite sh_closed. pose proof (WFail9 cd host n n' vs vr no x p0 v ca w N Vv O) as W.
     do 3 eexists. exists pl. pose proof (wide_con _ _ W _ _ Vv) as (w' & Ew & On). cbn [p_cs] in Ew. rewrite (setn_at _ _ _ _ Vv) in Ew. injection Ew as <-.
-    refine (goes_on xwrun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ A Pv Vv Cc On eq_refl (XWS _ _ R0 (XwOne _ _ W)) _ (own_src _ _ _ _)). reflexivity.
+    split; [right; exact (XwOne _ _ W)|]. intros Rn. refine (goes_on Xr _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ A Pv Vv Cc On eq_refl Rn _ (own_src _ _ _ _)). reflexivity.
   - cbn in Ht. subst vt. refine (Aside _ None _ None (vr ++ [(length (s_resp n), None)]) (WNone9 _ _ _ _ _ _ _ _ _ N O) eq_refl eq_refl (own_src _ _ _ _)).
+Qed.
+Lemma view_wide cz who k q vs vt vr pl p' : SeenBy xwrun cz who k q vs vt vr pl -> Fits_ cz -> (forall c, length (who c) = asked_on cz c) -> Pwide (P (q_n q) cz (q_tx q) (q_src q)) p' ->
+  exists vs' vt' vr' pl', SeenBy xwrun (p_cs p') (who_next who k cz (p_cs p')) k (Cl (p_n p') (p_tx p') (p_src p')) vs' vt' vr' pl'.
+Proof.
+  intros A Fi Lw W. destruct (sight_wide xwrun xw_good _ _ _ _ _ _ _ _ _ A Fi Lw W) as (vs' & vt' & vr' & pl' & M & B). exists vs', vt', vr', pl'. apply B. pose proof (se_run _ _ _ _ _ _ _ _ _ A) as R. destruct M as [->|M]; [exact R|exact (XWS _ _ R M)].
 Qed.
 Lemma wide_step s k p' : PooledBy xwrun s -> Pwide (as_one s k) p' -> Alone s k p' -> PooledBy xwrun (after s k p').
 Proof.
