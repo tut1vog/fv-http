@@ -5859,6 +5859,20 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `FSPush23.exact23`、`FSPush23.lawful23` | 候选提取下，冻结的核心 ⇔ 没有失步；满足组合框架的要求 | 后者需要 `FSPush23.Distinct` |
 | `FSPush23.old_split`、`FSPush23.distinct_same`、`FSPush23.unpromised_same` | 与 SD 2.2 的精确差别；共同域上三种状态相同 | SD 2.2 的登记执行 |
 | `FSPush23Ex.told_apart` | 两条合规执行，略去推送的使用之后相同，候选一条判失步、一条判安全 | 具体执行 |
+## HTTP/3 推送与 SD 2.3 候选（FS-VI-B）
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `FSH3PushConf.units_alike`、`FSH3PushConf.sections_alike` | 含推送流与承诺时，两端读法一致；解码结果与到达顺序无关 | `FSH3PushConf.PushConf` |
+| `FSH3PushConf.one_stream`、`FSH3PushConf.frame_after_id`、`FSH3PushConf.told_same_` | 一个 Push ID 只在一条推送流上；Push ID 先于帧；重复承诺的字段相同 | 同上 |
+| `FSH3Push.exact23`、`FSH3Push.lawful23` | 候选提取下，冻结的核心 ⇔ 没有失步；满足组合框架的要求 | 登记执行 |
+| `FSH3Push23.astray_chain`、`FSH3Push23.use_is` | 四种登记时刻的强弱；使用时的读法恰好是最宽读法在每个前缀上的判定 | 登记执行 |
+| `FSH3Push23.astray_stays`、`FSH3Push23.viol_stays` | 归属错误不可撤销；完整的失步不可撤销 | 登记执行；后者另需两端读法一致 |
+| `FSH3PushMsg.push_verdict`、`FSH3PushMsg.push_settled_` | 失步恰好是归属错误；没有 `Pending` | `FSH3PushMsg.Linked` |
+| `FSH3PushMsg.linked_safe` | 客户端等待承诺（`Waits`）或服务器先发承诺（`PromiseFirst`），则安全 | `Linked`、`Filed`、`Timely_open_`、`By_lane` |
+| `FSH3PushOld.full_new`、`FSH3PushOld.full_old`、`FSH3Push23.split22` | 没有推送时与 SD 2.2 的正式域一致；归属错误恰好分为旧有的与推送的 | 见陈述 |
+| `FSH3PushServe.conn_servers`、`FSH3PushServe.full_servers`、`FSH3PushServe.server_safe` | 对始终合规的独立服务器量化，分连接层与完整消息层；服务器责任加客户端责任推出安全 | 消息层要求 `qr <> SentR`；`Read_out` 是外加的共同执行条件；安全结论另需 `By_lane`，以及客户端等待承诺或服务器先发承诺 |
+| `FSPush23Use.same_use2`、`FSPush23Use.verdict_use2`、`FSPush23Use.same_use3` | HTTP/2 上使用时与发送时两种读法相同；HTTP/3 上服务器先发承诺时也相同。这是对照结果，HTTP/2 的正式候选仍以发送时刻为界 | 合规，客户端按流使用 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

@@ -766,6 +766,8 @@ F365 也在本轮：`HSH3Made.grounded_not_from_wire` 说「生成之前读过�
 - **SD 2.2 可以承载多个客户端（FS-S12）。** 任意多个客户端共享上游连接时，复用 `TRMany` 就能得到 SD 2.2 的三种状态与 `Registers22`，不修改定义。联合执行失步，当且仅当某个客户端的视角失步（`FSManyNine.viol_views`）；`Safe`、未定边界与归属结论同样分解。只有一个客户端时与 SD 2.2 完全相同（`FSManyNine.manyF_alone`、`FSManyNine.manyF_all`）。只记录“替哪个客户端发送”不够：每条连接都正常、一个客户端的视角为 `Safe` 时，整体仍可以失步（`FSManyEx.nine_cross22`）。见[报告](fs-s12.md)。
 
 - **HTTP/2 推送需要 SD 的新版本，但安全核心不必改变（FS-VI-A）。** 被推送的响应属于 `PUSH_PROMISE` 中的请求，它有独立的身份，不会与客户端的请求混淆（`FSPush23.one_identity`、`FSPush23.pushed_answers`）。`FSH2Push.PushConf21` 把推送纳入正式的合规域，没有推送时与原来等价（`FSH2Push.pushconf_old`）。响应字节发出之后，归属是否正确就固定了，之后补发承诺不能消除违反（`FSPush23.fixed_at_sending`）。SD 2.2 的登记只认客户端发出的请求，略去推送的使用会让安全与失步的执行变得相同（`FSPush23Ex.told_apart`）。已获批的 SD 2.3 候选只扩展登记与事实提取，在原正式合规域上保持全部裁决（`FSPush23.unpromised_same`、`FSPush23.distinct_same`）；合规域之外，同一条流有两种身份时裁决可能改变（`FSPush23Ex.clash_there`）。SD 2.3 还没有发布，见 [`fs-vi-a.md`](fs-vi-a.md)。
+
+- **HTTP/3 推送的乱序到达本身不造成失步，在承诺存在之前使用才会（FS-VI-B）。** 被承诺的请求以 Push ID 为身份，与承载响应的流、父请求分开表达；同一 Push ID 的多次承诺仍是一个事务（`FSH3PushConf.one_stream`、`FSH3PushConf.told_same_`）。候选以客户端使用响应的时刻为界，它恰好是最宽的读法加上“不能事后修复”（`FSH3Push23.use_is`）。连接层合规且已送达的内容读完（`Linked`）、服务器如实归档（`Filed`）并只为已到达的请求创建响应（`Timely_open_`）、客户端按流使用（`By_lane`）时，客户端等待承诺与服务器先发承诺，有一项就能保证安全（`FSH3PushMsg.linked_safe`）。同一读法用于 HTTP/2 时，合规且按流使用的执行判定不变（`FSPush23Use.verdict_use2`）；跨版本的统一设计已获接受，正式统一的判据由 FS-VI-C 完成。三种状态与五项核心都不需要改变。RFC 9114 是否允许服务器先发推送流、后发承诺，维持 Unresolved（D14），候选的定义不依赖答案。SD 2.3 还没有发布，见 [`fs-vi-b.md`](fs-vi-b.md)。
 <!-- END entry results-main -->
 
 **已经证明的。** 以下都是 Rocq 定理，不含 `Admitted`，不依赖公理：
