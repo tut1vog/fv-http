@@ -1,6 +1,6 @@
 # 多客户端执行：SD 2.1 能否直接适用
 
-**状态：A1、A2 评审通过（用户，2026-12-31，PR 1071）；SD 2.1 正式支持多客户端执行，不启动 SD 2.2。** 本文说明 `theories/TRMany.v` 与 `theories/TRManyEx.v`，对应选题 A 的 A1（联合执行语义）与 A2（与 SD 2.1 一致）。代理的机制条件（A3）不在本文内，见 [`iv-xxii.md`](iv-xxii.md)。
+**状态：A1、A2 评审通过（用户，2026-12-31，PR 1071）；SD 2.1 正式支持多客户端执行，不启动 SD 2.2。** 本文说明 `theories/TRMany.v` 与 `theories/TRManyEx.v`，对应选题 A 的 A1（联合执行语义）与 A2（与 SD 2.1 一致）。代理的机制条件（A3）不在本文内，见 [`iv-xxii.md`](iv-xxii.md)。SD 2.2 上的对应结论见 [FS-S12](fs-s12.md)。
 
 ## 一、结论
 

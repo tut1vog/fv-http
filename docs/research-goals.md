@@ -568,7 +568,7 @@ flowchart LR
 | SK-Q6 | HTTP/2 与 HTTP/3 的双方都遵守规范时，事务归属能否保证？只看连接与使用，能否判定完整的 SD 2.1，能否判定归属，还需要哪些端内事实？ | HS-VI-D，HS690 |
 | SK-Q7 | 双方都遵守规范时，HTTP/1.1、HTTP/2、HTTP/3 各自能否保证不发生 SD 2.2 定义的失步？不能无条件保证时，还需要哪些独立的端点行为保证？**P0**，命题与量化层次见[上文](#q7) | HS 的协议判定，FS-I 至 FS-IV 的合规域；HTTP/2 与 HTTP/3 的归属部分与 SK-Q6 共用 SK-Q6-O1 |
 | DELTA-S1 | 支撑工作：增强实现对应的可信度。P2，暂停 | IV-O606 等 |
-| FS-S1 至 FS-S11 | 支撑工作：补全协议的多解释形式化语义，见[下表](#fs-work) | HS-F387、SK-Q6-O1 的规范部分、HSD-H3-C1，三项均已交付 |
+| FS-S1 至 FS-S12 | 支撑工作：补全协议的多解释形式化语义，见[下表](#fs-work) | HS-F387、SK-Q6-O1 的规范部分、HSD-H3-C1，三项均已交付；DELTA-O66-A（FS-S12，待评审） |
 
 新问题选定后先在上表和[统一登记](#统一目标与总裁决)各加一行再使用。
 
@@ -596,6 +596,7 @@ flowchart LR
 | <a id="fs-v-c"></a>FS-V-C | SD 2.2 的实际取材与登记取材（FS89 至 FS94，FS-SD-I4）：多登记时哪些结论可信，报告的失步怎样核实。支撑 SK 各问题中依赖来源登记的结论 | 完成，已通过用户评审（2027-01-01）：[FS-V-C](fs-v-c.md)（`theories/FSTake.v`、`theories/FSTakeNine.v`、`theories/FSTakeEx.v`）。`FSTake.Registers22` 认可为实现模型的正式来源对应接口；上游为 HTTP/3 时，DELTA 须保留转交与上游请求开始的[相对时序](fs-v-c.md#order)。SD 2.2 未改动。没有为任何实现证明取材登记完整 | P0 |
 | <a id="fs-v-b"></a>FS-V-B | HF 与 DELTA 从各自来源提取的安全事实是否相同（FS83 至 FS88，FS-SD-I3），以及丢失的信息会不会改变 SD 2.2 的裁决。支撑 SK 各问题中由实现模型得到的结论 | [FS-V-B](fs-v-b.md) 评审为 A−，FS-F24 至 FS-F26（评审中的 FS-F22 至 FS-F24）已整改（2027-01-01）（`implementations/whole/Fact*.v`）。nginx 接 nginx 的限定共同域内，安全事实逐项对应，允许不影响裁决的局部差异，三种状态分别等价。DELTA-O50 [拆为四项](fs-v-b.md#o50)：A 至 C 关闭，O50-D（支持中间响应的实现接入）开放；`LineDuty.inter_ok` 是充分条件，没有证明是最弱的。SD 2.2 未改动，总裁决不变 | P0 |
 | <a id="fs-v-d"></a>FS-V-D | SD 2.2 与 HF 的共同依赖，以及 FS 的最终交付（FS95、FS96，FS-SD-I5）：共用的响应文法会不会掩盖错误，DELTA 须提供什么证据。支撑 SK 各问题使用的安全定义 | 已闭合（2027-01-01）：[FS-V-D](fs-v-d.md) 评审为 A−，FS-F27 至 FS-F29（评审中的 FS-F25 至 FS-F27）已整改（`theories/FSGrammar.v`、`theories/FSGrammarNine.v`、`theories/FSGrammarEx.v`、`implementations/whole/FactWhole.v`）。每条 HTTP/1.1 连接上，响应文法至多通过一条响应影响裁决；补充方法相关的完整性事实后，HEAD 误报消失。**FS 已冻结，转入按需维护**，[最终交付](fs-final.md) | P0 |
+| <a id="fs-s12"></a>FS-S12 | SD 2.2 的组合接口能否承载多客户端的事实（接口维护请求 DELTA-O66-A，来自 DELTA-D1-A）。支撑 SK-Q3、SK-Q4 | 待评审：[FS-S12](fs-s12.md)（`theories/FSMany.v`、`theories/FSManyNine.v`、`theories/FSManyEx.v`）。复用 `TRMany` 即可，SD 2.2 未改动；单客户端时与原裁决相同；三种状态、提前转交、未定边界与 `Registers22` 都按客户端分解。只扩大“替谁发送”的取值不够。没有为任何实现证明它满足多客户端的 `Registers22`，那是 DELTA-O66-B。总裁决不变 | P0 |
 
 HS 支线不再单独立项，原有的定理、证明与编号全部保留，遗留问题的移交见 [HS690](hs-vi-d-sum-v1.md)。
 
