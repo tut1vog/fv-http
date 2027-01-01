@@ -22,6 +22,8 @@
       and with any;
     - [off_close]: without such an end at the shut ([At_close]) the three
       states are those of what was done alone;
+    - [close_asks]: at such an end, if nothing else is wrong, the verdict is
+      the answer: it is needed there;
     - [verdict_any], [states_any]: and any two [Fr], [J] give the same.
 
     What is asked there is little:
@@ -31,7 +33,7 @@
       (HEAD, or CONNECT with a status of 2xx) and the part ends with its
       first empty line.  No length, no transfer coding, no field is read;
     - [by_blank], [blank_same]: that as a judge, without [RspOctets]; the
-      verdict is the same with it ([blank_verdict]);
+      verdict is the same with it ([blank_deeds], [blank_verdict]);
     - [std_cut_other]: with HF's own client, a response is given up at such
       an end only if the client ended it for a request of another number.
     No axiom. *)
@@ -213,6 +215,13 @@ Proof.
   intros R N. assert (V : Viol (std d) c d t <-> Bare t) by (rewrite (bare_exact _ _ R); split; [intros [B|G]; [exact B|destruct (N (given_close _ _ _ G))]|now left]).
   unfold Pending, Safe. rewrite V. change (Unsettled (conn t)) with (Open_by Framed by_request (conn t)). rewrite (open_off _ _ _ N). tauto.
 Qed.
+(** And there it cannot be done without: if nothing else is wrong, the
+    verdict is the answer. *)
+Theorem close_asks t b g : RRun (std d) c d t b -> ~ Bare t -> In XsShut (conn t) -> Ended_here (conn t) g -> (Viol (std d) c d t <-> Framed g /\ Is_cut by_request (conn t) g).
+Proof.
+  intros R N Sh E. rewrite (bare_exact _ _ R). split; [|intros [F K]; right; split; [exact Sh|exists g; auto]].
+  intros [B|(_ & g' & E' & K)]; [destruct (N B)|]. rewrite (one_response _ (run_shape _ _ _ _ _ (solid_std d) (rrun_x _ _ _ _ _ R)) _ _ E E'). exact K.
+Qed.
 End Std.
 
 (** ** What is asked at the one response *)
@@ -305,6 +314,9 @@ Proof.
   intros (m0 & k0 & U) L. destruct (put_split _ _ L) as (y & E & Ny). rewrite E in U. cbn [by_request by_blank Is_whole Is_cut].
   split; split; intros (q & Q & V); exists q; (split; [exact Q|]); pose proof (whole_is _ (req_method (qi_req q)) _ _ _ _ U Ny) as W; tauto.
 Qed.
+(** So the deeds are the same, one by one, on any execution. *)
+Theorem blank_deeds t d : put_by Framed by_request t d <-> put_by Framed by_blank t d.
+Proof. split; intros H; destruct H; first [now apply P_bare|eapply P_sent; eassumption|eapply P_full; eassumption|eapply P_shut; eassumption|eapply P_whole; try eassumption; now apply blank_same|eapply P_cut; try eassumption; now apply blank_same]. Qed.
 Section Blank.
 Variables (c : ccfg) (d : scfg).
 Theorem blank_verdict t b : RRun (std d) c d t b -> (Viol (std d) c d t <-> Viol_by Framed by_blank t) /\ (Pending (std d) c d t <-> Pending_by Framed by_blank t) /\ (Safe (std d) c d t <-> Safe_by Framed by_blank t).

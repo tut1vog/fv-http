@@ -12,7 +12,10 @@
       that has them for whole.  A desync by [FSEnd.by_request]; none if
       whatever was written is whole, and none if no text is held to end
       itself.  What was done alone shows none;
-    - [blank_tells]: [FSGrammar.head_len] on the two.
+    - [blank_tells]: [FSGrammar.head_len] on the two;
+    - [served], [served_run], [three_apart] (FS95-B): a HEAD that is served in
+      full, [head8s], and [trunc], told apart by [FSGrammar.by_blank], that
+      parses no text.
     The client of [trunc] is not HF's ([FSEndEx.ends_all]).  No axiom. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Response RRole H1Ser RSer HFUri HFOctets HFGiven HFServerRead HFClientRead HFAssoc HFDuplex HFDuplexEx HFPersist HFSeq HFLimits HFContext HFServerConn HFClientConn HFConn HFMulti
@@ -53,6 +56,50 @@ Proof.
     replace (firstn (len some_t - ri_at g5) (ri_text g5) ++ skipn (len some_t) hello) with hello by (vm_compute; reflexivity). exact hello_text.
   - split; [exact M|]. split; [|exact N]. intros D. apply M. refine (desync_more _ _ _ D). intros d H. destruct H as [d N0 H|g l s I|g l s I [] _|g l s I _ _|g l s I [] _ _ _|g l s I [] _ _ _]; [now apply P_bare|now apply (P_sent _ _ _ _ l s)|].
     cbn in I. destruct I as [[= <- <- <-]|[]]. destruct E as (_ & _ & _ & _ & _ & _ & _ & L). rewrite Nat.min_r by lia. apply (P_whole _ _ _ g5 true false); [now left|exact g5_framed|exact Sh|exact L|exact I].
+Qed.
+(** ** Three answers, told apart without the grammar (FS95-B) *)
+(** [served]: a HEAD is served, the answer is its header section and no more
+    was made, and the server shuts. *)
+Definition gh : rinst := mkRinst 0 0 head5_r head5_t 0.
+Definition served : list xev := [XcStart 0 head_q head_u 0; XcWrite head_u; XsArrive head_u; XsTake 0 (Took head_q) 0 (len head_u) Reading false; XsAnswer 0 [gh] false; XsWrite head5_t; XsShut; XcArrive head5_t; XcRead 0 head5_r 0 (len head5_t) true MSend].
+Lemma head5_text : RspOctets rstrict (req_method head_q) head5_t head5_r CKeep.
+Proof. eapply octets_by. vm_compute. reflexivity. Qed.
+Lemma fine_h : Fine head_q. Proof. apply fine; vm_compute; reflexivity. Qed.
+Local Ltac yes ::= first [reflexivity | discriminate | left; reflexivity | exact fine_h | apply persists_iff; split; [reflexivity|left; vm_compute; lia] | apply begins_firstn'; vm_compute; reflexivity | vm_compute; reflexivity | vm_compute; lia | intros _; reflexivity].
+Local Ltac plain := split; [|split; [vm_compute; reflexivity|]]; [split; [|split; [apply begins_firstn'; vm_compute; reflexivity|apply fin_same]]|]; cbn [server_ev KOccurs SOccurs xfacts fst snd].
+Theorem served_run : exists b, XRun cl2 origin2 served b.
+Proof.
+  assert (R : XRun cl2 origin2 [] jfresh) by apply XR_here; unfold jfresh, cfresh, sfresh in R.
+  step (XcStart 0 head_q head_u 0). { side. }
+  step (XcWrite head_u). { side. }
+  step (XsArrive head_u). { side. }
+  step (XsTake 0 (Took head_q) 0 (len head_u) Reading false). { side. }
+  step (XsAnswer 0 [gh] false). { match goal with |- XStep ?c ?d (?k, ?s) _ _ => refine (x_answer c d k s head_q head5_r head5_t _ _ _ _ _ _ head5_text _ _ _) end; yes. }
+  step (XsWrite head5_t). { plain; [split; [|now left]|]; exists []; vm_compute; reflexivity. }
+  step XsShut. { plain; [vm_compute; discriminate|exact I]. }
+  step (XcArrive head5_t). { side. }
+  step (XcRead 0 head5_r 0 (len head5_t) true MSend).
+  { plain.
+    - split; [now left|]. exists head_q, [], CKeep. split; [reflexivity|]. split; [apply CS_read; apply (resp_exec_sound rlenient false 200); vm_compute; reflexivity|]. split; vm_compute; reflexivity.
+    - split; [reflexivity|]. split; [reflexivity|]. split; [vm_compute; lia|]. exists head_q, []. split; vm_compute; reflexivity. }
+  match goal with R : XRun _ _ ?t ?b |- _ => exists b; exact R end.
+Qed.
+(** By [by_blank], that asks for the method, the status, the first empty
+    line, and no more: the HEAD that was served, the HEAD whose answer
+    stopped behind its header section, the answer that was cut off. *)
+Theorem three_apart :
+  (~ At_close served /\ ~ Desync (put_by Framed by_blank served)) /\
+  (At_close head8s /\ ~ Desync (put_by Framed by_blank head8s)) /\
+  (At_close trunc /\ Desync (put_by Framed by_blank trunc)).
+Proof.
+  assert (Same : forall t, Desync (put_by Framed by_blank t) <-> Desync (put_by Framed by_request t)) by (intros t; apply FSPledge.desync_same; intros d; symmetry; apply blank_deeds).
+  rewrite !Same. split; [|split].
+  - split; [intros (_ & g & l & s & i & f & s' & I & _ & L); vm_compute in I; destruct I as [[= <- _ _]|[]]; apply (Nat.lt_irrefl (wrote_ served)); eapply Nat.lt_le_trans; [exact (proj2 L)|nums]|].
+    intros D. assert (Fg : Framed gh) by (exists s_HEAD, CKeep; exact head5_text). apply (desync_more _ _ (put_old _ _)) in D. revert D.
+    eapply (single_calm _ _ _ gh (len head5_t)); try exact (deeds_only _); try (vm_compute; reflexivity); [exact Fg|].
+    intros (y & Y & N). injection Y as <-. apply N. replace (put_of served gh) with head5_t by (vm_compute; reflexivity). exists head5_r, CKeep. exact head5_text.
+  - destruct judge_decides as (_ & A & N & _). auto.
+  - destruct loose_misses as (A & D & _). auto.
 Qed.
 Theorem blank_tells : head_len (put_of head8s g8) = Some (len (put_of head8s g8)) /\ bare_for (B "HEAD") 408 = true /\ head_len (put_of trunc g5) <> Some (len (put_of trunc g5)) /\ bare_for (B "GET") 200 = false.
 Proof. repeat split; vm_compute; first [reflexivity|discriminate]. Qed.
