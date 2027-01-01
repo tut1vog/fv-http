@@ -41,7 +41,7 @@
       HTTP/1.1 needs a premise of its own for it.
 
     Through an intermediary:
-    - [pair_rest]: where no connection has a desync, a desync is of the
+    - [relay_rest]: where no connection has a desync, a desync is of the
       intermediary: what it took is for a request that it was not sent for,
       or it took it too early.  The rules of an intermediary are FS-S9.
     No axiom. *)
@@ -195,9 +195,9 @@ Qed.
 (** One connection: two requests, and their responses in the other order. *)
 Lemma conf_quiet pol limit t : Conf v r pol limit t -> ~ Desync_u (wire_deeds t) (Took2 t) (Unsent2 t).
 Proof. intros C. exact (h2_quiet HFH2Fields.base v r ((pol, limit), t) C). Qed.
-Lemma pair_on t : In t [right_; wrong_source; wrong_use] -> conn t = pair_c /\ exists s, RRun t s.
+Lemma two_on t : In t [right_; wrong_source; wrong_use] -> conn t = pair_c /\ exists s, RRun t s.
 Proof. intros [<-|[<-|[<-|[]]]]; (split; [vm_compute; reflexivity|apply goes_run; vm_compute; reflexivity]). Qed.
-Lemma pair_is rd cc sc t : conn t = pair_c -> (exists s, RRun t s) -> (Desync_on (FSFinalNine.sideF_of rd cc sc Http2 t) <-> Astray t) /\ (Grounded2 t -> Own_source t -> By_filing t -> ~ Astray t).
+Lemma two_is rd cc sc t : conn t = pair_c -> (exists s, RRun t s) -> (Desync_on (FSFinalNine.sideF_of rd cc sc Http2 t) <-> Astray t) /\ (Grounded2 t -> Own_source t -> By_filing t -> ~ Astray t).
 Proof.
   intros E R. destruct (h2_laws HFH2Fields.base v r) as [L1 L2]. assert (C : v_conf V2 (v_of V2 ((lims, tops), t))) by (cbn [v_of http2 fst snd]; rewrite E; exact (crossing_conf v r)).
   split; [|intros G O F; exact (L2 ((lims, tops), t) R C (conj G O) F)]. refine (iff_trans (L1 ((lims, tops), t) R C) _). pose proof (h2_quiet _ _ _ _ C) as Q. cbn [v_stray http2 snd]. tauto.
@@ -211,8 +211,8 @@ Theorem h2_three rd cc sc : let Bad t := Desync_on (FSFinalNine.sideF_of rd cc s
   (~ Own_source wrong_source /\ By_filing wrong_source /\ Bad wrong_source) /\
   (Grounded2 wrong_use /\ Own_source wrong_use /\ ~ By_filing wrong_use /\ Bad wrong_use).
 Proof.
-  intros Bad. split; [exact (crossing_conf v r)|]. split; [exact asks_pair|]. split; [exact answers_pair|]. split; [exact (conf_quiet _ _ _ (crossing_conf v r))|]. split; [exact pair_on|].
-  assert (Is : forall t, In t [right_; wrong_source; wrong_use] -> (Bad t <-> Astray t) /\ (Grounded2 t -> Own_source t -> By_filing t -> ~ Astray t)) by (intros t I; destruct (pair_on t I) as [E R]; exact (pair_is rd cc sc t E R)).
+  intros Bad. split; [exact (crossing_conf v r)|]. split; [exact asks_pair|]. split; [exact answers_pair|]. split; [exact (conf_quiet _ _ _ (crossing_conf v r))|]. split; [exact two_on|].
+  assert (Is : forall t, In t [right_; wrong_source; wrong_use] -> (Bad t <-> Astray t) /\ (Grounded2 t -> Own_source t -> By_filing t -> ~ Astray t)) by (intros t I; destruct (two_on t I) as [E R]; exact (two_is rd cc sc t E R)).
   destruct (Is right_ in_one) as [B1 N1]. destruct (Is wrong_source in_two) as [B2 N2]. destruct (Is wrong_use in_three) as [B3 N3]. clearbody Bad. clear Is.
   assert (G1 : Grounded2 right_) by (apply grounded_ok; vm_compute; reflexivity). assert (G2 : Grounded2 wrong_source) by (apply grounded_ok; vm_compute; reflexivity). assert (G3 : Grounded2 wrong_use) by (apply grounded_ok; vm_compute; reflexivity).
   assert (O1 : Own_source right_) by (apply ownb_ok; vm_compute; reflexivity). assert (O3 : Own_source wrong_use) by (apply ownb_ok; vm_compute; reflexivity). assert (F1 : By_filing right_) by (apply filedb_ok; vm_compute; reflexivity). assert (F2 : By_filing wrong_source) by (apply filedb_ok; vm_compute; reflexivity).
@@ -309,7 +309,7 @@ Hypothesis Sd : Solid rd.
 Hypothesis Su : Solid ru.
 Local Abbreviation A := (engine_of rd cd sd vd).
 Local Abbreviation B := (engine_of ru cu su vu).
-Theorem pair_rest t : JRun A B t -> Goods A B t -> ~ Desync_on (sideF_of rd cd sd vd (dn A B t)) -> (forall c, ~ Desync_on (sideF_of ru cu su vu (ups A B c t))) ->
+Theorem relay_rest t : JRun A B t -> Goods A B t -> ~ Desync_on (sideF_of rd cd sd vd (dn A B t)) -> (forall c, ~ Desync_on (sideF_of ru cu su vu (ups A B c t))) ->
   (Final_desync rd ru cd sd cu su vd vu t <-> Misdrawn (sideF_of rd cd sd vd (dn A B t)) (fun c => sideF_of ru cu su vu (ups A B c t)) (snt_ A B t) (drew_ A B t) \/ exists c j, Early_ rd ru cd sd cu su vd vu t c j).
 Proof. intros R G Nd Nu. rewrite (final_is rd ru cd sd cu su Sd Su vd vu t R G). split; [intros [X|[(c & X)|X]]; [destruct (Nd X)|destruct (Nu c X)|exact X]|tauto]. Qed.
 End Pair.

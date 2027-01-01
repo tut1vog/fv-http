@@ -309,7 +309,7 @@ ReceivedContentLength = DeclaredContentLength 不能推出 MessageComplete。下
 
 三个实例中的判定就是 `FSFinalNine` 对各版本采用的判定（`FSThree22.h1_side`、`FSThree22.h2_side`、`FSThree22.h3_side`）。**这里给出的是登记层结论。** 真实事务归属安全还要求登记忠实反映程序行为，由实现另外证明，见 [SD 2.2 第三节](sd2-2.md)。
 
-**经过代理时**，两侧每条连接都没有失步，余下的失步就只来自代理：取用的内容所属的上游请求不是替这个客户端请求发送的，或者取用得太早（`FSThree22.pair_rest`，九种组合）。前者的排除条件是协议转换的规则，归 FS-S9。
+**经过代理时**，两侧每条连接都没有失步，余下的失步就只来自代理：取用的内容所属的上游请求不是替这个客户端请求发送的，或者取用得太早（`FSThree22.relay_rest`，九种组合）。前者的排除条件是协议转换的规则，归 FS-S9。
 
 **差别集中在“连接本身是否显示失步”一项。** HTTP/2 上不会；HTTP/3 上当且仅当声明落空（`FSThree.h3_quiet`），正式入口中的连接不会（`FSThree22.h3f_quiet`）；只满足其他规则、提前宣告的连接会（`FSThree.h3_open`）；HTTP/1.1 取决于空闲 408 的读法与响应的结束位置（SD 2.1 上的已有结果是 `FSUse.formal_no`、`HSDSd21.s21_rest`，迁移时按第六节的规则处理，HTTP/1.1 的差异项是 `Edge`）。
 

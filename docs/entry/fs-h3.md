@@ -66,7 +66,7 @@
 | `FSThree22.h1_final`、`FSThree22.h2_final`、`FSThree22.h3_final`、`FSThree.safe_from`、`FSThree.conn_blind` | 三个版本在 SD 2.2 上的共同接口与两个共同结论 | `conn_blind` 的范围是允许任意来源与使用登记的合规域 |
 | `FSThree22.h1_three`、`FSThree22.h2_three`、`FSThree22.h3_three`、`FSThree22.h1_blind`、`FSThree22.h2_blind`、`FSThree22.h3_blind` | 每个版本同一条连接上的三种登记，直接按 SD 2.2 判定；因此连接不能恰好判定失步 | 同上 |
 | `FSThree22.h1_safe`、`FSThree22.h2_safe`、`FSThree22.h3_safe` | 端点证据齐全时的登记层安全 | HTTP/1.1 另需没有未定的结束位置 |
-| `FSThree22.pair_rest` | 九种代理组合中，各连接都没有失步时，余下的失步只来自代理 | 见陈述 |
+| `FSThree22.relay_rest` | 九种代理组合中，各连接都没有失步时，余下的失步只来自代理 | 见陈述 |
 | `FSThree.h1_delivers`、`FSThree.h2_delivers`、`FSThree.h3_delivers` | SD 2.1 上的同一接口，保留历史对应 | 无 |
 | `FSThree.h2_quiet`、`FSThree.h3_quiet`、`FSThree.h3_open` | 连接本身是否显示失步：HTTP/2 不会，HTTP/3 取决于完整声明 | 连接合规 |
 
