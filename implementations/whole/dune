@@ -2,4 +2,4 @@
 ; the history of IVPair with the record of the upstream connection of IVConn.
 (rocq.theory
  (name IVWhole)
- (theories Stdlib FvHttp NginxFV FvNgxBridge HapFV FvHapBridge IVHF IVLife DMCommon DMNginx DMHaproxy DMNgxProxy DMJoint DMSource DMAttr IVPair IVConn))
+ (theories Stdlib FvHttp NginxFV FvNgxBridge HapFV FvHapBridge IVHF IVLife IVDelta DMCommon DMNginx DMHaproxy DMNgxProxy DMJoint DMSource DMAttr IVPair IVConn))

@@ -31,7 +31,8 @@ From DMNgxProxy Require NgxProxy NgxProxyFacts.
 From DMJoint Require Import NgxCorr NgxReadsAs ReqMade ReqAgree RespAgree ReuseAgree PairFacts PairSD.
 From IVDelta Require Import DeltaPath DeltaSerial.
 From IVPair Require Import PairLined ClientTexts ClientRun GoodText ClientOwn WholeLined ConnSide PledgeSame OneConn OverConn OverText WholeConn OverNgx PartRun PartSeen PartFull PartText PartConn PartHeld PartNgx.
-From IVPair Require PairInst PartWhole PartWit.
+From IVPair Require PairInst PartWhole WholeWit OverWit PartWit.
+From DMJoint Require PairRun PairTwo.
 From IVWhole Require Import FactRead FactSame FactConn.
 Import ListNotations.
 Local Open Scope list_scope.
@@ -169,3 +170,23 @@ Proof.
 Qed.
 End HISTORY.
 End WHOLE.
+
+(** ** A history of the domain that is not over *)
+Theorem ngx_case (ro : rrole) (lv : level) cc sc : c_persist cc = true -> k_persist sc = true -> k_lv sc = Must ->
+  let c := WholeWit.cw ro lv in let cd1 := PairTwo.cdp in let cd2 := PairTwo.cdr in let hostv := PairRun.hostb in
+  exists h M m t b, whist c cd1 cd2 hostv h M /\ Domain_w cd1 cd2 hostv (h M) /\
+    (* the client has read a part of its second response, and not to its end *)
+    (exists a z, a < z /\ Upto_w c cd1 cd2 hostv h M M (Got (Line Down ToClient) 1 a z SoFar true) /\ forall k i z' f, ~ Upto_w c cd1 cd2 hostv h M k (Got (Line Down ToClient) i a z' Complete f)) /\
+    let qu := map (fun x => (asked_at x, text_at x)) (starts_of (w_t (h M))) in
+    Read_whole c cd1 cd2 hostv h M Down m /\ RRun (QARead.std sc) cc sc t b /\ ServerIdled (TRMade1.conn t) /\ H1 (TRMade1.conn t) /\ On_line cd1 cd2 hostv h M Down qu m t b /\ Own_tags t /\ Plain t /\
+    Seen22 (QARead.std sc) cc sc (Upto_w c cd1 cd2 hostv h M) Down t /\ Safe (QARead.std sc) cc sc t.
+Proof.
+  intros Pc Pd Lv c cd1 cd2 hostv. destruct (PartWit.two_part ro lv) as (h & M & H & Do & Et & Ek & Bo). exists h, M.
+  destruct (PartWit.part_kept ro lv h M H Do Et Bo cc cc sc sc (conj Pc (conj Pd Lv)) (conj Pc (conj Pd Lv))) as (qu' & Ke). pose proof (PartWhole.ke_down _ _ _ _ _ _ _ _ _ _ Ke) as Kd.
+  destruct (ngx_there c cd1 cd2 hostv PairTwo.cdp_contracts PairTwo.cdr_contracts OverWit.host_there PairTwo.cdr_expecting h M H Do Down (or_introl eq_refl) _ eq_refl cc sc Pc Pd Lv Kd) as (m & t & b & Rw & R & Si & Hh & Ol & Ot & Pl).
+  exists m, t, b. split; [exact H|]. split; [exact Do|]. destruct (PartWit.has_part ro lv h M Et Ek) as (Hp & _). split.
+  - exists PairTwo.n1, (PairTwo.n1 + 64). split; [lia|]. split; [exact Hp|]. exact (PartWit.none_whole ro lv h M H Do Et Ek).
+  - split; [exact Rw|]. split; [exact R|]. split; [exact Si|]. split; [exact Hh|]. split; [exact Ol|]. split; [exact Ot|]. split; [exact Pl|]. split.
+    + eapply ngx_seen; try eassumption; try reflexivity; first [exact PairTwo.cdp_contracts|exact PairTwo.cdr_contracts|exact OverWit.host_there|exact PairTwo.cdr_expecting|now left].
+    + eapply ngx_safe; try eassumption; try reflexivity; first [exact PairTwo.cdp_contracts|exact PairTwo.cdr_contracts|exact OverWit.host_there|exact PairTwo.cdr_expecting|now left].
+Qed.
