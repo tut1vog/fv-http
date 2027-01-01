@@ -179,7 +179,7 @@ SK-Q7 的各版本分别核对适用的保持定理，或者直接对每个前�
 | SK-Q6 | `BL-H3-ANY/1` | `OBS-2.1` | **NO** | `HSH3Seen.plus_not_on_use_g`，同上 | 无，裁决已定 | SK |
 | SK-Q6 | `BL-H2/1` | `OBS-2.1` | OPEN | 上面判为失步的那次执行，内容不是为使用它的请求产生的。它是否合规没有裁定，见证不能直接移到合规域 | SK-Q6-O1 | SK |
 | SK-Q6 | `BL-H3/1` | `OBS-2.1` | OPEN | 同上 | SK-Q6-O1 | SK |
-| SK-Q7 | `BL-H1/1` | `SD-2.2` | **NO** | [SK-Q7-T4](sk-q7-t4.md)：S₀ 与 S₂-发送两种正式解释下，请求到达之前生成的 408 被客户端用于该请求。两端可以都取 SHOULD 级，服务器层同样成立（`SKH1Duty.no_any`、`SKH1Duty.no_server`）。请求启动之前就生成时，不需要额外的来源忠实性假设或端点契约，只用到既有执行规则 `TRMade1.RR_make`（`SKH1Born.no_source`、`SKH1Born.no_server_source`）。**条件保证**：没收到请求就不生成答案，并且三项内容契约成立时，全部正式解释的每个前缀都没有失步（`SKH1Duty.duty_safe`）。**S₂-生成单独的无条件裁决为 OPEN**，条件保证见 `SKH1Duty.make_safe`。条件保证以来源解释 `SKH1Duty.Grounded` 为前提，NO 不需要它；服务器层依赖 [D11](fs-i-a.md#d11)（Admissible） | 无，裁决已定 | SK |
+| SK-Q7 | `BL-H1/1` | `SD-2.2` | **NO** | [SK-Q7-T4](sk-q7-t4.md)：S₀ 与 S₂-发送两种正式解释下，请求到达之前生成的 408 被客户端用于该请求。两端可以都取 SHOULD 级，服务器层同样成立（`SKH1Duty.no_any`、`SKH1Duty.no_server`）。请求启动之前就生成时，不需要额外的来源忠实性假设或端点契约，只用到既有执行规则 `RR_make`（`TRMade1.RRun`）（`SKH1Born.no_source`、`SKH1Born.no_server_source`）。**条件保证**：没收到请求就不生成答案，并且三项内容契约成立时，全部正式解释的每个前缀都没有失步（`SKH1Duty.duty_safe`）。**S₂-生成单独的无条件裁决为 OPEN**，条件保证见 `SKH1Duty.make_safe`。条件保证以来源解释 `SKH1Duty.Grounded` 为前提，NO 不需要它；服务器层依赖 [D11](fs-i-a.md#d11)（Admissible） | 无，裁决已定 | SK |
 | SK-Q7 | `BL-H2/1` | `SD-2.2` | OPEN | `FSThree22.h2_final`、`FSThree22.h2_safe`：合规执行上，来源与使用正确时没有失步，也没有未定的边界 | SK-Q6-O1 | SK |
 | SK-Q7 | `BL-H3/1` | `SD-2.2` | OPEN | `FSThree22.full22_verdict`、`FSThree22.h3_safe`：合规执行上，失步当且仅当有内容用于错误的请求 | SK-Q6-O1 | SK |
 
