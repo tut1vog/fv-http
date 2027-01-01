@@ -5520,6 +5520,29 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `FSCandAsk.lenient_none`、`FSCandAsk.cut_any` | 自定界响应的真前缀，宽松文法下完整则严格文法下也完整；放弃的内容在两种文法下都不完整 | 各见陈述 |
 | `FSCandEx.past_both`、`FSCandEx.heads_both`、`FSCandEx.idle_both`、`FSCandEx.order_both` | 既有失步见证带完整登记后判定不变 | 具体执行 |
 | `FSCandEx.head8s_state`、`FSCandEx.head8r_state` | HEAD 只写响应头：关闭后为 `Safe`，关闭前为 `Pending`；SD 2.1 都判失步 | 具体执行 |
+## HTTP/2 的多解释、合规与来源（FS-II）
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `FSH2Dom.exact_own`、`FSH2Dom.exact_any` | 两端合规 ⇔ 去掉拒绝事件后是一次 `WRun` | 任意 `IRun` |
+| `FSH2Dom.conform_needed`、`FSH2Dom.size_needed`、`FSH2Dom.refusal_needed` | 上面各项条件都不能去掉 | 具体执行 |
+| `FSH2Src.source_exact`、`FSH2Src.move_plus` | 同一对应在登记来源之后成立，失步的判定可以搬动 | 任意 `RRun` |
+| `FSH2Local.run_def`、`FSH2Local.flow_wider` | 默认读法等于已有的流量控制语义；读法放宽时允许的发送只增不减 | 一端的事件 |
+| `FSH2Conf.conf_mix`、`FSH2Conf.conf_exact`、`FSH2Conf.conf_exact_sets` | 两端各选读法与等级；包含关系完全确定 | 联合执行 |
+| `FSH2Conf.readings_joint` | 每一端上负窗口的各种读法严格嵌套，另一端取最窄读法时仍然如此 | 具体执行 |
+| `FSH2Use.conf21_open` | 合规不蕴含没有失步，也不蕴含 `By_filing` 或 `Own_source` | 每种读法与等级 |
+| `FSH2Use.all_formal21` | 对所有正式读法成立 ⇔ 两端都取 `Len` 时成立 | 固定等级 |
+| `FSH2Msg.knows_request`、`FSH2Msg.method_known` | 服务器在流上作答之前已读完请求头部段；读到的方法就是客户端发出的方法 | 服务器合规；后者还要求两端合规、请求合法 |
+| `FSH2Msg.answers_right`、`FSH2Msg.head_no_content` | 已结束的响应合乎同流请求的方法；对 HEAD 的响应没有内容 | 两端合规，消息格式正确 |
+| `FSH2Resp.used_on` | 被使用的字节恰好在一条流上，客户端在该流上发过请求 | 连接合规 |
+| `FSH2Resp.filing_split`、`FSH2Resp.exempt_marked` | `By_filing` 恰好等于按流关联加上按关联使用；使用 RFC 9110 §2.4 例外的流是标明的 | 见陈述 |
+| `FSH2Resp.astray_server`、`FSH2Resp.astray_client` | 一端满足前提时，失步只取决于另一端 | 两端帧一致 |
+| `FSH2Resp.well_but_astray`、`FSH2Resp.fine_but_ill` | 响应的语义与来源互不蕴含 | 每种读法与等级 |
+| `FSH2Resp.filing_from`、`FSH2Resp.filing_by_map` | 给定的关联满足两部分时推出 `By_filing`；取协议的流映射时与 `By_filing` 等价 | 见陈述 |
+| `FSH2Resp.registered`、`FSH2Resp.reuse_judged` | 存在执行，其裁决只取决于登记的来源 | 合规连接，响应开始时请求已发出 |
+| `FSH2Reuse.other_source`、`FSH2Reuse.content_strays` | 已使用字节的来源不是使用它的请求，则有失步 | 任一合规执行 |
+| `FSH2Reuse.retag_same`、`FSH2Reuse.retag_exact` | 只改一个响应的来源时，其他事实不变；何时出现失步 | 任一合规执行；后者要求原来没有失步 |
+| `FSH2Entry.msg_there`、`FSH2Entry.msg_source`、`FSH2Entry.msg_use` | 加上消息格式的入口非空，仍有只因来源或只因使用出错的失步 | 每种读法与等级 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
