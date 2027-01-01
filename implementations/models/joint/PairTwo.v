@@ -246,7 +246,9 @@ Record Between (j : joint PX ORG) : Prop := {
   bw_conn : X.p_cs (jo_px j) = [X.Uc (octz wdown) n1 up1 true [a1] [rd1]] /\ X.p_tx (jo_px j) = None;
   bw_idle : idle (X.p_n (jo_px j)) /\ idle (jo_or j);
   bw_head : methods (X.p_n (jo_px j)) [mhead] /\ methods (jo_or j) [mhead];
-  bw_down : s_wire (X.p_n (jo_px j)) = wdown /\ s_wire (jo_or j) = wdown }.
+  bw_down : s_wire (X.p_n (jo_px j)) = wdown /\ s_wire (jo_or j) = wdown;
+  (* the whole state of the origin: its connection is kept, with the buffer behind the first request *)
+  bw_kept : exists l G, jo_or j = N None (Some uk1) [] false ur1 wdown false c0 [l] [OutEv 0 true wdown Whole] G /\ lost G = 0%Z }.
 (** The second request is on the same connection, and not yet written. *)
 Record Again (j : joint PX ORG) : Prop := {
   ag_client : jo_client j = cl1 ++ cl2;
@@ -354,7 +356,7 @@ Proof.
     - intros ? [= <-]. destruct (r1_end _ _ _ _ _ _ _ _ _ _ _ C2) as (ou & En). unfold Fine. cbn [o_c]. rewrite En. exact Logic.I. }
   pose proof (r1_meth _ _ _ _ _ _ _ _ _ _ _ C1) as Mc1. pose proof (r1_meth _ _ _ _ _ _ _ _ _ _ _ C2) as Mc2. pose proof (r1_meth _ _ _ _ _ _ _ _ _ _ _ U1) as Mu1. pose proof (r1_meth _ _ _ _ _ _ _ _ _ _ _ U2) as Mu2.
   exists ja, jb, jc. split; [exact H1|]. split; [exact H2|]. split; [exact H3|]. split; [|split; [|split]].
-  - split; [reflexivity|split; reflexivity|repeat split; discriminate|split; repeat constructor; assumption|split; reflexivity].
+  - split; [reflexivity|split; reflexivity|repeat split; discriminate|split; repeat constructor; assumption|split; reflexivity|exists k1, (G1 ++ [Kept 0]); split; [reflexivity|exact (Lk _ _ M1)]].
   - split; [reflexivity|split; reflexivity|repeat split; discriminate].
   - split; [reflexivity|split; reflexivity|reflexivity|repeat split; discriminate|split; repeat constructor; assumption|split; [reflexivity|vm_compute; reflexivity]|split; reflexivity|split; reflexivity].
   - constructor; [|constructor; [|constructor]]; cbn [l1 l2 l_end].

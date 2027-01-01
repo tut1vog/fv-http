@@ -38,6 +38,9 @@
 #   notes a request for (PoolLoans.deals); and connections are put together
 #   with no implementation named (PoolLink); what an octet was really taken
 #   from is said without the record and without a judgement (PoolTaken.Taken);
+# - DELTA-D1-A (docs/delta-d1-a.md): the same steps where the proxy and the
+#   origins refuse requests, and who made an answer and each octet of it: no
+#   judgement is used for these either (RefuseWorld, RefuseFacts);
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -58,7 +61,8 @@ own = {"ClientRun.v": ["wstep"], "ConnSide.v": ["Conn_facts", "Conn_deeds"], "On
        "FrontRun.v": ["front_step"], "WholeBefore.v": ["wstep_before"], "RefusedFrontWit.v": ["Go"], "WideFrontWit.v": ["Go"],
        "SameHead.v": ["eats"], "TakenFrom.v": ["from", "ann_field", "ann_fields", "ann_frame", "ann_head", "eat_from", "wrote"], "RefuseTaken.v": ["wide_wrote"], "RefusePage.v": ["part"],
        "PoolView.v": ["xstep", "xrun", "mrun"], "PoolRule.v": ["step", "run", "qstep", "qrun"], "PoolSource.v": ["wstep", "wrun"], "PoolWit.v": ["psteps"],
-       "PoolLoans.v": ["deal", "stand", "lrun"], "PoolWorld.v": ["pstep_w"], "OneEnd.v": ["Nginx_at"]}
+       "PoolLoans.v": ["deal", "stand", "lrun"], "PoolWorld.v": ["pstep_w"], "PoolRefuse.v": ["xwstep", "xwrun", "wrun", "wlrun", "goes_w"],
+       "RefuseWorld.v": ["pstep_r", "New_step", "maker"], "RefuseFacts.v": ["gives"], "OneEnd.v": ["Nginx_at"]}
 bad = []
 for f in sorted(glob.glob("implementations/pair/*.v")):
     s = open(f, encoding="utf-8").read()
@@ -147,6 +151,8 @@ uses PoolBoth "$roles|$bridge|NodeSource|EarlyPool" 'EarlyConn\.right' "From IVP
 uses PoolNginx "$hap|HFClientConn|HFClientRead|HFXRun|HFConn|ClientRun" 'PoolView\.as_one' "From IVPair Require PoolNgx PoolWit." \
   IVPair.PoolView.pool_seen IVPair.PoolDraw.pool_drawn IVPair.PoolNgx.ngx_pool_exact IVPair.PoolWit.pool_two
 uses PoolSteps "TRCommon|TRDesync|TRUnits|TRTwice|TRRelay|TRLink|TRMany|PoolRight|PoolRule|PoolNgx|PoolJoin" 'PoolView\.Alone' "From IVPair Require PoolWorld." IVPair.PoolWorld.phist_w
+uses RefuseSteps "TRCommon|TRDesync|TRUnits|TRTwice|TRRelay|TRLink|TRMany|PoolRight|PoolRule|PoolNgx|PoolJoin" 'PoolView\.Alone' "From IVPair Require RefuseFacts." \
+  IVPair.RefuseWorld.phist_r IVPair.RefuseWorld.made_by IVPair.RefuseFacts.gives IVPair.RefuseFacts.Answered
 uses PoolEntries "PoolView" 'NgxProxy\.u_open' "From IVPair Require PoolLoans." IVPair.PoolLoans.deals IVPair.PoolLoans.loans
 uses PoolPut "$roles|$bridge|PoolView|PoolLoans" 'TRMany\.Sent_for|TRLink\.Rec_of' "From IVPair Require PoolLink." IVPair.PoolLink.multi_run IVPair.PoolLink.multi_rec IVPair.PoolLink.multi_sent
 uses PoolWhole "$hap" 'PoolWorld\.phist_w' "From IVPair Require PoolGive PoolOne PoolTwo." \
@@ -154,5 +160,8 @@ uses PoolWhole "$hap" 'PoolWorld\.phist_w' "From IVPair Require PoolGive PoolOne
 uses PoolSources "$hap|ConnDrawn|PoolDraw|PoolNgx|PoolJoin|PoolGive|PoolSeen|TRDesync|TRRelay|TRLink|HFClientConn|HFClientRead|HFXRun|HFConn" 'NgxProxy\.decide_head' "From IVPair Require PoolTaken." IVPair.PoolTaken.Taken
 uses PoolReal "$hap" 'PoolWorld\.phist_w' "From IVPair Require PoolSeenWit PoolTakenWit." \
   IVPair.PoolSeen.pool_sd21 IVPair.PoolSeenWit.two_joint IVPair.PoolTaken.pool_real IVPair.PoolTaken.pool_whole IVPair.PoolTakenWit.two_taken
+
+uses RefuseMany "$hap" 'RefuseWorld\.phist_r' "From IVPair Require RefuseFacts RefuseTwo." \
+  IVPair.RefuseWorld.or_refusal_of IVPair.RefuseFacts.each_octet IVPair.RefuseTwo.beside_a_refusal IVPair.RefuseTwo.refused_by_origin
 
 finish_checks

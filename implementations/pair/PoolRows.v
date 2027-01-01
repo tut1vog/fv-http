@@ -122,7 +122,7 @@ Proof.
 Qed.
 (** Nobody else has it, if this step begins or ends with it. *)
 Lemma others_off s k p' c : mrun cd host s -> Alone s k p' -> tx_on (q_tx (m_cl s k)) = Some c \/ tx_on (p_tx p') = Some c -> forall j, j <> k -> tx_on (q_tx (m_cl s j)) <> Some c.
-Proof. intros R Al [O|O] j Ne Oj; [exact (Ne (po_one _ _ _ (pool_all _ _ _ R) _ _ _ Oj O))|exact (proj2 (Al _ _ Ne Oj) O)]. Qed.
+Proof. intros R Al [O|O] j Ne Oj; [exact (Ne (po_one _ _ (pool_all _ _ _ R) _ _ _ Oj O))|exact (proj2 (Al _ _ Ne Oj) O)]. Qed.
 (** IV1407 *)
 Theorem pool_rows s : mrun cd host s -> forall c u, nth_error (m_cs s) c = Some u -> Pool_stands s c u.
 Proof.
