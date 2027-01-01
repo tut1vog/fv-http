@@ -3199,6 +3199,24 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `OuterTwo.outside_beside` | 400、413 两类正文拒绝、trailer、没有版本号的请求、三种自述，与连接复用在同一个执行中 | 具体执行；块扩展长度任取足够大 |
 | `OuterTwo.loose_through`、`OuterTwo.hundred_beside`、`OuterTwo.meant_else` | 不严格的请求到达源站；`100 Continue` 被用作中间响应；自述改变而程序状态不变 | 具体执行 |
 
+## 任意发送客户端的接口适用性 DELTA-O72-A
+
+见 [`delta-o72-a.md`](delta-o72-a.md)。只核对 SD 2.2 接口，没有无失步的结论。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `OuterConn.outer_lawful`、`OuterMany.outer_wider` | 没有文法的客户端连接满足 SD 2.2 对连接的全部要求 | 无 |
+| `OuterConn.oside_desync` | 它的失步 ⇔ 请求边界、响应边界或使用归属出错 | 接口的执行 |
+| `OuterConn.unmark_side`、`OuterConn.request_silent` | 去掉客户端的自述只去掉它写出的请求边界；没有自述时请求边界不适用 | 同上 |
+| `OuterConn.in_step` | 客户端按代理的切分与归属使用响应时，响应方向没有失步，也没有未定，不论它发送了什么 | 同上 |
+| `OuterMany.clients22_lawful`、`OuterMany.strict_same`、`OuterMany.outer_same` | 两种客户端可以并存，严格客户端的裁决逐字不变 | 无 |
+| `OuterMany.mixed_exact`、`OuterMany.mixed_is`、`OuterMany.mixed_source` | 核心成立 ⇔ 没有失步；失步的全部来源；使用的字节落到具体的客户端与请求 | `JRun` 与 `Goods`；上游连接满足同样的要求 |
+| `OuterMany.mixed_registers` | 登记为安全推出程序实际没有失步 | 程序满足 `Registers22`，没有为实现证明 |
+| `OuterSeen.seen_run` | 联合执行中每个客户端在每个时刻的记录是一条这样的连接 | `OuterWorld.phist_o`、函数模型的契约；登记使用时客户端依次使用（`OuterSeen.hist_turn`） |
+| `OuterSeen.asks_seen`、`OuterSeen.takes_seen`、`OuterSeen.vague_seen` | 请求与编号就是 nginx 的；使用归属只取自客户端的声明；归属未知的准确条件 | 同上 |
+| `OuterSeenWit.never_strict`、`OuterSeenWit.seen_beside` | 发送不可能合法，响应方向没有失步，也没有未定 | 具体执行 |
+| `OuterWit.three_states`、`OuterWit.misled_wrong` | 与严格客户端并存的三种状态；客户端自己造成的归属违反 | 接口实例，不是程序记录 |
+
 ## HTTP 标准安全性 HS-IV-F（HS171–HS180）
 
 见 [`hs-iv-f-v1.md`](hs-iv-f-v1.md)。
