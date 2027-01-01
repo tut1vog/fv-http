@@ -816,6 +816,7 @@
 | `docs/sk-q7-t25.md`、`theories/SKH2Bind.v` | SK-Q7-T25 至 T30：HTTP/2 响应实例的绑定时机。HTTP/1.1 与 HTTP/2 登记规则的差异；采用 HTTP/1.1 规则后的条件保证与精确条件；同样字节只差绑定时刻的对照；每条合规连接都有满足服务器责任的登记 |
 | `docs/sk-q7-t31.md`、`theories/SKH3Duty.v` | SK-Q7-T31 至 T40（评审通过）：HTTP/3 直连的无失步保证。判定只需连接规则与完成义务；前缀保持与失步的充要条件；`Filed` 严格强于所需条件；提前绑定的模型见证与未知类型帧上 SD 2.1、SD 2.2 的分界；独立服务器可达域的审计 |
 | `docs/sk-q7-t41.md`、`theories/SKH2Reach.v` | SK-Q7-T41 至 T46：三个版本的目标域审计与交付。共同的三项工程条件、额外责任汇总、缺口评估；HTTP/2 上 CONNECT 隧道、早期数据与 304 复用的三条见证 |
+| `docs/sk-q7-t48.md`、`docs/sk-q7-summary.md` | SK-Q7-T48 至 T51：协议层 P0 的最终验收，与面向外部读者的安全知识摘要。没有新增证明 |
 | `docs/hs-domain-iv-a-v1.md`、`theories/HSDSd21.v` | HSD-IV-A（评审通过）：HTTP/1.1 的 S₂ + H₁ 迁到 SD 2.1，SD 2.1 失步 ⇔ Astray，加上两项来源前提后为有条件的 YES |
 | `docs/qa-i.md` | QA-I 报告：现有语义能力审计，QA01–QA10 与 QA-F01–F08，Q1–Q6 的正式裁决与剩余义务 |
 | `docs/qa-ii-a.md` | QA-II-A 报告：请求读取规则的局部替换，QA11–QA20，保守性、边界偏差、结构不变量与裁决 |
