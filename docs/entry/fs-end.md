@@ -8,7 +8,7 @@
 
 <!-- entry results-main 2023 -->
 
-- **SD 2.2 的代理组合迁移（FS-S10-C，待发布前评审；SD 2.1 仍是正式版本）。** 九种代理组合上，候选版本的核心成立当且仅当没有失步（`FSJoin.join_exact`）。SD 2.1 的失步恰好等于候选的失步，或某条 HTTP/1.1 连接上有 `Edge`（`FSJoin.join_old_new`）；HTTP/2、HTTP/3 的纯组合不变（`FSJoin.join_pure`）。整体的 `Safe` 等于每条连接 `Safe` 且没有取错来源（`FSJoinState.join_safe_parts`）。标准读取规则下，方法的对应关系不再需要排除空闲 408（`FSJoinAsk.numbered_any`）。见[报告](fs-s10-c.md)。
+- **SD 2.2 的代理组合迁移（FS-S10-C，待发布前评审；SD 2.1 仍是正式版本）。** 九种代理组合上，候选版本的核心成立当且仅当没有失步（`FSJoin.join_exact`）。SD 2.1 的失步恰好等于候选的失步，或某条 HTTP/1.1 连接上有 `Edge`（`FSJoin.join_old_new`）；HTTP/2、HTTP/3 的纯组合不变（`FSJoin.join_pure`）。整体的 `Safe` 等于每条连接 `Safe` 且没有取错来源（`FSJoinState.join_safe_parts`）。标准读取规则下，方法的对应关系不再需要排除空闲 408（`FSJoinAsk.numbered_any`）。发布前审查发现，SD 2.1 在 HTTP/3 上的一类误判被沿用：只收到未知类型的帧时作答，会被判为失步（`FSJoinGap.gap_all`）。见[报告](fs-s10-c.md)。
 
 <!-- entry theorems-lines 4519 -->
 ## 响应的最终有效边界（FS-S10-A）
@@ -58,6 +58,8 @@
 | `FSJoinAsk.no_ill`、`FSJoinAsk.ill_as_close`、`FSJoinAsk.cut_head_unread` | 模型中没有格式无效的响应；只看边界规则会把它当作关闭定界；客户端不在响应头内结束响应 | 各见陈述 |
 | `FSJoinAsk.run_audited`、`FSJoinAsk.join_audited` | 标准模型中，报告附加项只剩方法未知一项 | 标准读取规则 |
 | `FSJoinEx.nine_same`、`FSJoinEx.nine_record` | 九种组合的七份见证判定不变；来源未登记时 `Safe` 不说明来源正确 | 具体执行 |
+| `FSJoinGap.gap_all` | 未知帧先到时的作答，在有 HTTP/3 参与的五种组合上，两个版本都误判为失步 | 具体执行 |
+| `FSJoinGap.astray_split`、`FSJoinGap.open_stays`、`FSJoinGap.gap_open` | 请求从流上第一个帧算起时，来源错误与旧定义的差别，以及不会撤销 | `WRun` 的执行；只涉及来源，不是完整的失步定义 |
 | `FSJoinEx.carried_one`、`FSJoinEx.changed`、`FSJoinEx.kept_viol` | 单条连接的判定可带到代理任意一侧；改变的与不变的见证 | 标准读取规则的执行 |
 
 <!-- entry limitations-scope 4206 -->
@@ -67,7 +69,7 @@
 - **SD 2.2 候选定义（FS-S10-B）**：评审已通过，SD 2.1 仍是正式版本。这一条只覆盖 HTTP/1.1 单条连接，代理组合见下一条。核心成立时还可能有未定的边界（`Pending`），不能写作安全。取哪个请求的方法，在标准读取规则下已证明（空闲作答的情形见 `FSJoinAsk.numbered_any`）；其他读取规则要另外证明 `FSCandAsk.Numbered`。不属于严格文法的响应文本，与以关闭定界的响应按同一规则处理，与 SD 2.1 相同。见 [`fs-s10-b.md`](fs-s10-b.md)。
 
 <!-- entry limitations-scope 4208 -->
-- **SD 2.2 代理组合（FS-S10-C）**：待发布前评审，SD 2.1 仍是正式版本。只覆盖一个代理，没有代理串联的结论。没有证明任何具体实现满足所需事实（`Numbered`、输出格式有效、来源可区分等，清单 E1–E5）。边界规则本身不检查格式，来源未登记时 `Safe` 也可能成立，所以写 `Safe` 时必须同时给出 `FSJoinAsk.Audited` 的结论与来源登记情况。`Pending` 只覆盖响应边界，三种状态没有判定程序。过去 20 份消息边界见证与 `trunc`、`chop` 使用非标准读取规则，没有带到组合层。见 [`fs-s10-c.md`](fs-s10-c.md)。
+- **SD 2.2 代理组合（FS-S10-C）**：待发布前评审，SD 2.1 仍是正式版本。**有 HTTP/3 参与的五种组合会误报**：请求流上只到达未知类型的帧时，服务器作答被判为失步，而 G-字节 解释允许它（`FSJoinGap.gap_all`）。这样的判定不能当作协议或实现缺陷。修正方案已给出，完整等价尚未证明。只覆盖一个代理，没有代理串联的结论。没有证明任何具体实现满足所需事实（`Numbered`、输出格式有效、来源可区分等，清单 E1–E5）。边界规则本身不检查格式，来源未登记时 `Safe` 也可能成立，所以写 `Safe` 时必须同时给出 `FSJoinAsk.Audited` 的结论与来源登记情况。`Pending` 只覆盖响应边界，三种状态没有判定程序。过去 20 份消息边界见证与 `trunc`、`chop` 使用非标准读取规则，没有带到组合层。见 [`fs-s10-c.md`](fs-s10-c.md)。
 
 <!-- entry roadmap-done 2809 -->
 | FS-S10-A：响应边界承诺审查 | 原始设计理由、三层表达、保守性定理与四种其他改法的反例；方案已采纳 | [报告](fs-s10-a.md) |
@@ -76,7 +78,7 @@
 | FS-S10-B：SD 2.2 的 HTTP/1.1 候选定义 | 核心等价、不可撤销、保守性、三种判定状态与完整登记下的回归；已批准进入代理组合迁移 | [报告](fs-s10-b.md) |
 
 <!-- entry roadmap-done 2811 -->
-| FS-S10-C：SD 2.2 代理组合迁移 | 九种组合的核心等价、组合层三种状态、方法对应与格式的适用条件、版本差异清单；是否正式发布待用户裁决 | [报告](fs-s10-c.md) |
+| FS-S10-C：SD 2.2 代理组合迁移 | 九种组合的核心等价、组合层三种状态、方法对应与格式的适用条件、版本差异清单与 HTTP/3 误判的核实；是否先修正再发布待用户裁决 | [报告](fs-s10-c.md) |
 
 <!-- entry architecture-relations 7839 -->
 | SD 的 HTTP/1.1 行为 → 最终有效边界 | 分开生成承诺、发送进度与最终有效边界，并与冻结的失步比较 | `theories/FSEnd.v`、`theories/FSEndEx.v`、`theories/FSEnd21.v` | 不修改 SD 定义 |
@@ -85,7 +87,7 @@
 | SD 2.1 → SD 2.2 候选（HTTP/1.1 单条连接） | 替换响应边界的登记与核心承诺，重新证明等价，并给出未定状态 | `theories/FSCand.v`、`theories/FSCandSide.v`、`theories/FSCandState.v`、`theories/FSCandAsk.v`、`theories/FSCandEx.v` | 候选，不替代 SD 2.1 |
 
 <!-- entry architecture-relations 7841 -->
-| SD 2.2 候选 → 九种代理组合 | 证明新旧版本是同一批联合执行，由 `TRLink` 得到核心等价，并给出组合层状态与报告附加项 | `theories/FSJoin.v`、`theories/FSJoinState.v`、`theories/FSJoinAsk.v`、`theories/FSJoinEx.v` | 候选，不替代 SD 2.1；实现须提供的事实另行登记 |
+| SD 2.2 候选 → 九种代理组合 | 证明新旧版本是同一批联合执行，由 `TRLink` 得到核心等价，并给出组合层状态与报告附加项 | `theories/FSJoin.v`、`theories/FSJoinState.v`、`theories/FSJoinAsk.v`、`theories/FSJoinEx.v`、`theories/FSJoinGap.v` | 候选，不替代 SD 2.1；实现须提供的事实另行登记 |
 
 <!-- entry guide-paths 9254 -->
 - 想知道 SD 为什么把线路一致的 HEAD 响应判为失步、可以怎样改：读 [`fs-s10-a.md`](fs-s10-a.md)，定义在 `theories/FSEnd.v`，反例在 `theories/FSEndEx.v`。
