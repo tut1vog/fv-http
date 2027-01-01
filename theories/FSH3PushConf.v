@@ -271,9 +271,9 @@ Definition PushConf (o : order) (v : side -> level) (r : timing) (cfg : config) 
 Lemma strip_app a b : strip (a ++ b) = strip a ++ strip b. Proof. apply filter_app. Qed.
 Lemma hat_app a b : hat (a ++ b) = hat a ++ hat b. Proof. apply map_app. Qed.
 Lemma units_cut p l l' : forall k, Units p k (l ++ l') -> Units p k l.
-Proof. induction l as [|[x u] l IH]; intros k U; [constructor|]. inversion U; subst. constructor; [assumption|eauto]. Qed.
+Proof using. induction l as [|[x u] l IH]; intros k U; [constructor|]. inversion U; subst. constructor; [assumption|eauto]. Qed.
 Lemma push_cut l l' : forall n, Push_units n (l ++ l') -> Push_units n l.
-Proof. induction l as [|[x u] l IH]; intros n U; [constructor|]. inversion U; subst. constructor; [assumption|eauto]. Qed.
+Proof using. induction l as [|[x u] l IH]; intros n U; [constructor|]. inversion U; subst. constructor; [assumption|eauto]. Qed.
 Lemma lane_cut i l l' : Lane_units i (l ++ l') -> Lane_units i l.
 Proof. unfold Lane_units. destruct (pushes i); [apply push_cut|apply units_cut]. Qed.
 Theorem push_end_front o v r cfg w a b : PushEnd o v r cfg w (a ++ b) -> PushEnd o v r cfg w a.
@@ -289,7 +289,7 @@ Proof. intros ((s & R) & C). split; [exact (crun_split _ _ _ R)|]. intros w. spe
 
 (** ** What is read is what was written *)
 Lemma same_push : forall l2 l1 n z, Push_units n l1 -> Push_units n l2 -> octets l1 = octets l2 ++ z -> l2 = firstn (len l2) l1.
-Proof.
+Proof using.
   induction l2 as [|[x' u'] l2 IH]; intros l1 n z A B E; [reflexivity|]. inversion B as [|n0 x0 u0 l0 R2 B2]; subst. destruct l1 as [|[x u] l1].
   - cbn in E. destruct x'; [exact (False_ind _ (unit_nonempty _ _ _ _ R2))|discriminate].
   - inversion A as [|n1 x1 u1 l1' R1 A1]; subst. cbn [octets flat_map fst] in E. fold (octets l1) (octets l2) in E. rewrite <- app_assoc in E. destruct (one_cut _ _ _ _ _ _ _ _ _ R1 R2 E) as [-> [-> Ez]]. cbn [List.length firstn]. f_equal. exact (IH _ _ _ A1 B2 Ez).
@@ -353,7 +353,7 @@ Qed.
 
 (** ** The control streams *)
 Definition kept (x : bytes * unit3) : bool := negb (push_unit (snd x)).
-Lemma xs_cons_ e c : xs (e :: c) = xs [e] ++ xs c. Proof. change (e :: c) with ([e] ++ c). apply xs_app. Qed.
+Lemma xs_cons_ e c : xs (e :: c) = xs [e] ++ xs c. Proof using. change (e :: c) with ([e] ++ c). apply xs_app. Qed.
 Lemma strip_said w i c : pushes i = false -> said w i (xs (strip c)) = filter kept (said w i (xs c)).
 Proof.
   intros N. unfold strip. induction c as [|e c IH]; [reflexivity|]. rewrite (xs_cons_ e), said_app, filter_app, <- IH. cbn [filter]. destruct e as [[v j txt u fs|v j m|v j txt u|v op j|v j|v j|v j|v y|v]|v j|v j]; try (cbn [push_event]; destruct (negb _); [rewrite xs_cons_, said_app|]; reflexivity).
@@ -365,7 +365,7 @@ Proof.
   destruct (negb (push_event (CX (XRead v j txt u)))) eqn:B; cbn [push_event] in B; [rewrite xs_cons_, heard_app; f_equal|]; cbn [xs flat_map app]; rewrite heard_one; destruct (lane_cases v w j i) as [[-> [-> ->]]|[-> _]]; try reflexivity; rewrite N in B; cbn [orb] in B; cbn [filter kept snd]; unfold kept; cbn [snd]; rewrite B; reflexivity.
 Qed.
 Lemma filter_front {A} (f : A -> bool) l r n : l = firstn n r -> filter f l = firstn (len (filter f l)) (filter f r).
-Proof. intros ->. rewrite <- (firstn_skipn n r) at 3. rewrite filter_app, firstn_app, firstn_all, Nat.sub_diag, firstn_O. symmetry. apply app_nil_r. Qed.
+Proof using. intros ->. rewrite <- (firstn_skipn n r) at 3. rewrite filter_app, firstn_app, firstn_all, Nat.sub_diag, firstn_O. symmetry. apply app_nil_r. Qed.
 Lemma strip_alike o v r cfg c w i : PushConf o v r cfg c -> pushes i = false -> heard (opposite w) i (xs (strip c)) = firstn (len (heard (opposite w) i (xs (strip c)))) (said w i (xs (strip c))).
 Proof. intros C N. rewrite strip_said, strip_heard by exact N. exact (filter_front _ _ _ _ (units_alike _ _ _ _ _ C w i)). Qed.
 Lemma push_event_of o v w c x : each (push_ok o v w) [] (own w c) = true -> by_x w x = true -> In x (xs c) -> exists a b, own w c = a ++ CX x :: b /\ push_ok o v w a (CX x) = true.
@@ -406,7 +406,7 @@ Proof.
 Qed.
 (** ** Push IDs, promises and push streams *)
 Lemma said_at w i c : forall l1 x l2, said w i (xs c) = l1 ++ x :: l2 -> exists c1 fs c2, c = c1 ++ CX (XSay w i (fst x) (snd x) fs) :: c2 /\ said w i (xs c1) = l1.
-Proof.
+Proof using.
   induction c as [|e c IH] using rev_ind; intros l1 x l2 E; [destruct l1; discriminate E|]. rewrite xs_app, said_app in E.
   assert (D : said w i (xs [e]) = [] \/ exists txt u fs, e = CX (XSay w i txt u fs) /\ said w i (xs [e]) = [(txt, u)]).
   { destruct e as [[v j txt u fs|v j m|v j txt u|v op j|v j|v j|v j|v y|v]|v j|v j]; auto. cbn [xs flat_map app]. rewrite said_one. destruct (lane_cases v w j i) as [[-> [-> ->]]|[-> _]]; eauto 6. }
@@ -419,23 +419,23 @@ Proof. intros K B. rewrite own_app in K. unfold own at 2 in K. cbn [filter] in K
 Lemma push_rule o v r cfg w c : PushConf o v r cfg c -> each (push_ok o (v w) w) [] (own w c) = true.
 Proof. intros (_ & C). exact (proj1 (proj2 (push_parts _ _ _ _ _ _ (C w)))). Qed.
 Lemma frames_said_in w f t : In f (frames_said w t) <-> exists i txt fs, In (XSay w i txt (UFrame f) fs) t.
-Proof.
+Proof using.
   unfold frames_said. rewrite in_flat_map. split.
   - intros (e & I & J). destruct e; try destruct J. destruct u as [ty|g|c0|g]; try destruct J. destruct (same_side who w) eqn:Q; [|destruct J]. apply same_side_iff in Q as ->. destruct J as [->|[]]. eauto.
   - intros (i & txt & fs & I). eexists. split; [exact I|]. cbn. rewrite same_side_refl. now left.
 Qed.
 Lemma frames_heard_in w f t : In f (frames_heard w t) <-> exists i txt, In (XRead w i txt (UFrame f)) t.
-Proof.
+Proof using.
   unfold frames_heard. rewrite in_flat_map. split.
   - intros (e & I & J). destruct e; try destruct J. destruct u as [ty|g|c0|g]; try destruct J. destruct (same_side who w) eqn:Q; [|destruct J]. apply same_side_iff in Q as ->. destruct J as [->|[]]. eauto.
   - intros (i & txt & I). eexists. split; [exact I|]. cbn. rewrite same_side_refl. now left.
 Qed.
 Lemma own_cx w x c : In x (xs (own w c)) -> In (CX x) c.
-Proof. rewrite xs_own. intros I. apply cx_in_xs. unfold ownx in I. now apply filter_In in I as [I _]. Qed.
+Proof using. rewrite xs_own. intros I. apply cx_in_xs. unfold ownx in I. now apply filter_In in I as [I _]. Qed.
 Lemma promise_said q w c : existsb (is_promise q) (frames_said w (xs (own w c))) = true -> exists i txt blk fs, In (CX (XSay w i txt (UFrame (FPromise q blk)) fs)) c.
-Proof. intros E. apply existsb_exists in E as (f & I & B). destruct f; try discriminate B. apply Nat.eqb_eq in B as ->. apply frames_said_in in I as (i & txt & fs & I). apply own_cx in I. eauto 6. Qed.
+Proof using. intros E. apply existsb_exists in E as (f & I & B). destruct f; try discriminate B. apply Nat.eqb_eq in B as ->. apply frames_said_in in I as (i & txt & fs & I). apply own_cx in I. eauto 6. Qed.
 Lemma promise_is q c : existsb (is_promise q) (frames_said AtServer (xs (own AtServer c))) = true -> Promised q c.
-Proof. intros E. destruct (promise_said _ _ _ E) as (i & txt & blk & fs & I). exists i, txt, blk, fs. exact I. Qed.
+Proof using. intros E. destruct (promise_said _ _ _ E) as (i & txt & blk & fs & I). exists i, txt, blk, fs. exact I. Qed.
 (** A server stream with the type 1 is one of pushes, and there is nothing
     of it before the Push ID. *)
 Theorem head_rules o v r cfg c i q : PushConf o v r cfg c -> Push_lane c i q -> pushes i = true /\ exists c1 b fs c2, c = c1 ++ CX (XSay AtServer i b (UType q) fs) :: c2 /\ (exists a, said AtServer i (xs c1) = [(a, UType 1)]) /\
@@ -464,7 +464,7 @@ Theorem first_promised v r cfg c i q : PushConf PromiseFirst v r cfg c -> Push_l
 Proof. intros C A. destruct (head_rules _ _ _ _ _ _ _ C A) as (_ & c1 & b & fs & c2 & -> & _ & _ & _ & H & _). destruct (H eq_refl) as (j & txt & blk & f & I). exists j, txt, blk, f. apply in_or_app. now left. Qed.
 (** A frame of a push stream is after its Push ID, whichever the order. *)
 Lemma push_heads n l : Push_units n l -> n = 0 -> 2 <= len l -> exists a t b q r, l = (a, UType t) :: (b, UType q) :: r.
-Proof.
+Proof using.
   intros U -> L. destruct l as [|[a u] [|[b u'] l]]; cbn in L; try lia. inversion U as [|n0 x0 u0 l0 A U']; subst. inversion U' as [|n1 x1 u1 l1 B _]; subst. cbn in A, B.
   destruct (take_integer a) as [[t z]|]; [|discriminate A]. destruct (take_integer b) as [[q z']|]; [|discriminate B]. injection A as <- _. injection B as <- _. eauto 6.
 Qed.
@@ -493,7 +493,7 @@ Definition Decoded_promise (c : list cev) (q : nat) (fs : list field) : Prop := 
 Lemma unit_same o v r cfg c w i j x : PushConf o v r cfg c -> nth_error (heard (opposite w) i (xs c)) j = Some x -> nth_error (said w i (xs c)) j = Some x.
 Proof. intros C N. rewrite (units_alike _ _ _ _ _ C w i) in N. rewrite nth_error_firstn in N. destruct (j <? _); [exact N|discriminate N]. Qed.
 Lemma sayings_in w i t x u fs : In (x, u, fs) (sayings w i t) -> In (XSay w i x u fs) t.
-Proof. unfold sayings. rewrite in_flat_map. intros (e & I & J). destruct e; cbn in J; try tauto. destruct (lane_cases who w sid i) as [[Q [-> ->]]|[Q _]]; rewrite Q in J; [|destruct J]. destruct J as [J|[]]. now injection J as -> -> ->. Qed.
+Proof using. unfold sayings. rewrite in_flat_map. intros (e & I & J). destruct e; cbn in J; try (now destruct J). destruct (lane_cases who w sid i) as [[Q [-> ->]]|[Q _]]; rewrite Q in J; [|destruct J]. destruct J as [J|[]]. now injection J as -> -> ->. Qed.
 Theorem told_fields o v r cfg c q fs : PushConf o v r cfg c -> Decoded_promise c q fs -> exists i txt blk, In (CX (XSay AtServer i txt (UFrame (FPromise q blk)) (Some fs))) c.
 Proof.
   intros C (a & b & s & f & j & txt & blk & E & N). apply (unit_same _ _ _ _ _ AtServer _ _ _ C) in N. destruct (sections_alike _ _ _ _ _ C AtServer _ _ _ _ _ _ E) as (txt' & u & blk' & S & _). rewrite said_sayings, nth_error_map, S in N. cbn in N. injection N as -> ->.
