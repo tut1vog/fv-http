@@ -121,11 +121,11 @@ Proof.
   destruct P as (o & h & b0 & m & r & A & _). exact (KRS _ _ _ IH (KSame _ _ _ (answer_same _ _ _ _ _ A))).
 Qed.
 (** With no such page it is an execution of [NgxServe]. *)
-Inductive paged (a b : st * mode) : Prop := Paged : Page (fst a) (fst b) -> paged a b.
-Inductive plain_run : st * mode -> Prop := Pl0 : plain_run (s0, Live) | PlS a b : plain_run a -> fstep a b -> ~ paged a b -> plain_run b.
+Inductive by_page (a b : st * mode) : Prop := ByPage : Page (fst a) (fst b) -> by_page a b.
+Inductive plain_run : st * mode -> Prop := Pl0 : plain_run (s0, Live) | PlS a b : plain_run a -> fstep a b -> ~ by_page a b -> plain_run b.
 Theorem plain_old a : plain_run a -> run_in Files cd (fst a).
 Proof.
-  induction 1 as [|a b _ IH S N]; [constructor|]. destruct (file_steps _ _ S) as [->|[V|P]]; [exact IH|exact (SvRS _ _ _ _ IH V)|destruct (N (Paged _ _ P))].
+  induction 1 as [|a b _ IH S N]; [constructor|]. destruct (file_steps _ _ S) as [->|[V|P]]; [exact IH|exact (SvRS _ _ _ _ IH V)|destruct (N (ByPage _ _ P))].
 Qed.
 
 (** ** Its octets *)
