@@ -589,6 +589,7 @@ flowchart TD
 | SD 的 HTTP/1.1 行为 → 最终有效边界 | 分开生成承诺、发送进度与最终有效边界，并与冻结的失步比较 | `theories/FSEnd.v`、`theories/FSEndEx.v`、`theories/FSEnd21.v` | 不修改 SD 定义 |
 | HF-X 执行 → 多解释合规 → SD 2.1 | 两端各选解释，联合执行接入 `TRMade1.RRun` | `theories/FSLocal.v`、`theories/FSInterp.v`、`theories/FSOrder.v`、`theories/FSApart.v`、`theories/FSUse.v` | 不修改 SD 定义，不预设来源正确 |
 | SD 2.1 → SD 2.2 候选（HTTP/1.1 单条连接） | 替换响应边界的登记与核心承诺，重新证明等价，并给出未定状态 | `theories/FSCand.v`、`theories/FSCandSide.v`、`theories/FSCandState.v`、`theories/FSCandAsk.v`、`theories/FSCandEx.v` | 候选，不替代 SD 2.1 |
+| SD 2.2 候选 → 九种代理组合 | 证明新旧版本是同一批联合执行，由 `TRLink` 得到核心等价，并给出组合层状态与报告附加项 | `theories/FSJoin.v`、`theories/FSJoinState.v`、`theories/FSJoinAsk.v`、`theories/FSJoinEx.v`、`theories/FSJoinGap.v` | 候选，不替代 SD 2.1；实现须提供的事实另行登记 |
 | HF-X 的 HTTP/2 线路执行 ⇄ SD 2.1 的来源执行 | 已证：在两端合规的域上双向对应（`FSH2Dom.exact_any`、`FSH2Src.move_domain`） | `theories/FSH2Dom.v`、`theories/FSH2Src.v` | 不修改 HF 与 SD 的定义 |
 | HTTP/2 每一端的合规 → 联合执行 → SD 2.1 | 已证：两端分别合规即可合成（`FSH2Use.ends_fit`） | `theories/FSH2Local.v`、`theories/FSH2Conf.v`、`theories/FSH2Use.v`、`theories/FSH2Msg.v`、`theories/FSH2Resp.v`、`theories/FSH2Reuse.v`、`theories/FSH2Entry.v` | 推送与隧道 |
 <!-- END entry architecture-relations -->

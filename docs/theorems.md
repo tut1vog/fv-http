@@ -5520,6 +5520,24 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `FSCandAsk.lenient_none`、`FSCandAsk.cut_any` | 自定界响应的真前缀，宽松文法下完整则严格文法下也完整；放弃的内容在两种文法下都不完整 | 各见陈述 |
 | `FSCandEx.past_both`、`FSCandEx.heads_both`、`FSCandEx.idle_both`、`FSCandEx.order_both` | 既有失步见证带完整登记后判定不变 | 具体执行 |
 | `FSCandEx.head8s_state`、`FSCandEx.head8r_state` | HEAD 只写响应头：关闭后为 `Safe`，关闭前为 `Pending`；SD 2.1 都判失步 | 具体执行 |
+## SD 2.2 代理组合（FS-S10-C）
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `FSJoin.to22_run`、`FSJoin.to22_all` | SD 2.1 与候选版本的联合执行一一对应 | 两侧读取规则满足 `Solid` |
+| `FSJoin.join_exact`、`FSJoin.join_is` | 九种组合上核心 ⇔ 没有失步；失步分解为各条连接的失步与取错来源 | `JRun` 与 `Goods`，同 SD 2.1 |
+| `FSJoin.join_stays`、`FSJoin.join_source`、`FSJoin.join_all` | 失步不会撤销；来源正确；任意两侧执行可以组合 | 各见陈述 |
+| `FSJoin.join_old_new`、`FSJoin.join_finished`、`FSJoin.join_pure` | 与 SD 2.1 的差别恰好是 `Edge`；响应都写完时相同；HTTP/2、HTTP/3 纯组合不变 | 同上 |
+| `FSJoinState.join_safe_parts`、`FSJoinState.join_safe_is` | 整体 `Safe` ⇔ 每条连接 `Safe` 且没有取错来源 ⇔ 核心成立且没有未定边界 | 同上 |
+| `FSJoinState.join_some` | 三种状态不可能都不成立，双重否定形式，不是判定程序 | 无 |
+| `FSJoinState.same_closed2`、`FSJoinState.same_closed3` | HTTP/2、HTTP/3 上没有未定边界 | 两端一致；HTTP/3 另需 `Prompted` |
+| `FSJoinAsk.back_any`、`FSJoinAsk.numbered_any` | 响应编号所指的请求就是生成它时所在的请求，或者它不对应任何请求 | 标准读取规则，包括空闲 408 |
+| `FSJoinAsk.no_ill`、`FSJoinAsk.ill_as_close`、`FSJoinAsk.cut_head_unread` | 模型中没有格式无效的响应；只看边界规则会把它当作关闭定界；客户端不在响应头内结束响应 | 各见陈述 |
+| `FSJoinAsk.run_audited`、`FSJoinAsk.join_audited` | 标准模型中，报告附加项只剩方法未知一项 | 标准读取规则 |
+| `FSJoinEx.nine_same`、`FSJoinEx.nine_record` | 九种组合的七份见证判定不变；来源未登记时 `Safe` 不说明来源正确 | 具体执行 |
+| `FSJoinGap.gap_all` | 未知帧先到时的作答，在有 HTTP/3 参与的五种组合上，两个版本都误判为失步 | 具体执行 |
+| `FSJoinGap.astray_split`、`FSJoinGap.open_stays`、`FSJoinGap.gap_open` | 请求从流上第一个帧算起时，来源错误与旧定义的差别，以及不会撤销 | `WRun` 的执行；只涉及来源，不是完整的失步定义 |
+| `FSJoinEx.carried_one`、`FSJoinEx.changed`、`FSJoinEx.kept_viol` | 单条连接的判定可带到代理任意一侧；改变的与不变的见证 | 标准读取规则的执行 |
 ## HTTP/2 的多解释、合规与来源（FS-II）
 
 | 定理 | 内容 | 前提 |
