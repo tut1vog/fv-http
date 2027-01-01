@@ -161,16 +161,16 @@
 
 服务器层：`SKH2PushServe.serves_step` 说明服务器的责任可以逐步核对，`SKH2PushServe.timing_exactly` 说明在较晚解释下协议保证承诺先于响应发送，证明无需限制推送响应的创建时机，只有客户端自己的请求还有时机条件。`SKH2PushServe.push_servers_safe` 与 `SKH2PushServe.push_conn_servers` 是独立服务器的条件保证，`SKH2PushServe.rserved` 是可达性。`SKH2PushServe.push_every_use` 为每条合规连接、任意一部分被使用的内容构造满足责任的登记，`SKH2PushServe.mixed_exactly` 逐字节给出混合执行的条件，`SKH2PushServe.old_again` 恢复没有推送时的结论。`SKH2PushServeEx.mixed_served`、`SKH2PushServeEx.late_ask` 与 `SKH2PushServeEx.misfiled` 是一个安全实例和两个去掉责任的实例。这些结论使用候选事实提取。见[服务器层](sk-q7-t62.md)。
 <!-- entry results-main 1907 -->
-- **[HTTP/3 服务器推送的事务身份与条件保证 SK-Q7](sk-q7-t72.md)**　HTTP/3 推送的事务身份只由 Push ID 确定，父请求只是关联。推送数据可以先于承诺发送、到达和读出，客户端读到承诺之后才使用即可。按“使用”判定时，推送响应的创建时机不需要限制；按“发送”判定则会把 RFC 9114 允许的发送顺序判为失步，所以 HTTP/2 的较晚解释不能直接搬过来。使用 SK 候选接口，等待 FS-VI-B 的正式定义。
+- **[HTTP/3 服务器推送的事务身份与条件保证 SK-Q7](sk-q7-t72.md)**　HTTP/3 推送的事务身份只由 Push ID 确定，父请求只是关联。推送数据可以先于承诺到达和读出，客户端读到承诺帧之后才使用即可。按用户裁决以“使用”（`RUse`）为候选主解释，此时推送响应的创建时机不需要限制；候选模型允许先发推送流、后发承诺，按“发送”判定会把它判为违反，这一顺序是否合规仍待 FS 核对。结论是候选来源判定（`~ QAstray`），使用 SK 候选接口，等待 FS-VI-B 的正式定义。
 <!-- entry roadmap-done 2712 -->
-| SK-Q7 HTTP/3 推送（E2-A，待评审） | 条文审计；Push ID 事务身份；四种时刻解释；执行层条件保证与时机责任的消除；无推送时恢复 SD 2.2；十一个实例；六项 FS 维护需求 | [审计与证明](sk-q7-t72.md) |
+| SK-Q7 HTTP/3 推送（E2-A，整改后闭合） | 条文审计；Push ID 事务身份；四种时刻解释；执行层条件保证与时机责任的消除；无推送时恢复 SD 2.2；十一个实例；六项 FS 维护需求 | [审计与证明](sk-q7-t72.md) |
 <!-- entry limitations-scope 4209 -->
-- **[SK-Q7 的 HTTP/3 推送](sk-q7-t72.md)**　结论使用 SK 候选接口，不是 SD 2.2 的正式裁决；推送流的单元一致、流头结构与重复承诺字段相同是候选协议义务，等 FS-VI-B 推出。客户端先读承诺再使用是端点责任，不是 RFC 逐字规定。两个推送流同一 Push ID、重复承诺字段不同时，候选裁决看不出问题。没有独立服务器层与登记存在性（E2-B），没有核对真实软件。
+- **[SK-Q7 的 HTTP/3 推送](sk-q7-t72.md)**　结论使用 SK 候选接口，不是 SD 2.2 的正式裁决；推送流的单元一致、流头结构与重复承诺字段相同是候选协议义务，等 FS-VI-B 推出。客户端先读承诺再使用是端点责任，不是 RFC 逐字规定；“读到承诺”只到读取承诺帧，不含 QPACK 解码与使用资格检查。迁移到 SD 2.3 无失步需要 FS 的边界与正式提取。两个推送流同一 Push ID、重复承诺字段不同时，候选裁决看不出问题。没有独立服务器层与登记存在性（E2-B），没有核对真实软件。
 <!-- entry theorems-lines 4404 -->
 
 ## HTTP/3 服务器推送 SK-Q7
 
-`SKH3Push.tx` 以 Push ID 为推送事务的身份，`SKH3Push.tx_stream` 说明一个事务只有一个承载流，`SKH3Push.stands_blind` 说明判定与父请求无关。`SKH3Push.push_safe3` 在按流使用、按流登记、普通请求的创建时机与所选解释的推送责任下给出每个前缀没有失步，`SKH3Push.qastray_stays` 说明失步不可撤销。`SKH3Push.timing_exactly3` 与 `SKH3Push.push_untimed3` 说明按“使用”判定时推送响应的创建时机不进入失步条件。`SKH3Push.old_same3` 恢复没有推送时 SD 2.2 的执行与裁决。`SKH3PushEx.data_first_late` 与 `SKH3PushEx.data_first_strict` 说明先发推送流、后发承诺在两类解释下的不同裁决。见[审计与证明](sk-q7-t72.md)。
+`SKH3Push.tx` 以 Push ID 为推送事务的身份，`SKH3Push.tx_stream` 说明一个事务只有一个承载流，`SKH3Push.stands_blind` 说明判定与父请求无关。`SKH3Push.push_safe3` 在按流使用、按流登记、普通请求的创建时机与所选解释的推送责任下给出每个前缀满足 `~ QAstray`，`SKH3Push.qastray_stays` 说明失步不可撤销。`SKH3Push.timing_exactly3` 与 `SKH3Push.push_untimed3` 说明按“使用”判定时推送响应的创建时机不进入失步条件。`SKH3Push.old_same3` 恢复没有推送时 SD 2.2 的执行与裁决。`SKH3PushEx.data_first_late` 与 `SKH3PushEx.data_first_strict` 说明先发推送流、后发承诺在两类解释下的不同裁决。见[审计与证明](sk-q7-t72.md)。
 <!-- entry architecture-relations 7722 -->
 | SK-Q7 HTTP/3 推送的候选登记 | 在冻结的 HTTP/3 传输上加 Push ID 事务身份与推送流的登记，四种时刻解释作为参数；无推送时映射回 SD 2.2 的登记执行 | `theories/SKH3Push.v`、`theories/SKH3PushEx.v` | 候选接口，FS-VI-B 给出正式定义；直连；没有服务器层 |
 <!-- entry guide-paths 9135 -->

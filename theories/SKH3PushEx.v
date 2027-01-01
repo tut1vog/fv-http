@@ -7,11 +7,12 @@
       the request, and sends the pushed response on push stream 3.  The
       client uses both.  No desync under any reading;
     - [data_first]: the server sends the push stream before the promise,
-      which RFC 9114 does not forbid, and the client reads the pushed
-      response before the promise.  It uses it once it has read the
-      promise.  No desync under [RUse] and [RTold]; a desync under
-      [RMake] and [RSend], the readings that ask for an order the RFC
-      does not ask for;
+      an order that the candidate model allows and against which no MUST
+      of RFC 9114 was found (whether the RFC allows it is left to FS), and
+      the client reads the pushed response before the promise.  It uses it
+      once it has read the promise frame.  No desync under [RUse] and
+      [RTold]; a desync under [RMake] and [RSend].  This shows how the
+      readings differ; it is no proof that the order conforms;
     - [came_first]: the promise is sent first, the pushed response comes
       and is read first; the client waits.  No desync under any reading;
     - [two_parents]: one push promised on two request streams, with the
