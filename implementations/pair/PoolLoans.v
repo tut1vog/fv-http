@@ -102,7 +102,8 @@ Lemma emptied_there u : there (emptied u) = [].
 Proof. unfold emptied, there, reads. cbn. apply skipn_all2. rewrite length_skipn. lia. Qed.
 Lemma lent_same k p p' : tx_on (p_tx p') = tx_on (p_tx p) -> lent k p p' = [].
 Proof. unfold lent. intros ->. destruct (tx_on (p_tx p)); reflexivity. Qed.
-Theorem pstep_deal p p' : Pstep p p' -> Stays p p' \/ Lends p p' \/ Ends p p' \/ Rests p p'.
+Definition Dealt (p p' : pst) : Prop := Stays p p' \/ Lends p p' \/ Ends p p' \/ Rests p p'.
+Theorem pstep_deal p p' : Pstep p p' -> Dealt p p'.
 Proof.
   assert (St : forall n n' cs t t' sr sr', tx_on t' = tx_on t -> (tx_on t <> None -> no_of t' = no_of t) -> Stays (P n cs t sr) (P n' cs t' sr')) by (intros; split; [assumption|]; split; [assumption|left; reflexivity]).
   assert (Sc : forall n n' cs t t' sr sr' c u v, tx_on t = Some c -> tx_on t' = tx_on t -> no_of t' = no_of t -> nth_error cs c = Some u -> u_att v = u_att u -> Stays (P n cs t sr) (P n' (setn c v cs) t' sr')).
@@ -151,11 +152,14 @@ Definition Stands (s : mst) (c : nat) (a : stand) : Prop := match a with
   | Free => (exists u, nth_error (m_cs s) c = Some u /\ u_open u = true /\ there u = []) /\ forall k, tx_on (q_tx (m_cl s k)) <> Some c
   | Lent k i => (exists u, nth_error (m_cs s) c = Some u) /\ tx_on (q_tx (m_cl s k)) = Some c /\ no_of (q_tx (m_cl s k)) = i
   | Gone => (exists u, nth_error (m_cs s) c = Some u /\ u_open u = false) /\ forall k, tx_on (q_tx (m_cl s k)) <> Some c end.
-Lemma stands_one s c a b : mrun cd host s -> Stands s c a -> Stands s c b -> a = b.
+(** No two clients have one connection. *)
+Definition Single (s : mst) : Prop := forall k k' c, tx_on (q_tx (m_cl s k)) = Some c -> tx_on (q_tx (m_cl s k')) = Some c -> k = k'.
+Lemma run_single s : mrun cd host s -> Single s. Proof. intros R. exact (po_one _ _ (pool_all _ _ _ R)). Qed.
+Lemma stands_one s c a b : Single s -> Stands s c a -> Stands s c b -> a = b.
 Proof.
   intros R. destruct a, b; cbn; try reflexivity; intros A B;
     repeat match goal with H : _ /\ _ |- _ => destruct H | H : exists _, _ |- _ => destruct H end; try congruence; try (match goal with H : forall k, tx_on _ <> Some c, T : tx_on _ = Some c |- _ => destruct (H _ T) end).
-  match goal with H : tx_on (q_tx (m_cl s ?x)) = Some c, G : tx_on (q_tx (m_cl s ?y)) = Some c |- _ => pose proof (po_one _ _ _ (pool_all _ _ _ R) _ _ _ H G) as -> end. congruence.
+  match goal with H : tx_on (q_tx (m_cl s ?x)) = Some c, G : tx_on (q_tx (m_cl s ?y)) = Some c |- _ => pose proof (R _ _ _ H G) as -> end. congruence.
 Qed.
 Lemma holds_is t c : holds_c t c = true <-> tx_on t = Some c.
 Proof. unfold holds_c. destruct (tx_on t) as [c'|]; [|split; discriminate]. rewrite Nat.eqb_eq. split; congruence. Qed.
@@ -184,9 +188,9 @@ Lemma idled_same cs cs' t c : nth_error cs' c = nth_error cs c -> idled cs cs' t
 Proof. intros E. unfold idled, open_at. rewrite E. destruct (nth_error cs c) as [u|]; [destruct (u_open u); reflexivity|reflexivity]. Qed.
 Lemma idled_held cs cs' t c : tx_on t = Some c -> idled cs cs' t c = false.
 Proof. intros E. unfold idled. rewrite (proj2 (holds_is t c) E). apply andb_false_r. Qed.
-Lemma book_step s k p' c a : mrun cd host s -> Pstep (as_one s k) p' -> Alone s k p' -> Stands s c a -> exists b, book c a (deals k (as_one s k) p') = Some b /\ Stands (after s k p') c b.
+Lemma book_deal s k p' c a : Single s -> Dealt (as_one s k) p' -> Alone s k p' -> Stands s c a -> exists b, book c a (deals k (as_one s k) p') = Some b /\ Stands (after s k p') c b.
 Proof.
-  intros R S Al A. rewrite deals_book. pose proof (po_one _ _ _ (pool_all _ _ _ R)) as One. destruct (pstep_deal _ _ S) as [D|[D|[D|D]]].
+  intros R S Al A. rewrite deals_book. pose proof R as One. destruct S as [D|[D|[D|D]]].
   - (* no loan begins or ends *) destruct D as (T & N & D). assert (Ln : lent k (as_one s k) p' = []) by exact (lent_same _ _ _ T). rewrite Ln. cbn [book]. cbn [as_one p_tx p_cs] in *.
     assert (Tc : tx_on (p_tx p') = Some c <-> tx_on (q_tx (m_cl s k)) = Some c) by (rewrite T; reflexivity). assert (Nc : tx_on (q_tx (m_cl s k)) = Some c -> no_of (p_tx p') = no_of (q_tx (m_cl s k))) by (intros X; apply N; congruence).
     destruct D as [D|(c0 & u & v & T0 & [G1 G2 G3 _])]; [rewrite idled_same by (now rewrite D); exists a; split; [reflexivity|]; apply stands_still; auto; now rewrite D|]. cbn [as_one p_cs] in *.
@@ -222,6 +226,8 @@ Proof.
       * destruct A as ((u1 & A & B) & _). congruence.
     + assert (Q : closed u = u) by (destruct u; cbn in *; now subst). rewrite Q in G2. rewrite idled_same by congruence. exists a. split; [reflexivity|]. apply stands_still; auto; first [congruence|rewrite T1; tauto].
 Qed.
+Lemma book_step s k p' c a : mrun cd host s -> Pstep (as_one s k) p' -> Alone s k p' -> Stands s c a -> exists b, book c a (deals k (as_one s k) p') = Some b /\ Stands (after s k p') c b.
+Proof. intros R S. exact (book_deal _ _ _ _ _ (run_single _ R) (pstep_deal _ _ S)). Qed.
 (** The entries of each connection are in order, and say how it stands. *)
 Theorem book_right s L c : lrun s L -> exists a, book c New L = Some a /\ Stands s c a.
 Proof.
@@ -235,24 +241,26 @@ Lemma nos_goes p p' c0 u v c : Goes p p' c0 u v -> nos (p_cs p') c = nos (p_cs p
 Proof. intros [G1 G2 G3 G4]. destruct (Nat.eq_dec c c0) as [->|N]; [unfold nos; now rewrite G1, G2, G4|exact (nos_same _ _ _ (G3 _ N))]. Qed.
 Lemma combine_snoc {A B : Type} (l : list A) (m : list B) x y : length l = length m -> combine (l ++ [x]) (m ++ [y]) = combine l m ++ [(x, y)].
 Proof. revert m. induction l as [|a l IH]; intros [|b m] E; try discriminate E; [reflexivity|]. cbn in *. now rewrite IH by congruence. Qed.
-Lemma lent_loans k p p' c : Pstep p p' -> nos (p_cs p') c = nos (p_cs p) c ++ map snd (loans c (deals k p p')) /\ map fst (loans c (deals k p p')) = repeat k (length (loans c (deals k p p'))) /\ length (loans c (deals k p p')) <= 1.
+Lemma deal_loans k p p' c : Dealt p p' -> nos (p_cs p') c = nos (p_cs p) c ++ map snd (loans c (deals k p p')) /\ map fst (loans c (deals k p p')) = repeat k (length (loans c (deals k p p'))) /\ length (loans c (deals k p p')) <= 1.
 Proof.
   intros S. assert (E : loans c (deals k p p') = loans c (lent k p p')) by (unfold deals; rewrite loans_app, loans_idles, app_nil_r; reflexivity). rewrite E. clear E.
   assert (Z : loans c (lent k p p') = [] -> nos (p_cs p') c = nos (p_cs p) c -> nos (p_cs p') c = nos (p_cs p) c ++ map snd (loans c (lent k p p')) /\ map fst (loans c (lent k p p')) = repeat k (length (loans c (lent k p p'))) /\ length (loans c (lent k p p')) <= 1).
   { intros -> ->. cbn. rewrite app_nil_r. auto. }
-  destruct (pstep_deal _ _ S) as [D|[D|[D|D]]].
+  destruct S as [D|[D|[D|D]]].
   - destruct D as (T & _ & D). apply Z; [rewrite (lent_same _ _ _ T); reflexivity|]. destruct D as [->|(c0 & u & v & _ & G)]; [reflexivity|exact (nos_goes _ _ _ _ _ _ G)].
   - destruct D as (c0 & v & T0 & _ & T1 & N & _ & _ & El & Nn & _). assert (Q : lent k p p' = [Takes c0 k (no_of (p_tx p'))]) by (unfold lent; now rewrite T0, T1). rewrite Q in *. cbn [loans flat_map loan_of] in *. destruct (Nat.eqb_spec c0 c) as [<-|Ne]; [cbn; rewrite Nn, N; auto|]. apply Z; [reflexivity|]. apply nos_same, El. auto.
   - destruct D as (c0 & u & v & T0 & T1 & G & _). apply Z; [unfold lent; rewrite T0, T1; destruct (open_at _ _); reflexivity|exact (nos_goes _ _ _ _ _ _ G)].
   - destruct D as (c0 & u & _ & T1 & _ & G). apply Z; [rewrite lent_same by (now rewrite T1); reflexivity|exact (nos_goes _ _ _ _ _ _ G)].
 Qed.
+Lemma lent_loans k p p' c : Pstep p p' -> nos (p_cs p') c = nos (p_cs p) c ++ map snd (loans c (deals k p p')) /\ map fst (loans c (deals k p p')) = repeat k (length (loans c (deals k p p'))) /\ length (loans c (deals k p p')) <= 1.
+Proof. intros S. exact (deal_loans _ _ _ _ (pstep_deal _ _ S)). Qed.
 (** Request [j] on [c] was sent for the client, and is the request of it, that
     [c] was lent to for the time [j].  What [PoolView] notes beside the state
     is what the loans say. *)
 Theorem loans_requests s L c : lrun s L -> loans c L = combine (m_who s c) (nos (m_cs s) c).
 Proof.
   intros R. induction R as [|s L k p' R IH S Al]; [destruct c; reflexivity|]. destruct (lent_loans k _ _ c S) as (N & F & Le). cbn [as_one p_cs] in N. rewrite loans_app, IH. cbn [after m_who m_cs]. rewrite !asked_nos, N.
-  pose proof (po_who _ _ _ (pool_all _ _ _ (lrun_run _ _ R)) c) as Lw. rewrite asked_nos in Lw. destruct (loans c (deals k (as_one s k) p')) as [|[k0 i] [|? ?]]; cbn in F, Le |- *; [|injection F as ->|lia].
+  pose proof (po_who _ _ (pool_all _ _ _ (lrun_run _ _ R)) c) as Lw. rewrite asked_nos in Lw. destruct (loans c (deals k (as_one s k) p')) as [|[k0 i] [|? ?]]; cbn in F, Le |- *; [|injection F as ->|lia].
   - rewrite !app_nil_r, Nat.sub_diag. cbn. now rewrite app_nil_r.
   - rewrite length_app. cbn. replace (length (nos (m_cs s) c) + 1 - length (nos (m_cs s) c)) with 1 by lia. cbn. symmetry. now apply combine_snoc.
 Qed.
@@ -268,7 +276,7 @@ Qed.
 Corollary loans_decide s L s' L' c : lrun s L -> lrun s' L' -> loans c L = loans c L' -> m_who s c = m_who s' c /\ nos (m_cs s) c = nos (m_cs s') c.
 Proof.
   intros R R' E. rewrite (loans_requests _ _ _ R), (loans_requests _ _ _ R') in E.
-  assert (Le : forall s L, lrun s L -> length (m_who s c) = length (nos (m_cs s) c)) by (intros s0 L0 R0; rewrite <- asked_nos; exact (po_who _ _ _ (pool_all _ _ _ (lrun_run _ _ R0)) c)).
+  assert (Le : forall s L, lrun s L -> length (m_who s c) = length (nos (m_cs s) c)) by (intros s0 L0 R0; rewrite <- asked_nos; exact (po_who _ _ (pool_all _ _ _ (lrun_run _ _ R0)) c)).
   assert (X := f_equal (@split _ _) E). rewrite !combine_split in X by (eapply Le; eassumption). injection X as -> ->. auto.
 Qed.
 (** The response from which a client is answered was read for the loan that it
@@ -283,7 +291,7 @@ Qed.
     as it is; and that step may be taken. *)
 Theorem side_apart s k n' : mrun cd host s -> side cd (q_n (m_cl s k)) n' -> let s' := after s k (P n' (m_cs s) (q_tx (m_cl s k)) (q_src (m_cl s k))) in mrun cd host s' /\ m_cs s' = m_cs s /\ forall c, m_who s' c = m_who s c.
 Proof.
-  intros R S. cbv zeta. split; [|split; [reflexivity|intros c; cbn; rewrite Nat.sub_diag; apply app_nil_r]]. refine (MRS _ _ _ _ _ R (PSide _ _ _ _ _ _ _ S) _). intros j c N T. cbn [p_cs p_tx]. split; [reflexivity|]. intros T'. exact (N (po_one _ _ _ (pool_all _ _ _ R) _ _ _ T T')).
+  intros R S. cbv zeta. split; [|split; [reflexivity|intros c; cbn; rewrite Nat.sub_diag; apply app_nil_r]]. refine (MRS _ _ _ _ _ R (PSide _ _ _ _ _ _ _ S) _). intros j c N T. cbn [p_cs p_tx]. split; [reflexivity|]. intros T'. exact (N (po_one _ _ (pool_all _ _ _ R) _ _ _ T T')).
 Qed.
 (** A connection that no one has may be closed at any time, and no client is
     changed. *)
@@ -291,7 +299,7 @@ Theorem idle_apart s k c u : mrun cd host s -> nth_error (m_cs s) c = Some u -> 
   let s' := after s k (P (q_n (m_cl s k)) (setn c (closed u) (m_cs s)) (q_tx (m_cl s k)) (q_src (m_cl s k))) in mrun cd host s' /\ open_at (m_cs s') c = false /\ forall j, m_cl s' j = m_cl s j.
 Proof.
   intros R E Nob. cbv zeta. split; [|split].
-  - refine (MRS _ _ _ _ _ R (PIdle _ _ _ _ _ _ _ _ (Nob k) E) _). intros j c' N T. cbn [p_cs p_tx]. split; [apply setn_off; intros ->; exact (Nob _ T)|]. intros T'. exact (N (po_one _ _ _ (pool_all _ _ _ R) _ _ _ T T')).
+  - refine (MRS _ _ _ _ _ R (PIdle _ _ _ _ _ _ _ _ (Nob k) E) _). intros j c' N T. cbn [p_cs p_tx]. split; [apply setn_off; intros ->; exact (Nob _ T)|]. intros T'. exact (N (po_one _ _ (pool_all _ _ _ R) _ _ _ T T')).
   - cbn [after m_cs p_cs]. unfold open_at. now rewrite (setn_at _ _ _ _ E).
   - intros j. cbn. destruct (Nat.eqb_spec j k) as [->|_]; [now destruct (m_cl s k)|reflexivity].
 Qed.
