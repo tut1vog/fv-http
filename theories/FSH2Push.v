@@ -20,8 +20,9 @@
     first HEADERS.  [Halts].
 
     Messages (§8.4): [Heeds]: of a promise that is not one by what the
-    client knows, the client uses nothing.  [cut_quiet]: after RST_STREAM,
-    of either end, the server says nothing on that stream;  [done_quiet]:
+    client knows, the client uses nothing.  [cut_quiet]: once the
+    server has said RST_STREAM, or has read the client's, it says nothing
+    on that stream;  [done_quiet]:
     nor after the end of the response.
 
     [PushConf21]: all of it.  [pushconf_wide]: it is within [PConf21], so
