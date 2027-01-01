@@ -206,7 +206,7 @@ SK-Q2、SK-Q3、SK-Q4 使用同一条基线 `BL-NGX-NGX/1`，不各自筛选执�
 | [DELTA-D1-A](delta-d1-a.md) | `RefuseWorld.phist_r`，包含 `phist_w` | 代理与源站都可以拒绝请求。每个事务的身份、响应由谁产生、每个字节的来源，可以从每个时刻的状态读出（`RefuseWorld.made_known`、`RefuseFacts.each_octet`）；两种拒绝各有多客户端实例 | 支撑工作，没有无失步或归属的安全结论（DELTA-O66-B）；客户端严格；不含分块的上游请求 |
 | [DELTA-D1-B](delta-d1-b.md) | `ChunkWorld.phist_c`，包含 `phist_r` | 客户端可以用分块发送正文，代理缓冲后以定长写出。客户端发送、代理读取、代理写出、源站读取四处正文各有记录，已读完的请求可以从源站一路对回客户端（`ChunkFacts.one_body`）；正文未完时没有借用连接，也没有写出（`ChunkFacts.mid_body`）；一个执行中同时有完整的分块交换、停在中途的正文与连接复用 | 支撑工作，没有无失步或归属的安全结论（DELTA-O70）；客户端严格；对应以分块内容短于 $2^{63}$ 为条件（DELTA-O41） |
 | [DELTA-D2-A](delta-d2-a.md) | `OuterWorld.phist_o`，包含 `phist_c`（`OuterWorld.strict_outer`） | 客户端可以发送任意字节，接收规则是独立的参数。客户端的自述、nginx 读到的请求与上游尝试是三种身份；源站读完的请求可以对回客户端发送的字节（`OuterFacts.three_names`）；自述不影响代理与源站（`OuterWorld.words_apart`）；正在读取的正文被拒绝（400、413）与连接复用在同一个执行中（`OuterTwo.outside_beside`） | 支撑工作，没有安全结论（DELTA-O70）；客户端连接不能直接代入 HF-X 的客户端执行，接口适用性待核对（DELTA-O72-A） |
-| [DELTA-D2-B](delta-d2-b.md) | `ChunkWorld.phist_any`，包含 `OuterWorld.phist_o` | 一个请求可以有多次尝试，各在不同的上游连接上，结束方式分为完成、失败、放弃、取消，没有结束的为未完成（`TryBook.one_end`）；除最后一次以外都被放弃（`TryBook.all_but_last`），响应只取自没有被放弃的那一次（`TryFacts.source_attempt`）；默认配置下重试的充要条件有源码依据（`TryRule.default_again`）；`POST`、`LOCK`、`PATCH` 至多被源站读完一次（`TryFacts.once_read_once`），其他方法可以两次（`TryTwo.retry_beside`） | 支撑工作，没有安全结论（DELTA-O73、O70）；单个源站地址与默认的重试指令；失败的具体原因没有记录 |
+| [DELTA-D2-B](delta-d2-b.md) | `ChunkWorld.phist_any`，包含 `OuterWorld.phist_o` | 一个请求可以有多次尝试，各在不同的上游连接上，结束方式分为完成、失败、放弃、取消，没有结束的为未完成（`TryBook.one_end`）；除最后一次以外都被放弃（`TryBook.all_but_last`），响应只取自没有被放弃的那一次（`TryFacts.source_attempt`）；默认配置下重试的充要条件按固定版本源码人工转写（`TryRule.default_again`）；`POST`、`LOCK`、`PATCH` 至多被源站读完一次（`TryFacts.once_read_once`），其他方法可以两次（`TryTwo.retry_beside`） | 支撑工作，没有安全结论（DELTA-O73、O70）；单个源站地址与默认的重试指令；失败的具体原因没有记录；重试有两处已知的过近似，模型执行存在不等于程序可达（DELTA-O77） |
 
 #1091 与 #1097 只在这里计一次，DELTA-V-C 去掉了其中的一部分前提。三个部分的现状是：
 
@@ -314,11 +314,15 @@ SK-Q6 的原问题、判据与裁决不变，HS690 按 K3 归档。它的合规�
 | DELTA-O71-A | 联合执行中，代理因正文过大拒绝正在读取的分块正文（`CutLarge`，413）。**可达**：比较的是声明的块长度，内容不必到达（`OuterTwo.outside_beside` 的客户端 4），见 [DELTA-D2-A](delta-d2-a.md#o71)。P0 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 已关闭（2027-01-01，用户评审） |
 | DELTA-O71-B | 联合执行中，代理因编码开销过大拒绝正在读取的分块正文（`CutFrames`，400）。**可达**（同一执行的客户端 5）。P0 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 已关闭（2027-01-01，用户评审） |
 | DELTA-O71-C | 严格客户端永远不会触发 `CutBad`（块格式错误，400），**待证明**。发送任意字节的客户端可以触发（同一执行的客户端 3）。P1 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 未排期 |
-| DELTA-O9 | 第一条以外的上游连接上有字节到达时的执行，包括重试与任意字节的客户端。**执行语义已完成**（待评审）：连接数目不限，同一请求的各次尝试、结束方式、读写历史与响应来源都可以从同一个执行提取（[DELTA-D2-B](delta-d2-b.md)）。默认配置与单个源站地址下，重试只发生在缓存连接以 ERROR 失败之后，其余种类不可达，依据见[同一文件第四节](delta-d2-b.md#unreachable)。边界裁决另立 DELTA-O73 | SK-Q2、SK-Q4：`BL-NGX-NGX/1` | DELTA | 已完成，待评审 |
+| DELTA-O9 | 第一条以外的上游连接上有字节到达时的执行，包括重试与任意字节的客户端。**执行语义部分已关闭**：连接数目不限，同一请求的各次尝试、结束方式、读写历史与响应来源都可以从同一个执行提取（[DELTA-D2-B](delta-d2-b.md)）。默认配置与单个源站地址下，重试只发生在缓存连接以 ERROR 失败之后，其余种类不可达，依据见[同一文件第四节](delta-d2-b.md#unreachable)。边界裁决另立 DELTA-O73 | SK-Q2、SK-Q4：`BL-NGX-NGX/1` | DELTA | 已关闭（2027-01-01，用户评审） |
 | DELTA-O61 | 任意字节的客户端没有整链历史，III-D 与 B4 因此不能合并。**部分完成**：多客户端联合执行现在允许任意发送，旧执行原样嵌入，三种请求身份与观察接口已有（[DELTA-D2-A](delta-d2-a.md)）；同一请求的多次尝试与响应来源已补上（[DELTA-D2-B](delta-d2-b.md)）。**剩余**：安全结论（DELTA-O70、O72-A、O72-B） | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 部分完成 |
 | DELTA-O72-A | 接口适用性核对，**P0**。发送任意字节的客户端不能直接代入 HF-X 的客户端执行，但 SD 2.2 更一般的事实接口能否表达既定的保护要求还不清楚。须回答：哪些判据真正需要严格的发送端历史；哪些只需要实际发送、代理读取与客户端接收的事实；能否复用通用连接接口并保留请求方向不适用的情形；未知的发送意图是否影响响应方向的事实提取；若无法表达，最小缺口是什么。只要求定义对应、必要的接口引理与非空实例。**用户裁决（2027-01-01）**：SD 2.2 保持冻结，暂不重启 FS，也不缩减任意发送客户端的保护范围，见 [DELTA-D2-A](delta-d2-a.md#o72) | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 未完成，可与 D2-B 并行 |
 | DELTA-O72-B | 任意发送客户端的所有相关执行满足完整的对应关系，P1。缺少它，这些执行没有 `SD-2.2` 裁决 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | DELTA-O72-A 之后 |
 | DELTA-O73 | 第一条以外的上游连接与重试后的尝试上，两端请求边界一致的裁决。执行与逐次尝试的历史已有（[DELTA-D2-B](delta-d2-b.md)），源站读完的请求能对回尝试与字节；还没有写成 `END-2.1` 的结论，也没有 `SD-2.1`、`SD-2.2` 的对应（后者属 DELTA-O70、O72-B）。缺少它，SK-Q2 仍只有第一条连接的结论。P1 | SK-Q2、SK-Q4：`BL-NGX-NGX/1` | DELTA | 未排期 |
+| DELTA-O74 | 源站提前生成及写出响应：请求还没有读完时，源站已经开始回答。[基线](#baselines)允许这种行为，现在的源站模型是 `return 200` 的最小角色，没有表达它。**P0** | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | D2-C1 |
+| DELTA-O75 | 源站不读取、只读取一部分、或放弃请求正文，以及这时连接的去向。**P0** | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | D2-C1 |
+| DELTA-O76 | 源站挂起、延迟处理，以及一直没有完成的执行。**P0**。O74 至 O76 都要区分三种角色：nginx 最小 `return 200` 配置、nginx 自带的静态文件配置、通用源站应用。各自允许的执行可能不同，每项行为按相应基线判断可达性，不为通用范围加入某个实现不会产生的步骤 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | D2-C1 |
+| DELTA-O77 | 重试状态的两处已知过近似（D2-B-F02）：请求已开始写出但没有写成一个字节时，以及代理已发现客户端连接出错时，源码不再重试，模型仍允许。须补充是否已开始调用写出、实际写出的字节数、是否已观察到客户端连接错误、尝试终止的实际原因。不要求 C 级精化证明。见 [DELTA-D2-B](delta-d2-b.md#o77)。**P0** | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | D2-C2 |
 | SK-Q4-O1 | 客户端连接不满足 `Kept_down` 的历史，没有整链的 SD 2.1 结论。它是定理的前提，没有从基线推出。多客户端定理的 [`fa_down`](#fit) 是同一类前提，也是它对消息文本仅剩的前提。跨客户端归属已不需要它 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | SK | 未排期 |
 | DELTA-O53 | nginx 之后，请求能否在响应结束后 300 秒仍未收完。可达就有了归属错误的执行，不可达就去掉机制模型中仅剩的一个原因 | SK-Q1、SK-Q3：`BL-NGX-NODE/1` | DELTA | 按用户裁决暂缓 |
 | SK-Q1-O1 | 同一问题在 HAProxy 之后的情形。HAProxy 边收边发，DELTA-O53 的答案不能直接沿用 | SK-Q1、SK-Q3：`BL-HAP-NODE/1` | DELTA | 未排期 |

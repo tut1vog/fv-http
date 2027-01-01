@@ -24,6 +24,9 @@
     are not read from the steps.  They follow from the last state by the
     general theorems.
 
+    This execution is kept as a regression: one request of the client, two
+    attempts, two whole reads by origins, one response.
+
     The topology is that of the default baseline, with one address of the
     origin.  The octets are chosen, the steps are those of the model; no
     program was run.  No axiom. *)

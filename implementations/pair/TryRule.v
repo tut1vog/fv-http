@@ -21,8 +21,12 @@
       when the connection was from the cache, it failed with an error, and the
       request was not sent or is not POST, LOCK, PATCH;
     - [rule_sound], [rule_full]: the rule of [NgxProxy.PRetry] is that one:
-      each retry of the model has a failure for which the source decides so,
-      and for each such failure the model has the retry;
+      each retry of the model has values for which [again] decides so, and for
+      such values the model has the retry.  If the request was sent is one of
+      these values ([Decided]): with no octet written, the state of the model
+      does not say it.  So this is about the rule as written here and the
+      steps of the model, not about the program in the same state.  The model
+      is wider in two known cases (DELTA-O77, docs/delta-d2-b.md);
     - [retry_only], [fresh_last]: no other step takes a request from a
       connection back to the wait for one; and from a new connection none does;
     - [other_server], [timed_out], [bad_header]: the kinds of retry that this

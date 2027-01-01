@@ -195,7 +195,7 @@ nginx 源站的语义由 DELTA 维护，IV 引用。IV 的 HAProxy 接 nginx 研
 | DELTA-O19 | 已由 [`delta-iii-a.md`](delta-iii-a.md#delta45) 关闭（`NgxProxy.PLeave`）。原内容：没有正文的响应之后若有多余字节，模型不允许保持连接，源码不检查。在本域内不会发生（`ReuseAgree.done_clean`） |
 | DELTA-O20 | 已由 [`delta-iii-a.md`](delta-iii-a.md#delta46) 关闭：角色各自的结束状态分开定义（`RoleEnds`、`NgxEnds`）。原内容：事务结算时，源站可能还没有读完那个请求。“最终会读完”不成立，也不要求 |
 | DELTA-O21 | 已由 [`delta-iii-a.md`](delta-iii-a.md#delta47) 关闭：`PartAll.part_every` 不需要这个条件。源站的解析器会不会拒绝，改登记为 DELTA-O31。原内容：源站在头部没有读完时不会拒绝代理的请求，这一点没有证明，是 `PartRead.part_request` 的条件 |
-| DELTA-O22 | 重试后在另一条上游连接上的尝试，与源站的对应没有结论（受 DELTA-O9 限制）。联合执行中的对应见 [DELTA-D2-B](delta-d2-b.md)（待评审） |
+| DELTA-O22 | 重试后在另一条上游连接上的尝试，与源站的对应没有结论（受 DELTA-O9 限制）。联合执行中的对应见 [DELTA-D2-B](delta-d2-b.md)，已关闭（2027-01-01） |
 | DELTA-O23 | 响应写给客户端之后是否到达、客户端如何读取，本阶段没有模型。**只在限定域内关闭**：IV-XV 在 `ClientRun.Domain_w` 内补上了协议客户端，见 [`iv-xv.md`](iv-xv.md)；域外仍开放 |
 
 按裁决，O19、O20、O21 优先处理，归 DELTA-III-A，已关闭；O22 在建立多连接执行之后处理；O23 由 IV 主责，已由 IV-XV 在限定域内关闭。
