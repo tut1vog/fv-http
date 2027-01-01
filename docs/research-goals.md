@@ -179,7 +179,7 @@ SK-Q7 的各版本分别核对适用的保持定理，或者直接对每个前�
 | SK-Q6 | `BL-H3-ANY/1` | `OBS-2.1` | **NO** | `HSH3Seen.plus_not_on_use_g`，同上 | 无，裁决已定 | SK |
 | SK-Q6 | `BL-H2/1` | `OBS-2.1` | OPEN | 上面判为失步的那次执行，内容不是为使用它的请求产生的。它是否合规没有裁定，见证不能直接移到合规域 | SK-Q6-O1 | SK |
 | SK-Q6 | `BL-H3/1` | `OBS-2.1` | OPEN | 同上 | SK-Q6-O1 | SK |
-| SK-Q7 | `BL-H1/1` | `SD-2.2` | **NO** | [SK-Q7-T4](sk-q7-t4.md)：S₀ 与 S₂-发送两种正式解释下，请求到达之前生成的 408 被客户端用于该请求。两端可以都取 SHOULD 级，服务器层同样成立（`SKH1Duty.no_any`、`SKH1Duty.no_server`）。**条件保证**：没收到请求就不生成答案，并且三项内容契约成立时，全部正式解释的每个前缀都没有失步（`SKH1Duty.duty_safe`）。**S₂-生成单独的无条件裁决为 OPEN**，条件保证见 `SKH1Duty.make_safe`。NO 与条件保证都以来源解释 `SKH1Duty.Grounded` 为前提；服务器层依赖 [D11](fs-i-a.md#d11)（Admissible） | 无，裁决已定 | SK |
+| SK-Q7 | `BL-H1/1` | `SD-2.2` | **NO** | [SK-Q7-T4](sk-q7-t4.md)：S₀ 与 S₂-发送两种正式解释下，请求到达之前生成的 408 被客户端用于该请求。两端可以都取 SHOULD 级，服务器层同样成立（`SKH1Duty.no_any`、`SKH1Duty.no_server`）。请求启动之前就生成时，不需要额外的来源忠实性假设或端点契约，只用到既有执行规则 `RR_make`（`TRMade1.RRun`）（`SKH1Born.no_source`、`SKH1Born.no_server_source`）。**条件保证**：没收到请求就不生成答案，并且三项内容契约成立时，全部正式解释的每个前缀都没有失步（`SKH1Duty.duty_safe`）。**S₂-生成单独的无条件裁决为 OPEN**，条件保证见 `SKH1Duty.make_safe`。条件保证以来源解释 `SKH1Duty.Grounded` 为前提，NO 不需要它；服务器层依赖 [D11](fs-i-a.md#d11)（Admissible） | 无，裁决已定 | SK |
 | SK-Q7 | `BL-H2/1` | `SD-2.2` | OPEN | [SK-Q7-T15](sk-q7-t15.md)：三种正式解释、两端两级下，合规推出没有边界失步，任何前缀都没有未定的边界（`SKH2Duty.never_pending`）。客户端按流使用、服务器按流写出并如实登记时，失步恰好是用到了在请求开始之前就绑定到它的响应实例的内容（`SKH2Duty.viol_exact`）。去掉绑定时机条件的反例只证明了执行模型的自由度，没有独立的行为依据（`SKH2Duty.timing_needed`），不计作 NO。**条件保证**：再加上绑定时机条件（`Grounded2` 或 `Prompt`），每个前缀都是 `Safe`，服务器层同样成立（`SKH2Duty.duty_safe`、`SKH2Duty.servers_safe`）。条件保证以来源解释 `SKH2Duty.Label_by`（D9 的 R-实例，Unresolved）为前提。[SK-Q7-T25](sk-q7-t25.md)（2027-01-01 评审通过）：提前绑定来自执行模型，HTTP/1.1 的登记规则不允许它（`SKH2Bind.h1_begun`）；采用同一规则后只需两项内容契约（`SKH2Bind.begun_safe`），每条合规连接都有满足服务器责任的登记（`SKH2Bind.every_conn`）。按停止条件保持 OPEN | SK-Q7-O2 | SK |
 | SK-Q7 | `BL-H3/1` | `SD-2.2` | OPEN | `FSThree22.full22_verdict`、`FSThree22.h3_safe`：合规执行上，失步当且仅当有内容用于错误的请求 | SK-Q6-O1 | SK |
 
@@ -287,7 +287,7 @@ SK-Q6 的原问题、判据与裁决不变，HS690 按 K3 归档。它的合规�
   | 执行层 | 一次通信历史合规 | `FSUse.Conf21` | `FSH2Entry.MessageConf21` | `FSThree22.FullMessageConf22` |
   | 服务器层 | 独立的服务器，它的全部行为都合规 | `FSServer.Servers1` | `FSServer.Two.ServersM` | `FSH3Duty.ServersM3` |
 
-  **为什么 HTTP/2 与 HTTP/3 现在登记为 OPEN。** 合规域对响应的来源与客户端的使用不加限制，所以域中已有判为失步的登记（例如 `FSThree22.h3_three`）。这样的登记是否代表协议允许的行为，正是首要义务要回答的，回答之前不据此裁决为 NO。HTTP/1.1 的 NO 也不靠这种登记：它对那条连接上**所有**符合端点契约、并且内容在生成响应时已经存在的登记成立（`SKH1Duty.no_any`）。
+  **为什么 HTTP/2 与 HTTP/3 现在登记为 OPEN。** 合规域对响应的来源与客户端的使用不加限制，所以域中已有判为失步的登记（例如 `FSThree22.h3_three`）。这样的登记是否代表协议允许的行为，正是首要义务要回答的，回答之前不据此裁决为 NO。HTTP/1.1 的 NO 也不靠这种登记：它对那条连接上**所有**符合端点契约、并且内容在生成响应时已经存在的登记成立（`SKH1Duty.no_any`）；另一条连接上连端点契约也不需要（`SKH1Born.no_source`）。
 
   执行层的全称保证可以用于服务器层。执行层的反例能否用于服务器层须单独证明。总裁决按执行层登记，反例另注明它是否也属于服务器层。
 
