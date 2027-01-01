@@ -163,7 +163,7 @@ SK-Q2、SK-Q3、SK-Q4 使用同一条基线 `BL-NGX-NGX/1`，不各自筛选执�
 | [DELTA-V-B](delta-v.md#domain)（#1097） | 同上，另加 `PoolSeen.Fit` | 同一个执行上：每条客户端连接与每条上游连接（不限第一条）的 SD 2.1 执行，合成的联合执行，没有失步，`Registers` 五项（`PoolTaken.pool_whole`）；每个有限前缀各自满足 `Fit` 时同样适用；双客户端实例（`PoolTakenWit.two_taken`） | [`Fit` 的前提](#fit)没有从基线推出；不含拒绝请求与分块的上游请求；客户端严格 |
 | [SK-II-B](sk-ii-b.md) | 同 #1091 一行 | 以逐连接的 `DownAgree`、`UpAgree` 为条件，一份上游响应不会分给两个客户端或两个请求，前一客户端断开后仍成立（`SKPool.isolation`、`SKPool.across_close`） | 两项条件在 `phist_w` 上由下一行证明；只说实际取自上游的已用字节，不是 SD 2.1 的整体裁决；不含拒绝请求与分块的上游请求 |
 | [DELTA-V-C](delta-v.md#v-c) | 同 #1091 一行；没有失步与登记另加 `PoolWide.Fit_any` | `Fit_any` 内：联合执行、没有失步、`Registers` 五项（`PoolWide.wide_whole`），不再要求上游请求符合严格文法，也不要求上游的消息文本保持连接。不加 `Fit_any`：`DownAgree` 与 `UpAgree` 成立，跨客户端归属正确（`PoolApart.pool_apart`）。有一个执行不满足 `PoolSeen.Fit` 而满足 `Fit_any`（`PoolWideWit.odd_strict`），所以覆盖范围确实扩大 | 客户端连接的保持条件（SK-Q4-O1）；客户端严格（DELTA-O61）；不含拒绝请求与分块的上游请求 |
-| [DELTA-D1-A](delta-d1-a.md) | `RefuseWorld.phist_r`，包含 `phist_w` | 代理与源站都可以拒绝请求。每个事务的身份、响应由谁产生、每个字节的来源，可以从每个时刻的状态读出（`RefuseWorld.made_known`、`RefuseFacts.each_octet`）；两种拒绝各有多客户端实例 | 支撑工作，没有无失步或归属的安全结论（DELTA-O66）；客户端严格；不含分块的上游请求 |
+| [DELTA-D1-A](delta-d1-a.md) | `RefuseWorld.phist_r`，包含 `phist_w` | 代理与源站都可以拒绝请求。每个事务的身份、响应由谁产生、每个字节的来源，可以从每个时刻的状态读出（`RefuseWorld.made_known`、`RefuseFacts.each_octet`）；两种拒绝各有多客户端实例 | 支撑工作，没有无失步或归属的安全结论（DELTA-O66-B）；客户端严格；不含分块的上游请求 |
 
 #1091 与 #1097 只在这里计一次，DELTA-V-C 去掉了其中的一部分前提。三个部分的现状是：
 
@@ -232,10 +232,12 @@ SK-Q6 的工作仍为暂缓，HS690 按 K3 归档。
 
 | 义务 | 缺什么，为何影响裁决 | 影响的行 | 负责 | 工作状态 |
 | --- | --- | --- | --- | --- |
-| DELTA-O52 | 多条上游连接、多个客户端在同一次执行上的共同历史，以及 `Registers` 五项。缺少它，逐连接的结论合不成整体结论，漏登的取材也不会被判出。**部分完成**：两项都已证（#1097），上游请求的严格文法与上游连接的保持条件已去掉（[DELTA-V-C](delta-v.md#v-c)）。拒绝请求已进入多客户端执行，事务身份与来源事实可以提取（[DELTA-D1-A](delta-d1-a.md)），但那些执行还没有无失步的结论（DELTA-O66）。**剩余**：把分块的上游请求纳入多客户端执行 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 部分完成，下一步由项目负责人选定 |
-| DELTA-O65 | 多客户端拒绝执行中，由严格客户端推出 `PoolRefuse.No_nine`（没有请求以 HTTP/0.9 形式读完）与 `RefuseWorld.Passable`（读完的请求都能转发）。它们是“被源站拒绝的是哪个客户端的请求”（`RefuseWorld.or_refusal_of`）的前提 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 未排期 |
-| DELTA-O66 | 多客户端拒绝执行与 SD 2.2 各接口的一般对应。`FSTake.Registers22` 只有一条客户端连接，共享连接上替其他客户端发出的请求无处可写，须先有多客户端的接口（FS 的[暂缓义务](fs-final.md#open)）。缺少它，拒绝执行没有 SD 2.2 的裁决 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA，接口由 FS 决定 | 未排期 |
+| DELTA-O52 | 多条上游连接、多个客户端在同一次执行上的共同历史，以及 `Registers` 五项。缺少它，逐连接的结论合不成整体结论，漏登的取材也不会被判出。**部分完成**：两项都已证（#1097），上游请求的严格文法与上游连接的保持条件已去掉（[DELTA-V-C](delta-v.md#v-c)）。拒绝请求已进入多客户端执行，事务身份与来源事实可以提取（[DELTA-D1-A](delta-d1-a.md)），但那些执行还没有无失步的结论（DELTA-O66-A、O66-B）。**剩余**：把分块的上游请求纳入多客户端执行 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 部分完成，下一步由项目负责人选定 |
+| DELTA-O65 | 多客户端拒绝执行中，由严格客户端推出 `PoolRefuse.No_nine`（没有请求以 HTTP/0.9 形式读完）与 `RefuseWorld.Passable`（每个客户端读完的请求都能转发），以及源站当前的请求不是 HTTP/0.9 形式。它们是“被源站拒绝的是哪个客户端的请求”（`RefuseWorld.or_refusal_of`）的前提 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 未排期 |
+| DELTA-O66-A | SD 2.2 的组合接口能否承载多客户端的事实。`FSTake.Registers22` 只有一条客户端连接，共享连接上替其他客户端发出的请求无处可写（见证与待查项见 [DELTA-D1-A](delta-d1-a.md#sd22)，FS 的[暂缓义务](fs-final.md#open)）。扩大“替谁发送”的取值是候选方案，是否足够未定；优先考虑保守扩展。P0 接口维护，不阻塞 DELTA-D1-B | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | FS | 已同意交 FS 登记（2027-01-01） |
+| DELTA-O66-B | 所有多客户端拒绝执行满足完整的 `Registers22` 对应，以及 SD 2.2 其余各接口的一般对应。缺少它，拒绝执行没有 SD 2.2 的裁决。P1 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 等待 DELTA-O66-A |
 | DELTA-O67 | 源站拒绝之后，代理从不把这条连接放回连接池。目前只有实例（`RefuseTwo.refused_by_origin`），没有一般定理 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 未排期 |
+| DELTA-O68 | HTTP/0.9 形式的请求在多客户端联合执行中是否可达，**待核对**。模型有相应的步骤，单个代理有见证（`NgxProxyVersions.proxy_nine`）；联合执行中的客户端是严格的，既没有见证，也没有证明不可达 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 随 D2 的任意输入建模处理（DELTA-O61） |
 | DELTA-O9 | 第一条以外的上游连接上有字节到达时的执行，包括重试与任意字节的客户端。边界结论现在只到第一条连接 | SK-Q2、SK-Q4：`BL-NGX-NGX/1` | DELTA | 未排期 |
 | DELTA-O61 | 任意字节的客户端没有整链历史，III-D 与 B4 因此不能合并。多客户端执行中的客户端同样是严格的 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 未排期 |
 | SK-Q4-O1 | 客户端连接不满足 `Kept_down` 的历史，没有整链的 SD 2.1 结论。它是定理的前提，没有从基线推出。多客户端定理的 [`fa_down`](#fit) 是同一类前提，也是它对消息文本仅剩的前提。跨客户端归属已不需要它 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | SK | 未排期 |
