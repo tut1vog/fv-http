@@ -17,8 +17,10 @@
     - [msg_done]: and no rule on messages gives the premise on
       declarations.  The client has read a whole response of the length
       that its Content-Length says, and declares it.  The server then
-      resets the stream ([len_cut]), or sends trailers ([len_more]).  Both
-      are allowed, and either is a desync;
+      resets the stream ([len_cut]), or sends trailers ([len_more]).
+      Either is a desync.  The client here has failed the duty to complete
+      (HSD-H3-G5, ruled 2027-01-01), which this entry does not ask for:
+      [FSH3Full.FullMessageConf21] does, and neither is in it;
     - [msg_answers]: every response that is ended answers, by its method,
       the request on its stream;
     - [fine_but_ill]: without a desync, and a response that is none;

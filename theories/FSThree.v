@@ -24,6 +24,14 @@
     is right, the source alone is wrong, the use alone is wrong.  So the two
     duties are there in each version, whatever its rules are.
 
+    [conn_blind] is over the domain of conforming executions, where the
+    source and the use may be registered in any way.  It says that on this
+    domain no property of the connection is there exactly when there is no
+    desync.  It does not say that the safety of one implementation cannot be
+    judged by its connections, nor that no such judgement is there once more
+    is known of an implementation, nor that an RFC allows a wrong source or
+    a wrong use.
+
     [h1_delivers], [h2_delivers], [h3_delivers]: at every level, under every
     reading.
 
@@ -31,7 +39,8 @@
     - [h2_quiet]: an HTTP/2 connection that conforms shows no desync;
     - [h3_quiet]: an HTTP/3 connection that conforms shows none if and only
       if its declarations are [TRJust.Unmet] (HSD-H3-G5);
-      [h3_open]: and some are not;
+      [h3_open]: and some are not.  Those fail the duty to complete, which
+      was ruled to be required and is in [FSH3Full.FullMessageConf21];
     - HTTP/1.1: [FSUse.formal_no] and [HSDSd21.s21_rest].
 
     That a server's early answer does not look at what has not come is of

@@ -500,9 +500,9 @@ flowchart LR
 | FS-S3 | HTTP/1.1 与 SD 2.1 的通用接口 | [FS-I-B](fs-i-b.md#六接入-sd-21fs19) 已闭合（`theories/FSUse.v`） | P0 |
 | FS-S4 | HTTP/2 合规执行域与来源执行域对应 | 评审通过，HS-F387 闭合：[FS-II](fs-ii.md#hsf387) | P0 |
 | FS-S5 | HTTP/2 多解释接入联合执行 | 评审通过，限定范围内完成：[FS-II](fs-ii.md)（`theories/FSH2Conf.v`、`theories/FSH2Use.v`）。不含推送、隧道与优先级 | P0 |
-| FS-S6 | HTTP/3 多解释接入联合执行 | 连接部分由 [FS-III-A](fs-iii-a.md) 交付，已闭合（2027-01-01）（`theories/FSH3Conf.v`、`theories/FSH3Early.v`、`theories/FSH3Use.v`）。消息部分由 [FS-III-B](fs-iii-b.md) 交付，待评审（`theories/FSH3Msg.v`、`theories/FSH3Done.v`、`theories/FSH3Entry.v`）；HSD-H3-G5 待裁决；不含推送、隧道与 0-RTT | P0 |
-| FS-S7 | HTTP/2、HTTP/3 请求与响应关联的规范义务 | HTTP/2 部分由 [FS-II](fs-ii.md) 交付，FS-F08 至 FS-F10 整改后闭合（2027-01-01）：`By_filing` 已作逻辑分解，响应语义与来源登记已分开。HTTP/3 部分由 [FS-III-B](fs-iii-b.md) 交付，待评审：`By_stream` 已作同样的分解，来源定理按单个响应陈述。复用的合法条件（RFC 9111）没有形式化 | P0 |
-| FS-S8 | 跨角色、跨解释的组合执行 | 部分完成。HTTP/1.1 单连接已由 [FS-I-B](fs-i-b.md) 交付，HTTP/2 单连接由 [FS-II](fs-ii.md) 交付，HTTP/3 单连接由 [FS-III-A](fs-iii-a.md) 交付，已闭合（2027-01-01）。三个版本的统一接口由 [FS-III-B](fs-iii-b.md#delivery) 交付（`theories/FSThree.v`），待评审。代理组合归 FS-S9 | P0 |
+| FS-S6 | HTTP/3 多解释接入联合执行 | 连接部分由 [FS-III-A](fs-iii-a.md) 交付，已闭合（2027-01-01）（`theories/FSH3Conf.v`、`theories/FSH3Early.v`、`theories/FSH3Use.v`）。消息部分由 [FS-III-B](fs-iii-b.md) 交付，有条件通过（`theories/FSH3Msg.v`、`theories/FSH3Done.v`、`theories/FSH3Full.v`）；HSD-H3-G5 已裁决，完成义务 `Read_out` 为 Required；不含推送、隧道与 0-RTT | P0 |
+| FS-S7 | HTTP/2、HTTP/3 请求与响应关联的规范义务 | HTTP/2 部分由 [FS-II](fs-ii.md) 交付，FS-F08 至 FS-F10 整改后闭合（2027-01-01）：`By_filing` 已作逻辑分解，响应语义与来源登记已分开。HTTP/3 部分由 [FS-III-B](fs-iii-b.md) 交付，有条件通过：`By_stream` 已作同样的分解，来源定理按单个响应陈述。复用的合法条件（RFC 9111）没有形式化 | P0 |
+| FS-S8 | 跨角色、跨解释的组合执行 | 部分完成。HTTP/1.1 单连接已由 [FS-I-B](fs-i-b.md) 交付，HTTP/2 单连接由 [FS-II](fs-ii.md) 交付，HTTP/3 单连接由 [FS-III-A](fs-iii-a.md) 交付，已闭合（2027-01-01）。三个版本的统一接口由 [FS-III-B](fs-iii-b.md#delivery) 交付（`theories/FSThree.v`），有条件通过。代理组合归 FS-S9 | P0 |
 | FS-S9 | 协议转换的多解释语义 | 部分完成 | P1 |
 | FS-S10 | SD 2.1 表达能力维护 | 按需推进。HTTP/3 请求流上只到达未知帧时的作答，在 G-字节 下合规而 SD 2.1 判为失步（`FSH3Use.ahead_astray`，见 [FS-III-A](fs-iii-a.md#七接到-sd-21fs52)），已裁决在 SD 2.2 正式发布前修正（FS-S10-D） | 持续 |
 | <a id="fs-s10-a"></a>FS-S10-A | 响应边界承诺审查：冻结的 SD 以生成文本的终点为响应边界，与主解释 H₁-发送不相容（`FSHead.sent_counter`、`FSHead21.sent21`） | 完成。[三层方案](fs-s10-a.md)已由用户采纳（2026-12-31），SD 2.1 保持冻结，SD 2.2 候选版本由下一行承接 | P0 |

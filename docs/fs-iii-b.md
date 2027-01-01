@@ -1,14 +1,14 @@
 # FS-III-B　HTTP/3 的消息语义、请求关联与端点责任（FS53–FS60）
 
-**状态：已完成，待评审（2027-01-01）。** 登记为 [FS-S6 的消息部分与 FS-S7 的 HTTP/3 部分](research-goals.md#fs-work)，连接部分见 [FS-III-A](fs-iii-a.md)，HTTP/2 的对应工作见 [FS-II](fs-ii.md)。冻结的 SD 与 HF 都没有改动，总裁决不变。**HSD-H3-G5 仍是 Unresolved，[第五节](#g5)给出证据与建议，由用户裁决。**
+**状态：评审为 A−，有条件通过（2027-01-01）。** FS-F14 至 FS-F16 已整改，FS-F17 等 SD 2.2 合入 main 后接入，见[第十一节](#fs-f14-17)。登记为 [FS-S6 的消息部分与 FS-S7 的 HTTP/3 部分](research-goals.md#fs-work)，连接部分见 [FS-III-A](fs-iii-a.md)，HTTP/2 的对应工作见 [FS-II](fs-ii.md)。冻结的 SD 与 HF 都没有改动，总裁决不变。**HSD-H3-G5 已裁决：`Read_out` 为 Required，见[第五节](#g5)。**
 
 **本阶段得到什么**
 
-1. HTTP/3 有了包含消息规则的合规定义 `FSH3Entry.MessageConf21`。加上它仍不足以保证响应归属：同一条满足全部已建模规则的连接上，来源或使用任一项出错都会失步。
+1. HTTP/3 有了包含消息规则与完成义务的合规定义 `FSH3Full.FullMessageConf21`。加上它仍不足以保证响应归属：同一条满足全部已建模规则的连接上，来源或使用任一项出错都会失步。
 2. “请求何时存在”与“服务器何时可以作答”分别定义，只用定理联系。允许作答不给响应任何来源（`FSH3Ident.allowed_not_made`）。
-3. HSD-H3-G5 的精确条件已经找到：没有失步，当且仅当没有 `Astray`，并且所有完整声明都没有落空（`FSH3Done.done_exact`）。`Prompted` 比需要的强；消息格式正确、长度与 `Content-Length` 相符，也不能代替它（`FSH3Entry.msg_done`）。
+3. 消息何时可以宣告完整已有定论：流已结束并且已经读完（`FSH3Done.Read_out`）。不加这项义务时，没有失步，当且仅当没有 `Astray`，并且所有完整声明都没有落空（`FSH3Done.done_exact`）。**读够 `Content-Length` 不等于消息完整**（`FSH3Full.length_not_whole`）。
 4. SD 2.2 的入口已经留好，并且完成条件同样适用。[FS-III-A 发现的误判](fs-iii-a.md#七接到-sd-21fs52)在 SD 2.2 的来源判定下消失（`FSH3Entry.next_ahead`）。
-5. 三个版本用同一个接口交付，由 Rocq 检查（`theories/FSThree.v`）。共同结论是：任何只看连接的性质都不能判定 SD 2.1（`FSThree.conn_blind`）。
+5. 三个版本用同一个接口交付，由 Rocq 检查（`theories/FSThree.v`）。准确的范围是：在允许任意内部来源与使用登记的合规执行域上，没有只看连接的性质能恰好挑出没有失步的执行（`FSThree.conn_blind`）。它不说明[这几件事](#blind-scope)。
 6. 服务器提前响应的独立性只在 HTTP/3 上形式化，HTTP/1.1 与 HTTP/2 没有对应定义。这是三版本之间目前最明显的缺口，见[第八节](#delivery)。
 
 ## 一、请求身份与流（FS53）
@@ -60,6 +60,8 @@
 - 服务器解码出的方法就是客户端发出的方法（`FSH3Msg.method_same`）。
 
 **一端能独立证明什么。** `Asks`、`Shaped`、`KnownR`、`CautiousR` 只看一端自己的事件，分别证明后可以合成（`FSH3Entry.msg_ends`）。`SentR` 涉及两端，实现可以改证 `CautiousR` 再得到它（`FSH3Entry.cautious_ends`）。
+
+`MessageConf21` 不含完成义务。加上第五节裁决的 `Read_out`，就是正式入口 `FSH3Full.FullMessageConf21`。
 
 **非空。** 每个等级、每种作答读法、每个 `q` 下，都有两次请求、两次响应的合规连接，来源与使用正确，没有失步（`FSH3Entry.msg_there`）。它确实比 `Conf21` 窄（`FSH3Entry.msg_proper`）。
 
@@ -121,12 +123,12 @@
 | 条件 | 内容 | 读方自己能否确认 |
 | --- | --- | --- |
 | `HFXH3End.Prompted` | 宣告之前，传输层已告知流结束 | 能 |
-| `FSH3Done.Read_out` | 宣告时写方已写出 FIN，并且全部内容已读到 | 得到传输层通知就能 |
+| `FSH3Done.Read_out` | 宣告时写方已写出 FIN，并且全部内容已读到 | 不能单凭本地状态确认；得到传输层通知时成立 |
 | `TRJust.Unmet` | 宣告的内容就是最终的全部内容，写方也没有放弃 | **不能**，取决于以后 |
 
 前一级推出后一级，反过来都有合规的反例（`FSH3Done.told_out`、`FSH3Done.told_strict`、`FSH3Done.out_unmet`、`FSH3Done.out_strict`）。
 
-### 用户提出的四个问题
+### 裁决之前的四个问题
 
 **1. 不满足 `Prompted` 的执行是否违反消息完成规则？** 要分情况，不能一概而论。条文中有关的是这三处：
 
@@ -142,7 +144,7 @@
 | `FSH3Done.more_end` | 只读到头部，随后内容才到 | 宣告不实，有失步 |
 | `FSH3Done.all_come` | 内容与 FIN 都已到达，但还没有读完 | 宣告的范围小于完整消息，有失步 |
 
-后四种与“完整”的定义不符。但条文没有用 MUST NOT 禁止“提前宣告”，只给出了定义。`FSH3Use.hasty_conf` 说明它们目前都算合规。
+后四种与“完整”的定义不符。条文没有用 MUST NOT 禁止“提前宣告”，只给出了定义。按下面的裁决，它们违反完成义务；`Conf21` 与 `MessageConf21` 不检查这一项，所以仍包含它们（`FSH3Use.hasty_conf`）。
 
 **2. `Prompted` 是否恰好对应 RFC？** 不是。它比定义多要求一项：传输层通知作为单独的事件先发生。`quiet_end` 满足 §6.1 的定义而不满足 `Prompted`。
 
@@ -153,19 +155,75 @@
 
 更弱的 `Unmet` 是失步的精确条件，但它取决于以后的事件，不能写成对读方的要求。
 
-**4. 加入消息合规后，`conf21_verdict` 是否不再需要这项前提？** 仍然需要。`FSH3Entry.msg_done` 给出两条满足全部消息规则的连接：响应的 `Content-Length` 是 3，客户端恰好读到 3 个字节后宣告完整；随后服务器重置该流（`FSH3Entry.len_cut`），或者发送合格的尾部字段（`FSH3Entry.len_more`）。两种情形下，每一种来源与使用都有失步。**内容长度已经满足，不等于消息已经完整。**
+**4. 加入消息合规后，`conf21_verdict` 是否不再需要这项前提？** 仍然需要，消息规则不能代替它。`FSH3Entry.msg_done` 给出两条满足全部消息规则、但提前宣告的连接：响应的 `Content-Length` 是 3，客户端恰好读到 3 个字节后宣告完整；随后服务器重置该流（`FSH3Entry.len_cut`），或者发送合格的尾部字段（`FSH3Entry.len_more`）。两种情形下，每一种来源与使用都有失步。判定形式是 `FSH3Entry.msg_exact`（精确条件）与 `FSH3Entry.msg_verdict`（以 `Read_out` 为前提）。裁决之后，这项前提进入合规定义（`FSH3Full.full_verdict`）。原来的 `FSH3Use.conf21_verdict` 没有改动。
 
-现在的判定形式是 `FSH3Entry.msg_exact`（精确条件）与 `FSH3Entry.msg_verdict`（以 `Read_out` 为前提）。原来的 `FSH3Use.conf21_verdict` 没有改动。
+### 裁决（2027-01-01）：`Read_out` 为 Required
 
-### 建议
+| 条件 | 裁决 | 用途 |
+| --- | --- | --- |
+| `FSH3Done.Read_out` | **Required，联合执行上的语义义务** | 写入正式合规入口 `FSH3Full.FullMessageConf21` |
+| `HFXH3End.Prompted` | 充分条件，**实现策略** | 读方可以只凭自己的事件检查（`FSH3Full.prompted_ends`、`FSH3Full.prompted_full`） |
+| `TRJust.Unmet` | SD 的精确判定条件 | 不作为端点的合规义务：`lucky_end` 满足它，但宣告时读方没有正确的依据 |
 
-| 选项 | 后果 |
+裁决的三点限定：
+
+1. **`Read_out` 不是读方凭本地状态就能判断的条件。** 它包含写方的 `XFin`。`quiet_end` 与 `lucky_end` 中，两端各自做过和看到的完全相同，前者满足 `Read_out`，后者不满足（`FSH3Full.read_out_unseen`）。因此把两端各自的本地检查合在一起，也无法恰好得到它（`FSH3Full.read_out_not_local`）。它与 HTTP/1.1 的 HEAD 义务 `HeadJoint` 同属联合执行上的义务。
+2. **不要求实现产生一个明确的 `CEnd` 事件。** 走这条路只是最直接的证明方法。
+3. 条文只定义了“完整”，没有规定内部的宣告动作。把 `CDone` 当作“认定消息完整”是模型的解释，由裁决确认，不是定理。
+
+**正式入口** `FullMessageConf21` 是 `MessageConf21` 加上 `Read_out`。原来的 `MessageConf21` 保留，用来说明缺少这项义务时会怎样。
+
+| 结论 | 定理 |
 | --- | --- |
-| **A（建议）** 把 `Read_out` 裁定为 Required，依据是条文的定义，没有关键词；`Prompted` 作为实现可以检查的充分条件 | 完成条件进入 HTTP/3 合规，`msg_verdict` 不再需要附加前提。`hasty_conf` 一类执行不再算合规 |
-| B 把 `Prompted` 裁定为 Required | 同样消除前提，但排除了 `quiet_end` 这类符合定义的执行 |
-| C 保持 Unresolved | 结论继续写成有条件形式，实现要单独提供 `Read_out` 或 `Prompted` |
+| 失步就是 `Astray`，不需要附加前提 | `FSH3Full.full_verdict` |
+| 来源及时且属于本流、按流使用，就没有失步 | `FSH3Full.full_answers` |
+| 正确、来源错误、使用错误三种执行都在其中 | `FSH3Full.full_there`、`FSH3Full.full_source`、`FSH3Full.full_use` |
+| `len_cut`、`len_more`、`lucky_end` 满足其他全部规则，但不在其中 | `FSH3Full.full_out_of` |
+| `quiet_end` 在其中，而不满足 `Prompted` | `FSH3Full.full_quiet` |
+| 单调性、全部正式解释、两端分别证明后合成 | `FSH3Full.full_mono`、`FSH3Full.full_all_formal`、`FSH3Full.full_ends` |
 
-建议 A 的一处不确定：条文只定义了“完整”，没有规定内部的宣告动作。把 `CDone` 当作“认定消息完整”是模型的解释，由人工审查支持，不是定理。**裁决之前，G5 保持 Unresolved，合规定义里没有加入任何完成条件。**
+**`len_cut` 与 `len_more` 是违反完成义务的对照执行。** 它们说明缺少这项义务会发生什么，不再是“双方完全合规仍会失步”的证据。
+
+### `Content-Length` 不能决定 HTTP/3 消息是否完整
+
+ReceivedContentLength = DeclaredContentLength 不能推出 MessageComplete。下面三条连接上，响应的 `Content-Length` 都是 3，客户端读到的字节完全相同，消息格式也都合格（`FSH3Full.length_not_whole`）：
+
+| 执行 | 之后发生的事 | 宣告时消息是否完整 |
+| --- | --- | --- |
+| `FSH3Full.len_whole_` | 服务器写出 FIN，客户端随后宣告 | 完整 |
+| `FSH3Entry.len_cut` | 客户端先宣告，服务器重置该流 | 不完整 |
+| `FSH3Entry.len_more` | 客户端先宣告，服务器发送合格的尾部字段 | 不完整 |
+
+这项结论只看连接，与来源怎样登记无关。可供 SK 单独整理。
+
+<a id="fin-reset"></a>
+### FIN 与 RESET_STREAM 的规范对应（FS-F15）
+
+**条文允许什么。** 写方在“Data Sent”状态（FIN 已发出）仍可发送 RESET_STREAM（[9000 §3.1](https://www.rfc-editor.org/rfc/rfc9000.html#section-3.1)）。读方可能在收齐全部数据之后才收到它，此时“An implementation is free to manage this situation as it chooses”（[§3.2](https://www.rfc-editor.org/rfc/rfc9000.html#section-3.2)）。HTTP/3 另有规定：“Clients MUST NOT discard complete responses as a result of having their request terminated abruptly”（[9114 §4.1](https://www.rfc-editor.org/rfc/rfc9114.html#section-4.1)）；收到完整响应后流被取消，客户端 MAY 忽略取消并使用响应；只收到部分响应时，SHOULD NOT 使用（[§4.1.1](https://www.rfc-editor.org/rfc/rfc9114.html#section-4.1.1)）。
+
+| 问题 | 回答 |
+| --- | --- |
+| 写方发出 FIN 与读方收到 FIN 是不是同一事件 | 不是。模型的 `XFin` 是写方写出，**读方收到 FIN 没有单独的事件** |
+| FIN 之后再 RESET，会不会改变已经完成的消息 | 不会。已经读完并宣告的消息保持完整，宣告不落空（`FSH3Full.reset_late`、`FSH3Done.read_out_keeps`） |
+| RESET 在宣告之前到来，但全部内容已经读完 | 可以宣告完整，有没有 `CEnd` 都一样（`FSH3Full.reset_after_fin`）。模型允许宣告，不强制；放弃也合规，与 §3.2 一致 |
+| FIN 已写出、RESET 随后写出，而读方还没有读完 | 不能宣告完整。宣告违反 `Read_out`，并且有失步（`FSH3Full.fin_reset_part`） |
+| 没有 FIN，只有 RESET | 永远不能宣告完整（`FSH3Full.reset_first`） |
+
+**模型中各项怎样处理。**
+
+| 项 | 处理 |
+| --- | --- |
+| `XReset` | 写方的事件，FIN 之后仍可发生。此后不再有字节到达，已到达的字节仍可读出 |
+| `TRJust.Gone` | 有 RESET 并且没有 FIN。先 FIN 后 RESET 不算写方放弃了消息 |
+| `CEnd` | 要求写方已写出 FIN、全部内容已读到。之后有没有 RESET 不影响 |
+| `Read_out` | 同样只看写方的 FIN 与已读内容 |
+| `FSH3Done.read_out_keeps` | 对以后的任何事件成立，包括 RESET |
+
+**登记的抽象限制。** QUIC 的接收状态没有展开，以下情形无法区分，相关结论不应超出这个范围：
+
+1. 读方已读完全部字节，写方的 FIN 已发出但没有送达，读方只收到 RESET。模型把它与“FIN 已送达”视为同一条连接，`Read_out` 成立。真实的读方此时没有依据知道消息已经完整，按 §4.1.1 SHOULD NOT 使用。**这正是 `Read_out` 只能作为联合义务的原因**；等待 FIN 的实现满足 `Prompted`，不受影响。
+2. RESET 已写出但还没有到达读方。模型从写出时刻起就不再有新字节到达，而 §3.2 允许剩余数据在 RESET 之后到达。被排除的只是这种到达次序，没有得出它安全或不安全的结论。
+3. RESET 携带的 Final Size 与错误码、读方对 RESET 的压制或延迟通知，没有进入模型。
 
 ## 六、接到 SD 2.1 与 SD 2.2（FS59）
 
@@ -180,7 +238,7 @@
 | 以 `FSJoinGap.Astray_open` 为 `S`：响应生成时请求已经存在，来源属于本流，按流使用，就没有失步 | `FSH3Entry.there_fine`、`FSH3Entry.next_fine` |
 | 未知帧先到、服务器随即作答的连接：SD 2.1 判为失步，这里没有来源错误 | `FSH3Entry.next_ahead` |
 
-接入时，单条连接把 FS-S10-D 的 `FSH3Side.desync3o` 代入 `msg_next`；经过代理的组合以 `FSFinalNine` 为准，它的差异项另行处理。G5 的前提在 SD 2.2 中同样需要。
+接入时，单条连接把 FS-S10-D 的 `FSH3Side.desync3o` 代入 `msg_next`；经过代理的组合以 `FSFinalNine` 为准，它的差异项另行处理。完成义务在 SD 2.2 中同样需要。**这些内容将由 FS-F17 换成 SD 2.2 的正式接口。**
 
 ## 七、两端的责任
 
@@ -193,7 +251,7 @@
 | 提前响应的独立性 `FSH3Serve.Good` | 服务器 | 能，要对全部执行证明 | **不能** |
 | 来源 `Timely`、`Own_stream` | 服务器 | 能，需要内部证据 | **不能** |
 | 使用 `By_stream` | 客户端 | 能，需要内部证据 | **不能** |
-| 完成条件 `Prompted`（或 `Read_out`） | 宣告方 | `Prompted` 能 | 能 |
+| 完成义务 `Read_out`（Required） | 联合执行，由宣告方履行 | 不能直接证明，可由 `Prompted` 得到 | 能 |
 
 <a id="delivery"></a>
 ## 八、三个版本的统一交付（FS60）
@@ -209,7 +267,9 @@
 | **事务证据：协议关联** | 按次序，由 `FSInterp.ClientConf` 推出；两端计数一致（`Counted_alike`）**要另外证明** | 流映射 `FSH2Resp.stream_map` | 流映射 `FSH3Resp.stream_map` |
 | **事务证据：实际使用** | `TRMade1.Used_as_filed` | `TRMade2.By_filing` | `TRMade3.By_stream` |
 | **事务证据：合法复用** | **没有形式化** | 登记约定的后果 `theories/FSH2Reuse.v`；合法条件没有形式化 | 登记约定的后果 `theories/FSH3Reuse.v`；合法条件没有形式化 |
-| **SD 2.1 判定** | `FSUse.Conf21`、`FSUse.Within21` | `FSH2Entry.MessageConf21` | `FSH3Entry.MessageConf21` |
+| **完成义务** | 响应的边界由成帧决定，结束位置是否已定由 SD 2.2 的 `Unsettled` 处理 | 由 END_STREAM 确定，合规连接不会落空（`FSThree.h2_quiet`） | `FSH3Done.Read_out`，Required |
+| **SD 2.1 判定** | `FSUse.Conf21`、`FSUse.Within21` | `FSH2Entry.MessageConf21` | `FSH3Full.FullMessageConf21` |
+| **`conn_blind` 的范围** | 允许任意来源与使用登记的合规域 | 同左 | 同左 |
 | **SD 2.2 候选入口** | `FSCandSide.side22` | 判定不变，沿用 SD 2.1 | `FSH3Entry.msg_next` |
 
 **每项性质的依据**
@@ -217,7 +277,7 @@
 | 依据 | 内容 |
 | --- | --- |
 | 由 RFC 语义得到，已证明 | 两端对单元、字段与方法的理解一致；协议关联；HTTP/2 合规连接本身不显示失步（`FSThree.h2_quiet`） |
-| 由端点提供证据 | 来源；实际使用；HTTP/3 的完成条件，在 G5 裁决之前；HTTP/3 服务器的独立性 |
+| 由端点提供证据 | 来源；实际使用；HTTP/3 的完成义务 `Read_out`，可由 `Prompted` 证明；HTTP/3 服务器的独立性 |
 | 还没有形式化 | HTTP/1.1 与 HTTP/2 服务器行为的跨执行独立性；复用的合法条件；HTTP/1.1 的其他消息语义；推送、CONNECT 与 0-RTT |
 
 **共同定理**（`FSThree.h1_delivers`、`FSThree.h2_delivers`、`FSThree.h3_delivers`，各自的全部等级与读法）
@@ -228,15 +288,22 @@
 | `d_own` | 来源正确、使用正确、两端计数一致，就没有字节被用于错误的请求 |
 | `d_open` | 存在一条满足全部规则的连接，同时有三种执行：全部正确；只有来源错误；只有使用错误 |
 
-由此得到两个对三版本都适用的结论：充分条件 `FSThree.safe_from`；没有任何只看连接的性质能恰好挑出没有失步的执行（`FSThree.conn_blind`）。
+由此得到两个对三版本都适用的结论：充分条件 `FSThree.safe_from`，以及 `FSThree.conn_blind`。
 
-**差别集中在“连接本身是否显示失步”一项。** HTTP/2 上不会；HTTP/3 上当且仅当声明落空，并且满足全部消息规则的连接仍可能如此（`FSThree.h3_quiet`、`FSThree.h3_open`）；HTTP/1.1 取决于空闲 408 与 HEAD 的读法（`FSUse.formal_no`、`HSDSd21.s21_rest`）。
+<a id="blind-scope"></a>
+**`conn_blind` 的范围（FS-F16）。** 设 `E` 是合规执行域，内部的来源与使用可以任意登记，`π(e)` 是执行 `e` 的连接。定理证明的是：不存在性质 `P`，使得对 `E` 中每个 `e`，`P(π(e))` 当且仅当 `e` 没有失步。它**没有**证明：
+
+- 某个具体实现的安全性无法从连接信息判断；
+- 加入独立的实现约束之后，仍然不存在这样的判断；
+- RFC 本身允许错误的内部来源或使用。条文对来源的要求是 [R-语义](fs-i-a.md#assoc)，它只是不能从连接上看出来。
+
+**差别集中在“连接本身是否显示失步”一项。** HTTP/2 上不会；HTTP/3 上当且仅当声明落空（`FSThree.h3_quiet`），履行完成义务的连接不会；只满足其他规则、提前宣告的连接会（`FSThree.h3_open`）；HTTP/1.1 取决于空闲 408 与 HEAD 的读法（`FSUse.formal_no`、`HSDSd21.s21_rest`）。
 
 `h2_delivers` 与 `h3_delivers` 取基本的字段检查参数；`d_verdict` 与 `d_own` 对任意参数成立（`FSThree.h2_laws`、`FSThree.h3_laws`）。
 
 ## 九、四个问题
 
-**获得了什么新的 HTTP 安全知识。** 第一，在 HTTP/3 上，读够 `Content-Length` 所说的字节不能说明消息已经完整，必须等到流结束；提前认定完整时，总存在使它落空的合规后续。第二，三个版本有同一个结构性结论：遵守全部已建模的线上规则都不足以保证响应归属，并且没有只看连接的检查能够补上。第三，HTTP/3 的提前响应带来了 HTTP/1.1 已有的 HEAD 问题，HTTP/2 没有。
+**获得了什么新的 HTTP 安全知识。** 第一，在 HTTP/3 上，读够 `Content-Length` 所说的字节不能说明消息已经完整，必须等到流结束；提前认定完整时，总存在使它落空的合规后续。第二，三个版本有同一个结构性结论：遵守全部已建模的线上规则不足以保证响应归属，缺少的是来源与使用两项内部证据。第三，HTTP/3 的提前响应带来了 HTTP/1.1 已有的 HEAD 问题，HTTP/2 没有。
 
 **适用于哪些现实软件、版本、配置和行为。** 结论说的是直连的两端，不涉及具体软件、版本或配置。用于实现时，要证明它的一端满足第七节中对应的义务。
 
@@ -244,17 +311,27 @@
 
 **未证明的假设会不会改变结论。** 有四处：
 
-1. G5 的裁决会改变 `Conf21` 的范围，以及 `msg_verdict` 是否需要前提；不改变精确条件 `done_exact`。
+1. 读方收到 FIN 没有单独的事件，见[第五节的抽象限制](#fin-reset)。`Read_out` 因此是联合义务；用于实现时，要证明 `Prompted` 或直接证明联合执行满足它。
 2. 各实现的来源登记采用哪一种约定，会改变涉及复用的裁决。
 3. SD 2.2 还没有冻结。它若改动连接本身的三种失步，`msg_next` 的前提要重新核对。
 4. 半个帧的写出、推送、CONNECT、0-RTT 与错误码没有进入模型，对使用它们的连接没有结论。消息规则不约束方法为 CONNECT 的请求与响应的对应。
 
 ## 十、对现有登记的影响
 
-- FS-S6 完成，范围不含推送、隧道与 0-RTT。HSD-H3-G5 仍为 Unresolved。
+- FS-S6 完成，范围不含推送、隧道与 0-RTT。HSD-H3-G5 已裁决，`Read_out` 为 Required。
 - FS-S7 的规范义务部分在 HTTP/2 与 HTTP/3 上都已完成。复用的合法条件（RFC 9111）没有形式化。
 - FS-S8 的三个单连接版本有了统一接口。代理与协议转换归 FS-S9。
 - HSD-H3-08 由 `MessageConf21` 处理，`Conf` 本身不变。
 - SK-Q6-O1 现在有了判断所需的定义与见证，裁决由 SK 作出，本文不改动。
 
-复核命令：`dune build theories/FSThree.vo theories/FSH3Ident.vo theories/FSH3Reuse.vo`。
+<a id="fs-f14-17"></a>
+## 十一、评审整改（FS-F14 至 FS-F17）
+
+| 编号 | 要求 | 结果 |
+| --- | --- | --- |
+| FS-F14 | 落实 G5 裁决，建立带完成义务的正式入口 | 已整改。[第五节](#g5)，`theories/FSH3Full.v`：`full_verdict`、`full_there`、`full_source`、`full_use`、`full_out_of`、`full_quiet` |
+| FS-F15 | 核对 FIN 与 RESET 同 RFC 9000 的对应 | 已整改。[FIN 与 RESET_STREAM 一节](#fin-reset)，`reset_late`、`reset_after_fin`、`fin_reset_part`、`reset_first`；无法表达的情形已登记为抽象限制 |
+| FS-F16 | 收紧 `conn_blind` 的结论范围 | 已整改。摘要、[第八节](#delivery)的交付表与[范围说明](#blind-scope)，以及 `theories/FSThree.v` 的说明 |
+| FS-F17 | 接入 SD 2.2 正式接口，三个版本重新给出三种登记的见证 | 待 SD 2.2（PR 1109）合入 main 后并入本分支 |
+
+复核命令：`dune build theories/FSH3Full.vo theories/FSThree.vo theories/FSH3Ident.vo theories/FSH3Reuse.vo`。
