@@ -810,6 +810,7 @@
 | `docs/fs-v-b.md`、`docs/entry/fs-match.md`、`implementations/whole/FactRead.v`、`FactSame.v`、`FactConn.v`、`FactNgx.v`、`FactBack.v`、`FactO50.v`、`FactOut.v` | FS-V-B：HF 与 DELTA 的安全事实对应；HF 自己的读取、SD 2.2 三种状态的迁移、nginx 实例与具体历史、`Viol` 与 `Pending` 的例子、DELTA-O50 与严格文法之外的对照 |
 | `docs/fs-v-d.md`、`docs/entry/fs-grammar.md`、`theories/FSGrammar.v`、`theories/FSGrammarNine.v`、`theories/FSGrammarEx.v`、`implementations/whole/FactWhole.v`、`docs/fs-final.md`、`scripts/sd2-deps.py` | FS-V-D：SD 2.2 与 HF 共用的响应文法对判定的影响；单条连接与九种代理组合，方法取错与判断过宽的对照；HEAD 误报的消除与 DELTA 的证据清单；四项重点依赖的清单与提取脚本；FS 的最终交付、冻结记录与重新启动条件 |
 | `docs/sk-q7-t4.md`、`theories/SKH1Ends.v`、`theories/SKH1Duty.v` | SK-Q7-T4 至 T14：HTTP/1.1 直连的无失步保证。合规推出线上无失步与两端计数一致；两端各自的责任、条件保证与精确条件；空闲 408 的反例；满足条件的 `Safe` 与 `Pending` 实例 |
+| `theories/SKH1Born.v` | SK-Q7-F6：空闲 408 的反例对来源假设的依赖。原反例用到的部分及其必要性；请求发出之前就生成 408 的反例，不需要来源假设与端点契约 |
 | `docs/hs-domain-iv-a-v1.md`、`theories/HSDSd21.v` | HSD-IV-A（评审通过）：HTTP/1.1 的 S₂ + H₁ 迁到 SD 2.1，SD 2.1 失步 ⇔ Astray，加上两项来源前提后为有条件的 YES |
 | `docs/qa-i.md` | QA-I 报告：现有语义能力审计，QA01–QA10 与 QA-F01–F08，Q1–Q6 的正式裁决与剩余义务 |
 | `docs/qa-ii-a.md` | QA-II-A 报告：请求读取规则的局部替换，QA11–QA20，保守性、边界偏差、结构不变量与裁决 |
