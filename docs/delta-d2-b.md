@@ -200,7 +200,7 @@
 | DELTA-O9 | **执行语义部分已关闭**（2027-01-01，用户评审）：第一条以外的上游连接、重试与任意字节的客户端在同一个执行中，历史可以提取。由此给出请求边界与整体安全裁决的部分另立 DELTA-O73 |
 | DELTA-O22 | **已关闭**（2027-01-01，用户裁决）：重试后在另一条连接上的尝试与源站有对应，见 `TryFacts.read_arrived`、`TryFacts.attempt_lines` 与已有的 `ChunkFacts.origin_has`。`read_arrived` 以 `Sendable` 为前提，这一限制由 DELTA-O41 承接 |
 | DELTA-O41 | 保留，不变：来自分块的内容短于 $2^{63}$ 字节，是 `Sendable` 的一部分 |
-| DELTA-O61 | 仍为部分完成。执行模型的“多次尝试”部分已补上；安全结论不变（DELTA-O70、O72-A、O72-B） |
+| DELTA-O61 | 仍为部分完成。执行模型的“多次尝试”部分已补上；安全结论仍待证明（DELTA-O70、O72-B；接口适用性已由 [DELTA-O72-A](delta-o72-a.md) 核对） |
 | DELTA-O52 | 不变。多次尝试的历史是它所需证据的一部分，安全结论仍属 DELTA-O66-B、O70 |
 | COV-28（L25） | nginx 接 nginx 这一条基线上，多条上游连接的执行已建模；HAProxy 一侧不变 |
 | COV-44 | 不变。D2-C 没有开始 |

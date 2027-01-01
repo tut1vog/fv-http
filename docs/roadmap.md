@@ -6,7 +6,7 @@
 
 | 目标 | 优先级 | 研究方向 |
 | --- | --- | --- |
-| A　协议安全 | P0 | [SK-Q7](research-goals.md#q7)：双方遵守规范时，三个 HTTP 版本各自能否保证没有失步？还需要端点兑现哪些责任？ |
+| A　协议安全 | P0 | [SK-Q7](research-goals.md#q7)：双方遵守规范时，三个 HTTP 版本各自能否保证没有失步？还需要端点兑现哪些责任？限定域证明已闭合，原始目标[部分完成](sk-q7-t48.md)，正按 [SK-Q7-E](research-goals.md#q7e) 补齐目标域 |
 | B　实现对应 | P2，按需提升 | [具体实现](delta-i.md)中的读取、转发和响应生成如何给出 SD 所需的事实？哪些仍由人工合同提供？ |
 | C　组合安全 | P1，所需的默认配置差分语义为 P0 | [域内证明](iv-xv.md)用了哪些实现假设？更换提取规则或扩大执行域后，哪些原结论仍成立？ |
 
@@ -248,7 +248,8 @@
 | 去掉上游请求的严格文法前提 DELTA-V-C | DELTA-O52 剩余义务的一部分：多客户端的无失步、`Registers` 与实际来源不再要求代理写出的请求严格，也不要求上游的消息文本保持连接；SK-II-B 的两项逐连接条件已证，跨客户端归属对模型的每个执行成立 | `implementations/whole/`、[`delta-v.md`](delta-v.md#v-c) |
 | 多客户端拒绝语义 DELTA-D1-A | 评审为 A−，D1-A-F01、F02 已整改（2027-01-01）。代理与源站的拒绝进入多客户端执行；被拒绝请求的身份（源站拒绝时有条件）、错误页由谁产生、每个字节的来源，能从每个时刻的状态读出；旧执行原样嵌入；两种拒绝各有多客户端实例；SD 2.2 六项接口逐项核对。余下 DELTA-O65 至 O68 | `implementations/pair/`、[`delta-d1-a.md`](delta-d1-a.md) |
 | 多客户端分块请求语义 DELTA-D1-B | 评审 A−（2027-01-01）。分块正文进入含拒绝与连接池的共同历史；客户端发送、代理读取、代理写出、源站读取四处分别可提取，已读完的请求互相对应；默认配置下上游请求总是定长；完整交换、未完前缀与连接复用在同一个实例中。余下 DELTA-O70、O71 | `implementations/pair/`、[`delta-d1-b.md`](delta-d1-b.md) |
-| 任意外部输入的整链语义 DELTA-D2-A | 评审 A−，D2-A-F01、F02 已整改（2027-01-01）。客户端可以发送任意字节，发送与接收规则分开；客户端自述、代理读取、上游尝试三种身份分别可提取，事实、没有与未知分开；DELTA-O71 的两项 P0 与 DELTA-O68 已关闭（均可达）；D1-B-F02、F03 的实例已补。余下 DELTA-O70、O71-C、O72-A、O72-B | `implementations/pair/`、[`delta-d2-a.md`](delta-d2-a.md) |
+| 任意外部输入的整链语义 DELTA-D2-A | 评审 A−，D2-A-F01、F02 已整改（2027-01-01）。客户端可以发送任意字节，发送与接收规则分开；客户端自述、代理读取、上游尝试三种身份分别可提取，事实、没有与未知分开；DELTA-O71 的两项 P0 与 DELTA-O68 已关闭（均可达）；D1-B-F02、F03 的实例已补。余下 DELTA-O70、O71-C、O72-B | `implementations/pair/`、[`delta-d2-a.md`](delta-d2-a.md) |
+| 任意发送客户端的接口适用性 DELTA-O72-A | 评审 A（2027-01-01），已关闭。现有 SD 2.2 接口够用，不修改定义；只有客户端与代理的请求边界需要合法发送；任意发送的客户端与严格客户端可以在同一个执行中裁决；从联合执行的每个时刻读出连接；发送不合法而响应方向没有失步的实例。DELTA-O80 已裁决：按实际使用判定违反，责任归因另行报告。余下 DELTA-O72-B | `implementations/models/attribution/`、`implementations/whole/`、[`delta-o72-a.md`](delta-o72-a.md) |
 - **HS-IV-R 第一批（HS369–HS371）**：分帧条件对不变量与严格归属都不必要（`HSNeed.need_not_framings`）；性质只用到 `GotInv`；`GotInv` 的破坏面缩到归档步骤与答复步骤。见 [`hs-iv-r-need-v1.md`](hs-iv-r-need-v1.md)。
 - **HS-IV-R 第二批（HS372–HS374）**：`GotInv` 按序号拆分与合回；末尾序号无记录且未被走过时该条款为空；超时项正是这个形状。见 [`hs-iv-r-tail-v1.md`](hs-iv-r-tail-v1.md)。
 - **HS-IV-R 第三批**：判定「存在满足 `StrictAttrib` 却不满足完整 `MInvC` 的可达运行」为**是**（`HSStrong.strict_without_minvc`），并否定「运行上 `GotInv` 蕴涵 `MInvC`」（`gotinv_not_minvc`）；同时修正 HS-F170、HS-F171。见 [`hs-iv-r-strong-v1.md`](hs-iv-r-strong-v1.md)。
@@ -490,6 +491,8 @@
 - HS672（提前声明的直接判定，F362；`One_way` 的消除，F363 第一项）：`HSH3Early.decodes_dlv`、`HSH3Early.declare_short_desync`、`HSH3Early.part_early_put`、`HSH3Early.part_early_got`、`HSH3Early.part_early_message`、`HSH3Early.part_early_desync`、`HSH3Early.part_early_desync3`、`HSH3Early.part_early_full_frames`、`HSH3Early.part_early_not_core`、`HSH3Early.part_early_verdict`、`HSH3Early.cut_zero_no_span`、`HSH3Early.cut_no_stray_zero`、`HSH3Early.one_way_from_fit`。
 | SK-Q7 HTTP/3 无失步保证（S3-A，评审通过） | 判定只需连接规则与完成义务；前缀保持与失步的充要条件；提前绑定见证与未知类型帧上两判据的分界；`Bound` 未排除任何否定见证 | [裁决与剩余义务](sk-q7-t31.md) |
 | SK-Q7 目标域审计（FINAL-A，有条件通过并整改） | 三个版本的证明域、额外责任、解释与缺口；共同的三项工程条件；缓存复用的判据边界 | [审计与交付](sk-q7-t41.md) |
+| SK-Q7 协议层验收（FINAL-B，限定域闭合，原始 P0 部分完成） | 冻结目标域、证明域与差集；区分 RFC 义务、工程契约与对应假设；限定域验收表与外部摘要 | [验收报告](sk-q7-t48.md) |
+| SK-Q7 HTTP/2 推送（E1-A，待评审） | 带推送的合规连接；承诺的事务身份；条件保证与失步的精确条件；五个实例；三项 FS 维护需求 | [审计与证明](sk-q7-t52.md) |
 - HS673（提取与生成来源的对照，F365、F366）：`HSH3Made.ahead_is_a_run`、`HSH3Made.ahead_split`、`HSH3Made.ahead_starts`、`HSH3Made.ahead_unread`、`HSH3Made.ahead_stray`、`HSH3Made.any_source_over`、`HSH3Made.read_then_answers`、`HSH3Made.unread_then_stray`、`HSH3Made.grounded_not_from_wire`、`HSH3Made.no_desync_from_domain`（F363 的简化路线）、`HSH3Made.ahead_not_in_domain`（F370）、`HSH3Made.fit_split`、`HSH3Made.mix_split`、`HSH3Made.mix_other_request`（F371）。
 - HS675（HS-VI-C）：消除 YES 判定的两项剩余前提——`HFXH3End.Prompted` 换成协议义务 `HSH3Turn.Settled` 并重证判定（`HSH3Turn.settled_no_desync`）；`TRConn3.In_turn` 的内容证清为「读取而非到达」，域内违反收窄为「未解码即作答」（`HSH3Turn.unasked_undelivered`），该项仍 OPEN。
 - HS681（HS-VI-C）：在形式化合规域内建出「请求已全部到达、服务器未读就作答」的执行（`HSH3Blind.blind_is_a_pair`、`blind_request_arrived`、`blind_order`），据此登记两条关于 `HSH3Fit.H3Fit` 的 NO——推不出 `TRConn3.In_turn`、推不出无冻结 SD 2.0 失步——完整 RFC 合规域与 SD 2.1 维持 OPEN。

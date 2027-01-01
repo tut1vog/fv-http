@@ -816,6 +816,8 @@
 | `docs/sk-q7-t25.md`、`theories/SKH2Bind.v` | SK-Q7-T25 至 T30：HTTP/2 响应实例的绑定时机。HTTP/1.1 与 HTTP/2 登记规则的差异；采用 HTTP/1.1 规则后的条件保证与精确条件；同样字节只差绑定时刻的对照；每条合规连接都有满足服务器责任的登记 |
 | `docs/sk-q7-t31.md`、`theories/SKH3Duty.v` | SK-Q7-T31 至 T40（评审通过）：HTTP/3 直连的无失步保证。判定只需连接规则与完成义务；前缀保持与失步的充要条件；`Filed` 严格强于所需条件；提前绑定的模型见证与未知类型帧上 SD 2.1、SD 2.2 的分界；独立服务器可达域的审计 |
 | `docs/sk-q7-t41.md`、`theories/SKH2Reach.v` | SK-Q7-T41 至 T46：三个版本的目标域审计与交付。共同的三项工程条件、额外责任汇总、缺口评估；HTTP/2 上 CONNECT 隧道、早期数据与 304 复用的三条见证 |
+| `docs/sk-q7-t48.md`、`docs/sk-q7-summary.md` | SK-Q7-T48 至 T51：协议层的最终验收（限定域闭合，原始 P0 部分完成），与面向外部读者的安全知识摘要。没有新增证明 |
+| `docs/sk-q7-t52.md`、`theories/SKH2Push.v`、`theories/SKH2PushDuty.v`、`theories/SKH2PushEx.v` | SK-Q7-T52 至 T61：HTTP/2 服务器推送。带承诺的合规连接与保守扩展；被承诺请求的事务身份；扩展的事实提取与冻结核心；条件保证与失步的精确条件；正常、先创建后承诺、另作他用、只用普通响应、拒绝五个实例 |
 | `docs/hs-domain-iv-a-v1.md`、`theories/HSDSd21.v` | HSD-IV-A（评审通过）：HTTP/1.1 的 S₂ + H₁ 迁到 SD 2.1，SD 2.1 失步 ⇔ Astray，加上两项来源前提后为有条件的 YES |
 | `docs/qa-i.md` | QA-I 报告：现有语义能力审计，QA01–QA10 与 QA-F01–F08，Q1–Q6 的正式裁决与剩余义务 |
 | `docs/qa-ii-a.md` | QA-II-A 报告：请求读取规则的局部替换，QA11–QA20，保守性、边界偏差、结构不变量与裁决 |
@@ -1288,6 +1290,7 @@
 | `implementations/pair/PoolRefuse.v`、`RefuseWorld.v`、`RefuseFacts.v`、`RefuseLong.v`、`RefuseTwo.v`、`docs/delta-d1-a.md` | DELTA-D1-A：多个客户端的拒绝语义。`PoolRefuse` 是可以拒绝请求的共享连接池，`RefuseWorld` 是含源站拒绝的多客户端执行、身份与响应的产生者，`RefuseFacts` 是每个事务与每个字节的来源，`RefuseLong` 是长请求的计算，`RefuseTwo` 是两个实例。由 `scripts/check-iv-pair.sh` 检查 |
 | `implementations/pair/PoolChunk.v`、`ChunkWorld.v`、`ChunkFacts.v`、`ChunkTwo.v`、`docs/delta-d1-b.md` | DELTA-D1-B：多个客户端的分块请求语义。`PoolChunk` 是代理在共享连接池上读分块正文，`ChunkWorld` 是含拒绝与分块的多客户端执行，`ChunkFacts` 是四处正文的事实与对应，`ChunkTwo` 是实例。由 `scripts/check-iv-pair.sh` 检查 |
 | `implementations/pair/OuterClient.v`、`OuterWorld.v`、`OuterFacts.v`、`OuterSides.v`、`OuterTwo.v`、`docs/delta-d2-a.md` | DELTA-D2-A：任意外部输入下的整链执行语义。`OuterClient` 是发送任意字节的客户端与独立的接收规则，`OuterWorld` 是共同历史与旧执行的嵌入，`OuterFacts` 是三种请求身份与观察接口，`OuterSides` 与 `OuterTwo` 是实例。由 `scripts/check-iv-pair.sh` 检查 |
+| `implementations/models/attribution/OuterConn.v`、`OuterMany.v`、`OuterWit.v`、`implementations/whole/OuterSeen.v`、`OuterSeenWit.v`、`docs/delta-o72-a.md` | DELTA-O72-A：任意发送客户端与 SD 2.2 接口。`OuterConn` 是没有文法的客户端连接，`OuterMany` 是两种客户端并存的组合，`OuterWit` 是接口实例，`OuterSeen` 从联合执行的记录读出连接，`OuterSeenWit` 是联合执行中的实例。由 `scripts/check-delta-i.sh` 与 `scripts/check-iv-whole.sh` 检查 |
 | `implementations/pair/TryRule.v`、`TryConn.v`、`TryBook.v`、`TryFacts.v`、`TryTwo.v`、`docs/delta-d2-b.md` | DELTA-D2-B：后续上游连接、多次尝试与重试。`TryRule` 是源码中的重试判断与模型步骤的对应，`TryConn` 是单条上游连接的状态，`TryBook` 是尝试的身份、次序与结束方式，`TryFacts` 是读写历史与响应来源，`TryTwo` 是实例。由 `scripts/check-iv-pair.sh` 检查 |
 | `implementations/models/nginx/NgxServe.v`、`implementations/models/joint/ServeRun.v`、`implementations/pair/ServeJoint.v`、`ServeTwo.v`、`docs/delta-d2-c1.md` | DELTA-D2-C1：源站处理与请求生命周期。`NgxServe` 是两种 nginx 源站配置的规则与读取位置、回答，`ServeJoint` 是联合执行中的独立演进、身份与 SD 2.2 事实，`ServeRun`、`ServeTwo` 是实例。由 `scripts/check-delta-i.sh` 与 `scripts/check-iv-pair.sh` 检查 |
 | `implementations/whole/PoolBook.v`、`PoolWide.v`、`PoolApart.v`、`PoolWideWit.v`、`implementations/conn/PoolOwn.v`、`docs/delta-v.md` | DELTA-V-C：多个客户端共享上游连接，不要求代理写给源站的请求符合严格文法。`PoolOwn` 是源站从连接上读走了什么，`PoolBook` 是每条上游连接的历史，`PoolWide` 是联合执行与 `Registers`，`PoolApart` 是跨客户端归属，`PoolWideWit` 是见证 |

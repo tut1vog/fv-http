@@ -13,6 +13,9 @@
 #   (OverNgx.Writes), nor that they keep the connection open (PoolSeen.Fit);
 # - Fact*.v (FS-V-B, docs/fs-v-b.md) set the facts of this history next to those
 #   of any execution of HF with the same octets;
+# - a client that may send anything (DELTA-O72-A, docs/delta-o72-a.md): the
+#   connection that it has in SD 2.2 uses no grammar of requests, and reading
+#   it off an execution asks no rule of its sending or receiving;
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -88,5 +91,21 @@ if grep -E "^([A-Za-z_0-9']+\.)*(Kept_b|Kept_down) :" "$tmp/Delivery.out"; then
   echo "error: SK delivery relies on a connection persistence hypothesis" >&2; exit 1
 fi
 echo "ok: SK delivery uses neither Kept_down nor Kept_b"
+
+{
+  echo "From DMAttr Require OuterConn OuterMany."
+  for c in OuterConn.oside_desync OuterConn.unmark_side OuterConn.in_step OuterConn.outer_lawful OuterMany.outer_wider; do echo "Print All Dependencies DMAttr.$c."; done
+} > "$tmp/OuterAny.v"
+{
+  echo "From IVWhole Require OuterSeen."
+  for c in seen_run asks_seen takes_seen vague_seen; do echo "Print All Dependencies IVWhole.OuterSeen.$c."; done
+} > "$tmp/OuterRead.v"
+for f in OuterAny OuterRead; do rocq compile "${args[@]}" "$tmp/$f.v" > "$tmp/$f.out"; done
+grep -q '^OuterConn\.' "$tmp/OuterAny.out" && grep -q 'phist_o :' "$tmp/OuterRead.out" || { echo "error: no dependencies read for a client that may send anything" >&2; exit 1; }
+if grep -E "^([A-Za-z_0-9']+\.)*(Grammar|Spec|HF[A-Z][A-Za-z0-9]*)\.[A-Za-z_0-9'.]+ :" "$tmp/OuterAny.out" ||
+   grep -E "^([A-Za-z_0-9']+\.)*(by_rfc|Writes|Kept_b|Kept_down) :" "$tmp/OuterRead.out"; then
+  echo "error: the connection of a client that may send anything asks for a rule of sending or receiving" >&2; exit 1
+fi
+echo "ok: the connection of a client that may send anything asks no rule of its sending"
 
 finish_checks
