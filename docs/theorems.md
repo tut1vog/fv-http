@@ -5419,6 +5419,10 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ## HTTP/2 直连的无失步保证 SK-Q7
 
 `SKH2Duty.never_pending` 与 `SKH2Duty.viol_stays` 说明合规的 HTTP/2 连接任何时刻都没有未定的边界，失步不会撤销。`SKH2Duty.said_heard` 从流状态规则推出服务器在读到请求之后才在它的流上发送。`SKH2Duty.filing_is` 与 `SKH2Duty.source_is` 把客户端与服务器的条件分解为协议规则与端点契约。`SKH2Duty.duty_safe` 是条件保证，绑定时机可以用 `Grounded2` 或 `SKH2Duty.prompt_safe` 的次序策略；`SKH2Duty.servers_safe` 是服务器层的形式。`SKH2Duty.viol_exact` 与 `SKH2Duty.viol_client` 给出失步的精确条件，`SKH2Duty.timing_needed` 与 `SKH2Duty.no_timing_server` 说明绑定时机条件在模型中不能去掉，`SKH2Duty.right_safe` 说明条件不空。见[适用范围](sk-q7-t15.md)。
+
+## HTTP/2 响应实例的绑定时机 SK-Q7
+
+`SKH2Bind.h1_begun` 说明 HTTP/1.1 的每次绑定都指向已经开始的请求，`SKH2Bind.bound_free` 说明 HTTP/2 的执行模型没有这条规则。`SKH2Bind.begun_safe`、`SKH2Bind.begun_servers` 与 `SKH2Bind.begun_exact` 是采用这条规则后的条件保证与精确条件。`SKH2Bind.rebind` 给出同样字节只差绑定时刻的对照，`SKH2Bind.every_conn` 说明服务器责任不排除任何合规连接。见[适用范围](sk-q7-t25.md)。
 ### `theories/HSH3Why.v`
 
 `HSH3Why.answers_same_stream`、`HSH3Why.answers_request_first`、`HSH3Why.asked_by_needs_one_unit`、`HSH3Why.answers_from_any_request`、`HSH3Why.asked_by_without_done`、`HSH3Why.stray_from_any_unread`、`HSH3Why.fit_answers`、`HSH3Why.part_answers`、`HSH3Why.mix_answers_zero`、`HSH3Why.mix_answers_four`、`HSH3Why.cut_no_answer_zero`、`HSH3Why.cut_answers_four`。
@@ -5723,6 +5727,19 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `FactO50.lost`、`FactO50.no_judge` | 读出相同而 SD 2.2 在响应方向的判断相反；没有只看读出的判断方法 | DELTA 的单位模型；读出是 `DMAttr.ConnSide.conn_side` |
 | `FactO50.enough`、`FactO50.needed`、`FactO50.kept_none` | `inter_ok` 是两种判断等价的充分条件；没有失步时，它在读取方已越过的单位上必定成立，最后一个已读单位与全局最弱条件没有证明；来源与请求方向不需要它 | 单位历史满足 `Sound` |
 | `FactOut.odd_out`、`FactOut.odd_apart` | 严格文法之外的一段历史：HF 没有对应的执行，DELTA 的较宽接口仍判为没有失步 | 具体配置 |
+## SD 2.2 的多客户端组合（FS-S12）
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `FSMany.manyF_lawful`、`FSMany.manyF_wider` | 多客户端的连接满足 `FSFinal` 的全部要求，SD 2.2 与 `Registers22` 的定理由此可用 | 客户端连接满足同样的要求，以及 `TRMany.Steady` |
+| `FSMany.many22_is`、`FSMany.many22_views` | 失步的全部来源；失步 ⇔ 某个客户端的视角失步 | `JRun` 与 `Goods`，同 SD 2.2 |
+| `FSManyNine.manyF_exact`、`FSManyNine.manyF_stays` | 九种组合：核心成立 ⇔ 没有失步；失步不会撤销 | 同上 |
+| `FSManyNine.safe_views`、`FSManyNine.pending_views`、`FSManyNine.attributed_views` | 其余状态与归属结论由各客户端的视角决定 | 同上 |
+| `FSManyNine.manyF_source` | 每个客户端使用的字节，来自替它的同一个请求发出的上游请求 | 同上，来源齐全，没有失步 |
+| `FSManyNine.manyF_alone`、`FSManyNine.manyF_all` | 单客户端时三种状态与 SD 2.2 相同；SD 2.2 的每个执行都可以这样得到 | 同上 |
+| `FSManyNine.manyF_split`、`FSManyNine.manyF_kept` | 与 SD 2.1 多客户端裁决的差异；SD 2.1 没有失步时 SD 2.2 也没有 | 后一条要求客户端不是 HTTP/3 |
+| `FSManyNine.many_reg_view`、`FSManyNine.many_reg_safe`、`FSManyNine.many_reg_source` | `Registers22` 可以按客户端分解；登记 `Safe` 推出程序实际没有失步；来源落到具体的客户端与请求 | 程序满足 `FSManyNine.ManyRegisters` |
+| `FSManyEx.nine_shared`、`FSManyEx.page_waiting`、`FSManyEx.nine_cross22` | 两个客户端共享一条上游连接的 `Safe` 执行；第二个响应尚未到达的执行；跨客户端错配 | 具体执行 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

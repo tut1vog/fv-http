@@ -106,3 +106,14 @@
 ## HTTP/2 直连的无失步保证 SK-Q7
 
 `SKH2Duty.never_pending` 与 `SKH2Duty.viol_stays` 说明合规的 HTTP/2 连接任何时刻都没有未定的边界，失步不会撤销。`SKH2Duty.said_heard` 从流状态规则推出服务器在读到请求之后才在它的流上发送。`SKH2Duty.filing_is` 与 `SKH2Duty.source_is` 把客户端与服务器的条件分解为协议规则与端点契约。`SKH2Duty.duty_safe` 是条件保证，绑定时机可以用 `Grounded2` 或 `SKH2Duty.prompt_safe` 的次序策略；`SKH2Duty.servers_safe` 是服务器层的形式。`SKH2Duty.viol_exact` 与 `SKH2Duty.viol_client` 给出失步的精确条件，`SKH2Duty.timing_needed` 与 `SKH2Duty.no_timing_server` 说明绑定时机条件在模型中不能去掉，`SKH2Duty.right_safe` 说明条件不空。见[适用范围](sk-q7-t15.md)。
+<!-- entry results-main 1903 -->
+- **[HTTP/2 响应实例的绑定时机 SK-Q7](sk-q7-t25.md)**　HTTP/2 现有的否定见证依赖执行模型允许把响应绑定到尚未开始的请求，HTTP/1.1 的模型不允许；同样的字节只改变绑定时刻，就在失步与 `Safe` 之间切换。采用 HTTP/1.1 的登记规则后只需两项内容契约，每条合规连接都能满足服务器责任。无条件裁决保持 OPEN。
+<!-- entry roadmap-done 2707 -->
+| SK-Q7 HTTP/2 绑定时机（S2-B 闭合） | 提前绑定来自模型设计；HTTP/1.1 登记规则下的条件保证与精确条件；条件不排除合规连接 | [差异与裁决](sk-q7-t25.md) |
+<!-- entry architecture-relations 7721 -->
+| SK-Q7 HTTP/2 两种登记规则 | HTTP/1.1 的绑定规则移用到 HTTP/2 后，时机条件不再是额外的端点策略 | `theories/SKH2Bind.v` | 直连；只比较登记规则，FS 定义未改 |
+<!-- entry theorems-lines 4401 -->
+
+## HTTP/2 响应实例的绑定时机 SK-Q7
+
+`SKH2Bind.h1_begun` 说明 HTTP/1.1 的每次绑定都指向已经开始的请求，`SKH2Bind.bound_free` 说明 HTTP/2 的执行模型没有这条规则。`SKH2Bind.begun_safe`、`SKH2Bind.begun_servers` 与 `SKH2Bind.begun_exact` 是采用这条规则后的条件保证与精确条件。`SKH2Bind.rebind` 给出同样字节只差绑定时刻的对照，`SKH2Bind.every_conn` 说明服务器责任不排除任何合规连接。见[适用范围](sk-q7-t25.md)。

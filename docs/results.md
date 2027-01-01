@@ -684,6 +684,7 @@ HS661 到 HS663 的三环接成了一条定理。在 HS660 的执行域 `HSH3Fit
 - **[共享连接交付 SK-II-B](sk-ii-b.md)**　两跳分别对齐响应边界与请求归属时，先后借用同一上游连接的不同客户端不会分到同一份响应，前一客户端断开后仍成立。两项逐连接条件已由 [DELTA-V-C](delta-v.md#v-c) 对模型的每个执行证明，计入 [SK-Q3](research-goals.md#verdicts)，总裁决仍为 OPEN。
 - **[HTTP/1.1 直连的无失步保证 SK-Q7](sk-q7-t4.md)**　部分正式解释允许服务器在请求到达前生成空闲超时响应，客户端按顺序关联规则会把它归给随后到达的请求，所以无条件保证不成立（S₂-生成单独为 OPEN）。没收到请求就不生成答案，并且三项内容契约成立时，任何时刻都没有 SD 2.2 失步。
 - **[HTTP/2 直连的无失步保证 SK-Q7](sk-q7-t15.md)**　流标识与 END_STREAM 排除了全部边界与次序上的失步，任何时刻都不会停在未定状态。客户端按流使用、服务器按流写出并如实登记时，失步恰好是用到了在请求开始之前就绑定到它的响应实例的内容；再加上绑定时机条件，每个前缀都是 `Safe`。没有找到条文描述的反例，无条件裁决为 OPEN。
+- **[HTTP/2 响应实例的绑定时机 SK-Q7](sk-q7-t25.md)**　HTTP/2 现有的否定见证依赖执行模型允许把响应绑定到尚未开始的请求，HTTP/1.1 的模型不允许；同样的字节只改变绑定时刻，就在失步与 `Safe` 之间切换。采用 HTTP/1.1 的登记规则后只需两项内容契约，每条合规连接都能满足服务器责任。无条件裁决保持 OPEN。
 ### HS671：事务来源与流号归属（三个问题分别回答）
 
 见 [`hs-vi-c-h3why-v1.md`](hs-vi-c-h3why-v1.md)。`theories/HSH3Why.v`（新建）按用户的要求**分别**回答三问，并且第三问不引用前两问，三问的答案并不一致。
@@ -756,6 +757,8 @@ F365 也在本轮：`HSH3Made.grounded_not_from_wire` 说「生成之前读过�
 - **一条 HTTP/1.1 连接上，响应文法至多通过一条响应影响 SD 2.2 的判定（FS-V-D）。** HF 与 SD 2.2 用同一个关系判断 HTTP/1.1 响应在哪里结束。给定一条执行，只有服务器已经关闭、客户端恰好停在写停处、而这条响应还没有写完时，这个关系才参与判定（`FSGrammar.by_split`、`FSGrammar.off_close`）；九种代理组合按连接分别计算，可能涉及多条连接（`FSGrammarNine.final_ends`）。在那条响应上，设生成的内容有自己的终点，只需要请求方法、状态码，以及已写出的部分是否恰好到第一个空行（`FSGrammar.whole_is`、`FSGrammar.blank_deeds`）。在原有其他适用条件下，记录补上这项事实，[FS-V-B](fs-v-b.md) 发现的 HEAD 误报就消失，真实的截断仍判为失步（`FactWhole.states_whole`、`FactWhole.closed_fixed`、`FactWhole.short_kept`）。文法仍然决定哪些执行存在。见[报告](fs-v-d.md)；FS 已冻结并转入按需维护（2027-01-01），全部交付见 [`fs-final.md`](fs-final.md)。
 
 - **HF 与 nginx 函数模型的安全事实对应（FS-V-B）。** 在限定的共同执行域内，两套模型提取的安全事实满足逐项对应关系，允许不影响裁决的局部差异，并由此证明 SD 2.2 的三种状态分别等价（`FactNgx.ngx_seen`、`FactNgx.ngx_states`），截断、中止的历史也在内。两边共享两个方向的八位组、读完的位置和是否关闭；来源与使用以 HF 的标签来自它自己的登记为前提（`FactConn.Own_tags`）。DELTA 单位模型的读出 `DMAttr.ConnSide.conn_side` 不区分中间响应与最终响应（DELTA-O50），这会改变 SD 2.2 在响应方向的判断（`FactO50.lost`）；`LineDuty.inter_ok` 是已证明的充分补充条件（`FactO50.enough`），没有证明是最弱的。本结果使用的 `IVPair.ConnSide.conn_side` 没有这项丢失。见[报告](fs-v-b.md)。
+
+- **SD 2.2 可以承载多个客户端（FS-S12）。** 任意多个客户端共享上游连接时，复用 `TRMany` 就能得到 SD 2.2 的三种状态与 `Registers22`，不修改定义。联合执行失步，当且仅当某个客户端的视角失步（`FSManyNine.viol_views`）；`Safe`、未定边界与归属结论同样分解。只有一个客户端时与 SD 2.2 完全相同（`FSManyNine.manyF_alone`、`FSManyNine.manyF_all`）。只记录“替哪个客户端发送”不够：每条连接都正常、一个客户端的视角为 `Safe` 时，整体仍可以失步（`FSManyEx.nine_cross22`）。见[报告](fs-s12.md)。
 <!-- END entry results-main -->
 
 **已经证明的。** 以下都是 Rocq 定理，不含 `Admitted`，不依赖公理：
