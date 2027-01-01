@@ -1,6 +1,6 @@
 # FS-I-B　HTTP/1.1 的多解释合规语义（FS11–FS20）
 
-**状态：2026-12-31 评审通过，两项整改 [FS-F06、FS-F07](#review) 已完成，等待复验。** 本文说明怎样把 [FS-I-A 的十项裁决](fs-i-a.md#rulings)变成可以量化的定义。登记为 [FS-S2、FS-S3、FS-S8](research-goals.md#fs-work)。冻结的 SD 与 HF 都没有改动，总裁决不变。
+**状态：已闭合（2026-12-31）。两项整改 [FS-F06、FS-F07](#review) 已完成。** 本文说明怎样把 [FS-I-A 的十项裁决](fs-i-a.md#rulings)变成可以量化的定义。登记为 [FS-S2、FS-S3、FS-S8](research-goals.md#fs-work)。冻结的 SD 与 HF 都没有改动，总裁决不变。
 
 **本阶段得到什么**
 

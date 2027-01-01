@@ -5505,6 +5505,21 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `FSUse.formal_no` | 每种正式解释下 SD 2.0 都有反例，与 HEAD 无关 | 迟到的空闲 408 |
 | `FSUse.conf21_open` | 合规条件不隐含 SD 2.1 的结论 | 160 种组合 |
 | `FSUse.never_all21`、`FSUse.formal_no21` | “全部合法登记都没有 SD 2.1 失步”不成立 | 全部组合；正式解释 |
+## SD 2.2 候选定义：HTTP/1.1（FS-S10-B）
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `FSCandSide.exact22` | 候选核心 ⇔ 没有候选失步，包括来源与使用 | `RRun` 的执行，读取规则满足 `Solid` |
+| `FSCandSide.stays22`、`FSCandSide.facts22_more` | 执行延长后，失步与事实都保留 | 同上 |
+| `FSCandSide.old_new`、`FSCandSide.withdrawn22` | SD 2.1 的失步 ⇔ 候选失步或 `Edge`；撤销的旧判定恰好是 `Edge` 且没有候选失步 | 同上 |
+| `FSCandSide.finished22`、`FSCandSide.core_kept` | 响应都写完时判定相同；SD 2.1 的核心成立，则候选核心成立 | 同上 |
+| `FSCandSide.lawful22` | 满足 `TRLink.Lawful` 对一条连接的要求 | `Solid`；不含任何代理组合 |
+| `FSCandState.safe_is`、`FSCandState.state_apart` | `Safe` ⇔ 核心成立且没有未定边界；三种状态两两互斥 | 同 `exact22` |
+| `FSCandState.withdrawn_is` | 撤销的旧判定是 `Pending`，或响应对实际请求的方法完整 | 同上 |
+| `FSCandAsk.ask_there` | 响应的编号所指的请求，就是字节生成时所在的请求 | 标准读取规则，不在空闲连接上作答 |
+| `FSCandAsk.lenient_none`、`FSCandAsk.cut_any` | 自定界响应的真前缀，宽松文法下完整则严格文法下也完整；放弃的内容在两种文法下都不完整 | 各见陈述 |
+| `FSCandEx.past_both`、`FSCandEx.heads_both`、`FSCandEx.idle_both`、`FSCandEx.order_both` | 既有失步见证带完整登记后判定不变 | 具体执行 |
+| `FSCandEx.head8s_state`、`FSCandEx.head8r_state` | HEAD 只写响应头：关闭后为 `Safe`，关闭前为 `Pending`；SD 2.1 都判失步 | 具体执行 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
