@@ -800,6 +800,7 @@
 | `docs/fs-ii.md`、`docs/entry/fs-h2.md`、`theories/FSH2Dom.v`、`theories/FSH2Src.v`、`theories/FSH2Local.v`、`theories/FSH2Conf.v`、`theories/FSH2Use.v`、`theories/FSH2Msg.v`、`theories/FSH2Resp.v`、`theories/FSH2Reuse.v`、`theories/FSH2Entry.v` | FS-II：HTTP/2 合规域与来源执行域的对应、按负窗口读法参数化的两端合规、SD 2.1 接口、消息语义、流关联与来源登记 |
 | `docs/fs-s10-b.md`、`theories/FSCand.v`、`theories/FSCandSide.v`、`theories/FSCandState.v`、`theories/FSCandAsk.v`、`theories/FSCandEx.v` | FS-S10-B：SD 2.2 的 HTTP/1.1 候选定义；核心承诺的替代、核心等价、不可撤销、保守性、三种判定状态、实际请求的方法、完整登记下的回归 |
 | `docs/fs-s10-c.md`、`theories/FSJoin.v`、`theories/FSJoinState.v`、`theories/FSJoinAsk.v`、`theories/FSJoinEx.v`、`theories/FSJoinGap.v` | FS-S10-C：SD 2.2 的代理组合迁移；九种组合的核心等价与版本差异，组合层三种状态，请求方法对应与格式的适用条件，回归，HTTP/3 未知帧先到时的误判 |
+| `docs/fs-s10-d.md`、`docs/sd2-2.md`、`theories/FSH3Side.v`、`theories/FSFinal.v`、`theories/FSFinalNine.v`、`theories/FSFinalEx.v`、`theories/FSFinalHist.v` | FS-S10-D：SD 2.2 的 HTTP/3 修正、九种组合的最终定义与证明、回归，以及 SD 2.2 版本文档 |
 | `docs/hs-domain-iv-a-v1.md`、`theories/HSDSd21.v` | HSD-IV-A（评审通过）：HTTP/1.1 的 S₂ + H₁ 迁到 SD 2.1，SD 2.1 失步 ⇔ Astray，加上两项来源前提后为有条件的 YES |
 | `docs/qa-i.md` | QA-I 报告：现有语义能力审计，QA01–QA10 与 QA-F01–F08，Q1–Q6 的正式裁决与剩余义务 |
 | `docs/qa-ii-a.md` | QA-II-A 报告：请求读取规则的局部替换，QA11–QA20，保守性、边界偏差、结构不变量与裁决 |
