@@ -669,6 +669,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - 想引用 FS 的成果：从 [`fs-final.md`](fs-final.md) 开始，它列出 RFC 解释的分类、三个版本的合规域、交给 SK 与 DELTA 的接口、剩余义务，以及何时重新启动 FS。
 - 想知道 HF 与实现模型的安全事实怎样对应，以及哪些信息会丢失：读 [`fs-v-b.md`](fs-v-b.md)，差异清单在第六节。代码先读 `implementations/whole/FactSame.v` 的 `Seen22`。
 - 想知道多个客户端共享上游连接时 SD 2.2 怎样裁决：读 [`fs-s12.md`](fs-s12.md)，一般定理在 `theories/FSMany.v`，九种组合在 `theories/FSManyNine.v`，共享连接与跨客户端错配的执行在 `theories/FSManyEx.v`。
+- 想知道 HTTP/2 推送的响应属于哪个请求，以及 SD 2.2 为什么不够：读 [`fs-vi-a.md`](fs-vi-a.md)，合规域在 `theories/FSH2Push.v`，身份、登记时刻与判定在 `theories/FSPush23.v`，具体连接在 `theories/FSPush23Ex.v`。
 <!-- END entry guide-paths -->
 
 

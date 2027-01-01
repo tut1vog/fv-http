@@ -763,6 +763,8 @@ F365 也在本轮：`HSH3Made.grounded_not_from_wire` 说「生成之前读过�
 - **HF 与 nginx 函数模型的安全事实对应（FS-V-B）。** 在限定的共同执行域内，两套模型提取的安全事实满足逐项对应关系，允许不影响裁决的局部差异，并由此证明 SD 2.2 的三种状态分别等价（`FactNgx.ngx_seen`、`FactNgx.ngx_states`），截断、中止的历史也在内。两边共享两个方向的八位组、读完的位置和是否关闭；来源与使用以 HF 的标签来自它自己的登记为前提（`FactConn.Own_tags`）。DELTA 单位模型的读出 `DMAttr.ConnSide.conn_side` 不区分中间响应与最终响应（DELTA-O50），这会改变 SD 2.2 在响应方向的判断（`FactO50.lost`）；`LineDuty.inter_ok` 是已证明的充分补充条件（`FactO50.enough`），没有证明是最弱的。本结果使用的 `IVPair.ConnSide.conn_side` 没有这项丢失。见[报告](fs-v-b.md)。
 
 - **SD 2.2 可以承载多个客户端（FS-S12）。** 任意多个客户端共享上游连接时，复用 `TRMany` 就能得到 SD 2.2 的三种状态与 `Registers22`，不修改定义。联合执行失步，当且仅当某个客户端的视角失步（`FSManyNine.viol_views`）；`Safe`、未定边界与归属结论同样分解。只有一个客户端时与 SD 2.2 完全相同（`FSManyNine.manyF_alone`、`FSManyNine.manyF_all`）。只记录“替哪个客户端发送”不够：每条连接都正常、一个客户端的视角为 `Safe` 时，整体仍可以失步（`FSManyEx.nine_cross22`）。见[报告](fs-s12.md)。
+
+- **HTTP/2 推送需要 SD 的新版本，但安全核心不必改变（FS-VI-A）。** 被推送的响应属于 `PUSH_PROMISE` 中的请求，它有独立的身份，不会与客户端的请求混淆（`FSPush23.one_identity`、`FSPush23.pushed_answers`）。`FSH2Push.PushConf21` 把推送纳入正式的合规域，没有推送时与原来等价（`FSH2Push.pushconf_old`）。响应字节发出之后，归属是否正确就固定了，之后补发承诺不能消除违反（`FSPush23.fixed_at_sending`）。SD 2.2 的登记只认客户端发出的请求，略去推送的使用会让安全与失步的执行变得相同（`FSPush23Ex.told_apart`）。已获批的 SD 2.3 候选只扩展登记与事实提取，在原正式合规域上保持全部裁决（`FSPush23.unpromised_same`、`FSPush23.distinct_same`）；合规域之外，同一条流有两种身份时裁决可能改变（`FSPush23Ex.clash_there`）。SD 2.3 还没有发布，见 [`fs-vi-a.md`](fs-vi-a.md)。
 <!-- END entry results-main -->
 
 **已经证明的。** 以下都是 Rocq 定理，不含 `Admitted`，不依赖公理：

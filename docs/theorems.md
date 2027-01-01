@@ -5825,6 +5825,20 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `FSManyNine.manyF_split`、`FSManyNine.manyF_kept` | 与 SD 2.1 多客户端裁决的差异；SD 2.1 没有失步时 SD 2.2 也没有 | 后一条要求客户端不是 HTTP/3 |
 | `FSManyNine.many_reg_view`、`FSManyNine.many_reg_safe`、`FSManyNine.many_reg_source` | `Registers22` 可以按客户端分解；登记 `Safe` 推出程序实际没有失步；来源落到具体的客户端与请求 | 程序满足 `FSManyNine.ManyRegisters` |
 | `FSManyEx.nine_shared`、`FSManyEx.page_waiting`、`FSManyEx.nine_cross22` | 两个客户端共享一条上游连接的 `Safe` 执行；第二个响应尚未到达的执行；跨客户端错配 | 具体执行 |
+## HTTP/2 推送与 SD 2.3 候选（FS-VI-A）
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `FSH2Push.never_off` | 客户端关闭推送并得到确认之后，不会再读到承诺 | `SKH2Push.PConf` |
+| `FSH2Push.done_quiet`、`FSH2Push.cut_quiet` | 响应完成之后，或服务器自己重置、已经读到客户端的重置之后，不再在该流上发送 | 服务器遵守流状态 |
+| `FSH2Push.pushconf_old` | 没有推送时，与原有的 HTTP/2 合规域等价 | 执行中没有承诺 |
+| `FSH2Push.pushconf_front`、`FSH2Push.push_servers` | 前缀封闭；对始终合规的独立服务器量化，后者只谈连接事件，不含来源与使用的登记 | 见陈述 |
+| `FSPush23.conf_distinct`、`FSPush23.promise_own`、`FSPush23.pushed_answers` | 流编号确定唯一的请求身份；推送的响应属于被承诺的请求 | `SKH2Push.PConf`；最后一条另需来源如实登记 |
+| `FSPush23.at_sending`、`FSPush23.fixed_at_sending` | 较晚的登记时刻恰好是“发送时已绑定且身份已建立”，之后不再改变 | 登记执行 |
+| `FSPush23.two_readings`、`FSPush23.stays23` | 两种登记时刻的精确差别；失步都不可撤销 | 登记执行 |
+| `FSPush23.exact23`、`FSPush23.lawful23` | 候选提取下，冻结的核心 ⇔ 没有失步；满足组合框架的要求 | 后者需要 `FSPush23.Distinct` |
+| `FSPush23.old_split`、`FSPush23.distinct_same`、`FSPush23.unpromised_same` | 与 SD 2.2 的精确差别；共同域上三种状态相同 | SD 2.2 的登记执行 |
+| `FSPush23Ex.told_apart` | 两条合规执行，略去推送的使用之后相同，候选一条判失步、一条判安全 | 具体执行 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
