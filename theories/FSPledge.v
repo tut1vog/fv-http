@@ -29,7 +29,8 @@
 
     With any other rule ([QARead.Solid]):
     - [free_split]: SD 2.2 has a desync if and only if [Desync0] has one or
-      the server is bound to an end that is no request's ([Misbound]).  So
+      the server is bound to take octets that are not, in both start and
+      length, a request that has begun ([Misbound]).  So
       [Misbound] is all that the pledges add;  [free_when]: they add nothing
       if and only if [Misbound] is not there without [Desync0];
     - [free_not_all]: and there are such rules: [TRPledge.waits] is one.
@@ -156,7 +157,8 @@ Proof.
 Qed.
 
 (** *** What the pledges can add, with any rule *)
-(** The server is bound to an end, and that is no request's. *)
+(** The server is bound to take [n] octets from [a], and no request that has
+    begun has both that start and that length. *)
 Definition Misbound (c : list xev) : Prop := exists a n, Bound c a n /\ ~ exists y, In y (begun c) /\ qi_at y = a /\ len (qi_text y) = n.
 Hypothesis So : Solid r.
 Lemma bound_or c b a n : QARead.Run r cc sc c b -> Bound c a n -> 0 < n /\ ((exists y, In y (begun c) /\ qi_at y = a /\ len (qi_text y) = n) \/ Misbound c /\ D_message (cand_deeds r cc sc c)).

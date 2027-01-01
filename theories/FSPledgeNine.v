@@ -10,8 +10,8 @@
       HTTP/1.1 sides read without the pledges; [free_is]: how it is made
       up; it has a core, [free_facts_exact];
     - [free_gap]: with any rules, SD 2.2 has a desync if and only if that
-      has one or the server of an HTTP/1.1 connection is bound to an end
-      that is no request's;
+      has one or the server of an HTTP/1.1 connection is bound to octets
+      that are not a request's, in both start and length;
     - [final_free]: with the standard rules the two are the same, for each
       of the nine; [final_free_states]: and so are [Final_viol],
       [Final_pending] and [Final_safe].
