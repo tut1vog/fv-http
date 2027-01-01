@@ -117,7 +117,18 @@ HAProxy 转发 `CONNECT` 与 `Upgrade` 在默认配置下可达，不排除。�
 | `Pending` | 没有失步，但有响应的边界还未确定 | 否 |
 | `Safe` | 没有失步，也没有未定的边界 | 否 |
 
-`SD-2.2` 排除的只有 `Viol`。合法通信进行到一半时可以是 `Pending`，这不是否定证据。需要“没有未定边界”的结论另行陈述。失步不会撤销（`FSFinalNine.final_stays`），所以一次执行没有失步，它的每个前缀也没有。
+`SD-2.2` 排除的只有 `Viol`。合法通信进行到一半时可以是 `Pending`，这不是否定证据。需要“没有未定边界”的结论另行陈述。
+
+从完整执行推到它的前缀，须引用执行域与前提都相符的失步保持定理：在该定理的执行域及前提成立时，可以从完整执行没有失步推出它的有限前缀没有失步。各定理的适用范围不同：
+
+| 执行 | 保持定理 | 前提 |
+| --- | --- | --- |
+| 直连，HTTP/1.1 | `FSCandSide.stays22` | 完整执行是 `RRun` |
+| 直连，HTTP/2 | 没有单独命名的定理；`TRLinks.lawful2` 中的 `TRLink.g_desync_stays` 一项陈述了它 | 完整执行在 `TRLinks.engine2` 的执行域内，并且满足该接口的 `g_good` |
+| 直连，HTTP/3 | `FSH3Side.stays3o` | 完整执行是 `WRun`，并且它的连接满足 `Good3` |
+| 一个代理，九种组合 | `FSFinalNine.final_stays` | 完整执行是联合执行 `JRun`，并且满足 `Goods`。不能用于直连 |
+
+SK-Q7 的各版本分别核对适用的保持定理，或者直接对每个前缀证明。
 
 | 对象 | 失步的引用入口 |
 | --- | --- |
@@ -163,12 +174,12 @@ HAProxy 转发 `CONNECT` 与 `Upgrade` 在默认配置下可达，不排除。�
 | SK-Q4 | `BL-NGX-NGX/1` | `SD-2.1` | OPEN | [DELTA-IV-B4](delta-iv-b4.md)：单个严格客户端、定长正文、第一条上游连接，并且客户端连接满足 `Kept_down` 时，登记齐全且没有失步（`OneRegister.one_registers`）。多个严格客户端、不限第一条上游连接时，对客户端连接有同类前提的结论是 `PoolWide.wide_whole`（[DELTA-V-C](delta-v.md#v-c)）。SK-Q2、SK-Q3 同一基线的证据也计入本行 | DELTA-O52 | DELTA |
 | SK-Q5 | `BL-HAP-NGX/1` | `SD-2.1` | **NO** | [IV-F43](iv-xiv-d2c2.md#f43)：HAProxy 在流建立之前拒绝 `HEAD`，写出带正文的 400，客户端在头部之后结束响应，双方对响应边界看法不同（`HcWit.head_link`）。层次与依据见[下文](#q5) | 无，裁决已定 | SK |
 | SK-Q6 | `BL-H2/1` | `ATTR-2.1` | OPEN | [HS690](hs-vi-d-sum-v1.md)：两端内部的来源与使用满足列出的条件时归属正确（`TRMade2.own_fine`）。没有证明合规蕴含这些条件 | SK-Q6-O1 | SK |
-| SK-Q6 | `BL-H3/1` | `ATTR-2.1` | OPEN | 同上，条件定理是 `TRMade3.own_fine`。服务器没有读到请求就响应是否合规，还没有裁定 | HSD-H3-C1 | SK |
+| SK-Q6 | `BL-H3/1` | `ATTR-2.1` | OPEN | 同上，条件定理是 `TRMade3.own_fine`。服务器没有读到完整请求就响应的规范分类已由 [D8](fs-i-a.md#rulings) 裁决；已有见证能否决定本行，还没有判断 | SK-Q6-O1 | SK |
 | SK-Q6 | `BL-H2-ANY/1` | `OBS-2.1` | **NO** | `HSH2Made.plus_not_on_use2_g`：同一条连接、同样的使用、相反的完整 SD 2.1 裁决。层次见[下文](#q6) | 无，裁决已定 | SK |
 | SK-Q6 | `BL-H3-ANY/1` | `OBS-2.1` | **NO** | `HSH3Seen.plus_not_on_use_g`，同上 | 无，裁决已定 | SK |
 | SK-Q6 | `BL-H2/1` | `OBS-2.1` | OPEN | 上面判为失步的那次执行，内容不是为使用它的请求产生的。它是否合规没有裁定，见证不能直接移到合规域 | SK-Q6-O1 | SK |
 | SK-Q6 | `BL-H3/1` | `OBS-2.1` | OPEN | 同上 | SK-Q6-O1 | SK |
-| SK-Q7 | `BL-H1/1` | `SD-2.2` | **NO** | [SK-Q7-T4](sk-q7-t4.md)：S₀ 与 S₂-发送两种正式解释下，请求到达之前生成的 408 被客户端用于该请求。两端可以都取 SHOULD 级，服务器层同样成立（`SKH1Duty.no_any`、`SKH1Duty.no_server`）。**条件保证**：没收到请求就不生成答案，并且两端兑现内容契约时，全部正式解释的每个前缀都没有失步（`SKH1Duty.duty_safe`）；S₂-生成下见 `SKH1Duty.make_safe` | 无，裁决已定 | SK |
+| SK-Q7 | `BL-H1/1` | `SD-2.2` | **NO** | [SK-Q7-T4](sk-q7-t4.md)：S₀ 与 S₂-发送两种正式解释下，请求到达之前生成的 408 被客户端用于该请求。两端可以都取 SHOULD 级，服务器层同样成立（`SKH1Duty.no_any`、`SKH1Duty.no_server`）。**条件保证**：没收到请求就不生成答案，并且三项内容契约成立时，全部正式解释的每个前缀都没有失步（`SKH1Duty.duty_safe`）。**S₂-生成单独的无条件裁决为 OPEN**，条件保证见 `SKH1Duty.make_safe`。NO 与条件保证都以来源解释 `SKH1Duty.Grounded` 为前提；服务器层依赖 [D11](fs-i-a.md#d11)（Admissible） | 无，裁决已定 | SK |
 | SK-Q7 | `BL-H2/1` | `SD-2.2` | OPEN | `FSThree22.h2_final`、`FSThree22.h2_safe`：合规执行上，来源与使用正确时没有失步，也没有未定的边界 | SK-Q6-O1 | SK |
 | SK-Q7 | `BL-H3/1` | `SD-2.2` | OPEN | `FSThree22.full22_verdict`、`FSThree22.h3_safe`：合规执行上，失步当且仅当有内容用于错误的请求 | SK-Q6-O1 | SK |
 
@@ -249,7 +260,7 @@ SK-Q2、SK-Q3、SK-Q4 使用同一条基线 `BL-NGX-NGX/1`，不各自筛选执�
 
   每条定理的见证都是形式化执行域中的两次执行，观察相同而该性质的真假相反，并且都满足来源在登记前已被读到的条件（`TRMade2.Grounded2`、`HXMade3.Grounded`）。实际观测若能由形式化投影算出，同样不足以判定；投影能否从真实网络恢复没有证明（HS-F382）。对合规基线，以及任何特定实现的执行域，两个问题仍是 OPEN。需要的端内事实是：每段响应为哪个请求产生，客户端把它用于哪个请求。
 
-SK-Q6 的工作仍为暂缓，HS690 按 K3 归档。
+SK-Q6 的原问题、判据与裁决不变，HS690 按 K3 归档。它的合规部分随 SK-Q7 推进，义务是 SK-Q6-O1，次序在 HTTP/1.1 之后。
 
 <a id="q7"></a>
 #### SK-Q7 问什么
@@ -301,10 +312,10 @@ SK-Q6 的工作仍为暂缓，HS690 按 K3 归档。
 | COV-29 | HAProxy 没有连接池模型，不能表达不同客户端先后使用一条上游连接 | SK-Q3：三个 HAProxy 基线 | DELTA | 未排期 |
 | COV-32 | 客户端用 HTTP/2 访问 HAProxy，以及到 HTTP/1.1 的转换，没有模型 | SK-Q1：`BL-HAP-NODE/1`、`BL-HAP-TOM/1`；SK-Q3：三个 HAProxy 基线 | DELTA | 未排期 |
 | COV-44 | 程序重载、退出与内存分配失败时的行为。它们可能在任意时刻截断请求或响应、关闭或更换连接，现有的无失步与归属证明没有说到这些执行。编号最初只为 HAProxy 接 nginx 登记，这里用于全部部署基线；nginx 一侧，分配失败时的静默结束[已在模型中（L31）](delta-iii-a.md)，重载与退出没有 | SK-Q1 至 SK-Q4：全部部署基线。不影响 SK-Q5 的 NO | DELTA | 未排期 |
-| SK-Q7-O1 | HTTP/1.1 的消息关联规则能否推出响应为哪个请求生成（`TRMade1.Made_in_turn`）、客户端把它用于哪个请求（`TRMade1.Used_as_filed`），以及两端计数一致。推不出时，须给出可以独立核对的端点责任 | SK-Q7：`BL-H1/1` | SK | 完成，待评审（[SK-Q7-T4](sk-q7-t4.md)）：计数一致、次序与归档已由合规推出；其余给出四项可以独立核对的端点责任 |
-| SK-Q6-O1 | 从规范义务推出合规执行是否满足条件定理，并判断现有见证是否合规。规范本身要求什么，已拆给 [FS-S7](#fs-work) | SK-Q6、SK-Q7：`BL-H2/1`、`BL-H3/1` | SK | 规范部分见 FS-S7；在 SK-Q7 中待推进，次序在 HTTP/1.1 之后 |
-| FS-S7 | SK-Q6-O1 的规范部分：规范是否要求响应内容确实为同一条流上的请求生成，是否要求客户端按该流对应的请求使用响应。候选见 [FS-I-A](fs-i-a.md#assoc) | SK-Q6：`BL-H2/1`、`BL-H3/1` | FS | 分类已裁决（[D9、D10](fs-i-a.md#rulings)）；HTTP/2 部分已由 [FS-II](fs-ii.md) 交付并闭合（2027-01-01），HTTP/3 部分由 [FS-III-B](fs-iii-b.md) 交付，待评审 |
-| HSD-H3-C1 | 服务器读到请求之前就响应是否合规。合规则给出 NO 的候选。规范解释的候选见 [FS-I-A](fs-i-a.md#h3) | SK-Q6：`BL-H3/1` | SK | 已裁决（[D8](fs-i-a.md#rulings)）：零字节作答为 Unresolved，至少一个字节为 Admissible。判断所需的合规定义与见证由 [FS-III-A](fs-iii-a.md) 给出，已闭合（2027-01-01）。对 NO 候选的影响待判断 |
+| SK-Q7-O1 | HTTP/1.1 的消息关联规则能否推出响应为哪个请求生成（`TRMade1.Made_in_turn`）、客户端把它用于哪个请求（`TRMade1.Used_as_filed`），以及两端计数一致。推不出时，须给出可以独立核对的端点责任 | SK-Q7：`BL-H1/1` | SK | 完成（2027-01-01 评审，[SK-Q7-T4](sk-q7-t4.md)）：次序与归档已由合规推出；计数一致除 S₀ 且客户端仅达到 MUST 级外由合规推出；其余给出四项条件：两项端点接口契约、一项来源解释假设、一项生成时机策略 |
+| SK-Q6-O1 | 从规范义务推出合规执行是否满足条件定理，并判断现有见证是否合规。规范本身要求什么，由 [FS-S7](#fs-work) 给出，已完成。HSD-H3-C1 的裁决与见证对 `BL-H3/1` 各行的影响也在这里判断 | SK-Q6、SK-Q7：`BL-H2/1`、`BL-H3/1` | SK | 不等待 FS；在 SK-Q7 中待推进，次序在 HTTP/1.1 之后 |
+| FS-S7 | SK-Q6-O1 的规范部分：规范是否要求响应内容确实为同一条流上的请求生成，是否要求客户端按该流对应的请求使用响应。候选见 [FS-I-A](fs-i-a.md#assoc) | SK-Q6：`BL-H2/1`、`BL-H3/1` | FS | 分类已裁决（[D9、D10](fs-i-a.md#rulings)）；HTTP/2 部分已由 [FS-II](fs-ii.md) 交付并闭合（2027-01-01），HTTP/3 部分由 [FS-III-B](fs-iii-b.md) 交付并闭合（2027-01-01）。**规范分类与接口交付均已完成**，不再是任何一行的等待项；协议保证能否成立由 SK-Q6-O1 承接 |
+| HSD-H3-C1 | 服务器读到请求之前就响应是否合规。合规则给出 NO 的候选。规范解释的候选见 [FS-I-A](fs-i-a.md#h3) | SK-Q6：`BL-H3/1` | SK | 已裁决（[D8](fs-i-a.md#rulings)）：零字节作答为 Unresolved，至少一个字节为 Admissible。判断所需的合规定义与见证由 [FS-III-A](fs-iii-a.md) 给出，已闭合（2027-01-01）。**解释裁决已完成**，裁决与见证继续保留；见证对 SK-Q6、SK-Q7 是否适用由 SK-Q6-O1 承接 |
 | HS-F387 | HTTP/2 两个形式化执行域的对应。合规域上的结论需要它才能移到来源层 | SK-Q6：`BL-H2/1` | FS | 评审通过，闭合（2027-01-01）：[FS-II](fs-ii.md#hsf387)（`FSH2Dom.exact_any`、`FSH2Src.move_domain`），引用时写明三项限定 |
 
 - **IV-O606**（nginx 的 C 程序与模型步骤对应）是 P2，暂停。它决定结论能否说到程序，不是上表各行的首要义务。其他实现的源码对应同样处理。
@@ -557,7 +568,7 @@ flowchart LR
 | SK-Q6 | HTTP/2 与 HTTP/3 的双方都遵守规范时，事务归属能否保证？只看连接与使用，能否判定完整的 SD 2.1，能否判定归属，还需要哪些端内事实？ | HS-VI-D，HS690 |
 | SK-Q7 | 双方都遵守规范时，HTTP/1.1、HTTP/2、HTTP/3 各自能否保证不发生 SD 2.2 定义的失步？不能无条件保证时，还需要哪些独立的端点行为保证？**P0**，命题与量化层次见[上文](#q7) | HS 的协议判定，FS-I 至 FS-IV 的合规域；HTTP/2 与 HTTP/3 的归属部分与 SK-Q6 共用 SK-Q6-O1 |
 | DELTA-S1 | 支撑工作：增强实现对应的可信度。P2，暂停 | IV-O606 等 |
-| FS-S1 至 FS-S11 | 支撑工作：补全协议的多解释形式化语义，见[下表](#fs-work) | HS-F387、SK-Q6-O1 的规范部分、HSD-H3-C1 |
+| FS-S1 至 FS-S11 | 支撑工作：补全协议的多解释形式化语义，见[下表](#fs-work) | HS-F387、SK-Q6-O1 的规范部分、HSD-H3-C1，三项均已交付 |
 
 新问题选定后先在上表和[统一登记](#统一目标与总裁决)各加一行再使用。
 
@@ -656,10 +667,10 @@ HS 支线不再单独立项，原有的定理、证明与编号全部保留，�
 | A | HTTP/1.1 双方按正式认可的解释行事就没有失步，按每一种解释分别判定 | 单连接 HF 模型，服务器取 S₀、S₂-生成或 S₂-发送，HEAD 取主解释 H₁-发送，SD 2.0 | NO | 待接入 | `FSUse.formal_no`：每种解释下都有反例，来自迟到的空闲 408，与 HEAD 无关；上面三行的 YES 与条件 YES [无法推广到这里](fs-i-a.md#h1-status) |
 | A | 同上 | 同上，SD 2.1，`Conf21` 允许的全部合法登记 | NO | 待接入 | `FSUse.never_all21`、`FSUse.formal_no21`；原因是登记可以写错来源或使用，不是 RFC 的缺陷 |
 | A | 同上，加上独立的真实来源与使用约束 | 同上，SD 2.1 | OPEN | 待判定 | 归 SK，执行域见 [FS-I-B](fs-i-b.md#delivery) |
-| A | RFC 自身能推出上一行的来源与使用约束 | 同上 | OPEN | 待判定 | FS-S7 与 SK-Q6-O1 的规范部分 |
+| A | RFC 自身能推出上一行的来源与使用约束 | 同上 | OPEN | 待判定 | SK-Q7-O1。HTTP/2 与 HTTP/3 的同类问题归 SK-Q6-O1，所需的规范分类由 FS-S7 完成 |
 | A | 同上，采用新的响应边界定义时没有失步 | 同上 | OPEN | 待判定 | 候选定义见 [FS-S10-B](fs-s10-b.md)，已通过评审，尚未正式发布；判定归 SK |
 | A | 服务器写出 HEAD 响应的头部后关闭，就没有失步 | 一次执行 `FSHead.head8s`，满足 H₁-发送，冻结的 SD 2.0 与 SD 2.1 | NO | 待接入 | `FSHead.sent_counter`、`FSHead21.sent21`；线路上的字节一致，判为失步是因为冻结的 SD 取生成文本的终点。不是 HTTP/1.1 协议的失步缺陷。[SD 2.2 候选定义](fs-s10-b.md)下这次执行判为 `Safe`（`FSCandEx.head8s_state`） |
-| A | HTTP/3 双方遵守规范就没有失步 | 直连，SD 2.1 | OPEN | 阻塞 | [执行域审计](hs-domain-audit-v1.md)；对未读取请求就作答的执行，在 SD 2.1 下重新裁决 |
+| A | HTTP/3 双方遵守规范就没有失步 | 直连，SD 2.1 | OPEN | 待判定 | [执行域审计](hs-domain-audit-v1.md)。未读取请求就作答的规范分类已裁决（HSD-H3-C1：零字节为 Unresolved，至少一个字节为 Admissible），不再等待 FS；新的研究按 SD 2.2 进行，见 SK-Q7 |
 | B | nginx 的响应生成与缓冲区取材和模型步骤一致 | nginx 1.31.10，C 程序 | OPEN | 暂停 | [来源的实现义务](iv-xvi.md)；请求对象与上游缓冲区的对应（IV-O606，P2），已有的[局部证明](iv-xvi.md#o606)没有消去这项假设。下面的模型层结论把它列为实现假设 |
 | C | 客户端、nginx 代理、nginx 源站没有失步 | 函数模型，`ClientRun.Domain_w`，最小角色配置，SD 2.0 | YES | 已接入 | [`WholeSafe.whole_safe`](iv-xv.md)；推广到程序需要上一行 |
 | C | 同上，两个 nginx 都可以拒绝请求 | 函数模型，`WideWhole.BDom`，最小角色配置，SD 2.0 | YES | 待接入 | [`WideWhole.both_safe`](iv-xix.md)，裁决 A；SD 2.1 见下一行 |
@@ -691,7 +702,7 @@ HS 支线不再单独立项，原有的定理、证明与编号全部保留，�
 | HAProxy 到 nginx 迁移到 SD 2.1 | 由 [DELTA-IV-C](delta-iv-c.md) 完成，裁决 A− |
 | SK-Q4-T1 提前响应与交付 | [nginx 双端保证](sk-ii-a.md)，区分实际转发字节的交付条件和完整 SD 2.1 结论的前提 |
 | IV-O606：C 程序的请求对象、缓冲区取材与模型步骤对应 | 保留 OPEN，P2，暂停。已有的局部证明已收尾；满足三个[重启条件](iv-xvi.md#o606-restart)之一时，只恢复相关机制的证明 |
-| HTTP/3 未读取请求就作答的执行 | 保留既有结果，SK 暂缓，义务为 HSD-H3-C1 |
+| HTTP/3 未读取请求就作答的执行 | 保留既有结果。规范分类已裁决（HSD-H3-C1）；见证是否适用于 SK-Q6、SK-Q7 由 SK-Q6-O1 承接 |
 
 来源完整性（SD21-F02）已经关闭，见 [SD-2.1-C](sd2-1-c.md)。
 
