@@ -1,6 +1,6 @@
 # FS-S12　SD 2.2：多客户端的组合接口
 
-**状态：待评审。** 来自 DELTA-D1-A（[PR 1120](https://github.com/tut1vog/fv-http/pull/1120)）的接口维护请求 DELTA-O66-A，登记为 [FS-S12](research-goals.md#fs-s12)。属于 [FS 最终交付第八节](fs-final.md#restart)“多客户端成为实际研究需求”的情形。SD 2.2 的冻结定义没有改动，不启动 SD 2.3，总裁决不变。
+**状态：待评审。** 来自 [DELTA-D1-A](delta-d1-a.md#sd22)的接口维护请求 DELTA-O66-A，登记为 [FS-S12](research-goals.md#fs-s12)。属于 [FS 最终交付第八节](fs-final.md#restart)“多客户端成为实际研究需求”的情形。SD 2.2 的冻结定义没有改动，不启动 SD 2.3，总裁决不变。
 
 ## 一、结论
 
