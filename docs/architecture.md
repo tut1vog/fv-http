@@ -336,6 +336,7 @@ flowchart TD
 
 | `HFMulti.final_case` 的两支定界划分 ⇄ 末条响应的记录（HS260、HS261） | 已证：左支不约束客户端如何收尾，排除右支只需 `HSGot.opens`（`HSGot.sim_client_step_open`、`HSGot.steady_siminv_open`），协议切换收尾进入结论 | `theories/HSGot.v` | HS262 的运行级前提、`ByClose` 一支（HF-III-H3） |
 | 多客户端执行模型（DELTA-V）→ 含拒绝的多客户端执行（DELTA-D1-A） | 嵌入无前提，状态相同；去掉拒绝后回到原模型，前提 `No_nine`；函数模型 | `RefuseWorld.phist_wide`、`PoolRefuse.unrefused`；见证 `RefuseTwo.beside_a_refusal`、`RefuseTwo.refused_by_origin` | 代理用 `NgxProxyWide.pwide`，源站用 `NgxRefuse.wide`，没有新的程序规则；不接 SD，见 [`delta-d1-a.md`](delta-d1-a.md) |
+| 含拒绝的多客户端执行（DELTA-D1-A）→ 含客户端分块请求的多客户端执行（DELTA-D1-B） | 嵌入无前提，状态相同；新的步骤只在代理的客户端一侧，以 `Sendable` 为前提；函数模型 | `ChunkWorld.phist_chunks`、`ChunkWorld.new_is_proxy`；见证 `ChunkTwo.chunks_beside` | 代理用 `NgxProxyChunk.pbody`，源站用 `NgxChunk.body_step`，没有新的程序规则；不接 SD，见 [`delta-d1-b.md`](delta-d1-b.md) |
 
 | `HFMulti.conn_log_split` 的 `l ++ o` 分解 ⇄ `HFMulti.Steady` 的那个界（HS274 的第一步） | 已证：界只有在服务器**回答了**连接级记录时才被破坏，条件弱化为 `HSFree.IdleUnanswered`（`HSFree.jrun_steady_idle_unanswered`） | `theories/HSFree.v` | HS274 本身的判定 |
 
@@ -576,9 +577,10 @@ flowchart TD
 | SK-I-B 双请求交付与 SD 2.1 | 由实际取值任务和回调产生逐字节登记 | `theories/SKTransaction.v`、`theories/SKTransactionSD.v` | 单一主机、静态目标、无缓存 |
 | SK-II-A nginx 双端交付 | 将客户端使用、代理写出步骤与源站响应区间对齐 | `implementations/whole/SKDelivery.v` | 单客户端、定长请求正文、第一条上游连接 |
 | SK-II-B 共享连接交付 | 客户端读取、代理写出注解和 DELTA-V 借用记录 | `implementations/whole/SKPool.v` | 逐连接响应解释与实际程序对应 |
-| SK-Q7 HTTP/1.1 合规与 SD 2.2 | 由合规推出边界与次序，由端点责任推出来源与使用 | `theories/SKH1Ends.v`、`theories/SKH1Duty.v` | 直连；端点契约没有对应到真实程序 |
+| SK-Q7 HTTP/1.1 合规与 SD 2.2 | 由合规推出边界与次序，由端点责任推出来源与使用 | `theories/SKH1Ends.v`、`theories/SKH1Duty.v`、`theories/SKH1Born.v` | 直连；端点契约没有对应到真实程序 |
 | SK-Q7 HTTP/2 合规与 SD 2.2 | 由合规推出边界、未定状态与发送时刻，由端点责任推出来源与使用 | `theories/SKH2Duty.v` | 直连；端点契约没有对应到真实程序 |
 | SK-Q7 HTTP/2 两种登记规则 | HTTP/1.1 的绑定规则移用到 HTTP/2 后，时机条件不再是额外的端点策略 | `theories/SKH2Bind.v` | 直连；只比较登记规则，FS 定义未改 |
+| SK-Q7 HTTP/3 的三个执行域 | 合规执行、独立服务器可达域、端点额外义务三层分别裁决，`Bound` 与 `Filed` 不混为同一前提 | `theories/SKH3Duty.v` | 直连；SD 2.2 与 FS 定义未改 |
 `theories/HSH3Why.v`（HS671）只做归属这一件事：归属事实与其旁条件全部来自 `theories/TRConn3.v`（`Conn3` 的 `N_for`、`conn3_answers`、`Asked_by`、`Asked_whole`、`Starts_at`、`Unasked_at`、`made_asked`、`early_asked`、`in_turn_at`、`turnb`、`msgs`、`full3`），四条连接与 `cx_no_done` 取自 `theories/HSH3Core.v`，`theories/HSH3Safe.v` 只为接着 HS670 的判定而引入。生成来源不在这些模块里：HTTP/3 直连一侧（`theories/HFXH3Free.v`、`theories/HFXH3End.v`、`theories/HFXBackH3.v`）没有记录来源的事件，而代理一侧的 `theories/HFXBack.v`（`BGive`）与 HTTP/1.1 的 `theories/HXOrder.v`（`Made_for`）有，缺口因此只登记在 HTTP/3 直连这条路径上。
 `theories/HSH3Early.v`（HS672）直接用冻结的失步定义判定：失步的各支来自 `theories/TRDesync.v`（`Desync`、`D_message` 及其 `DM_short`），事实的读法来自 `theories/TRDesyncThree.v`（`deeds3` 及其 `T_put`、`T_done`），`Core` 一侧的前向半边来自 `theories/TRExact3.v`（`exact_no_desync`）而不是等价式，核心的下降来自 `theories/TRCommon.v`（`core_less`）、`theories/TRGate.v`（`re_core`）与 `theories/TRUnits.v`（`U_old`、`left_inj`）。被判定的执行是 `theories/HSH3Safe.v` 的 `part_early`，读方的解码见证用 `theories/HSH3Read.v` 的 `dlv_of`，域内义务（`Full_frames`、`One_way`）经 `theories/HSH3Core.v` 的 `full_frames_from_fit` 与 `one_way_pair` 从 `theories/HSH3Fit.v` 的 `H3Fit`、`theories/HFXBudget.v` 的 `H3Budgeted` 推出。
 `theories/HSH3Made.v`（HS673）是 HS 线与 HF 线 G10 之间的接口：来源模型来自 `theories/HXMade3.v`（`MRun`、`under`、`makes`、`Source_of`、`Grounded`、`Named`、`any_labels`）与 `theories/HXMade3Ex.v`（`ahead`、`ahead_all`），冻结提取仍是 `theories/TRConn3.v` 的 `Conn3`（`Answers`、`Stray`、`Starts_at`、`Asked_by`、`Unasked_at`、`msgs`、`full3`），未读取一侧的见证由 `theories/HSH3Fit.v` 的 `fit_events` 重排而来并经 `theories/HFXH3Free.v` 的 `xgo` 与 `theories/HFXH3End.v` 的 `xrun_c` 证可达，`Stray` 一步用 `theories/HSH3Why.v` 的 `stray_from_any_unread`，已读取一侧直接用 `theories/HSH3Core.v` 的 `fit_c` 与 `theories/HSH3Why.v` 的 `fit_answers`。

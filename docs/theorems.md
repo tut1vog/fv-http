@@ -3163,6 +3163,24 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `RefuseFacts.gives_all`、`RefuseFacts.each_octet`、`RefuseFacts.refusal_own` | 写给客户端的每个字节都有来源说明；代理拒绝页的每个字节都是自产 | 同上；取材按函数模型定义 |
 | `RefuseTwo.beside_a_refusal`、`RefuseTwo.refused_by_origin` | 代理拒绝一个客户端，另一个客户端照常复用连接；源站在共享连接上拒绝，代理转发错误页并关闭连接 | 具体执行 |
 
+## 多个客户端的分块请求语义 DELTA-D1-B
+
+见 [`delta-d1-b.md`](delta-d1-b.md)。nginx 代理与 nginx 源站的函数模型，默认的请求缓冲；机制前提 `PoolView.Alone`。没有无失步的结论。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `ChunkWorld.phist_chunks`、`ChunkWorld.step_kinds_c` | D1-A 的执行原样嵌入；新模型的一步要么是旧步骤，要么是分块步骤 | `RefuseWorld.phist_r`；`ChunkWorld.phist_c` |
+| `ChunkWorld.new_is_proxy`、`ChunkWorld.no_origin_chunk` | 新的步骤只在代理的客户端一侧；源站从不进入分块读取 | 函数模型的契约、上游名字非空、`ChunkWorld.Sendable` |
+| `ChunkWorld.sendable_sized`、`ChunkFacts.sendable_told` | `Sendable` 归结为分块内容短于 $2^{63}$ 字节，客户端每条消息的内容如此即可 | 配置的上游名字能写进字段行 |
+| `PoolChunk.chunk_apart`、`PoolChunk.body_loans` | 读分块正文不改动连接、借出记录与其他客户端；借出记录仍确定上游请求为谁发出 | 代理的执行 |
+| `ChunkFacts.client_read` | 代理读完的第 i 个请求就是客户端发出的第 i 个，起点、长度与内容相同 | 函数模型的契约 |
+| `ChunkFacts.proxy_wrote`、`ChunkFacts.origin_read`、`ChunkFacts.one_body` | 上游请求是定长，没有 trailer；源站读完的请求对回借出记录、客户端、请求次序与内容 | 同 `new_is_proxy` |
+| `ChunkFacts.mid_body`、`ChunkFacts.moment_body` | 正文未完时：已解码的内容与位置、是第几个请求；没有借用连接，没有写出；已有的最终响应由代理自产 | 函数模型的契约；任意时刻 |
+| `ChunkFacts.each_octet_c` | 含分块的执行中，写给客户端的每个字节仍有自产、转发或改写的说明 | 任意执行；取材按函数模型定义 |
+| `PoolChunk.stopped_unsent`、`PoolChunk.cut_unsent` | 停止或拒绝读取以后，这个请求永远不会有上游字节 | 代理的执行 |
+| `ChunkTwo.chunks_beside`、`ChunkTwo.chunks_told` | 一个客户端停在分块正文中间，另一个完成分块交换并复用连接；上面的一般定理用在它的终点 | 具体执行 |
+| `ChunkTwo.bad_beside` | 在同一个连接池上，又一个客户端的块长度不合法，代理以 400 拒绝，连接不变 | 代理一层的具体执行，不含客户端的规则 |
+
 ## HTTP 标准安全性 HS-IV-F（HS171–HS180）
 
 见 [`hs-iv-f-v1.md`](hs-iv-f-v1.md)。
@@ -5414,7 +5432,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 
 ## HTTP/1.1 直连的无失步保证 SK-Q7
 
-`SKH1Ends.formal_fine` 从合规推出连接上没有失步、两端计数一致，覆盖全部正式解释，只除去 S₀ 下仅达到 MUST 级的客户端；那一种由 `SKH1Duty.heard_straight` 承担。`SKH1Duty.slot_is` 与 `SKH1Duty.queue_files` 从两端各自的事件得到答案的序号与归档。`SKH1Duty.duty_safe` 是条件保证，`SKH1Duty.viol_exact` 给出失步的精确条件（客户端达到 SHOULD 级，或采用 S₂ 的任一正式解释），`SKH1Duty.make_safe` 是 S₂-生成下的形式。`SKH1Duty.no_any` 与 `SKH1Duty.no_server` 是执行层与服务器层的反例。`SKH1Duty.used_safe`、`SKH1Duty.used_pending` 与 `SKH1Duty.make_there` 说明条件不空。见[适用范围](sk-q7-t4.md)。
+`SKH1Ends.formal_fine` 从合规推出连接上没有失步、两端计数一致，覆盖全部正式解释，只除去 S₀ 下仅达到 MUST 级的客户端；那一种由 `SKH1Duty.heard_straight` 承担。`SKH1Duty.slot_is` 与 `SKH1Duty.queue_files` 从两端各自的事件得到答案的序号与归档。`SKH1Duty.duty_safe` 是条件保证，`SKH1Duty.viol_exact` 给出失步的精确条件（客户端达到 SHOULD 级，或采用 S₂ 的任一正式解释），`SKH1Duty.make_safe` 是 S₂-生成下的形式。`SKH1Duty.no_any` 与 `SKH1Duty.no_server` 是执行层与服务器层的反例，其中用到的 `Grounded` 由 `SKH1Born.no_source` 与 `SKH1Born.no_server_source` 去掉。`SKH1Born.unborn_viol` 说明请求启动之前生成的内容用于该请求，总是失步；它使用既有执行规则 `RR_make`（`TRMade1.RRun`）。`SKH1Duty.used_safe`、`SKH1Duty.used_pending` 与 `SKH1Duty.make_there` 说明条件不空。见[适用范围](sk-q7-t4.md)。
 
 ## HTTP/2 直连的无失步保证 SK-Q7
 
@@ -5423,6 +5441,10 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ## HTTP/2 响应实例的绑定时机 SK-Q7
 
 `SKH2Bind.h1_begun` 说明 HTTP/1.1 的每次绑定都指向已经开始的请求，`SKH2Bind.bound_free` 说明 HTTP/2 的执行模型没有这条规则。`SKH2Bind.begun_safe`、`SKH2Bind.begun_servers` 与 `SKH2Bind.begun_exact` 是采用这条规则后的条件保证与精确条件。`SKH2Bind.rebind` 给出同样字节只差绑定时刻的对照，`SKH2Bind.every_conn` 说明服务器责任不排除任何合规连接。见[适用范围](sk-q7-t25.md)。
+
+## HTTP/3 直连的无失步保证 SK-Q7
+
+`SKH3Duty.conf22_verdict` 说明判定只需要连接规则与完成义务，`SKH3Duty.never_pending3`、`viol_stays3` 与 `prefix_safe3` 给出三种状态的前缀保持关系。`SKH3Duty.open_safe` 与 `SKH3Duty.servers_safe3` 是条件保证及其服务器层形式，前提比 `FSH3DutyEx.filed_safe` 弱（`SKH3Duty.filed_weaker`、`filed_strict`）。`SKH3Duty.viol_exact3` 给出失步的充要条件，`SKH3Duty.used_begun` 与 `opened_frame` 说明执行规则已经给出的部分。`SKH3Duty.early_record`、`rebind3` 与 `bound_early` 说明提前绑定来自执行模型、并且在独立服务器的可达域内，`SKH3Duty.ahead_split` 给出未知类型帧上 SD 2.1 与 SD 2.2 的分界（它的前提是 `Conf21` 与 `Read_out`，不含完整消息合规与 `Bound`，证据边界见报告第七节），`SKH3Duty.right_safe3` 说明条件不空。见[适用范围](sk-q7-t31.md)。
 ### `theories/HSH3Why.v`
 
 `HSH3Why.answers_same_stream`、`HSH3Why.answers_request_first`、`HSH3Why.asked_by_needs_one_unit`、`HSH3Why.answers_from_any_request`、`HSH3Why.asked_by_without_done`、`HSH3Why.stray_from_any_unread`、`HSH3Why.fit_answers`、`HSH3Why.part_answers`、`HSH3Why.mix_answers_zero`、`HSH3Why.mix_answers_four`、`HSH3Why.cut_no_answer_zero`、`HSH3Why.cut_answers_four`。

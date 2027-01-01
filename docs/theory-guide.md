@@ -99,6 +99,7 @@
 | 实现义务 | [`delta-iv-b3.md`](delta-iv-b3.md) | 实现的模型为使用单连接定理要证明的五项内容：状态的外观逐步合规、两条线切分相合、取用记录、来源记录、没有无来源的内容。都不提归属正确 |
 | 借用记录 | [`delta-v.md`](delta-v.md) | 从连接的借出、归还、关闭读出，不看模型旁注的归属。它确定归属是定理 |
 | 响应由谁产生 | [`delta-d1-a.md`](delta-d1-a.md) | 代理自产，或者由某条连接上的第几个响应产生。由写出响应的那一步记下，不看错误页的内容；还没有响应时，没有产生者 |
+| 四处正文 | [`delta-d1-b.md`](delta-d1-b.md) | 客户端发送的、代理读到并解码的、代理写出的、源站读到的，各由自己的记录读出。它们相符是定理，上游的格式不能由客户端的格式推断 |
 <!-- END entry guide-concepts -->
 
 ## 3. 阅读路径
@@ -359,6 +360,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - [`iv-xxiv.md`](iv-xxiv.md)：两个 nginx 的拒绝执行迁移到 SD 2.1。先读第二节（规则 `refusing`）与第五节（没有说什么）。代码先读 `RefuseRun.v` 开头的说明，再读 `RefuseConn.v` 的 `conn_refused`、`RefuseNgx.v` 的 `both_link`、`RefuseTaken.v` 的 `both_registers`，最后读 `RefuseWit.v` 与 `RefuseTakenWit.v`。
 - [`delta-v.md`](delta-v.md)：多个客户端共享上游连接的执行语义。先读第二节与第四节。代码先读 `PoolWorld.v` 的 `pstep_w`，再读 `PoolLoans.v` 的 `deals` 与 `loans_requests`，最后读 `PoolGive.v`、`PoolSeen.v` 的 `Fit` 与 `Joint_sd`、`PoolTaken.v` 的 `pool_real`。
 - [`delta-d1-a.md`](delta-d1-a.md)：多个客户端共享连接时的拒绝。先读第一节与第四节。代码先读 `RefuseWorld.v` 的 `pstep_r` 与 `made_by`，再读 `RefuseFacts.v` 的 `gives`，最后读 `RefuseTwo.v` 的两个定理陈述。
+- [`delta-d1-b.md`](delta-d1-b.md)：多个客户端的分块请求。先读第一节与第七节。代码先读 `ChunkWorld.v` 的 `pstep_c` 与 `Sendable`，再读 `ChunkFacts.v` 的 `one_body` 与 `mid_body`，最后读 `ChunkTwo.v` 的定理陈述。
 
 24. [`hs-iv-k-v1.md`](hs-iv-k-v1.md)：HS-IV-K 报告。第 2 节是区间里的 `Wrote` 见证，第 3 节是解析与消费偏移，**第 4 节是「存在一条运行原样记下」及其三条「要说准」**，第 6 节是解析确定性与 `SentAs` 的差距，**第 7 节是 HS-O48 的分项判定表（含 HS-O48b 的语义一致／字面相等两项）与剩余条件**，第 9 节是 OPEN。第 3 节另有消费终点的四种强度表。
 
