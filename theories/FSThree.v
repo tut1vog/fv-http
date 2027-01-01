@@ -16,7 +16,9 @@
       duty of its own;
     - [v_wire], [v_stray]: the two parts of a desync, what the connection
       shows by itself and what is used for a wrong request;
-    - [v_viol]: the verdict of SD 2.1.
+    - [v_viol]: the verdict.  In the instances here it is that of SD 2.1,
+      which is kept for what was shown of it; [FSThree22] has those of
+      SD 2.2, the formal definition.
 
     [d_verdict]: a desync is one of these two; [d_own]: with a right source,
     a right use and the same count nothing is used for a wrong request;

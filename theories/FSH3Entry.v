@@ -28,7 +28,7 @@
       the server knows, and wrong when it binds at once;
     - [msg_mono], [msg_all_formal], [within_msg], [msg_ends]: for SK and
       for DELTA;
-    - [msg_next]: for SD 2.2.  It keeps what the connection shows by itself
+    - [msg_next]: for SD 2.2 ([FSThree22]).  It keeps what the connection shows by itself
       and has another verdict on the source.  So any [V] of that form is
       settled by [Unmet], and with [Read_out] it is that verdict;
       [there_fine]: with [FSJoinGap.Astray_open] for it, where every
