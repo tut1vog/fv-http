@@ -89,7 +89,7 @@ Proof.
   assert (Na : forall k', k' <> 1 -> q_tx (m_cl a k') = None) by (intros [|k'] N; [exact Ta|rewrite Oa by discriminate; reflexivity]).
   destruct (psteps_pool cdw whost a 1 _ Ra Na G2) as (z & Rz & Ez & Oz & Wz). exists z.
   assert (Cz : m_cs z = [two]) by exact (f_equal p_cs Ez). split; [exact Rz|]. split; [exact Cz|]. split.
-  { destruct (Wa 0) as (l1 & Q1). destruct (Wz 0) as (l2 & Q2). pose proof (po_who _ _ _ (pool_all _ _ _ Ra) 0) as L1. pose proof (po_who _ _ _ (pool_all _ _ _ Rz) 0) as L2.
+  { destruct (Wa 0) as (l1 & Q1). destruct (Wz 0) as (l2 & Q2). pose proof (po_who _ _ (pool_all _ _ _ Ra) 0) as L1. pose proof (po_who _ _ (pool_all _ _ _ Rz) 0) as L2.
     rewrite Q1 in L1. rewrite Q2, Q1 in L2. rewrite Ca in L1. rewrite Cz in L2. unfold asked_on in L1, L2. cbn [nth_error] in L1, L2. rewrite !length_app, !repeat_length in *. change (List.length (u_att wconn)) with 1 in L1. change (List.length (u_att two)) with 2 in L2. cbn in L1, L2.
     assert (l1 = 1) as -> by lia. assert (l2 = 1) as -> by lia. rewrite Q2, Q1. reflexivity. }
   rewrite (Oz 0 ltac:(discriminate)). split; [exact (f_equal p_src Ea)|]. split; [exact (f_equal p_src Ez)|]. split; [reflexivity|]. split; [rewrite <- W1; exact (f_equal (fun p => s_wire (p_n p)) Ea)|rewrite <- W2; exact (f_equal (fun p => s_wire (p_n p)) Ez)].

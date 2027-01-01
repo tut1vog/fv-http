@@ -62,7 +62,7 @@ Proof.
   intros R Lp. destruct (drawn_there cd host h M H Xb yo k p Lp) as (n & Ln & Lq & S1 & S2 & S3 & D). eexists. split; [exact D|]. intros c y q I. apply in_map_iff in I as ((c0 & y0 & q0) & [= -> <- ->] & I).
   destruct (pool_drawn cd host _ _ _ _ _ _ _ (run_at cd host h M H n ltac:(lia)) S1 S2 Lq I) as (j & e & w & r & a0 & E1 & I1 & Q & Rm & Fi & Ho & Wh & At & No). cbn [as_one p_cs p_n] in E1, I1, Q.
   destruct (later cd host h M H (S n) M Ln (le_n _)) as [LC LW LR LI]. destruct (LC _ _ Q) as (w' & Q' & U). destruct (DMJoint.PairFacts.ro_each _ _ (LR k) _ _ E1) as (e' & E' & N' & _). exists (a_no a0), (r_for r). split.
-  - split; [exists j, e'; split; [exact (LI _ _ _ I1)|split; [exact E'|congruence]]|exists (S n), w, r; auto 8|]. exists w'. split; [exact Q'|]. apply in_drawn in I. cbn [as_one p_cs] in I. unfold used_at in I. rewrite Q in I. pose proof (po_fits _ _ _ (pool_all _ _ _ (run_at cd host h M H (S n) Ln)) _ _ Q) as F. destruct (uo_got _ _ U) as (z & ->). rewrite length_app. lia.
+  - split; [exists j, e'; split; [exact (LI _ _ _ I1)|split; [exact E'|congruence]]|exists (S n), w, r; auto 8|]. exists w'. split; [exact Q'|]. apply in_drawn in I. cbn [as_one p_cs] in I. unfold used_at in I. rewrite Q in I. pose proof (po_fits _ _ (pool_all _ _ _ (run_at cd host h M H (S n) Ln)) _ _ Q) as F. destruct (uo_got _ _ U) as (z & ->). rewrite length_app. lia.
   - rewrite <- (noted_loans L c _ R). rewrite <- S3 in Wh. unfold noted. rewrite (more_nth _ _ _ _ (LW c) Wh), Q', (more_nth _ _ _ _ (uo_att _ _ U) At). reflexivity.
 Qed.
 End NGX.
