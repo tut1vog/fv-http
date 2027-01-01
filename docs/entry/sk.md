@@ -146,13 +146,17 @@
 <!-- entry limitations-scope 4208 -->
 - **[SK-Q7 的限定域](sk-q7-t48.md)**　比目标基线小，原始 P0 因此只是部分完成。HTTP/2 的推送由 [SK-Q7-T52](sk-q7-t52.md) 补上条件保证；HTTP/3 的推送、扩展 CONNECT、经授权的缓存复用与沿用非零动态表容量没有结论；普通 CONNECT 与早期数据的完整对应没有证明。缺口全部按 P0 继续，由 SK-Q7-E1 至 E5 承接。
 <!-- entry results-main 1907 -->
-- **[HTTP/2 服务器推送下的无失步保证 SK-Q7](sk-q7-t52.md)**　推送的响应属于 `PUSH_PROMISE` 中的请求，不属于承诺所在流上的客户端请求。客户端按流使用、服务器按流写出，并且先读到请求或先发出承诺再创建响应，则带推送的合规连接在每个前缀都没有失步。SD 2.2 目前不认被承诺的请求，这里用冻结的抽象核心加上扩展的事实提取，尚待 FS 采用。把推送内容用于另一个请求仍判为失步，留给缓存复用的研究。
+- **[HTTP/2 服务器推送下的无失步保证 SK-Q7](sk-q7-t52.md)**　推送的响应属于 `PUSH_PROMISE` 中的请求，不属于承诺所在流上的客户端请求。客户端按流使用、服务器按流写出并如实登记、读到客户端的请求之后才为它创建响应，则带推送的合规连接在每个前缀都没有失步。推送的响应没有创建时机的要求，协议的发送顺序已经承担（[服务器层](sk-q7-t62.md)）。SD 2.2 目前不认被承诺的请求，这里用冻结的抽象核心加上候选的事实提取，正式采用由 FS 评估。把推送内容用于另一个请求仍判为失步，留给缓存复用的研究。
 <!-- entry roadmap-done 2711 -->
-| SK-Q7 HTTP/2 推送（E1-A，待评审） | 带推送的合规连接；承诺的事务身份；条件保证与失步的精确条件；五个实例；三项 FS 维护需求 | [审计与证明](sk-q7-t52.md) |
+| SK-Q7 HTTP/2 推送（E1-A，已评审） | 带推送的合规连接；承诺的事务身份；条件保证与失步的精确条件；五个实例；三项 FS 维护需求 | [审计与证明](sk-q7-t52.md) |
+<!-- entry roadmap-done 2712 -->
+| SK-Q7 HTTP/2 推送的服务器层（E1-B，待评审） | 推送的时机由协议承担；逐步核对的服务器责任；独立服务器的条件保证与可达性；任意使用的登记；混合执行 | [证明与报告](sk-q7-t62.md) |
 <!-- entry limitations-scope 4209 -->
-- **[SK-Q7 的 HTTP/2 推送](sk-q7-t52.md)**　条件保证使用扩展的事实提取，不是 SD 2.2 的正式裁决。没有覆盖推送内容的存储、匹配与复用，也没有独立服务器这一层次。承诺须先于响应的创建还是发送，两种登记解释的结论不同，尚待裁定。没有核对真实软件。
+- **[SK-Q7 的 HTTP/2 推送](sk-q7-t52.md)**　条件保证使用扩展的事实提取，不是 SD 2.2 的正式裁决。没有覆盖推送内容的存储、匹配与复用。结论按用户裁定采用“承诺先于响应的发送”；若要求先于创建，服务器多一项时机责任。来源登记是否如实仍是对应假设。没有核对真实软件。
 <!-- entry theorems-lines 4404 -->
 
 ## HTTP/2 服务器推送 SK-Q7
 
 `SKH2Push.pconf_old` 与 `SKH2Push.conf_no_promise` 说明带推送的合规连接是原有合规连接的保守扩展，原有连接中没有完整的承诺。`SKH2Push.said_standing`、`promise_parent`、`promise_once` 与 `promise_apart` 只用协议事件给出推送的归属。`SKH2PushDuty.push_exact` 与 `push_desync` 在冻结的核心上给出扩展事实提取的等价，`SKH2PushDuty.old_exact` 与 `old_kept` 说明普通请求的裁决不变，`SKH2PushDuty.old_wrong` 标出 SD 2.2 的提取在哪里不够。`SKH2PushDuty.push_safe` 是条件保证，`push_exactly`、`late_exactly` 是失步的精确条件，`late_safe` 说明在较晚的登记解释下推送不需要时机条件。`SKH2PushEx.push_normal`、`push_before`、`push_reused`、`push_refused` 与 `plain_kept` 是五个实例。见[适用范围](sk-q7-t52.md)。
+
+服务器层：`SKH2PushServe.serves_step` 说明服务器的责任可以逐步核对，`SKH2PushServe.timing_exactly` 说明推送的时机由协议承担，只有客户端自己的请求还有时机条件。`SKH2PushServe.push_servers_safe` 与 `SKH2PushServe.push_conn_servers` 是独立服务器的条件保证，`SKH2PushServe.rserved` 是可达性。`SKH2PushServe.push_every_use` 为每条合规连接、任意一部分被使用的内容构造满足责任的登记，`SKH2PushServe.mixed_exactly` 逐字节给出混合执行的条件，`SKH2PushServe.old_again` 恢复没有推送时的结论。`SKH2PushServeEx.mixed_served`、`SKH2PushServeEx.late_ask` 与 `SKH2PushServeEx.misfiled` 是一个安全实例和两个去掉责任的实例。这些结论使用候选事实提取。见[服务器层](sk-q7-t62.md)。
