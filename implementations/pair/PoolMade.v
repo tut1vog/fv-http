@@ -69,12 +69,43 @@ Qed.
 
 Section STATE.
 Variable s : mst.
-Hypothesis R : Mrun s.
+(** Nothing more is asked of the executions, so that the wider ones can use it
+    too ([ChunkWorld]). *)
+Hypothesis Rq : forall c u j a, nth_error (m_cs s) c = Some u -> nth_error (X.u_att u) j = Some a -> exists k, nth_error (m_who s c) j = Some k /\ XF.Asked host (q_n (m_cl s k)) (X.a_no a) (X.a_text a).
 (** Each is noted for a client, and made of a request that it had asked. *)
-Lemma noted_life c u j a : nth_error (m_cs s) c = Some u -> nth_error (X.u_att u) j = Some a -> exists k l, nth_error (m_who s c) j = Some k /\ nth_error (D.s_lives (q_n (m_cl s k))) (X.a_no a) = Some l /\ life_of s c j = Some l.
+Lemma noted_by c u j a : nth_error (m_cs s) c = Some u -> nth_error (X.u_att u) j = Some a -> exists k l, nth_error (m_who s c) j = Some k /\ nth_error (D.s_lives (q_n (m_cl s k))) (X.a_no a) = Some l /\ life_of s c j = Some l.
 Proof.
-  intros E A. destruct (pool_request _ _ _ _ _ _ _ R E A) as (k & W & (l & o & L & _)). exists k, l. split; [exact W|]. split; [exact L|]. unfold life_of. rewrite W, E, A. exact L.
+  intros E A. destruct (Rq _ _ _ _ E A) as (k & W & (l & o & L & _)). exists k, l. split; [exact W|]. split; [exact L|]. unfold life_of. rewrite W, E, A. exact L.
 Qed.
+Hypothesis Mk : forall c u j a k, nth_error (m_cs s) c = Some u -> nth_error (X.u_att u) j = Some a -> nth_error (m_who s c) j = Some k -> exists q, MadeOf hostv (as_one s k) a q.
+Lemma twin_made_by c u j a k q : nth_error (m_cs s) c = Some u -> nth_error (X.u_att u) j = Some a -> nth_error (m_who s c) j = Some k ->
+  MadeOf hostv (as_one s k) a q <-> MadeOf hostv (twin s c) (X.Att j (X.a_beg a) (X.a_text a)) q.
+Proof.
+  intros E A W. destruct (noted_by c u j a E A) as (k' & l & W' & L & Lf). assert (k' = k) as -> by congruence. pose proof (twin_lives _ _ _ _ Lf) as T.
+  split; intros [(l' & m & t & fs & lo & El & Rm) Tx]; (split; [|exact Tx]); exists l', m, t, fs, lo; (split; [|exact Rm]); cbn [X.a_no as_one X.p_n] in *; congruence.
+Qed.
+Theorem twin_sends_by c o t : (forall u, nth_error (m_cs s) c = Some u -> Shape t u /\ exists z, D.octz (X.u_wire u) = D.s_got o ++ z) -> (nth_error (m_cs s) c = None -> D.s_got o = []) -> Sends hostv (twin s c) o.
+Proof.
+  intros H H0. destruct (nth_error (m_cs s) c) as [u|] eqn:E.
+  2:{ unfold twin. split; unfold asked; cbn [X.p_cs]; rewrite ?E; [exists []; constructor|intros [|n] a Q; discriminate Q|exists []; cbn; rewrite (H0 eq_refl); reflexivity|rewrite (H0 eq_refl); cbn; lia]. }
+  destruct (H u eq_refl) as (((l & a & p & (A1 & A2 & A3) & _) & Pl) & (z & Ez)). pose proof (twin_asked _ _ _ E) as As.
+  assert (Al : forall j b, nth_error (renum (X.u_att u)) j = Some b -> exists q, MadeOf hostv (twin s c) b q).
+  { intros j b Q. rewrite renum_nth in Q. destruct (nth_error (X.u_att u) j) as [a0|] eqn:Aj; [|discriminate Q]. injection Q as <-. destruct (noted_by _ _ _ _ E Aj) as (k & _ & W & _). destruct (Mk _ _ _ _ _ E Aj W) as (q & M). exists q. exact (proj1 (twin_made_by _ _ _ _ _ q E Aj W) M). }
+  split.
+  - rewrite As. revert Al. generalize (renum (X.u_att u)) as L. induction L as [|b L IH]; intros Al; [exists []; constructor|]. destruct (Al 0 b eq_refl) as (q & Mq). destruct IH as (qs & F); [intros j; exact (Al (S j))|]. exists (q :: qs). now constructor.
+  - rewrite As. intros j b Q. rewrite renum_nth in Q. destruct (nth_error (X.u_att u) j) as [a0|] eqn:Aj; [|discriminate Q]. injection Q as <-. cbn [X.a_beg]. rewrite renum_texts, (Pl _ _ Aj). unfold place, XF.whole_of. cbn [fst]. now rewrite xlen_concat, firstn_map.
+  - rewrite As, renum_texts. exists (z ++ ReqLineStep.zs (skipn p (X.a_text a))). change (ReqLineStep.zs (concat (map X.a_text (X.u_att u)))) with (D.octz (concat (map X.a_text (X.u_att u)))). rewrite app_assoc, <- Ez, A1, map_app, concat_app. cbn. rewrite app_nil_r, A3. unfold XF.whole_of, D.octz, ReqLineStep.zs. rewrite <- map_app, <- app_assoc, firstn_skipn. reflexivity.
+  - unfold X.up_gives, twin. cbn [X.p_cs]. rewrite E. cbn [X.u_wire]. apply (f_equal (@length Z)) in Ez. unfold D.octz in Ez. rewrite length_map, length_app in Ez. lia.
+Qed.
+End STATE.
+Section OLD.
+Variable s : mst.
+Hypothesis R : Mrun s.
+Lemma noted_life c u j a : nth_error (m_cs s) c = Some u -> nth_error (X.u_att u) j = Some a -> exists k l, nth_error (m_who s c) j = Some k /\ nth_error (D.s_lives (q_n (m_cl s k))) (X.a_no a) = Some l /\ life_of s c j = Some l.
+Proof. exact (noted_by s (fun c u j a => pool_request _ _ _ _ _ _ _ R) c u j a). Qed.
+Lemma twin_made c u j a k q : nth_error (m_cs s) c = Some u -> nth_error (X.u_att u) j = Some a -> nth_error (m_who s c) j = Some k ->
+  MadeOf hostv (as_one s k) a q <-> MadeOf hostv (twin s c) (X.Att j (X.a_beg a) (X.a_text a)) q.
+Proof. exact (twin_made_by s (fun c u j a => pool_request _ _ _ _ _ _ _ R) c u j a k q). Qed.
 Hypothesis Rc : forall k, Reach hostv (as_one s k).
 Lemma view_run k : exists p, X.prun cd host p /\ X.p_n p = q_n (m_cl s k).
 Proof.
@@ -87,26 +118,9 @@ Proof.
   destruct (made_whole hostv (life_obj l) (X.a_text a) Nh Dm Tx' (proj2 (up_held _ _ _ _ _ Ct Rp El)) (body_len _ _ _ _ _ Ct Rp El)) as (m & t & fs & lo & M1 & M2 & M3 & M4 & _ & _ & cl & M5).
   eexists. split; [|exists cl; exact M5]. exists l, m, t, fs, lo. cbn [as_one X.p_n]. rewrite <- Ep. auto 10.
 Qed.
-Lemma twin_made c u j a k q : nth_error (m_cs s) c = Some u -> nth_error (X.u_att u) j = Some a -> nth_error (m_who s c) j = Some k ->
-  MadeOf hostv (as_one s k) a q <-> MadeOf hostv (twin s c) (X.Att j (X.a_beg a) (X.a_text a)) q.
-Proof.
-  intros E A W. destruct (noted_life c u j a E A) as (k' & l & W' & L & Lf). assert (k' = k) as -> by congruence. pose proof (twin_lives _ _ _ _ Lf) as T.
-  split; intros [(l' & m & t & fs & lo & El & Rm) Tx]; (split; [|exact Tx]); exists l', m, t, fs, lo; (split; [|exact Rm]); cbn [X.a_no as_one X.p_n] in *; congruence.
-Qed.
 Theorem twin_sends c o t : (forall u, nth_error (m_cs s) c = Some u -> Shape t u /\ exists z, D.octz (X.u_wire u) = D.s_got o ++ z) -> (nth_error (m_cs s) c = None -> D.s_got o = []) -> Sends hostv (twin s c) o.
-Proof.
-  intros H H0. destruct (nth_error (m_cs s) c) as [u|] eqn:E.
-  2:{ unfold twin. split; unfold asked; cbn [X.p_cs]; rewrite ?E; [exists []; constructor|intros [|n] a Q; discriminate Q|exists []; cbn; rewrite (H0 eq_refl); reflexivity|rewrite (H0 eq_refl); cbn; lia]. }
-  destruct (H u eq_refl) as (((l & a & p & (A1 & A2 & A3) & _) & Pl) & (z & Ez)). pose proof (twin_asked _ _ _ E) as As.
-  assert (Al : forall j b, nth_error (renum (X.u_att u)) j = Some b -> exists q, MadeOf hostv (twin s c) b q).
-  { intros j b Q. rewrite renum_nth in Q. destruct (nth_error (X.u_att u) j) as [a0|] eqn:Aj; [|discriminate Q]. injection Q as <-. destruct (noted_life _ _ _ _ E Aj) as (k & _ & W & _). destruct (made_shared _ _ _ _ _ E Aj W) as (q & M). exists q. exact (proj1 (twin_made _ _ _ _ _ q E Aj W) M). }
-  split.
-  - rewrite As. revert Al. generalize (renum (X.u_att u)) as L. induction L as [|b L IH]; intros Al; [exists []; constructor|]. destruct (Al 0 b eq_refl) as (q & Mq). destruct IH as (qs & F); [intros j; exact (Al (S j))|]. exists (q :: qs). now constructor.
-  - rewrite As. intros j b Q. rewrite renum_nth in Q. destruct (nth_error (X.u_att u) j) as [a0|] eqn:Aj; [|discriminate Q]. injection Q as <-. cbn [X.a_beg]. rewrite renum_texts, (Pl _ _ Aj). unfold place, XF.whole_of. cbn [fst]. now rewrite xlen_concat, firstn_map.
-  - rewrite As, renum_texts. exists (z ++ ReqLineStep.zs (skipn p (X.a_text a))). change (ReqLineStep.zs (concat (map X.a_text (X.u_att u)))) with (D.octz (concat (map X.a_text (X.u_att u)))). rewrite app_assoc, <- Ez, A1, map_app, concat_app. cbn. rewrite app_nil_r, A3. unfold XF.whole_of, D.octz, ReqLineStep.zs. rewrite <- map_app, <- app_assoc, firstn_skipn. reflexivity.
-  - unfold X.up_gives, twin. cbn [X.p_cs]. rewrite E. cbn [X.u_wire]. apply (f_equal (@length Z)) in Ez. unfold D.octz in Ez. rewrite length_map, length_app in Ez. lia.
-Qed.
-End STATE.
+Proof. exact (twin_sends_by s (fun c u j a => pool_request _ _ _ _ _ _ _ R) made_shared c o t). Qed.
+End OLD.
 Theorem twin_grows s k p' c : Mrun s -> X.pstep cd host (as_one s k) p' -> Alone s k p' ->
   More (D.s_lives (X.p_n (twin s c))) (D.s_lives (X.p_n (twin (after s k p') c))) /\ More (asked (twin s c)) (asked (twin (after s k p') c)).
 Proof.
