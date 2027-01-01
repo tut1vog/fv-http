@@ -228,7 +228,7 @@
 | --- | --- |
 | 上游请求代表哪个客户端的哪个请求 | `PoolLoans.loans` 的每一项就是（客户端，请求次序），没有压缩成单个客户端 |
 | 源站为哪个请求生成响应 | 源站自己的编号，连同这条连接的全部历史 |
-| 代理实际从哪个响应取材 | `RefuseWorld.made_by`；逐字节的 `RefuseFacts.gives` 只对 D1-A 的步骤定义，分块步骤不写出任何字节（`PoolChunk.chunk_apart` 中 `s_resp` 不变） |
+| 代理实际从哪个响应取材 | `RefuseWorld.made_by`；逐字节的说明在含分块的执行中仍成立，分块步骤本身不向客户端写任何字节（`ChunkFacts.each_octet_c`） |
 | 客户端实际用于哪个请求 | 每个客户端自己的 `w_ev`、`w_cl` |
 
 `ManyRegisters` 推出每个客户端视角的 `Registers22`，反方向没有证明，所以 DELTA-O70 须直接证明整体的对应，不能逐个客户端分别证明后合并。本轮没有发现新的接口缺口。

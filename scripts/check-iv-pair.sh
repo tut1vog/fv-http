@@ -170,6 +170,6 @@ uses PoolReal "$hap" 'PoolWorld\.phist_w' "From IVPair Require PoolSeenWit PoolT
 uses RefuseMany "$hap" 'RefuseWorld\.phist_r' "From IVPair Require RefuseFacts RefuseTwo." \
   IVPair.RefuseWorld.or_refusal_of IVPair.RefuseFacts.each_octet IVPair.RefuseTwo.beside_a_refusal IVPair.RefuseTwo.refused_by_origin
 uses ChunkMany "$hap" 'ChunkWorld\.phist_c' "From IVPair Require ChunkFacts ChunkTwo." \
-  IVPair.ChunkFacts.one_body IVPair.ChunkFacts.moment_body IVPair.ChunkTwo.chunks_beside IVPair.ChunkTwo.chunks_told
+  IVPair.ChunkFacts.one_body IVPair.ChunkFacts.moment_body IVPair.ChunkFacts.each_octet_c IVPair.ChunkTwo.chunks_beside IVPair.ChunkTwo.chunks_told
 
 finish_checks

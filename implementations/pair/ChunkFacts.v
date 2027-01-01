@@ -28,9 +28,11 @@
       moment: what it has decoded, where the message begins on the connection,
       that no server connection was lent for it and no octet of it was
       written, and that an answer to it, if there is one, is nginx's own;
+    - [each_octet_c] (D1-19): each octet that nginx gave a client was put there
+      by one step, which says where it is from; a step in chunks gives none;
     - [moment_body] (D1-18, D1-19): that is read from this state alone, and it
       is there for each front part of an execution.
-    The last does not ask for [Sendable].  No axiom. *)
+    The last three do not ask for [Sendable].  No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec Response HFOctets HFClientConn HFConn HFXRun.
 From FvNgxBridge Require ReqLineStep IVNgxTarget.
@@ -44,7 +46,8 @@ From IVLife Require NgxJoint.
 From DMJoint Require Import NgxCorr NgxReadsAs ReqMade ReqAgree RespAgree.
 From IVLife Require Import SentText.
 From DMJoint Require NoChunk ChunkPass ChunkReads.
-From IVPair Require Import ClientRun PoolView PoolMade PoolLoans PoolWorld PoolLinked RefuseWorld PoolChunk ChunkWorld.
+From IVPair Require TakenFrom.
+From IVPair Require Import ClientRun PoolView PoolMade PoolLoans PoolWorld PoolLinked RefuseWorld RefuseFacts PoolChunk ChunkWorld.
 Import ListNotations.
 Local Open Scope list_scope.
 Local Open Scope nat_scope.
@@ -160,6 +163,26 @@ Proof.
     intros Nr. destruct (Nx Nr) as (u & Eu). fold i in Eu. rewrite nth_error_map in Eu. destruct (nth_error (starts_of (w_ev w k)) i) as [x|] eqn:Ex; [|discriminate Eu]. exists x. split; [exact Ex|]. rewrite Er, length_app, (its_place w k i x B Ex). unfold ReqLineStep.zs. rewrite length_map. reflexivity.
   - intros n e y En Fe Ne M. refine (made_one_c _ _ _ _ _ _ _ _ B M _). exact (unread_own _ _ _ _ _ _ R En Fe Ne).
 Qed.
+(** ** What nginx writes to a client while there are chunks (D1-19)
+    The account of each octet is that of DELTA-D1-A: a step in chunks writes
+    none. *)
+Local Abbreviation octets w k := (NgxFacts.texts (D.s_resp (side w k))).
+Lemma step_gives cc w w' k : pstep_c cc cd1 cd2 hostv w w' -> exists c b t, gives cd1 (zs hostv) (as_one (w_px w) k) (as_one (w_px w') k) c b t.
+Proof.
+  intros S. assert (Same : forall p p' : X.pst, NgxFacts.texts (D.s_resp (X.p_n p')) = NgxFacts.texts (D.s_resp (X.p_n p)) -> exists c b t, gives cd1 (zs hostv) p p' c b t) by (intros p p' E; exists 0, 0, []; exact (PtNone _ _ _ _ E)).
+  destruct S as [k0 e0 k' _ _ _|k0 p' W _ _ _|c u o' _ _ _]; cbn [w_px]; try (apply Same; reflexivity). destruct (Nat.eq_dec k k0) as [->|Ne]; [|apply Same; unfold as_one; cbn [X.p_n]; rewrite after_off by exact Ne; reflexivity].
+  replace (as_one (after (w_px w) k0 p') k0) with p' by (unfold as_one; rewrite after_at; now destruct p'). destruct W as [W _|n' C ->]; [exact (gives_all _ _ _ _ W)|]. apply Same. cbn [X.p_n as_one]. destruct (NB.chunk_still _ _ _ C) as (_ & _ & -> & _). reflexivity.
+Qed.
+Theorem each_octet_c cc h M k p : phist_c cc cd1 cd2 hostv h M -> p < length (octets (h M) k) -> exists n c b y f, n < M /\ Put_at cd1 hostv h n k p c b y f /\ nth_error (octets (h M) k) p = Some y.
+Proof.
+  intros H. assert (Go : forall m, m <= M -> p < length (octets (h m) k) -> exists n c b y f, n < m /\ Put_at cd1 hostv h n k p c b y f /\ nth_error (octets (h m) k) p = Some y); [|exact (Go M (le_n M))].
+  induction m as [|m IH]; intros Lm Lp; [rewrite (sw_px _ (Hist.hi_start _ _ _ _ H)) in Lp; cbn in Lp; lia|]. destruct (step_gives _ _ _ k (Hist.hi_step _ _ _ _ H m Lm)) as (c & b & t & P0).
+  pose proof (gives_text _ _ _ _ _ _ _ P0) as Tx. cbn [as_one X.p_n] in Tx. destruct (Nat.lt_ge_cases p (length (octets (h m) k))) as [Lt|Ge].
+  { destruct (IH ltac:(lia) Lt) as (n & c0 & b0 & y & f & Ln & T & E). exists n, c0, b0, y, f. split; [lia|]. split; [exact T|]. rewrite Tx, nth_error_app1 by exact Lt. exact E. }
+  rewrite Tx, length_app in Lp. unfold TakenFrom.plain in Lp. rewrite length_map in Lp. destruct (nth_error t (p - length (octets (h m) k))) as [(y & f)|] eqn:Et; [|apply nth_error_None in Et; lia].
+  exists m, c, b, y, f. split; [lia|]. split; [exists t, (p - length (octets (h m) k)); split; [exact P0|]; split; [lia|exact Et]|]. rewrite Tx, nth_error_app2 by exact Ge. unfold TakenFrom.plain. rewrite nth_error_map, Et. reflexivity.
+Qed.
+
 (** At each moment of an execution, and from that moment alone. *)
 Variable cc : nat -> ccfg.
 Local Abbreviation hist := (phist_c cc cd1 cd2 hostv).

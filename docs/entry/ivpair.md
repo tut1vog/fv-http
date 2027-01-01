@@ -416,6 +416,7 @@
 | `ChunkFacts.client_read` | 代理读完的第 i 个请求就是客户端发出的第 i 个，起点、长度与内容相同 | 函数模型的契约 |
 | `ChunkFacts.proxy_wrote`、`ChunkFacts.origin_read`、`ChunkFacts.one_body` | 上游请求是定长，没有 trailer；源站读完的请求对回借出记录、客户端、请求次序与内容 | 同 `new_is_proxy` |
 | `ChunkFacts.mid_body`、`ChunkFacts.moment_body` | 正文未完时：已解码的内容与位置、是第几个请求；没有借用连接，没有写出；已有的最终响应由代理自产 | 函数模型的契约；任意时刻 |
+| `ChunkFacts.each_octet_c` | 含分块的执行中，写给客户端的每个字节仍有自产、转发或改写的说明 | 任意执行；取材按函数模型定义 |
 | `PoolChunk.stopped_unsent`、`PoolChunk.cut_unsent` | 停止或拒绝读取以后，这个请求永远不会有上游字节 | 代理的执行 |
 | `ChunkTwo.chunks_beside`、`ChunkTwo.chunks_told` | 一个客户端停在分块正文中间，另一个完成分块交换并复用连接；上面的一般定理用在它的终点 | 具体执行 |
 | `ChunkTwo.bad_beside` | 在同一个连接池上，又一个客户端的块长度不合法，代理以 400 拒绝，连接不变 | 代理一层的具体执行，不含客户端的规则 |
