@@ -755,8 +755,6 @@ F365 也在本轮：`HSH3Made.grounded_not_from_wire` 说「生成之前读过�
 - **一条 HTTP/1.1 连接上，响应文法至多通过一条响应影响 SD 2.2 的判定（FS-V-D）。** HF 与 SD 2.2 用同一个关系判断 HTTP/1.1 响应在哪里结束。给定一条执行，只有服务器已经关闭、客户端恰好停在写停处、而这条响应还没有写完时，这个关系才参与判定（`FSGrammar.by_split`、`FSGrammar.off_close`）；九种代理组合按连接分别计算，可能涉及多条连接（`FSGrammarNine.final_ends`）。在那条响应上，设生成的内容有自己的终点，只需要请求方法、状态码，以及已写出的部分是否恰好到第一个空行（`FSGrammar.whole_is`、`FSGrammar.blank_deeds`）。在原有其他适用条件下，记录补上这项事实，[FS-V-B](fs-v-b.md) 发现的 HEAD 误报就消失，真实的截断仍判为失步（`FactWhole.states_whole`、`FactWhole.closed_fixed`、`FactWhole.short_kept`）。文法仍然决定哪些执行存在。见[报告](fs-v-d.md)；FS 已冻结并转入按需维护（2027-01-01），全部交付见 [`fs-final.md`](fs-final.md)。
 
 - **HF 与 nginx 函数模型的安全事实对应（FS-V-B）。** 在限定的共同执行域内，两套模型提取的安全事实满足逐项对应关系，允许不影响裁决的局部差异，并由此证明 SD 2.2 的三种状态分别等价（`FactNgx.ngx_seen`、`FactNgx.ngx_states`），截断、中止的历史也在内。两边共享两个方向的八位组、读完的位置和是否关闭；来源与使用以 HF 的标签来自它自己的登记为前提（`FactConn.Own_tags`）。DELTA 单位模型的读出 `DMAttr.ConnSide.conn_side` 不区分中间响应与最终响应（DELTA-O50），这会改变 SD 2.2 在响应方向的判断（`FactO50.lost`）；`LineDuty.inter_ok` 是已证明的充分补充条件（`FactO50.enough`），没有证明是最弱的。本结果使用的 `IVPair.ConnSide.conn_side` 没有这项丢失。见[报告](fs-v-b.md)。
-
-- **SD 2.2 可以承载多个客户端（FS-S12）。** 任意多个客户端共享上游连接时，复用 `TRMany` 就能得到 SD 2.2 的三种状态与 `Registers22`，不修改定义。联合执行失步，当且仅当某个客户端的视角失步（`FSManyNine.viol_views`）；`Safe`、未定边界与归属结论同样分解。只有一个客户端时与 SD 2.2 完全相同（`FSManyNine.manyF_alone`、`FSManyNine.manyF_all`）。只记录“替哪个客户端发送”不够：每条连接都正常、一个客户端的视角为 `Safe` 时，整体仍可以失步（`FSManyEx.nine_cross22`）。见[报告](fs-s12.md)。
 <!-- END entry results-main -->
 
 **已经证明的。** 以下都是 Rocq 定理，不含 `Admitted`，不依赖公理：
