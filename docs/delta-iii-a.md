@@ -89,7 +89,7 @@ S 与 M 不能混淆：模型里没有某种行为，不说明程序没有。只
 | 编号 | 限制 | 在哪里 | 类 | 状态 |
 | --- | --- | --- | --- | --- |
 | L24 | 只有一条客户端连接 | `NgxProxy.pst` 只有一个 `p_n` | M | 未完成，DELTA-O35。对应 COV-27 |
-| L25 | 只有一条上游连接能收到字节 | `NgxProxy.up_covers` | M | 未完成，DELTA-O9、DELTA-O22。对应 COV-28 |
+| L25 | 只有一条上游连接能收到字节 | `NgxProxy.up_covers` | M | 单连接端口的限制仍在；多客户端联合执行已去掉它，并给出重试后各次尝试的历史（[DELTA-D2-B](delta-d2-b.md)，DELTA-O9、O22）。对应 COV-28 |
 | L26 | 连接池只在一条客户端连接之内 | 同 L24 | M | 未完成，DELTA-O35。默认每个上游缓存 32 条、只在同一 `location` 内共用（`ngx_http_upstream_keepalive_module.c` 550–554），所以跨客户端复用默认可达。对应 COV-29 |
 | L27 | 超时没有时刻：静默关闭随时可以发生；代理的 504 由 `NgxProxy.PFail` 覆盖 | `NgxSide.NShut`、`NgxProxy.PFail` | 模型更宽 | 时刻未建模 |
 | L28 | 连接次数与时间上限没有计数 | `NgxProxy.PClose`、`NgxProxy.PIdle` | 模型更宽 | 不缩小范围 |
