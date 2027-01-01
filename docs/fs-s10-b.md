@@ -1,6 +1,6 @@
 # FS-S10-B　SD 2.2：HTTP/1.1 候选定义与核心等价
 
-**状态：候选版本，待用户评审。** SD 1.0、SD 2.0、SD 2.1 的定义没有改动，SD 2.1 仍是当前正式版本。范围限于 HTTP/1.1 单条连接，没有开始代理组合的迁移。登记为 [FS-S10-B](research-goals.md#fs-s10-b)，承接 [FS-S10-A](fs-s10-a.md)。总裁决不变。
+**状态：候选版本，用户评审已通过（2027-01-01），批准进入代理组合迁移，见 [FS-S10-C](fs-s10-c.md)。** SD 1.0、SD 2.0、SD 2.1 的定义没有改动，SD 2.1 仍是当前正式版本。本文范围限于 HTTP/1.1 单条连接。登记为 [FS-S10-B](research-goals.md#fs-s10-b)，承接 [FS-S10-A](fs-s10-a.md)。总裁决不变。
 
 ## 一、结论
 
@@ -98,7 +98,7 @@
 | `Pending` | 没有失步，但有 `Unsettled` | 还不能下结论 |
 | `Safe` | 没有失步，也没有 `Unsettled` | 需要判断的边界都已确定 |
 
-三者两两互斥（`state_apart`），也不可能都不成立（`state_some`）。
+三者两两互斥（`state_apart`），也不可能都不成立（`state_some`，双重否定形式，不是构造性的三选一）。
 
 **核心成立不能直接写作安全。** `safe_is` 证明 `Safe` ⇔ 核心成立，并且没有 `Unsettled`。`head8r_state` 是一份具体执行：核心成立，状态是 `Pending`，不是 `Safe`。
 
