@@ -24,7 +24,8 @@
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec HFUri HFWebTarget HFH2Push HFH2Control HFH2State HFH2EnvelopeSignals HFXH2Unit HFXH2Wire HFXH2Same HFXH2Free HFXH2Into HFXH2Ex TRFreeTwo TRFreeRun TRUnits TRUnits2 TRMade2 TRMade2Ex FSH2Local FSH2Conf FSH2Msg FSH2Use FSH2Resp FSH2Entry SKH2Duty.
 From FvHttp Require HFH2Fields HFH2Message HFH2Frames HFH2Examples.
-Import ListNotations.
+From Stdlib Require String.
+Import ListNotations String.StringSyntax.
 Local Open Scope nat_scope.
 Set Default Goal Selector "!".
 Local Abbreviation lims := (fun _ : endpoint => lim).
