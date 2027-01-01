@@ -3217,6 +3217,23 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `OuterSeenWit.never_strict`、`OuterSeenWit.seen_beside` | 发送不可能合法，响应方向没有失步，也没有未定 | 具体执行 |
 | `OuterWit.three_states`、`OuterWit.misled_wrong` | 与严格客户端并存的三种状态；客户端自己造成的归属违反 | 接口实例，不是程序记录 |
 
+## 后续上游连接、多次尝试与重试 DELTA-D2-B
+
+见 [`delta-d2-b.md`](delta-d2-b.md)。nginx 代理与 nginx 源站的函数模型，单个源站地址，重试指令取默认值；客户端可以发送任意字节；机制前提 `PoolView.Alone`。没有无失步的结论。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TryRule.default_again` | 再试一次，当且仅当用的是缓存连接、以 ERROR 失败，并且请求还没有开始发送或方法不是 `POST`、`LOCK`、`PATCH` | 源码判断的人工转写；默认配置、单个地址 |
+| `TryRule.rule_sound`、`TryRule.rule_full`、`TryRule.retry_only` | 模型的重试步骤与这条转写出的规则双向对应，没有别的步骤能重试 | 函数模型；不是程序与模型的行为等价（DELTA-O77） |
+| `TryBook.one_end`、`TryBook.end_says` | 每次尝试正在进行，或恰好有一种结束方式；每种结束方式的状态事实以后一直成立 | 代理的任意执行 |
+| `TryBook.tried_again`、`TryBook.all_but_last`、`TryBook.other_conn` | 后一次尝试只在前一次被放弃以后开始；各次在不同的连接上 | 同上 |
+| `TryBook.next_after_whole`、`TryBook.given_up` | 同一连接的下一次尝试只在响应读完以后；被放弃的尝试在用过的连接上，`POST` 等方法没有写出任何字节 | 同上 |
+| `TryFacts.attempt_lines`、`TryFacts.read_arrived` | 到达的是写出的前缀，写出的是请求的前缀；源站读完的请求已写完并到达 | 任意客户端的联合执行；后一项另需 `Sendable` |
+| `TryFacts.lost_still` | 尝试以读完响应以外的方式结束以后，代理一侧的连接状态永远不变 | 联合执行 |
+| `TryFacts.once_read_once` | `POST`、`LOCK`、`PATCH` 的请求至多有一次尝试被源站读完 | `Sendable` |
+| `TryFacts.source_attempt`、`TryFacts.given_up_no_source`、`TryFacts.ended_source` | 响应取自没有被放弃的那次尝试；其他各次都已放弃，不是任何响应的来源 | 函数模型的契约 |
+| `TryTwo.retry_beside` | `HEAD` 写完后连接失败并重试，两次都被源站读完；`POST` 未写出时失败并重试；与分块正文、413 拒绝在同一个执行中。长期回归实例 | 模型的具体执行 |
+
 ## HTTP 标准安全性 HS-IV-F（HS171–HS180）
 
 见 [`hs-iv-f-v1.md`](hs-iv-f-v1.md)。

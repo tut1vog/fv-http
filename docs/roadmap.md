@@ -250,6 +250,7 @@
 | 多客户端分块请求语义 DELTA-D1-B | 评审 A−（2027-01-01）。分块正文进入含拒绝与连接池的共同历史；客户端发送、代理读取、代理写出、源站读取四处分别可提取，已读完的请求互相对应；默认配置下上游请求总是定长；完整交换、未完前缀与连接复用在同一个实例中。余下 DELTA-O70、O71 | `implementations/pair/`、[`delta-d1-b.md`](delta-d1-b.md) |
 | 任意外部输入的整链语义 DELTA-D2-A | 评审 A−，D2-A-F01、F02 已整改（2027-01-01）。客户端可以发送任意字节，发送与接收规则分开；客户端自述、代理读取、上游尝试三种身份分别可提取，事实、没有与未知分开；DELTA-O71 的两项 P0 与 DELTA-O68 已关闭（均可达）；D1-B-F02、F03 的实例已补。余下 DELTA-O70、O71-C、O72-B | `implementations/pair/`、[`delta-d2-a.md`](delta-d2-a.md) |
 | 任意发送客户端的接口适用性 DELTA-O72-A | 评审 A（2027-01-01），已关闭。现有 SD 2.2 接口够用，不修改定义；只有客户端与代理的请求边界需要合法发送；任意发送的客户端与严格客户端可以在同一个执行中裁决；从联合执行的每个时刻读出连接；发送不合法而响应方向没有失步的实例。DELTA-O80 已裁决：按实际使用判定违反，责任归因另行报告。余下 DELTA-O72-B | `implementations/models/attribution/`、`implementations/whole/`、[`delta-o72-a.md`](delta-o72-a.md) |
+| 后续上游连接、多次尝试与重试 DELTA-D2-B | 评审 A−，D2-B-F01 已整改（2027-01-01）。多条上游连接上的尝试、结束方式、读写历史与响应来源可从同一个执行提取；默认基线的重试规则按源码人工转写，不可达的种类已登记；DELTA-O9 的执行语义部分关闭。余下 DELTA-O73、O70，以及 P0 的 DELTA-O74 至 O76（源站提前响应、不读完正文、挂起）与 O77（重试状态的过近似） | `implementations/pair/`、[`delta-d2-b.md`](delta-d2-b.md) |
 - **HS-IV-R 第一批（HS369–HS371）**：分帧条件对不变量与严格归属都不必要（`HSNeed.need_not_framings`）；性质只用到 `GotInv`；`GotInv` 的破坏面缩到归档步骤与答复步骤。见 [`hs-iv-r-need-v1.md`](hs-iv-r-need-v1.md)。
 - **HS-IV-R 第二批（HS372–HS374）**：`GotInv` 按序号拆分与合回；末尾序号无记录且未被走过时该条款为空；超时项正是这个形状。见 [`hs-iv-r-tail-v1.md`](hs-iv-r-tail-v1.md)。
 - **HS-IV-R 第三批**：判定「存在满足 `StrictAttrib` 却不满足完整 `MInvC` 的可达运行」为**是**（`HSStrong.strict_without_minvc`），并否定「运行上 `GotInv` 蕴涵 `MInvC`」（`gotinv_not_minvc`）；同时修正 HS-F170、HS-F171。见 [`hs-iv-r-strong-v1.md`](hs-iv-r-strong-v1.md)。
