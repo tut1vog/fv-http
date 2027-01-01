@@ -183,7 +183,7 @@ Proof.
   { intros Nb Op i r Er En. destruct (Un (ex_intro _ i (ex_intro _ r (conj Er En)))) as [(k & I)|(No & Cl)]; [exact (Nb k I)|rewrite (Op No) in Cl; discriminate Cl]. }
   destruct Hb as [(k & O & ->)|(No & ->)].
   - (* a client has it *)
-    assert (One : forall k', In_body c (q_tx (m_cl (w_px (h (S j))) k')) -> k' = k) by (intros k' I; exact (po_one _ _ _ (pool_all _ _ _ Rp) _ _ _ (body_on _ _ I) O)).
+    assert (One : forall k', In_body c (q_tx (m_cl (w_px (h (S j))) k')) -> k' = k) by (intros k' I; exact (po_one _ _ (pool_all _ _ _ Rp) _ _ _ (body_on _ _ I) O)).
     destruct (q_tx (m_cl (w_px (h (S j))) k)) as [x|] eqn:Ex; [|discriminate O]. unfold Place, X.tx_on in Pl. cbn in Pl. pose proof O as O'. cbn in O'.
     destruct (X.t_ph x) as [|k0 ca|k0 f d cl|k0 cl] eqn:Ph; cbn in Pl; [discriminate O'| | |]; injection O' as ->.
     + destruct Pl as (P1 & P2). left. split; [exact P2|]. split; [|lia]. apply Full; [|intros N; destruct (N k); rewrite Ex; exact O]. intros k' I. pose proof (One _ I) as ->. rewrite Ex in I. destruct I as (x' & f & d & cl & [= <-] & Q). congruence.

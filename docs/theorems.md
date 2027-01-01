@@ -3146,6 +3146,23 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `PoolWideWit.odd_strict` | 严格客户端推不出严格的上游请求 | 具体执行，模型配置的上游名字不是合法的 `Host` 值 |
 | `PoolSeenWit.two_joint`、`PoolTakenWit.two_taken` | 双客户端实例满足 `Fit`，两个请求属于 `(0, 0)`、`(1, 0)`；两个客户端使用的状态码首字节都从同一条上游连接复制 | 具体执行 |
 
+## 多个客户端的拒绝语义 DELTA-D1-A
+
+见 [`delta-d1-a.md`](delta-d1-a.md)。nginx 代理与 nginx 源站的函数模型，两者都可以拒绝请求；机制前提 `PoolView.Alone`。没有无失步的结论。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `RefuseWorld.phist_wide`、`RefuseWorld.step_kinds` | 旧执行原样嵌入；新模型的一步要么是旧步骤，要么是拒绝、丢弃或 HTTP/0.9 形式 | `PoolWorld.phist_w`；`RefuseWorld.phist_r` |
+| `PoolRefuse.unrefused` | 去掉拒绝后仍是原来代理模型的执行，连接、上游请求与所属客户端相同 | 没有请求以 HTTP/0.9 形式读完（`PoolRefuse.No_nine`） |
+| `PoolRefuse.refusal_apart`、`RefuseWorld.px_refusal`、`PoolRefuse.refused_for_good` | 代理拒绝给出一个完整的最终响应，没有上游来源，不影响连接与其他客户端；之后这个客户端不再得到连接与响应 | 拒绝的那一步 |
+| `RefuseWorld.or_refusal`、`RefuseWorld.or_refused_for_good` | 源站拒绝给出这条连接的最后一个响应，之后不再读入请求 | 同上 |
+| `RefuseWorld.or_refusal_of` | 被源站拒绝的是借出记录中同序号的那个客户端与请求 | 函数模型的契约、上游名字非空、`RefuseWorld.Passable`、`PoolRefuse.No_nine`，源站的请求不是 HTTP/0.9 形式 |
+| `PoolRefuse.wide_loans`、`PoolRefuse.wide_from`、`PoolRefuse.wide_once` | 含拒绝时，借出记录仍确定上游请求为谁发出；响应来自为同一请求借用的连接，不会给两次 | 含拒绝的代理执行 |
+| `RefuseWorld.made_known`、`RefuseWorld.made_one`、`RefuseWorld.made_for` | 每个最终响应恰好有一个产生者；来自连接的，是为同一请求的那次借用读到的 | `RefuseWorld.phist_r` 的每个时刻 |
+| `RefuseFacts.answered_one`、`RefuseFacts.answered_stays`、`RefuseFacts.not_yet` | 每个事务至多一个响应与一个产生者，以后不变；等待响应头部时没有产生者 | 同上 |
+| `RefuseFacts.gives_all`、`RefuseFacts.each_octet`、`RefuseFacts.refusal_own` | 写给客户端的每个字节都有来源说明；代理拒绝页的每个字节都是自产 | 同上；取材按函数模型定义 |
+| `RefuseTwo.beside_a_refusal`、`RefuseTwo.refused_by_origin` | 代理拒绝一个客户端，另一个客户端照常复用连接；源站在共享连接上拒绝，代理转发错误页并关闭连接 | 具体执行 |
+
 ## HTTP 标准安全性 HS-IV-F（HS171–HS180）
 
 见 [`hs-iv-f-v1.md`](hs-iv-f-v1.md)。
@@ -5398,6 +5415,10 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ## HTTP/1.1 直连的无失步保证 SK-Q7
 
 `SKH1Ends.formal_fine` 从合规推出连接上没有失步、两端计数一致，覆盖全部正式解释，只除去 S₀ 下仅达到 MUST 级的客户端；那一种由 `SKH1Duty.heard_straight` 承担。`SKH1Duty.slot_is` 与 `SKH1Duty.queue_files` 从两端各自的事件得到答案的序号与归档。`SKH1Duty.duty_safe` 是条件保证，`SKH1Duty.viol_exact` 给出失步的精确条件（客户端达到 SHOULD 级，或采用 S₂ 的任一正式解释），`SKH1Duty.make_safe` 是 S₂-生成下的形式。`SKH1Duty.no_any` 与 `SKH1Duty.no_server` 是执行层与服务器层的反例。`SKH1Duty.used_safe`、`SKH1Duty.used_pending` 与 `SKH1Duty.make_there` 说明条件不空。见[适用范围](sk-q7-t4.md)。
+
+## HTTP/2 直连的无失步保证 SK-Q7
+
+`SKH2Duty.never_pending` 与 `SKH2Duty.viol_stays` 说明合规的 HTTP/2 连接任何时刻都没有未定的边界，失步不会撤销。`SKH2Duty.said_heard` 从流状态规则推出服务器在读到请求之后才在它的流上发送。`SKH2Duty.filing_is` 与 `SKH2Duty.source_is` 把客户端与服务器的条件分解为协议规则与端点契约。`SKH2Duty.duty_safe` 是条件保证，绑定时机可以用 `Grounded2` 或 `SKH2Duty.prompt_safe` 的次序策略；`SKH2Duty.servers_safe` 是服务器层的形式。`SKH2Duty.viol_exact` 与 `SKH2Duty.viol_client` 给出失步的精确条件，`SKH2Duty.timing_needed` 与 `SKH2Duty.no_timing_server` 说明绑定时机条件在模型中不能去掉，`SKH2Duty.right_safe` 说明条件不空。见[适用范围](sk-q7-t15.md)。
 ### `theories/HSH3Why.v`
 
 `HSH3Why.answers_same_stream`、`HSH3Why.answers_request_first`、`HSH3Why.asked_by_needs_one_unit`、`HSH3Why.answers_from_any_request`、`HSH3Why.asked_by_without_done`、`HSH3Why.stray_from_any_unread`、`HSH3Why.fit_answers`、`HSH3Why.part_answers`、`HSH3Why.mix_answers_zero`、`HSH3Why.mix_answers_four`、`HSH3Why.cut_no_answer_zero`、`HSH3Why.cut_answers_four`。

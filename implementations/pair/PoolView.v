@@ -150,10 +150,17 @@ Inductive mrun : mst -> Prop :=
 | MRS s k p' : mrun s -> Pstep (as_one s k) p' -> Alone s k p' -> mrun (after s k p').
 
 (** ** What one client sees *)
+(** [Xr]: the executions that one client can see; they are [xrun] here, and
+    with refusals ([PoolRefuse]) there are more.  What is said of a step is the
+    step that the client sees; that it goes on to an execution is for [Xr]. *)
+Section VIEW.
+Variable Xr : pst -> Prop.
+Hypothesis Xg : forall s, Xr s -> Good host s.
+Definition may (s s' : pst) : Prop := s' = s \/ xstep s s'.
 Definition src_at (pl : list (nat * uconn)) (x : nat * option (nat * nat)) : nat * option (nat * nat) :=
   match x with (i, Some (v, m)) => match nth_error pl v with Some (c, b) => (i, Some (c, length (u_rd b) + m)) | None => (i, None) end | (i, None) => (i, None) end.
-Record Seen (cs : list uconn) (who : nat -> list nat) (k : nat) (q : cl) (vs : list uconn) (vt : option tx) (vr : list (nat * option (nat * nat))) (pl : list (nat * uconn)) : Prop := mkSeen {
-  se_run : xrun (P (q_n q) vs vt vr);
+Record SeenBy (cs : list uconn) (who : nat -> list nat) (k : nat) (q : cl) (vs : list uconn) (vt : option tx) (vr : list (nat * option (nat * nat))) (pl : list (nat * uconn)) : Prop := mkSeen {
+  se_run : Xr (P (q_n q) vs vt vr);
   se_len : length pl = length vs;
   se_tx : match tx_on (q_tx q) with None => vt = q_tx q | Some c => exists v b u, nth_error pl v = Some (c, b) /\ nth_error vs v = Some u /\ nth_error cs c = Some (sh b u) /\ vt = moved v (q_tx q) end;
   se_past : forall v c b u, nth_error pl v = Some (c, b) -> nth_error vs v = Some u -> exists w, nth_error cs c = Some w /\ UOn (sh b u) w;
@@ -179,10 +186,10 @@ Lemma who_same who k cs cs' c : asked_on cs' c = asked_on cs c -> who_next who k
 Proof. intros E. unfold who_next. rewrite E, Nat.sub_diag. apply app_nil_r. Qed.
 
 (** The client goes on with the connection that it has. *)
-Lemma goes_on cs who k q vs vt vr pl c v b u u' n' t' sr' vt' vr' : Seen cs who k q vs vt vr pl -> nth_error pl v = Some (c, b) -> nth_error vs v = Some u -> nth_error cs c = Some (sh b u) ->
-  UOn u u' -> u_att u' = u_att u -> xrun (P n' (setn v u' vs) vt' vr') -> match tx_on t' with None => vt' = t' | Some c' => c' = c /\ vt' = moved v t' end ->
+Lemma goes_on cs who k q vs vt vr pl c v b u u' n' t' sr' vt' vr' : SeenBy cs who k q vs vt vr pl -> nth_error pl v = Some (c, b) -> nth_error vs v = Some u -> nth_error cs c = Some (sh b u) ->
+  UOn u u' -> u_att u' = u_att u -> Xr (P n' (setn v u' vs) vt' vr') -> match tx_on t' with None => vt' = t' | Some c' => c' = c /\ vt' = moved v t' end ->
   (exists x, sr' = q_src q ++ map (src_at pl) x /\ vr' = vr ++ x /\ forall i w m, In (i, Some (w, m)) x -> w < length pl) ->
-  Seen (setn c (sh b u') cs) (who_next who k cs (setn c (sh b u') cs)) k (Cl n' t' sr') (setn v u' vs) vt' vr' pl.
+  SeenBy (setn c (sh b u') cs) (who_next who k cs (setn c (sh b u') cs)) k (Cl n' t' sr') (setn v u' vs) vt' vr' pl.
 Proof.
   intros [A1 A2 A3 A4 A5 A6 A7 A8] Pv Vv Cc On Sa R Tx (x & -> & -> & Rx).
   assert (Wh : forall j, who_next who k cs (setn c (sh b u') cs) j = who j) by (intros j; apply who_same, (asked_set _ _ _ _ Cc); cbn; now rewrite Sa).
@@ -202,12 +209,12 @@ Proof.
     + exists v0, b0, u0, i. rewrite setn_off by exact N. auto.
 Qed.
 (** It does something that is of no server connection. *)
-Lemma goes_aside cs who k q vs vt vr pl n' t' sr' vt' vr' : Seen cs who k q vs vt vr pl -> xrun (P n' vs vt' vr') ->
+Lemma goes_aside cs who k q vs vt vr pl n' t' sr' vt' vr' : SeenBy cs who k q vs vt vr pl -> xstep (P (q_n q) vs vt vr) (P n' vs vt' vr') ->
   match tx_on t' with None => vt' = t' | Some c => tx_on (q_tx q) = Some c /\ t' = q_tx q /\ vt' = vt end ->
   (exists x, sr' = q_src q ++ map (src_at pl) x /\ vr' = vr ++ x /\ forall i w m, In (i, Some (w, m)) x -> w < length pl) ->
-  Seen cs (who_next who k cs cs) k (Cl n' t' sr') vs vt' vr' pl.
+  may (P (q_n q) vs vt vr) (P n' vs vt' vr') /\ (Xr (P n' vs vt' vr') -> SeenBy cs (who_next who k cs cs) k (Cl n' t' sr') vs vt' vr' pl).
 Proof.
-  intros [A1 A2 A3 A4 A5 A6 A7 A8] R Tx (x & -> & -> & Rx). assert (Wh : forall j, who_next who k cs cs j = who j) by (intros j; now apply who_same).
+  intros [A1 A2 A3 A4 A5 A6 A7 A8] X Tx (x & -> & -> & Rx). split; [right; exact X|]. intros R. assert (Wh : forall j, who_next who k cs cs j = who j) by (intros j; now apply who_same).
   split; cbn [q_n q_tx q_src]; auto.
   - destruct (tx_on t') as [c'|]; [|exact Tx]. destruct Tx as (T1 & -> & ->). rewrite T1 in A3. exact A3.
   - now rewrite A5, map_app.
@@ -216,20 +223,21 @@ Proof.
   - intros c0 j. rewrite Wh. apply A8.
 Qed.
 (** Others go on, or it closes a connection that it does not use. *)
-Lemma stays cs cs' who who' k q vs vt vr pl : Seen cs who k q vs vt vr pl -> COn cs cs' -> (forall c, tx_on (q_tx q) = Some c -> nth_error cs' c = nth_error cs c) ->
-  (forall c j z, nth_error (who c) j = Some z -> nth_error (who' c) j = Some z) -> (forall c j, nth_error (who' c) j = Some k -> nth_error (who c) j = Some k) -> Seen cs' who' k q vs vt vr pl.
+Lemma stays cs cs' who who' k q vs vt vr pl : SeenBy cs who k q vs vt vr pl -> COn cs cs' -> (forall c, tx_on (q_tx q) = Some c -> nth_error cs' c = nth_error cs c) ->
+  (forall c j z, nth_error (who c) j = Some z -> nth_error (who' c) j = Some z) -> (forall c j, nth_error (who' c) j = Some k -> nth_error (who c) j = Some k) -> SeenBy cs' who' k q vs vt vr pl.
 Proof.
   intros [A1 A2 A3 A4 A5 A6 A7 A8] C H W1 W2. split; eauto.
   - destruct (tx_on (q_tx q)) as [c|]; [|exact A3]. destruct A3 as (v & b & u & X1 & X2 & X3 & X4). exists v, b, u. rewrite (H _ eq_refl). auto.
   - intros v c b u P V. destruct (A4 _ _ _ _ P V) as (w & X1 & X2). destruct (C _ _ X1) as (w' & X3 & X4). exists w'. split; [exact X3|exact (uon_trans _ _ _ X2 X4)].
 Qed.
 (** It takes a connection: a new one, or one that is there. *)
-Lemma takes cs cs' who k n no x sr vs vr pl c b ca : Seen cs who k (Cl n (Some (Tx no x 0 TWait)) sr) vs (Some (Tx no x 0 TWait)) vr pl ->
-  xrun (P n (vs ++ [asks uc0 no x]) (Some (Tx no x 0 (THead (length vs) ca))) vr) -> COn cs cs' -> nth_error cs' c = Some (sh b (asks uc0 no x)) ->
+Lemma takes cs cs' who k n no x sr vs vr pl c b ca : SeenBy cs who k (Cl n (Some (Tx no x 0 TWait)) sr) vs (Some (Tx no x 0 TWait)) vr pl ->
+  xstep (P n vs (Some (Tx no x 0 TWait)) vr) (P n (vs ++ [asks uc0 no x]) (Some (Tx no x 0 (THead (length vs) ca))) vr) -> COn cs cs' -> nth_error cs' c = Some (sh b (asks uc0 no x)) ->
   asked_on cs c = length (u_att b) -> length (who c) = asked_on cs c -> (forall j, j <> c -> asked_on cs' j = asked_on cs j) ->
-  Seen cs' (who_next who k cs cs') k (Cl n (Some (Tx no x 0 (THead c ca))) sr) (vs ++ [asks uc0 no x]) (Some (Tx no x 0 (THead (length vs) ca))) vr (pl ++ [(c, b)]).
+  may (P n vs (Some (Tx no x 0 TWait)) vr) (P n (vs ++ [asks uc0 no x]) (Some (Tx no x 0 (THead (length vs) ca))) vr) /\
+  (Xr (P n (vs ++ [asks uc0 no x]) (Some (Tx no x 0 (THead (length vs) ca))) vr) -> SeenBy cs' (who_next who k cs cs') k (Cl n (Some (Tx no x 0 (THead c ca))) sr) (vs ++ [asks uc0 no x]) (Some (Tx no x 0 (THead (length vs) ca))) vr (pl ++ [(c, b)])).
 Proof.
-  intros [A1 A2 A3 A4 A5 A6 A7 A8] R C Cc Eb Lw Oth. cbn [q_n q_tx q_src] in *.
+  intros [A1 A2 A3 A4 A5 A6 A7 A8] X C Cc Eb Lw Oth. split; [right; exact X|]. intros R. cbn [q_n q_tx q_src] in *.
   assert (Ac : asked_on cs' c = S (length (u_att b))) by (unfold asked_on; rewrite Cc; cbn; rewrite length_app; cbn; lia).
   assert (Wc : who_next who k cs cs' c = who c ++ [k]) by (unfold who_next; rewrite Ac, Eb; replace (S (length (u_att b)) - length (u_att b)) with 1 by lia; reflexivity).
   assert (Wo : forall j, j <> c -> who_next who k cs cs' j = who j) by (intros j N; apply who_same; auto).
@@ -259,29 +267,31 @@ Lemma moved_on v t c : tx_on t = Some c -> tx_on (moved v t) = Some v.
 Proof. destruct t as [[no x p [|k ca|k f c0 cl0|k cl0]]|]; cbn; congruence. Qed.
 
 (** A step on the connection that it has. *)
-Lemma held_step cs who k n t sr vs vt vr pl c v b u u' n' t' sr' vt' vr' : Seen cs who k (Cl n t sr) vs vt vr pl -> nth_error pl v = Some (c, b) -> nth_error vs v = Some u -> nth_error cs c = Some (sh b u) ->
+Lemma held_step cs who k n t sr vs vt vr pl c v b u u' n' t' sr' vt' vr' : SeenBy cs who k (Cl n t sr) vs vt vr pl -> nth_error pl v = Some (c, b) -> nth_error vs v = Some u -> nth_error cs c = Some (sh b u) ->
   Pstep (P n vs vt vr) (P n' (setn v u' vs) vt' vr') -> u_att u' = u_att u -> match tx_on t' with None => vt' = t' | Some c' => c' = c /\ vt' = moved v t' end ->
   (exists x, sr' = sr ++ map (src_at pl) x /\ vr' = vr ++ x /\ forall i w m, In (i, Some (w, m)) x -> w < length pl) ->
-  Seen (setn c (sh b u') cs) (who_next who k cs (setn c (sh b u') cs)) k (Cl n' t' sr') (setn v u' vs) vt' vr' pl.
+  may (P n vs vt vr) (P n' (setn v u' vs) vt' vr') /\ (Xr (P n' (setn v u' vs) vt' vr') -> SeenBy (setn c (sh b u') cs) (who_next who k cs (setn c (sh b u') cs)) k (Cl n' t' sr') (setn v u' vs) vt' vr' pl).
 Proof.
-  intros A Pv Vv Cc W Sa Tx X. destruct (pstep_onward _ _ _ _ W) as (_ & C & _). destruct (C _ _ Vv) as (w & Ew & On). cbn [p_cs] in Ew. rewrite (setn_at _ _ _ _ Vv) in Ew. injection Ew as <-.
-  refine (goes_on _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ A Pv Vv Cc On Sa _ Tx X). exact (XRS _ _ (se_run _ _ _ _ _ _ _ _ A) (XOne _ _ W)).
+  intros A Pv Vv Cc W Sa Tx X. split; [right; exact (XOne _ _ W)|]. intros R. destruct (pstep_onward _ _ _ _ W) as (_ & C & _). destruct (C _ _ Vv) as (w & Ew & On). cbn [p_cs] in Ew. rewrite (setn_at _ _ _ _ Vv) in Ew. injection Ew as <-.
+  exact (goes_on _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ A Pv Vv Cc On Sa R Tx X).
 Qed.
 Lemma no_src (pl : list (nat * uconn)) sr vr : exists x, sr = sr ++ map (src_at pl) x /\ vr = vr ++ x /\ forall i w m, In (i, Some (w, m)) x -> w < length pl.
 Proof. exists []. cbn. rewrite !app_nil_r. split; [reflexivity|]. split; [reflexivity|]. intros i w m []. Qed.
 Lemma own_src (pl : list (nat * uconn)) sr (vr : list (nat * option (nat * nat))) i : exists x, sr ++ [(i, None)] = sr ++ map (src_at pl) x /\ vr ++ [(i, None)] = vr ++ x /\ forall i w m, In (i, Some (w, m)) x -> w < length pl.
 Proof. exists [(i, None)]. split; [reflexivity|]. split; [reflexivity|]. intros j w m [E|[]]. discriminate E. Qed.
-Lemma good_on n vs vt vr v u x : xrun (P n vs vt vr) -> nth_error vs v = Some u -> vt = Some x -> tx_on vt = Some v -> On x u /\ u_att u <> [].
+Lemma good_on n vs vt vr v u x : Xr (P n vs vt vr) -> nth_error vs v = Some u -> vt = Some x -> tx_on vt = Some v -> On x u /\ u_att u <> [].
 Proof.
-  intros R V Ex O. destruct (run_good _ R) as ([I Ru _ _ _] & _). destruct (Ru _ _ V) as [A _]. split; [exact (proj1 (A _ Ex O))|]. destruct (iv_conn _ _ I _ _ V) as ((l & a & q & (E & _) & _) & _). rewrite E. now destruct l.
+  intros R V Ex O. destruct (Xg _ R) as [I Ru _ _ _]. destruct (Ru _ _ V) as [A _]. split; [exact (proj1 (A _ Ex O))|]. destruct (iv_conn _ _ I _ _ V) as ((l & a & q & (E & _) & _) & _). rewrite E. now destruct l.
 Qed.
 Lemma rest_rd u : u_att u <> [] -> AtRest u -> u_rd u <> [].
 Proof. intros N (F & _) E. unfold fors in F. rewrite E in F. cbn in F. destruct (u_att u); [congruence|discriminate F]. Qed.
 Lemma body_rd u : AtBody u -> u_rd u <> []. Proof. intros (_ & _ & l & r & E & _). rewrite E. now destruct l. Qed.
 
-(** IV1344 *)
-Lemma own_step cz who k q vs vt vr pl p' : Seen cz who k q vs vt vr pl -> Fits_ cz -> (forall c, length (who c) = asked_on cz c) -> Pstep (P (q_n q) cz (q_tx q) (q_src q)) p' ->
-  exists vs' vt' vr' pl', Seen (p_cs p') (who_next who k cz (p_cs p')) k (Cl (p_n p') (p_tx p') (p_src p')) vs' vt' vr' pl'.
+(** IV1344: what a client does on the shared connections is a step that it
+    sees as one of its own; or it is none, when it closes a connection that no
+    one has. *)
+Lemma view_step cz who k q vs vt vr pl p' : SeenBy cz who k q vs vt vr pl -> Fits_ cz -> (forall c, length (who c) = asked_on cz c) -> Pstep (P (q_n q) cz (q_tx q) (q_src q)) p' ->
+  exists vs' vt' vr' pl', may (P (q_n q) vs vt vr) (P (p_n p') vs' vt' vr') /\ (Xr (P (p_n p') vs' vt' vr') -> SeenBy (p_cs p') (who_next who k cz (p_cs p')) k (Cl (p_n p') (p_tx p') (p_src p')) vs' vt' vr' pl').
 Proof.
   intros A Fi Lw St. pose proof (se_run _ _ _ _ _ _ _ _ A) as R0. pose proof (se_tx _ _ _ _ _ _ _ _ A) as Ht. pose proof (se_src _ _ _ _ _ _ _ _ A) as Sr.
   assert (Lr : length (s_resp (q_n q)) = length (s_resp (q_n q))) by reflexivity.
@@ -289,15 +299,15 @@ Proof.
   assert (Hd : forall c, tx_on qt = Some c -> forall w, nth_error cz c = Some w -> exists v b u, nth_error pl v = Some (c, b) /\ nth_error vs v = Some u /\ w = sh b u /\ nth_error cz c = Some (sh b u) /\ vt = moved v qt /\ v < length pl).
   { intros c E w W. rewrite E in Ht. destruct Ht as (v & b & u & X1 & X2 & X3 & X4). exists v, b, u. repeat split; auto; [congruence|exact (nth_error_Some_lt _ _ _ X1)]. }
   destruct St; injection Ep as <- <- <- <-; cbn [p_n p_cs p_tx p_src].
-  - (* the client side *) exists vs, vt, vr, pl. refine (goes_aside _ _ _ _ _ _ _ _ _ _ _ _ _ A (XRS _ _ R0 (XOne _ _ (PSide cd host n n' vs vt vr H))) _ (no_src _ _ _)). cbn [q_tx]. destruct (tx_on t); auto.
-  - cbn in Ht. subst vt. eexists vs, None, _, pl. refine (goes_aside _ _ _ _ _ _ _ _ _ _ _ _ _ A (XRS _ _ R0 (XOne _ _ (POwn cd host n n' vs vr H))) _ (own_src _ _ _ _)); try reflexivity.
-  - cbn in Ht. subst vt. eexists vs, _, _, pl. refine (goes_aside _ _ _ _ _ _ _ _ _ _ _ _ _ A (XRS _ _ R0 (XOne _ _ (PStart cd host n vs vr o x H H0 H1 H2 H3 H4 H5))) _ (no_src _ _ _)); try reflexivity.
-  - (* a new connection *) cbn in Ht. subst vt. do 4 eexists. refine (takes _ _ _ _ _ _ _ _ _ _ _ (length cs) uc0 false A (XRS _ _ R0 (XOne _ _ (PConnect cd host n vs vr no x))) (con_app _ _) _ _ _ _).
+  - (* the client side *) exists vs, vt, vr, pl. refine (goes_aside _ _ _ _ _ _ _ _ _ _ _ _ _ A ((XOne _ _ (PSide cd host n n' vs vt vr H))) _ (no_src _ _ _)). cbn [q_tx]. destruct (tx_on t); auto.
+  - cbn in Ht. subst vt. eexists vs, None, _, pl. refine (goes_aside _ _ _ _ _ _ _ _ _ _ _ _ _ A ((XOne _ _ (POwn cd host n n' vs vr H))) _ (own_src _ _ _ _)); try reflexivity.
+  - cbn in Ht. subst vt. eexists vs, _, _, pl. refine (goes_aside _ _ _ _ _ _ _ _ _ _ _ _ _ A ((XOne _ _ (PStart cd host n vs vr o x H H0 H1 H2 H3 H4 H5))) _ (no_src _ _ _)); try reflexivity.
+  - (* a new connection *) cbn in Ht. subst vt. do 4 eexists. refine (takes _ _ _ _ _ _ _ _ _ _ _ (length cs) uc0 false A ((XOne _ _ (PConnect cd host n vs vr no x))) (con_app _ _) _ _ _ _).
     + cbn. rewrite nth_error_app2, Nat.sub_diag by lia. reflexivity.
     + unfold asked_on. destruct (nth_error cs (length cs)) eqn:Q; [apply nth_error_Some_lt in Q; lia|reflexivity].
     + apply Lw.
     + intros j N. unfold asked_on. destruct (Nat.lt_ge_cases j (length cs)) as [L|L]; [now rewrite nth_error_app1 by exact L|]. rewrite (proj2 (nth_error_None cs j) L), (proj2 (nth_error_None (cs ++ [asks uc0 no x]) j)); [reflexivity|rewrite length_app; cbn; lia].
-  - (* one that is there *) cbn in Ht. subst vt. pose proof (sh_ask u no x H1 (Fi _ _ H) H0) as Es. rewrite Es. do 4 eexists. refine (takes _ _ _ _ _ _ _ _ _ _ _ k0 u true A (XRS _ _ R0 (XCached n vs vr no x)) _ (setn_at _ _ _ _ H) _ (Lw _) _).
+  - (* one that is there *) cbn in Ht. subst vt. pose proof (sh_ask u no x H1 (Fi _ _ H) H0) as Es. rewrite Es. do 4 eexists. refine (takes _ _ _ _ _ _ _ _ _ _ _ k0 u true A ((XCached n vs vr no x)) _ (setn_at _ _ _ _ H) _ (Lw _) _).
     + rewrite <- Es. exact (proj1 (proj2 (pstep_onward _ _ _ _ St0))).
     + unfold asked_on. now rewrite H.
     + intros j N. unfold asked_on. now rewrite setn_off by exact N.
@@ -327,12 +337,12 @@ Proof.
   - destruct (Hd _ eq_refl _ H) as (v & b & w & Pv & Vv & -> & Cc & -> & Lv). do 3 eexists. exists pl. rewrite sh_closed.
     refine (held_step _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ A Pv Vv Cc (PCut cd host n n' vs vr no x p v f c cl0 w Vv H0) eq_refl _ (no_src _ _ _)); try reflexivity.
   - (* kept *) destruct (Hd _ eq_refl _ H) as (v & b & w & Pv & Vv & -> & Cc & -> & Lv). rewrite sh_there in *. do 3 eexists. exists pl.
-    refine (goes_aside _ _ _ _ _ _ _ _ _ _ _ _ _ A (XRS _ _ R0 (XOne _ _ (PKeep cd host n vs vr no x v w Vv H0))) _ (no_src _ _ _)); try reflexivity.
+    refine (goes_aside _ _ _ _ _ _ _ _ _ _ _ _ _ A ((XOne _ _ (PKeep cd host n vs vr no x v w Vv H0))) _ (no_src _ _ _)); try reflexivity.
   - destruct (Hd _ eq_refl _ H) as (v & b & w & Pv & Vv & -> & Cc & -> & Lv). destruct (good_on _ _ _ _ _ _ _ R0 Vv eq_refl eq_refl) as (Ob & Na). do 3 eexists. exists pl. rewrite sh_emptied.
     refine (held_step _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ A Pv Vv Cc (PLeave cd host n vs vr no x v w Vv (sh_bare _ _ Na (rest_rd _ Na Ob) H0)) eq_refl _ (no_src _ _ _)); try reflexivity.
   - destruct (Hd _ eq_refl _ H) as (v & b & w & Pv & Vv & -> & Cc & -> & Lv). do 3 eexists. exists pl. rewrite sh_closed.
     refine (held_step _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ A Pv Vv Cc (PClose cd host n vs vr no x p v w cl0 Vv) eq_refl _ (no_src _ _ _)); try reflexivity.
-  - (* one that is idle, of anyone *) exists vs, vt, vr, pl. refine (stays _ _ _ _ _ _ _ _ _ _ A (proj1 (proj2 (pstep_onward _ _ _ _ St0))) _ _ _); cbn [q_tx p_cs].
+  - (* one that is idle, of anyone *) exists vs, vt, vr, pl. split; [left; reflexivity|]. intros _. refine (stays _ _ _ _ _ _ _ _ _ _ A (proj1 (proj2 (pstep_onward _ _ _ _ St0))) _ _ _); cbn [q_tx p_cs].
     + intros c E. apply setn_off. intros ->. exact (H E).
     + intros c j z E. rewrite who_same; [exact E|]. now apply (asked_set _ _ u).
     + intros c j E. rewrite who_same in E; [exact E|]. now apply (asked_set _ _ u).
@@ -340,56 +350,109 @@ Proof.
     refine (held_step _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ A Pv Vv Cc (PRetry cd host n vs vr no x p v w m Vv H0 H1) eq_refl _ (no_src _ _ _)); try reflexivity.
   - destruct (Hd _ eq_refl _ H) as (v & b & w & Pv & Vv & -> & Cc & -> & Lv). do 3 eexists. exists pl. rewrite sh_closed.
     refine (held_step _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ A Pv Vv Cc (PFail cd host n n' vs vr no x p v ca w Vv H0) eq_refl _ (own_src _ _ _ _)); try reflexivity.
-  - cbn in Ht. subst vt. do 3 eexists. exists pl. refine (goes_aside _ _ _ _ _ _ _ _ _ _ _ _ _ A (XRS _ _ R0 (XOne _ _ (PNone cd host n n' vs vr no x p H))) _ (own_src _ _ _ _)); try reflexivity.
+  - cbn in Ht. subst vt. do 3 eexists. exists pl. refine (goes_aside _ _ _ _ _ _ _ _ _ _ _ _ _ A ((XOne _ _ (PNone cd host n n' vs vr no x p H))) _ (own_src _ _ _ _)); try reflexivity.
   - (* the client is gone *) assert (V : exists t', vt = Some t' /\ forall v, tx_on (Some t') = Some v -> exists u, nth_error vs v = Some u /\ u_open u = false).
     { destruct (tx_on (Some t)) as [c|] eqn:O; [|exists t; split; [exact Ht|intros v E; congruence]]. destruct (H0 _ eq_refl) as (z & Ez & Oz). destruct (Hd _ eq_refl _ Ez) as (v & b & w & Pv & Vv & -> & Cc & -> & Lv). eexists. split; [reflexivity|]. intros v' E. rewrite (moved_on _ _ _ O : tx_on (Some _) = _) in E. injection E as <-. exists w. auto. }
-    destruct V as (t' & -> & V). do 3 eexists. exists pl. refine (goes_aside _ _ _ _ _ _ _ _ _ _ _ _ _ A (XRS _ _ R0 (XOne _ _ (PAbort cd host n vs vr t' H V))) _ (no_src _ _ _)); try reflexivity.
+    destruct V as (t' & -> & V). do 3 eexists. exists pl. refine (goes_aside _ _ _ _ _ _ _ _ _ _ _ _ _ A ((XOne _ _ (PAbort cd host n vs vr t' H V))) _ (no_src _ _ _)); try reflexivity.
   - destruct (Hd _ H0 _ H1) as (v & b & w & Pv & Vv & -> & Cc & -> & Lv). do 3 eexists. exists pl. rewrite sh_closed.
     refine (held_step _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ A Pv Vv Cc (PDrop cd host n vs vr _ v w H (moved_on _ _ _ H0) Vv) eq_refl _ (no_src _ _ _)). rewrite H0. auto.
 Qed.
 
 (** ** All of them *)
-Record Pooled (s : mst) : Prop := mkPooled {
+Record PooledBy (s : mst) : Prop := mkPooled {
   po_fits : Fits_ (m_cs s);
   po_who : forall c, length (m_who s c) = asked_on (m_cs s) c;
   po_one : forall k k' c, tx_on (q_tx (m_cl s k)) = Some c -> tx_on (q_tx (m_cl s k')) = Some c -> k = k';
-  po_seen : forall k, exists vs vt vr pl, Seen (m_cs s) (m_who s) k (m_cl s k) vs vt vr pl }.
+  po_seen : forall k, exists vs vt vr pl, SeenBy (m_cs s) (m_who s) k (m_cl s k) vs vt vr pl }.
 Lemma asked_more cs cs' c : COn cs cs' -> asked_on cs c <= asked_on cs' c.
 Proof. intros C. unfold asked_on. destruct (nth_error cs c) as [u|] eqn:E; [|lia]. destruct (C _ _ E) as (u' & -> & O). exact (more_len _ _ (uo_att _ _ O)). Qed.
-Lemma pool_start : Pooled m0.
+Hypothesis X0 : Xr p0.
+Lemma by_start : PooledBy m0.
 Proof.
   split; cbn.
   - intros [|k] u E; discriminate E.
   - intros c. now destruct c.
   - discriminate.
-  - intros k. exists [], None, [], []. split; cbn; auto; try (intros [|v]; discriminate); try (intros i v m []); try constructor. intros c [|j]; discriminate.
+  - intros k. exists [], None, [], []. split; cbn; auto; try (intros [|v]; discriminate); try (intros i v m []); try exact X0. intros c [|j]; discriminate.
 Qed.
-Lemma pool_step s k p' : Pooled s -> Pstep (as_one s k) p' -> Alone s k p' -> Pooled (after s k p').
+(** One client makes a step: it sees one of its own, and the others go on. *)
+Lemma by_step s k p' : PooledBy s -> COn (m_cs s) (p_cs p') -> Fits_ (p_cs p') -> Alone s k p' ->
+  (forall vs vt vr pl, SeenBy (m_cs s) (m_who s) k (m_cl s k) vs vt vr pl -> exists vs' vt' vr' pl', SeenBy (p_cs p') (who_next (m_who s) k (m_cs s) (p_cs p')) k (Cl (p_n p') (p_tx p') (p_src p')) vs' vt' vr' pl') -> PooledBy (after s k p').
 Proof.
-  intros [F W O Se] S Al. pose proof (pstep_onward _ _ _ _ S) as (_ & C & _). cbn [as_one p_cs] in C.
-  split; cbn [after m_cs m_who m_cl].
-  - exact (fits_step _ _ S F).
+  intros [F W O Se] C F' Al St. split; cbn [after m_cs m_who m_cl].
+  - exact F'.
   - intros c. rewrite length_app, repeat_length, W. pose proof (asked_more _ _ c C). lia.
   - intros k1 k2 c. destruct (Nat.eqb_spec k1 k) as [->|N1], (Nat.eqb_spec k2 k) as [->|N2]; cbn [q_tx]; auto.
     + intros T1 T2. destruct (proj2 (Al _ _ N2 T2) T1).
     + intros T1 T2. destruct (proj2 (Al _ _ N1 T1) T2).
     + apply O.
   - intros k1. destruct (Se k1) as (vs & vt & vr & pl & A). destruct (Nat.eqb_spec k1 k) as [->|N].
-    + exact (own_step _ _ _ _ _ _ _ _ _ A F W S).
+    + exact (St _ _ _ _ A).
     + exists vs, vt, vr, pl. refine (stays _ _ _ _ _ _ _ _ _ _ A C _ _ _).
       * intros c T. exact (proj1 (Al _ _ N T)).
       * intros c j z E. rewrite nth_error_app1; [exact E|exact (nth_error_Some_lt _ _ _ E)].
       * intros c j E. destruct (Nat.lt_ge_cases j (length (m_who s c))) as [L|L]; [now rewrite nth_error_app1 in E by exact L|]. rewrite nth_error_app2 in E by exact L. apply nth_error_In, repeat_spec in E. congruence.
 Qed.
+
+(** ** Whose request, whose response *)
+(** One request has one final answer, behind a refusal too. *)
+Lemma good_place s i i' e e' : Good host s -> FE (p_n s) i e -> FE (p_n s) i' e' -> e_no e = e_no e' -> i = i'.
+Proof. intros G. destruct (go_turns _ _ G) as [T|(_ & _ & T)]; [exact (place_unique _ _ _ _ _ T)|exact (place_one _ _ _ _ _ _ T)]. Qed.
+Lemma by_source s k i c m : PooledBy s -> In (i, Some (c, m)) (q_src (m_cl s k)) -> exists w r a e,
+  nth_error (m_cs s) c = Some w /\ nth_error (u_rd w) m = Some r /\ r_fin r = true /\ nth_error (u_att w) (r_for r) = Some a /\
+  nth_error (m_who s c) (r_for r) = Some k /\ nth_error (s_resp (q_n (m_cl s k))) i = Some e /\ a_no a = e_no e /\ Asked host (q_n (m_cl s k)) (a_no a) (a_text a).
+Proof.
+  intros R I. destruct (po_seen _ R k) as (vs & vt & vr & pl & A). pose proof (Xg _ (se_run _ _ _ _ _ _ _ _ A)) as G. rewrite (se_src _ _ _ _ _ _ _ _ A) in I. apply in_map_iff in I as ([i0 [[v m0]|]] & E & I); [|discriminate E]. cbn in E.
+  pose proof (se_rng _ _ _ _ _ _ _ _ A _ _ _ I) as L. apply nth_error_Some in L. destruct (nth_error pl v) as [[c0 b]|] eqn:Pv; [|congruence]. injection E as -> -> <-.
+  destruct (iv_src _ _ (go_inv _ _ G) _ _ _ I) as (e & u & r & a & E1 & E2 & E3 & E4 & E5). cbn [p_n p_cs] in *. destruct (so_of _ _ _ (go_src _ _ G) _ _ _ I) as (_ & r' & _ & ((u' & U1 & U2) & U3) & _). cbn [p_cs] in U1. assert (r' = r) as -> by congruence.
+  destruct (se_past _ _ _ _ _ _ _ _ A _ _ _ _ Pv E2) as (w & W1 & W2).
+  assert (Rm : nth_error (u_rd (sh b u)) (length (u_rd b) + m0) = Some (sh_rd b r)) by (cbn; rewrite nth_error_app2 by lia; replace (length (u_rd b) + m0 - length (u_rd b)) with m0 by lia; rewrite nth_error_map, E3; reflexivity).
+  assert (Am : nth_error (u_att (sh b u)) (r_for (sh_rd b r)) = Some (sh_att b a)) by (cbn; rewrite nth_error_app2 by lia; replace (length (u_att b) + r_for r - length (u_att b)) with (r_for r) by lia; rewrite nth_error_map, E4; reflexivity).
+  destruct (uo_rd _ _ W2 _ _ Rm) as (r1 & R1 & (_ & X2 & X3 & _)). exists w, r1, (sh_att b a), e. rewrite X3. cbn [r_fin sh_rd a_no a_text sh_att] in *.
+  split; [exact W1|]. split; [exact R1|]. split; [congruence|]. split; [exact (more_nth _ _ _ _ (uo_att _ _ W2) Am)|]. split; [exact (se_who _ _ _ _ _ _ _ _ A _ _ _ _ _ Pv E2 (nth_error_Some_lt _ _ _ E4))|]. split; [exact E1|]. split; [exact E5|].
+  exact (proj1 (proj2 (iv_conn _ _ (go_inv _ _ G) _ _ E2) _ _ E4)).
+Qed.
+Lemma by_request s c w j a : PooledBy s -> nth_error (m_cs s) c = Some w -> nth_error (u_att w) j = Some a -> exists k, nth_error (m_who s c) j = Some k /\ Asked host (q_n (m_cl s k)) (a_no a) (a_text a).
+Proof.
+  intros R W Aj. pose proof R as Po. assert (L : j < length (m_who s c)) by (rewrite (po_who _ Po); unfold asked_on; rewrite W; exact (nth_error_Some_lt _ _ _ Aj)).
+  destruct (nth_error (m_who s c) j) as [k|] eqn:E; [|apply nth_error_Some in E; [contradiction|exact L]]. exists k. split; [reflexivity|]. destruct (po_seen _ R k) as (vs & vt & vr & pl & A). pose proof (Xg _ (se_run _ _ _ _ _ _ _ _ A)) as G.
+  destruct (se_own _ _ _ _ _ _ _ _ A _ _ E) as (v & b & u & i & Pv & Vv & Li & ->). destruct (se_past _ _ _ _ _ _ _ _ A _ _ _ _ Pv Vv) as (w' & W1 & W2). assert (w' = w) as -> by congruence.
+  apply nth_error_Some in Li. destruct (nth_error (u_att u) i) as [a0|] eqn:E0; [|congruence]. assert (Am : nth_error (u_att (sh b u)) (length (u_att b) + i) = Some (sh_att b a0)) by (cbn; rewrite nth_error_app2 by lia; replace (length (u_att b) + i - length (u_att b)) with i by lia; rewrite nth_error_map, E0; reflexivity).
+  apply (more_nth _ _ _ _ (uo_att _ _ W2)) in Am. assert (a = sh_att b a0) as -> by congruence. exact (proj1 (proj2 (iv_conn _ _ (go_inv _ _ G) _ _ Vv) _ _ E0)).
+Qed.
+Lemma by_once s k i k' i' c m : PooledBy s -> In (i, Some (c, m)) (q_src (m_cl s k)) -> In (i', Some (c, m)) (q_src (m_cl s k')) -> k = k' /\ i = i'.
+Proof.
+  intros R I I'. destruct (by_source _ _ _ _ _ R I) as (w & r & a & e & W & Rm & _ & Am & Wh & Er & Ea & _). destruct (by_source _ _ _ _ _ R I') as (w' & r' & a' & e' & W' & Rm' & _ & Am' & Wh' & Er' & Ea' & _).
+  assert (w' = w) as -> by congruence. assert (r' = r) as -> by congruence. assert (k' = k) as -> by congruence. split; [reflexivity|]. assert (a' = a) as -> by congruence.
+  assert (Fe : forall j d, In (j, d) (q_src (m_cl s k)) -> forall x, nth_error (s_resp (q_n (m_cl s k))) j = Some x -> e_final x = true).
+  { intros j d J x Ex. destruct (po_seen _ R k) as (vs & vt & vr & pl & A). pose proof (Xg _ (se_run _ _ _ _ _ _ _ _ A)) as G. rewrite (se_src _ _ _ _ _ _ _ _ A) in J. apply in_map_iff in J as ([j0 o] & E & J). assert (j0 = j) as -> by (destruct o as [[v m1]|]; cbn in E; [destruct (nth_error pl v) as [[? ?]|]|]; congruence).
+    destruct o as [[v m1]|]; [destruct (so_of _ _ _ (go_src _ _ G) _ _ _ J) as (x' & _ & (X1 & X2) & _)|destruct (so_own _ _ _ (go_src _ _ G) _ J) as (x' & (X1 & X2) & _)]; cbn in X1; congruence. }
+  destruct (po_seen _ R k) as (vs & vt & vr & pl & A). apply (good_place _ _ _ e e' (Xg _ (se_run _ _ _ _ _ _ _ _ A))); [split; [exact Er|exact (Fe _ _ I _ Er)]|split; [exact Er'|exact (Fe _ _ I' _ Er')]|congruence].
+Qed.
+End VIEW.
+
+(** ** The executions without refusals *)
+Definition Seen := SeenBy xrun.
+Definition Pooled := PooledBy xrun.
+Lemma xrun_good s : xrun s -> Good host s. Proof. intros R. exact (proj1 (run_good _ R)). Qed.
+Lemma own_step cz who k q vs vt vr pl p' : Seen cz who k q vs vt vr pl -> Fits_ cz -> (forall c, length (who c) = asked_on cz c) -> Pstep (P (q_n q) cz (q_tx q) (q_src q)) p' ->
+  exists vs' vt' vr' pl', Seen (p_cs p') (who_next who k cz (p_cs p')) k (Cl (p_n p') (p_tx p') (p_src p')) vs' vt' vr' pl'.
+Proof.
+  intros A F W S. destruct (view_step _ xrun_good _ _ _ _ _ _ _ _ _ A F W S) as (vs' & vt' & vr' & pl' & M & B). exists vs', vt', vr', pl'. apply B. pose proof (se_run _ _ _ _ _ _ _ _ _ A) as R. destruct M as [->|M]; [exact R|exact (XRS _ _ R M)].
+Qed.
+Lemma pool_step s k p' : Pooled s -> Pstep (as_one s k) p' -> Alone s k p' -> Pooled (after s k p').
+Proof.
+  intros Po S Al. pose proof Po as [F W _ _]. apply by_step; [exact Po|exact (proj1 (proj2 (pstep_onward _ _ _ _ S)))|exact (fits_step _ _ S F)|exact Al|]. intros vs vt vr pl A. exact (own_step _ _ _ _ _ _ _ _ _ A F W S).
+Qed.
 (** IV1345 *)
 Theorem pool_all s : mrun s -> Pooled s.
-Proof. induction 1 as [|s k p' R IH S A]; [exact pool_start|exact (pool_step _ _ _ IH S A)]. Qed.
+Proof. induction 1 as [|s k p' R IH S A]; [exact (by_start _ XR0)|exact (pool_step _ _ _ IH S A)]. Qed.
 (** IV1346: a client sees a proxy that it has for itself.  [xrun] is an
     execution with one client; its side, what it was answered and what its
     transaction has written are the same. *)
 Theorem pool_seen s k : mrun s -> exists vs vt vr pl, Seen (m_cs s) (m_who s) k (m_cl s k) vs vt vr pl /\ xrun (P (q_n (m_cl s k)) vs vt vr) /\ Good host (P (q_n (m_cl s k)) vs vt vr) /\ Turns (q_n (m_cl s k)).
 Proof.
-  intros R. destruct (po_seen _ (pool_all _ R) k) as (vs & vt & vr & pl & A). exists vs, vt, vr, pl. pose proof (se_run _ _ _ _ _ _ _ _ A) as X. destruct (run_good _ X) as (G & T). auto.
+  intros R. destruct (po_seen _ _ (pool_all _ R) k) as (vs & vt & vr & pl & A). exists vs, vt, vr, pl. pose proof (se_run _ _ _ _ _ _ _ _ _ A) as X. destruct (run_good _ X) as (G & T). auto.
 Qed.
 (** The other way: with one client this is the model that there was. *)
 Theorem pool_one_client p : prun cd host p -> exists s, mrun s /\ as_one s 0 = p /\ forall k, k <> 0 -> m_cl s k = Cl s0 None [].
@@ -407,36 +470,13 @@ Qed.
 Theorem pool_source s k i c m : mrun s -> In (i, Some (c, m)) (q_src (m_cl s k)) -> exists w r a e,
   nth_error (m_cs s) c = Some w /\ nth_error (u_rd w) m = Some r /\ r_fin r = true /\ nth_error (u_att w) (r_for r) = Some a /\
   nth_error (m_who s c) (r_for r) = Some k /\ nth_error (s_resp (q_n (m_cl s k))) i = Some e /\ a_no a = e_no e /\ Asked host (q_n (m_cl s k)) (a_no a) (a_text a).
-Proof.
-  intros R I. destruct (pool_seen s k R) as (vs & vt & vr & pl & A & _ & G & _). rewrite (se_src _ _ _ _ _ _ _ _ A) in I. apply in_map_iff in I as ([i0 [[v m0]|]] & E & I); [|discriminate E]. cbn in E.
-  pose proof (se_rng _ _ _ _ _ _ _ _ A _ _ _ I) as L. apply nth_error_Some in L. destruct (nth_error pl v) as [[c0 b]|] eqn:Pv; [|congruence]. injection E as -> -> <-.
-  destruct (iv_src _ _ (go_inv _ _ G) _ _ _ I) as (e & u & r & a & E1 & E2 & E3 & E4 & E5). cbn [p_n p_cs] in *. destruct (so_of _ _ _ (go_src _ _ G) _ _ _ I) as (_ & r' & _ & ((u' & U1 & U2) & U3) & _). cbn [p_cs] in U1. assert (r' = r) as -> by congruence.
-  destruct (se_past _ _ _ _ _ _ _ _ A _ _ _ _ Pv E2) as (w & W1 & W2).
-  assert (Rm : nth_error (u_rd (sh b u)) (length (u_rd b) + m0) = Some (sh_rd b r)) by (cbn; rewrite nth_error_app2 by lia; replace (length (u_rd b) + m0 - length (u_rd b)) with m0 by lia; rewrite nth_error_map, E3; reflexivity).
-  assert (Am : nth_error (u_att (sh b u)) (r_for (sh_rd b r)) = Some (sh_att b a)) by (cbn; rewrite nth_error_app2 by lia; replace (length (u_att b) + r_for r - length (u_att b)) with (r_for r) by lia; rewrite nth_error_map, E4; reflexivity).
-  destruct (uo_rd _ _ W2 _ _ Rm) as (r1 & R1 & (_ & X2 & X3 & _)). exists w, r1, (sh_att b a), e. rewrite X3. cbn [r_fin sh_rd a_no a_text sh_att] in *.
-  split; [exact W1|]. split; [exact R1|]. split; [congruence|]. split; [exact (more_nth _ _ _ _ (uo_att _ _ W2) Am)|]. split; [exact (se_who _ _ _ _ _ _ _ _ A _ _ _ _ _ Pv E2 (nth_error_Some_lt _ _ _ E4))|]. split; [exact E1|]. split; [exact E5|].
-  exact (proj1 (proj2 (iv_conn _ _ (go_inv _ _ G) _ _ E2) _ _ E4)).
-Qed.
+Proof. intros R. exact (by_source _ xrun_good _ _ _ _ _ (pool_all _ R)). Qed.
 (** IV1348: every request on a connection was sent for a client, and is what
     the writer makes of the request that this client sent. *)
 Theorem pool_request s c w j a : mrun s -> nth_error (m_cs s) c = Some w -> nth_error (u_att w) j = Some a -> exists k, nth_error (m_who s c) j = Some k /\ Asked host (q_n (m_cl s k)) (a_no a) (a_text a).
-Proof.
-  intros R W Aj. pose proof (pool_all _ R) as Po. assert (L : j < length (m_who s c)) by (rewrite (po_who _ Po); unfold asked_on; rewrite W; exact (nth_error_Some_lt _ _ _ Aj)).
-  destruct (nth_error (m_who s c) j) as [k|] eqn:E; [|apply nth_error_Some in E; [contradiction|exact L]]. exists k. split; [reflexivity|]. destruct (pool_seen s k R) as (vs & vt & vr & pl & A & _ & G & _).
-  destruct (se_own _ _ _ _ _ _ _ _ A _ _ E) as (v & b & u & i & Pv & Vv & Li & ->). destruct (se_past _ _ _ _ _ _ _ _ A _ _ _ _ Pv Vv) as (w' & W1 & W2). assert (w' = w) as -> by congruence.
-  apply nth_error_Some in Li. destruct (nth_error (u_att u) i) as [a0|] eqn:E0; [|congruence]. assert (Am : nth_error (u_att (sh b u)) (length (u_att b) + i) = Some (sh_att b a0)) by (cbn; rewrite nth_error_app2 by lia; replace (length (u_att b) + i - length (u_att b)) with i by lia; rewrite nth_error_map, E0; reflexivity).
-  apply (more_nth _ _ _ _ (uo_att _ _ W2)) in Am. assert (a = sh_att b a0) as -> by congruence. exact (proj1 (proj2 (iv_conn _ _ (go_inv _ _ G) _ _ Vv) _ _ E0)).
-Qed.
+Proof. intros R. exact (by_request _ xrun_good _ _ _ _ _ (pool_all _ R)). Qed.
 (** IV1349: no response of the server is given twice, not to one client and not
     to two. *)
 Theorem pool_once s k i k' i' c m : mrun s -> In (i, Some (c, m)) (q_src (m_cl s k)) -> In (i', Some (c, m)) (q_src (m_cl s k')) -> k = k' /\ i = i'.
-Proof.
-  intros R I I'. destruct (pool_source _ _ _ _ _ R I) as (w & r & a & e & W & Rm & _ & Am & Wh & Er & Ea & _). destruct (pool_source _ _ _ _ _ R I') as (w' & r' & a' & e' & W' & Rm' & _ & Am' & Wh' & Er' & Ea' & _).
-  assert (w' = w) as -> by congruence. assert (r' = r) as -> by congruence. assert (k' = k) as -> by congruence. split; [reflexivity|]. assert (a' = a) as -> by congruence.
-  assert (Fe : forall j d, In (j, d) (q_src (m_cl s k)) -> forall x, nth_error (s_resp (q_n (m_cl s k))) j = Some x -> e_final x = true).
-  { intros j d J x Ex. destruct (pool_seen s k R) as (vs & vt & vr & pl & A & _ & G & _). rewrite (se_src _ _ _ _ _ _ _ _ A) in J. apply in_map_iff in J as ([j0 o] & E & J). assert (j0 = j) as -> by (destruct o as [[v m1]|]; cbn in E; [destruct (nth_error pl v) as [[? ?]|]|]; congruence).
-    destruct o as [[v m1]|]; [destruct (so_of _ _ _ (go_src _ _ G) _ _ _ J) as (x' & _ & (X1 & X2) & _)|destruct (so_own _ _ _ (go_src _ _ G) _ J) as (x' & (X1 & X2) & _)]; cbn in X1; congruence. }
-  destruct (pool_seen s k R) as (vs & vt & vr & pl & _ & _ & _ & T). apply (place_unique _ _ _ e e' T); [split; [exact Er|exact (Fe _ _ I _ Er)]|split; [exact Er'|exact (Fe _ _ I' _ Er')]|congruence].
-Qed.
+Proof. intros R. exact (by_once _ xrun_good _ _ _ _ _ _ _ (pool_all _ R)). Qed.
 End PROXY.

@@ -186,7 +186,7 @@ Proof.
     destruct (row_at cc cd1 cd2 hostv Ct1 Ct2 Nh Exp h M H Do c j v m r J Ev Er) as ((_ & _ & _ & Fo & _) & e & Ee & (No & _ & _ & a & q0 & _ & Na & _)). destruct (got_there h c j v m r Ev Er) as (gr & G & _). rewrite Fo. split.
     + apply C9. exists j, m, (X.r_beg r), (XO.rd_to v r), gr, (X.r_fin r), e. auto 8.
     + apply C5. pose proof (more_nth _ _ _ _ (tw_later cc cd1 cd2 hostv h M H c j M J (le_n M)) Na) as Na'. rewrite <- (Forall2_length (proj1 Au)). apply nth_error_Some. congruence.
-  - intros q y Lq'. apply C7. pose proof (po_fits _ _ _ (pool_all _ _ _ (W.ba_px _ _ _ _ (Ba M (le_n M)))) _ _ Eu) as Ft. destruct (W.ba_got _ _ _ _ (Ba M (le_n M)) _ _ Eu) as (z & Ez). apply (f_equal (@length Z)) in Ez. unfold D.octz in Ez. rewrite length_map, length_app in Ez. lia.
+  - intros q y Lq'. apply C7. pose proof (po_fits _ _ (pool_all _ _ _ (W.ba_px _ _ _ _ (Ba M (le_n M)))) _ _ Eu) as Ft. destruct (W.ba_got _ _ _ _ (Ba M (le_n M)) _ _ Eu) as (z & Ez). apply (f_equal (@length Z)) in Ez. unfold D.octz in Ez. rewrite length_map, length_app in Ez. lia.
 Qed.
 End RUN.
 

@@ -124,7 +124,7 @@ HAProxy 转发 `CONNECT` 与 `Upgrade` 在默认配置下可达，不排除。�
 | 执行 | 保持定理 | 前提 |
 | --- | --- | --- |
 | 直连，HTTP/1.1 | `FSCandSide.stays22` | 完整执行是 `RRun` |
-| 直连，HTTP/2 | 没有单独命名的定理；`TRLinks.lawful2` 中的 `TRLink.g_desync_stays` 一项陈述了它 | 完整执行在 `TRLinks.engine2` 的执行域内，并且满足该接口的 `g_good` |
+| 直连，HTTP/2 | `SKH2Duty.viol_stays`；此外 `TRLinks.lawful2` 中的 `TRLink.g_desync_stays` 一项也陈述了它 | `SKH2Duty.viol_stays`：完整执行满足 `FSH2Use.Conf21`。`g_desync_stays`：完整执行在 `TRLinks.engine2` 的执行域内，并且满足该接口的 `g_good` |
 | 直连，HTTP/3 | `FSH3Side.stays3o` | 完整执行是 `WRun`，并且它的连接满足 `Good3` |
 | 一个代理，九种组合 | `FSFinalNine.final_stays` | 完整执行是联合执行 `JRun`，并且满足 `Goods`。不能用于直连 |
 
@@ -165,7 +165,7 @@ SK-Q7 的各版本分别核对适用的保持定理，或者直接对每个前�
 | SK-Q1 | `BL-HAP-NODE/1` | `ATTR-2.1` | OPEN | [DELTA-IV-Q1](delta-iv-q1.md)：条件同 nginx 一行，另以 llhttp 接受每个请求的完整文本为前提（`NodeNgx.node_whole`）。HAProxy 首请求空闲时的 408 是归属错误的[候选](iv-xiv-a.md#408)，只有源码阅读 | COV-18 | DELTA |
 | SK-Q1 | `BL-HAP-TOM/1` | `ATTR-2.1` | OPEN | 同 `BL-NGX-TOM/1` 的 `TomcatSource.tomcat_right`；408 候选同上一行 | COV-18 | DELTA |
 | SK-Q2 | `BL-NGX-NGX/1` | `END-2.1` | OPEN | [DELTA-III-D](delta-iii-d.md)：单个客户端发送任意字节，**第一条**上游连接上请求边界一致（`NgxAnyClient.same_ends`） | DELTA-O9 | DELTA |
-| SK-Q3 | `BL-NGX-NGX/1` | `XATTR-2.1` | OPEN | [DELTA-V-C](delta-v.md#v-c)：对多客户端模型 `PoolWorld.phist_w` 的每个执行，两个客户端的请求不会用到同一份上游响应的内容（`PoolApart.pool_apart`），前提只有配置的上游名字与函数模型的契约；[SK-II-B](sk-ii-b.md) 的两项逐连接条件由此已证。[DELTA-V-B](delta-v.md)（#1091、#1097）与 DELTA-V-C 另给出没有失步与完整登记，见[下文](#shared)。`phist_w` 不是全部目标执行：客户端严格，不含拒绝请求与分块的上游请求 | DELTA-O52 | DELTA |
+| SK-Q3 | `BL-NGX-NGX/1` | `XATTR-2.1` | OPEN | [DELTA-V-C](delta-v.md#v-c)：对多客户端模型 `PoolWorld.phist_w` 的每个执行，两个客户端的请求不会用到同一份上游响应的内容（`PoolApart.pool_apart`），前提只有配置的上游名字与函数模型的契约；[SK-II-B](sk-ii-b.md) 的两项逐连接条件由此已证。[DELTA-V-B](delta-v.md)（#1091、#1097）与 DELTA-V-C 另给出没有失步与完整登记，见[下文](#shared)。`phist_w` 不是全部目标执行：客户端严格，不含拒绝请求与分块的上游请求。含拒绝请求的执行已有模型与来源事实（[DELTA-D1-A](delta-d1-a.md)），还没有安全结论 | DELTA-O52 | DELTA |
 | SK-Q3 | `BL-HAP-NGX/1` | `XATTR-2.1` | OPEN | 没有 HAProxy 连接池的模型。[IV-XXII](iv-xxii.md) 的一般条件可用，尚未对 HAProxy 证明 | COV-29 | DELTA |
 | SK-Q3 | `BL-NGX-NODE/1` | `XATTR-2.1` | OPEN | [IV-XXII](iv-xxii.md)：单条连接上的归属错误在共享时会跨客户端。它的 Node.js 实例用抽象代理，不是 nginx | DELTA-O53 | DELTA |
 | SK-Q3 | `BL-NGX-TOM/1` | `XATTR-2.1` | OPEN | 同上的一般条件；单连接证据同 SK-Q1 | DELTA-O48 | DELTA |
@@ -180,7 +180,7 @@ SK-Q7 的各版本分别核对适用的保持定理，或者直接对每个前�
 | SK-Q6 | `BL-H2/1` | `OBS-2.1` | OPEN | 上面判为失步的那次执行，内容不是为使用它的请求产生的。它是否合规没有裁定，见证不能直接移到合规域 | SK-Q6-O1 | SK |
 | SK-Q6 | `BL-H3/1` | `OBS-2.1` | OPEN | 同上 | SK-Q6-O1 | SK |
 | SK-Q7 | `BL-H1/1` | `SD-2.2` | **NO** | [SK-Q7-T4](sk-q7-t4.md)：S₀ 与 S₂-发送两种正式解释下，请求到达之前生成的 408 被客户端用于该请求。两端可以都取 SHOULD 级，服务器层同样成立（`SKH1Duty.no_any`、`SKH1Duty.no_server`）。请求启动之前就生成时，不需要额外的来源忠实性假设或端点契约，只用到既有执行规则 `RR_make`（`TRMade1.RRun`）（`SKH1Born.no_source`、`SKH1Born.no_server_source`）。**条件保证**：没收到请求就不生成答案，并且三项内容契约成立时，全部正式解释的每个前缀都没有失步（`SKH1Duty.duty_safe`）。**S₂-生成单独的无条件裁决为 OPEN**，条件保证见 `SKH1Duty.make_safe`。条件保证以来源解释 `SKH1Duty.Grounded` 为前提，NO 不需要它；服务器层依赖 [D11](fs-i-a.md#d11)（Admissible） | 无，裁决已定 | SK |
-| SK-Q7 | `BL-H2/1` | `SD-2.2` | OPEN | `FSThree22.h2_final`、`FSThree22.h2_safe`：合规执行上，来源与使用正确时没有失步，也没有未定的边界 | SK-Q6-O1 | SK |
+| SK-Q7 | `BL-H2/1` | `SD-2.2` | OPEN | [SK-Q7-T15](sk-q7-t15.md)：三种正式解释、两端两级下，合规推出没有边界失步，任何前缀都没有未定的边界（`SKH2Duty.never_pending`）。客户端按流使用、服务器按流写出并如实登记时，失步恰好是用到了在请求开始之前就绑定到它的响应实例的内容（`SKH2Duty.viol_exact`）。去掉绑定时机条件的反例只证明了执行模型的自由度，没有独立的行为依据（`SKH2Duty.timing_needed`），不计作 NO。**条件保证**：再加上绑定时机条件（`Grounded2` 或 `Prompt`），每个前缀都是 `Safe`，服务器层同样成立（`SKH2Duty.duty_safe`、`SKH2Duty.servers_safe`）。条件保证以来源解释 `SKH2Duty.Label_by`（D9 的 R-实例，Unresolved）为前提 | SK-Q7-O2 | SK |
 | SK-Q7 | `BL-H3/1` | `SD-2.2` | OPEN | `FSThree22.full22_verdict`、`FSThree22.h3_safe`：合规执行上，失步当且仅当有内容用于错误的请求 | SK-Q6-O1 | SK |
 
 SK-Q6 在 `BL-H2/1`、`BL-H3/1` 上的四行与 SK-Q7 的三行都合并了 MUST 与 SHOULD 两级：两级分别裁决，目前的裁决、证据与义务相同。
@@ -201,6 +201,7 @@ SK-Q2、SK-Q3、SK-Q4 使用同一条基线 `BL-NGX-NGX/1`，不各自筛选执�
 | [DELTA-V-B](delta-v.md#domain)（#1097） | 同上，另加 `PoolSeen.Fit` | 同一个执行上：每条客户端连接与每条上游连接（不限第一条）的 SD 2.1 执行，合成的联合执行，没有失步，`Registers` 五项（`PoolTaken.pool_whole`）；每个有限前缀各自满足 `Fit` 时同样适用；双客户端实例（`PoolTakenWit.two_taken`） | [`Fit` 的前提](#fit)没有从基线推出；不含拒绝请求与分块的上游请求；客户端严格 |
 | [SK-II-B](sk-ii-b.md) | 同 #1091 一行 | 以逐连接的 `DownAgree`、`UpAgree` 为条件，一份上游响应不会分给两个客户端或两个请求，前一客户端断开后仍成立（`SKPool.isolation`、`SKPool.across_close`） | 两项条件在 `phist_w` 上由下一行证明；只说实际取自上游的已用字节，不是 SD 2.1 的整体裁决；不含拒绝请求与分块的上游请求 |
 | [DELTA-V-C](delta-v.md#v-c) | 同 #1091 一行；没有失步与登记另加 `PoolWide.Fit_any` | `Fit_any` 内：联合执行、没有失步、`Registers` 五项（`PoolWide.wide_whole`），不再要求上游请求符合严格文法，也不要求上游的消息文本保持连接。不加 `Fit_any`：`DownAgree` 与 `UpAgree` 成立，跨客户端归属正确（`PoolApart.pool_apart`）。有一个执行不满足 `PoolSeen.Fit` 而满足 `Fit_any`（`PoolWideWit.odd_strict`），所以覆盖范围确实扩大 | 客户端连接的保持条件（SK-Q4-O1）；客户端严格（DELTA-O61）；不含拒绝请求与分块的上游请求 |
+| [DELTA-D1-A](delta-d1-a.md) | `RefuseWorld.phist_r`，包含 `phist_w` | 代理与源站都可以拒绝请求。每个事务的身份、响应由谁产生、每个字节的来源，可以从每个时刻的状态读出（`RefuseWorld.made_known`、`RefuseFacts.each_octet`）；两种拒绝各有多客户端实例 | 支撑工作，没有无失步或归属的安全结论（DELTA-O66-B）；客户端严格；不含分块的上游请求 |
 
 #1091 与 #1097 只在这里计一次，DELTA-V-C 去掉了其中的一部分前提。三个部分的现状是：
 
@@ -297,7 +298,12 @@ SK-Q6 的原问题、判据与裁决不变，HS690 按 K3 归档。它的合规�
 
 | 义务 | 缺什么，为何影响裁决 | 影响的行 | 负责 | 工作状态 |
 | --- | --- | --- | --- | --- |
-| DELTA-O52 | 多条上游连接、多个客户端在同一次执行上的共同历史，以及 `Registers` 五项。缺少它，逐连接的结论合不成整体结论，漏登的取材也不会被判出。**部分完成**：两项都已证（#1097），上游请求的严格文法与上游连接的保持条件已去掉（[DELTA-V-C](delta-v.md#v-c)）。**剩余**：把拒绝请求与分块的上游请求纳入多客户端执行 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 部分完成，下一步由项目负责人选定 |
+| DELTA-O52 | 多条上游连接、多个客户端在同一次执行上的共同历史，以及 `Registers` 五项。缺少它，逐连接的结论合不成整体结论，漏登的取材也不会被判出。**部分完成**：两项都已证（#1097），上游请求的严格文法与上游连接的保持条件已去掉（[DELTA-V-C](delta-v.md#v-c)）。拒绝请求已进入多客户端执行，事务身份与来源事实可以提取（[DELTA-D1-A](delta-d1-a.md)），但那些执行还没有无失步的结论（DELTA-O66-A、O66-B）。**剩余**：把分块的上游请求纳入多客户端执行 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 部分完成，下一步由项目负责人选定 |
+| DELTA-O65 | 多客户端拒绝执行中，由严格客户端推出 `PoolRefuse.No_nine`（没有请求以 HTTP/0.9 形式读完）与 `RefuseWorld.Passable`（每个客户端读完的请求都能转发），以及源站当前的请求不是 HTTP/0.9 形式。它们是“被源站拒绝的是哪个客户端的请求”（`RefuseWorld.or_refusal_of`）的前提 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 未排期 |
+| DELTA-O66-A | SD 2.2 的组合接口能否承载多客户端的事实。`FSTake.Registers22` 只有一条客户端连接，共享连接上替其他客户端发出的请求无处可写（见证与待查项见 [DELTA-D1-A](delta-d1-a.md#sd22)，FS 的[暂缓义务](fs-final.md#open)）。扩大“替谁发送”的取值是候选方案，是否足够未定；优先考虑保守扩展。P0 接口维护，不阻塞 DELTA-D1-B | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | FS | 已同意交 FS 登记（2027-01-01） |
+| DELTA-O66-B | 所有多客户端拒绝执行满足完整的 `Registers22` 对应，以及 SD 2.2 其余各接口的一般对应。缺少它，拒绝执行没有 SD 2.2 的裁决。P1 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 等待 DELTA-O66-A |
+| DELTA-O67 | 源站拒绝之后，代理从不把这条连接放回连接池。目前只有实例（`RefuseTwo.refused_by_origin`），没有一般定理 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 未排期 |
+| DELTA-O68 | HTTP/0.9 形式的请求在多客户端联合执行中是否可达，**待核对**。模型有相应的步骤，单个代理有见证（`NgxProxyVersions.proxy_nine`）；联合执行中的客户端是严格的，既没有见证，也没有证明不可达 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 随 D2 的任意输入建模处理（DELTA-O61） |
 | DELTA-O9 | 第一条以外的上游连接上有字节到达时的执行，包括重试与任意字节的客户端。边界结论现在只到第一条连接 | SK-Q2、SK-Q4：`BL-NGX-NGX/1` | DELTA | 未排期 |
 | DELTA-O61 | 任意字节的客户端没有整链历史，III-D 与 B4 因此不能合并。多客户端执行中的客户端同样是严格的 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 未排期 |
 | SK-Q4-O1 | 客户端连接不满足 `Kept_down` 的历史，没有整链的 SD 2.1 结论。它是定理的前提，没有从基线推出。多客户端定理的 [`fa_down`](#fit) 是同一类前提，也是它对消息文本仅剩的前提。跨客户端归属已不需要它 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | SK | 未排期 |
@@ -313,7 +319,8 @@ SK-Q6 的原问题、判据与裁决不变，HS690 按 K3 归档。它的合规�
 | COV-32 | 客户端用 HTTP/2 访问 HAProxy，以及到 HTTP/1.1 的转换，没有模型 | SK-Q1：`BL-HAP-NODE/1`、`BL-HAP-TOM/1`；SK-Q3：三个 HAProxy 基线 | DELTA | 未排期 |
 | COV-44 | 程序重载、退出与内存分配失败时的行为。它们可能在任意时刻截断请求或响应、关闭或更换连接，现有的无失步与归属证明没有说到这些执行。编号最初只为 HAProxy 接 nginx 登记，这里用于全部部署基线；nginx 一侧，分配失败时的静默结束[已在模型中（L31）](delta-iii-a.md)，重载与退出没有 | SK-Q1 至 SK-Q4：全部部署基线。不影响 SK-Q5 的 NO | DELTA | 未排期 |
 | SK-Q7-O1 | HTTP/1.1 的消息关联规则能否推出响应为哪个请求生成（`TRMade1.Made_in_turn`）、客户端把它用于哪个请求（`TRMade1.Used_as_filed`），以及两端计数一致。推不出时，须给出可以独立核对的端点责任 | SK-Q7：`BL-H1/1` | SK | 完成（2027-01-01 评审，[SK-Q7-T4](sk-q7-t4.md)）：次序与归档已由合规推出；计数一致除 S₀ 且客户端仅达到 MUST 级外由合规推出；其余给出四项条件：两项端点接口契约、一项来源解释假设、一项生成时机策略 |
-| SK-Q6-O1 | 从规范义务推出合规执行是否满足条件定理，并判断现有见证是否合规。规范本身要求什么，由 [FS-S7](#fs-work) 给出，已完成。HSD-H3-C1 的裁决与见证对 `BL-H3/1` 各行的影响也在这里判断 | SK-Q6、SK-Q7：`BL-H2/1`、`BL-H3/1` | SK | 不等待 FS；在 SK-Q7 中待推进，次序在 HTTP/1.1 之后 |
+| SK-Q6-O1 | 从规范义务推出合规执行是否满足条件定理，并判断现有见证是否合规。规范本身要求什么，由 [FS-S7](#fs-work) 给出，已完成。HSD-H3-C1 的裁决与见证对 `BL-H3/1` 各行的影响也在这里判断 | SK-Q6、SK-Q7：`BL-H2/1`、`BL-H3/1` | SK | 不等待 FS。HTTP/2 部分已推进（[SK-Q7-T15](sk-q7-t15.md)，2027-01-01 评审通过）：按流归档与发送时刻由合规推出，剩余部分拆成三项端点责任；条件定理中的来源解释能否由规范推出，转由 SK-Q7-O2 承接。HTTP/3 部分在 SK-Q7 中待推进 |
+| SK-Q7-O2 | HTTP/2 响应实例的来源（D9 的 R-实例，`SKH2Duty.Label_by`）与绑定时机。无条件 YES 需要证明目标域全部执行满足判据，或由正式的协议义务推出足够的安全条件（客户端使用 `Uses_stream` 仍是应用契约，来源登记与实际行为的对应尚需说明）。无条件 NO 需要一条具有独立行为依据、符合目标解释与合规等级的违反执行，不要求 RFC 逐字描述 | SK-Q7：`BL-H2/1` | SK；解释的正式分类由用户裁决 | S2-A 已评审（2027-01-01），S2-B（SK-Q7-T25 至 T30）承接。另须覆盖执行域外的推送、CONNECT 隧道、0-RTT 与缓存复用 |
 | FS-S7 | SK-Q6-O1 的规范部分：规范是否要求响应内容确实为同一条流上的请求生成，是否要求客户端按该流对应的请求使用响应。候选见 [FS-I-A](fs-i-a.md#assoc) | SK-Q6：`BL-H2/1`、`BL-H3/1` | FS | 分类已裁决（[D9、D10](fs-i-a.md#rulings)）；HTTP/2 部分已由 [FS-II](fs-ii.md) 交付并闭合（2027-01-01），HTTP/3 部分由 [FS-III-B](fs-iii-b.md) 交付并闭合（2027-01-01）。**规范分类与接口交付均已完成**，不再是任何一行的等待项；协议保证能否成立由 SK-Q6-O1 承接 |
 | HSD-H3-C1 | 服务器读到请求之前就响应是否合规。合规则给出 NO 的候选。规范解释的候选见 [FS-I-A](fs-i-a.md#h3) | SK-Q6：`BL-H3/1` | SK | 已裁决（[D8](fs-i-a.md#rulings)）：零字节作答为 Unresolved，至少一个字节为 Admissible。判断所需的合规定义与见证由 [FS-III-A](fs-iii-a.md) 给出，已闭合（2027-01-01）。**解释裁决已完成**，裁决与见证继续保留；见证对 SK-Q6、SK-Q7 是否适用由 SK-Q6-O1 承接 |
 | HS-F387 | HTTP/2 两个形式化执行域的对应。合规域上的结论需要它才能移到来源层 | SK-Q6：`BL-H2/1` | FS | 评审通过，闭合（2027-01-01）：[FS-II](fs-ii.md#hsf387)（`FSH2Dom.exact_any`、`FSH2Src.move_domain`），引用时写明三项限定 |

@@ -73,7 +73,7 @@
 <!-- entry results-main 1901 -->
 - **[HTTP/1.1 直连的无失步保证 SK-Q7](sk-q7-t4.md)**　部分正式解释允许服务器在请求到达前生成空闲超时响应，客户端按顺序关联规则会把它归给随后到达的请求，所以无条件保证不成立（S₂-生成单独为 OPEN）。没收到请求就不生成答案，并且三项内容契约成立时，任何时刻都没有 SD 2.2 失步。
 <!-- entry roadmap-done 2705 -->
-| SK-Q7 HTTP/1.1 直连（P0） | 合规推出线上无失步与两端计数一致，端点责任下的条件保证，空闲 408 的反例，K2。HTTP/2 与 HTTP/3 待推进 | [责任与裁决](sk-q7-t4.md) |
+| SK-Q7 HTTP/1.1 直连（P0） | 合规推出线上无失步与两端计数一致，端点责任下的条件保证，空闲 408 的反例，K2。HTTP/3 待推进 | [责任与裁决](sk-q7-t4.md) |
 <!-- entry limitations-scope 4205 -->
 - **[SK-Q7 HTTP/1.1](sk-q7-t4.md)**　只有直连的一条连接，不含代理与连接共享。条件保证依赖端点契约：调用者只用交给自己的内容，答案来自对应请求的处理过程，来源登记忠实（`Grounded`，来源解释假设）。反例不依赖额外的来源假设（`SKH1Born.no_source`），只用到既有执行规则：来源不能指向尚未启动的请求。失步的充要条件不含 S₀ 且客户端仅达到 MUST 级的情形。没有核对任何真实服务器是否满足。
 <!-- entry architecture-relations 7719 -->
@@ -88,3 +88,21 @@
 ## HTTP/1.1 直连的无失步保证 SK-Q7
 
 `SKH1Ends.formal_fine` 从合规推出连接上没有失步、两端计数一致，覆盖全部正式解释，只除去 S₀ 下仅达到 MUST 级的客户端；那一种由 `SKH1Duty.heard_straight` 承担。`SKH1Duty.slot_is` 与 `SKH1Duty.queue_files` 从两端各自的事件得到答案的序号与归档。`SKH1Duty.duty_safe` 是条件保证，`SKH1Duty.viol_exact` 给出失步的精确条件（客户端达到 SHOULD 级，或采用 S₂ 的任一正式解释），`SKH1Duty.make_safe` 是 S₂-生成下的形式。`SKH1Duty.no_any` 与 `SKH1Duty.no_server` 是执行层与服务器层的反例，其中用到的 `Grounded` 由 `SKH1Born.no_source` 与 `SKH1Born.no_server_source` 去掉。`SKH1Born.unborn_viol` 说明请求启动之前生成的内容用于该请求，总是失步；它使用既有执行规则 `RR_make`（`TRMade1.RRun`）。`SKH1Duty.used_safe`、`SKH1Duty.used_pending` 与 `SKH1Duty.make_there` 说明条件不空。见[适用范围](sk-q7-t4.md)。
+<!-- entry results-main 1902 -->
+- **[HTTP/2 直连的无失步保证 SK-Q7](sk-q7-t15.md)**　流标识与 END_STREAM 排除了全部边界与次序上的失步，任何时刻都不会停在未定状态。客户端按流使用、服务器按流写出并如实登记时，失步恰好是用到了在请求开始之前就绑定到它的响应实例的内容；再加上绑定时机条件，每个前缀都是 `Safe`。没有找到条文描述的反例，无条件裁决为 OPEN。
+<!-- entry roadmap-done 2706 -->
+| SK-Q7 HTTP/2 直连（P0，S2-A 闭合） | 合规推出没有边界失步、没有未定状态、发送在读到请求之后；端点责任下的条件保证与失步的充要条件；无条件裁决 OPEN，K2 | [责任与裁决](sk-q7-t15.md) |
+<!-- entry limitations-scope 4206 -->
+- **[SK-Q7 HTTP/2](sk-q7-t15.md)**　只有直连的一条连接，不含推送、CONNECT 隧道、0-RTT 与缓存复用。条件保证依赖客户端按流使用的接口契约、服务器按流写出的绑定契约、来源登记忠实（`Label_by`，D9 的 R-实例，Unresolved）与响应实例的绑定时机条件；不限制预先计算内容。去掉绑定时机条件的反例只证明了模型的自由度，没有独立的行为依据。对已确认满足合规语义的执行，边界与次序不再是 SD 2.2 的证明义务，实现本身仍须验证。没有核对任何真实程序是否满足。
+<!-- entry architecture-relations 7720 -->
+| SK-Q7 HTTP/2 合规与 SD 2.2 | 由合规推出边界、未定状态与发送时刻，由端点责任推出来源与使用 | `theories/SKH2Duty.v` | 直连；端点契约没有对应到真实程序 |
+<!-- entry guide-paths 9135 -->
+
+### HTTP/2 协议的无失步保证 SK-Q7
+
+先看[三项责任](sk-q7-t15.md#conditions)，再读 SKH2Duty 的 never_pending 与 said_heard，了解合规已经给出的部分。然后对照 duty_safe 与 timing_needed，viol_exact 说明两者之间只差响应实例的绑定时机。
+<!-- entry theorems-lines 4400 -->
+
+## HTTP/2 直连的无失步保证 SK-Q7
+
+`SKH2Duty.never_pending` 与 `SKH2Duty.viol_stays` 说明合规的 HTTP/2 连接任何时刻都没有未定的边界，失步不会撤销。`SKH2Duty.said_heard` 从流状态规则推出服务器在读到请求之后才在它的流上发送。`SKH2Duty.filing_is` 与 `SKH2Duty.source_is` 把客户端与服务器的条件分解为协议规则与端点契约。`SKH2Duty.duty_safe` 是条件保证，绑定时机可以用 `Grounded2` 或 `SKH2Duty.prompt_safe` 的次序策略；`SKH2Duty.servers_safe` 是服务器层的形式。`SKH2Duty.viol_exact` 与 `SKH2Duty.viol_client` 给出失步的精确条件，`SKH2Duty.timing_needed` 与 `SKH2Duty.no_timing_server` 说明绑定时机条件在模型中不能去掉，`SKH2Duty.right_safe` 说明条件不空。见[适用范围](sk-q7-t15.md)。
