@@ -53,7 +53,6 @@ Definition come_ (x : bool) : list iev := run_ (many_a x true 12).
 Definition ok3_ : bytes := head_ 3 5 ok_.
 Definition ok1_ : bytes := head_ 1 5 ok_.
 Definition answer2_ : list act := put_ Server ok3_ ++ put_ Server ok1_.
-Definition st200 : meaning -> bool := fun x => match x with Some _ => true | None => false end.
 Definition says3 : iev := ISay Server ok3_ (Some (3, Msg (HFH2Frames.Fields (HFH2Frames.Headers true) (status_ (B "200"))))).
 Definition says1 : iev := ISay Server ok1_ (Some (1, Msg (HFH2Frames.Fields (HFH2Frames.Headers true) (status_ (B "200"))))).
 Definition answers2 : list iev := [says3; IWrite Server (len ok3_); says1; IWrite Server (len ok1_)].
