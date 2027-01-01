@@ -188,7 +188,7 @@ R-实例（`TRMade2.Own_source`）仍是 Unresolved，没有写进任何合规�
 
 - HS-F387 完成，限定条件见[第一节](#hsf387)。
 - FS-S4 完成，FS-S5 完成，范围不含上面列出的推送、隧道与优先级。
-- FS-S7 的 HTTP/2 部分完成，HTTP/3 部分没有开始。
+- FS-S7 的 HTTP/2 部分完成，HTTP/3 部分由 [FS-III-B](fs-iii-b.md) 交付。
 - 合法复用的条件本身（例如 RFC 9111 的缓存规则）没有接到 HTTP/2 的执行上，`FSH2Resp.reuse_judged` 把它当作给定命题。
 - SK-Q6-O1 的 HTTP/2 部分现在有了判断所需的定义与见证。SK-Q6 在 `BL-H2/1` 上的裁决由 SK 作出，本文不改动。
 
