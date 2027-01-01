@@ -40,7 +40,7 @@
 - DELTA-D2-A（任意外部输入下的整链执行语义，支撑工作）：D1-B 的共同历史中，客户端可以发送任意字节，接收规则是独立的参数（`OuterWorld.phist_o`；旧执行原样嵌入：`OuterWorld.strict_outer`）。客户端的自述、nginx 读到的请求、上游尝试是三种身份，只在字节上相遇：源站读完的请求可以对回它在客户端发送的字节中的范围（`OuterFacts.three_names`，前提是 `Sendable`）；客户端的自述与 nginx 读到的一段字节有区间一致、区间不符、没有说明三种关系（`OuterFacts.said_one`；区间一致只比较起止位置，不表示内容或消息一致）；更换意图不改变代理与源站的任何状态（`OuterWorld.words_apart`）。一个执行中有十一个客户端：三种正在读取正文时的拒绝、带 trailer 的正文、没有版本号的请求与连接复用并存（`OuterTwo.outside_beside`）。不符合严格文法的请求可以一路到达源站（`OuterTwo.loose_through`）。没有证明这些执行无失步。见 [`delta-d2-a.md`](delta-d2-a.md)。
 
 <!-- entry results-proved 1491 -->
-- DELTA-O72-A（任意发送客户端与 SD 2.2 接口，支撑工作）：现有接口够用，不修改定义。没有文法的客户端连接满足 SD 2.2 的全部要求（`OuterConn.outer_lawful`），可以与严格客户端在同一个执行中裁决，整体失步恰好是各类来源之和（`OuterMany.mixed_is`）。去掉客户端的自述，只改变它与代理的请求边界（`OuterConn.unmark_side`）；归属未知登记为未定，不算安全也不算失步。联合执行的每个客户端在每个时刻都可以读成这样的连接（`OuterSeen.seen_run`）；有一个发送不合法、响应方向没有失步的执行（`OuterSeenWit.seen_beside`）。客户端自己数错消息时，代理没有错误也会有归属违反（`OuterWit.misled_wrong`）。没有证明一般执行无失步。见 [`delta-o72-a.md`](delta-o72-a.md)。
+- DELTA-O72-A（任意发送客户端与 SD 2.2 接口，支撑工作）：现有接口够用，不修改定义。没有文法的客户端连接满足 SD 2.2 的全部要求（`OuterConn.outer_lawful`），可以与严格客户端在同一个执行中裁决，整体失步恰好是各类来源之和（`OuterMany.mixed_is`）。去掉客户端的自述，只改变它与代理的请求边界（`OuterConn.unmark_side`）；归属未知登记为未定，不算安全也不算失步。联合执行的每个客户端在每个时刻都可以读成这样的连接（`OuterSeen.seen_run`）；有一个发送不合法、响应方向没有失步的执行（`OuterSeenWit.seen_beside`）。客户端数错消息并因此错误使用响应时，代理没有错误也有归属违反（`OuterWit.misled_wrong`）。没有证明一般执行无失步。见 [`delta-o72-a.md`](delta-o72-a.md)。
 
 <!-- entry roadmap-done 2076 -->
 | 具体实现验证 IV-XV（IV1200–IV1244） | 验收为 A，`WholeSafe.whole_safe` 冻结为第二个实现组合的安全定理：nginx 接 nginx 的 SD 2.0 映射覆盖与安全证明。第一步是上游连接与代理内部，第二步接上独立的客户端。验收后消除了代理与源站正文计数的条件（IV-O600、DELTA-O13）。登记的 IV-O603、IV-O604 由 IV-XVII、IV-XVI 完成，IV-O601、IV-O602 推迟 | `implementations/pair/`、[`iv-xv.md`](iv-xv.md) |
@@ -76,7 +76,7 @@
 | 多客户端拒绝语义 DELTA-D1-A | 评审为 A−，D1-A-F01、F02 已整改（2027-01-01）。代理与源站的拒绝进入多客户端执行；被拒绝请求的身份（源站拒绝时有条件）、错误页由谁产生、每个字节的来源，能从每个时刻的状态读出；旧执行原样嵌入；两种拒绝各有多客户端实例；SD 2.2 六项接口逐项核对。余下 DELTA-O65 至 O68 | `implementations/pair/`、[`delta-d1-a.md`](delta-d1-a.md) |
 | 多客户端分块请求语义 DELTA-D1-B | 评审 A−（2027-01-01）。分块正文进入含拒绝与连接池的共同历史；客户端发送、代理读取、代理写出、源站读取四处分别可提取，已读完的请求互相对应；默认配置下上游请求总是定长；完整交换、未完前缀与连接复用在同一个实例中。余下 DELTA-O70、O71 | `implementations/pair/`、[`delta-d1-b.md`](delta-d1-b.md) |
 | 任意外部输入的整链语义 DELTA-D2-A | 评审 A−，D2-A-F01、F02 已整改（2027-01-01）。客户端可以发送任意字节，发送与接收规则分开；客户端自述、代理读取、上游尝试三种身份分别可提取，事实、没有与未知分开；DELTA-O71 的两项 P0 与 DELTA-O68 已关闭（均可达）；D1-B-F02、F03 的实例已补。余下 DELTA-O70、O71-C、O72-B | `implementations/pair/`、[`delta-d2-a.md`](delta-d2-a.md) |
-| 任意发送客户端的接口适用性 DELTA-O72-A | 完成，待评审。现有 SD 2.2 接口够用，不修改定义；只有客户端与代理的请求边界需要合法发送；任意发送的客户端与严格客户端可以在同一个执行中裁决；从联合执行的每个时刻读出连接；发送不合法而响应方向没有失步的实例。余下 DELTA-O72-B 与待裁定的 DELTA-O80 | `implementations/models/attribution/`、`implementations/whole/`、[`delta-o72-a.md`](delta-o72-a.md) |
+| 任意发送客户端的接口适用性 DELTA-O72-A | 评审 A（2027-01-01），已关闭。现有 SD 2.2 接口够用，不修改定义；只有客户端与代理的请求边界需要合法发送；任意发送的客户端与严格客户端可以在同一个执行中裁决；从联合执行的每个时刻读出连接；发送不合法而响应方向没有失步的实例。DELTA-O80 已裁决：按实际使用判定违反，责任归因另行报告。余下 DELTA-O72-B | `implementations/models/attribution/`、`implementations/whole/`、[`delta-o72-a.md`](delta-o72-a.md) |
 
 <!-- entry limitations-scope 3506 -->
 | 客户端、nginx、nginx 没有失步（IV-XV） | 只在函数模型上成立，执行域与 DELTA-II-B 相同。已删除两个连接总字节数前提。旧执行域包含于新执行域，尚未证明该包含关系为严格包含。只有一个客户端、一条客户端连接（IV-O601；多个客户端见 IV-XXII）。客户端按严格文法发请求，发送任意字节的客户端不在内（DELTA-O61）；代理到源站一侧已由 DELTA-III-D 去掉这个要求。代理与源站都没有正文计数的条件；响应正文的长度小于 $2^{63}$ 是源站角色自己的规则（DELTA-O13-D，见 [`delta-ii-a.md`](delta-ii-a.md#delta-o13)）。不含分块、以关闭定界的响应、拒绝之后的错误响应（另见 IV-XVII 与 IV-XIX）与 HTTP/0.9 形式的请求。响应的来源是模型在写出时记下的，它与 C 程序实际生成过程的对应是前提（IV-O606，见 [`iv-xvi.md`](iv-xvi.md)）；以冻结的 SD 2.0 为基线。101 与隧道在模型之外，所以两个 nginx “没有离开 HTTP”是模型范围。清单见 [`iv-xv.md`](iv-xv.md) 第七节 |
@@ -99,7 +99,7 @@
 <!-- entry limitations-scope 3511 -->
 | 多个客户端的分块请求语义（DELTA-D1-B） | nginx 函数模型，默认的请求缓冲。只有执行模型与事实，没有“无失步”或“所有正文一致”的结论（DELTA-O70）。对应定理限于源站已读完的请求，并以分块内容短于 $2^{63}$ 字节为条件（DELTA-O41）。关闭 `proxy_request_buffering` 时代理可以边读边以分块写出，不在模型内。正文被拒绝与 trailer 非空的实例见 DELTA-D2-A。机制前提 `PoolView.Alone`。见 [`delta-d1-b.md`](delta-d1-b.md) |
 | 任意外部输入的整链语义（DELTA-D2-A） | nginx 函数模型，默认的请求缓冲，源站是最小角色。只有执行模型与事实，没有“无失步”的结论（DELTA-O70）。任意客户端不能直接代入 HF-X 的客户端执行，SD 2.2 接口用另一种客户端连接承载（[DELTA-O72-A](delta-o72-a.md)）。`what_meant` 的 `Fact` 只是区间一致；`used_for` 只返回第一条使用记录，全部使用关系是 `OuterClient.uses`。代理看到客户端关闭没有单独的记录。从源站对回字节以分块内容短于 $2^{63}$ 字节为条件（DELTA-O41）。机制前提 `PoolView.Alone`。见 [`delta-d2-a.md`](delta-d2-a.md) |
-| 任意发送客户端的接口（DELTA-O72-A） | 只说明 SD 2.2 接口能够表达，没有证明任何执行满足 `Registers22`（DELTA-O72-B）。请求边界不适用不等于安全。读出的是一个时刻的连接，时刻之间的先后没有陈述。客户端自己数错消息也会成为归属违反（DELTA-O80）。见 [`delta-o72-a.md`](delta-o72-a.md) |
+| 任意发送客户端的接口（DELTA-O72-A） | 只说明 SD 2.2 接口能够表达，没有证明任何执行满足 `Registers22`（DELTA-O72-B）。请求边界不适用不等于安全。读出的是一个时刻的连接，时刻之间的先后没有陈述。客户端自己数错消息并因此错误使用响应，也是归属违反；起点不对齐本身不是（DELTA-O80 的裁决）。见 [`delta-o72-a.md`](delta-o72-a.md) |
 
 <!-- entry limitations-scope 3512 -->
 | 多个客户端共享上游连接的执行语义（DELTA-V） | nginx 函数模型，HTTP/1.1，不含错误页（见上一行）、分块的上游请求与升级；HAProxy 没有做。`PoolView.Alone` 与 C 程序的对应来自源码阅读。客户端按严格文法发请求。没有失步与 `Registers` 的结论限于 `PoolWide.Fit_any`：客户端连接上的消息文本说明连接保持（没有从基线推出），SD 2.1 一侧的服务器等级取 `Must`；对代理写给源站的请求没有要求。跨客户端归属的结论（`PoolApart.pool_apart`）不需要这两项，但只说归属，不说边界一致，也不给出 `Registers`。实际取材是模型的取材，不是 C 程序内存中的取材；nginx 重写的头部字段允许取自头部的任何位置；只决定读多远的字节不算取材。单客户端的嵌入是单向的，连接建立之前源站的状态不要求相同。见 [`delta-v.md`](delta-v.md) 第四至第六节 |
