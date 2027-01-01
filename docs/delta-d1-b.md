@@ -2,7 +2,7 @@
 
 > 客户端可以用分块发送正文，代理边读边解码，读完以后才以定长写给源站。这三件事各有自己的记录，多个客户端共享连接池时也能从执行的每个时刻分别读出，不能由其中一件推断另一件。
 
-本阶段是支撑工作，归入“可观察性与证据边界”。实例是 nginx 1.31.10 作代理、nginx 作源站，都是函数模型。没有运行过真实软件，没有使用公理。任务编号 D1-11 至 D1-20。验收依据是《DELTA 推进计划与验收标准》（2027-01-01）与同日对 [DELTA-D1-A](delta-d1-a.md) 的评审意见。本阶段叠加在 D1-A 之上，不改动它的结论。
+本阶段是支撑工作，归入“可观察性与证据边界”。实例是 nginx 1.31.10 作代理、nginx 作源站，都是函数模型。没有运行过真实软件，没有使用公理。任务编号 D1-11 至 D1-20。验收依据是《DELTA 推进计划与验收标准》（2027-01-01）与同日对 [DELTA-D1-A](delta-d1-a.md)、DELTA-O66-A 的评审意见。本阶段叠加在 D1-A 之上，不改动它的结论。
 
 对应基线是 [`BL-NGX-NGX/1`](research-goals.md#baselines)，源站是只有 `return 200` 的最小角色。
 
@@ -204,7 +204,7 @@
 
 | 接口 | 表达 | 提取 | 实例 | 一般对应 |
 | --- | --- | --- | --- | --- |
-| `FSTake.Registers22` | **部分**，缺口与 D1-A 相同：共享连接上替其他客户端发出的请求无处可写（DELTA-O66-A）。分块本身没有带来新的缺口 | 能。替谁发送：`PoolChunk.body_loans`；响应取自哪里：`RefuseWorld.made_by`，由 `ChunkWorld.made_for_c` 对到借用 | 有 | 未证，DELTA-O70 |
+| `FSTake.Registers22` | 能。D1-A 登记的缺口已由 DELTA-O66-A 解决（[PR #1124](https://github.com/tut1vog/fv-http/pull/1124)），见[下文](#many)。分块本身没有带来新的缺口 | 能。替谁发送：`PoolChunk.body_loans`；响应取自哪里：`RefuseWorld.made_by`，由 `ChunkWorld.made_for_c` 对到借用 | 有 | 未证，DELTA-O70 |
 | `FactConn.Own_tags` | 能 | 能。源站为第几个请求作答取自它自己的计数，由 `ChunkFacts.origin_read` 对到客户端的请求 | 有 | 未证，DELTA-O70 |
 | `LineDuty.inter_ok` | 能 | 能。读正文时代理可以写 `100 Continue`（`NgxSide.NHundred`），记录为中间响应，与最终响应分开 | 没有含 100 的实例，只在空的情形上满足 | 未证，DELTA-O70 |
 | `FactWhole.SeenW` | 能 | 能。停在正文中间时，方法已在请求对象中 | 有，方法是 `HEAD` 与 `POST` | 未证，DELTA-O70 |
@@ -221,7 +221,17 @@
 | E4 代理自产与转发可以区分 | 已证：`ChunkWorld.made_one_c` |
 | E5 读取规则满足 `Solid` | 待证。D1-A 引用的 `RefuseRun.refusing_solid` 没有对分块正文的读取核对过 |
 
-接口缺口只有 D1-A 已交给 FS 的那一个，本轮没有发现新的缺口。
+<a id="many"></a>
+**多客户端的对接依据。** DELTA-O66-A 的结论是 SD 2.2 原有的组合结构够用，只需取多客户端的实例：PR #1124 的 `FSManyNine`，实现侧的对应关系是其中的 `ManyRegisters`。它评审为 A，写作时尚未合入，所以本文只按它的陈述核对，没有加载它。它要求保留的四项，在 `phist_c` 中都直接存在：
+
+| 需要同时保留 | 本模型中的事实 |
+| --- | --- |
+| 上游请求代表哪个客户端的哪个请求 | `PoolLoans.loans` 的每一项就是（客户端，请求次序），没有压缩成单个客户端 |
+| 源站为哪个请求生成响应 | 源站自己的编号，连同这条连接的全部历史 |
+| 代理实际从哪个响应取材 | `RefuseWorld.made_by`；逐字节的 `RefuseFacts.gives` 只对 D1-A 的步骤定义，分块步骤不写出任何字节（`PoolChunk.chunk_apart` 中 `s_resp` 不变） |
+| 客户端实际用于哪个请求 | 每个客户端自己的 `w_ev`、`w_cl` |
+
+`ManyRegisters` 推出每个客户端视角的 `Registers22`，反方向没有证明，所以 DELTA-O70 须直接证明整体的对应，不能逐个客户端分别证明后合并。本轮没有发现新的接口缺口。
 
 <a id="o52"></a>
 ### DELTA-O52 的剩余覆盖（D1-20）
@@ -241,7 +251,7 @@ DELTA-O52 的剩余部分原文是“把分块的上游请求纳入多客户端�
 | 义务 | 内容 | 性质 |
 | --- | --- | --- |
 | DELTA-O69 | 联合执行中拒绝正在读取的分块正文：`CutLarge`、`CutFrames` 的实例，以及严格客户端不会触发 `CutBad` 的证明 | 待核对，P1 |
-| DELTA-O70 | `phist_c` 的每个执行满足 SD 2.2 各接口的一般对应，并由此得到归属与边界的裁决。包含分块读取规则的 `Solid` | 证明，P1，依赖 DELTA-O66-A |
+| DELTA-O70 | `phist_c` 的每个执行满足 SD 2.2 各接口的一般对应，并由此得到归属与边界的裁决。包含分块读取规则的 `Solid` | 证明，P1。目标是 `ManyRegisters`（DELTA-O66-A），没有其他 FS 依赖 |
 | DELTA-O41（已有） | 由默认的 1 MiB 上限推出分块内容长度小于 $2^{63}$ | 证明，P1 |
 | DELTA-O42（已有） | 没有读完的分块正文。本轮给出了代理一侧的起点、已解码内容与没有上游请求；块长度过大时拒绝的时刻、C 程序的对应仍缺 | 部分推进 |
 
@@ -262,7 +272,7 @@ DELTA-O52 的剩余部分原文是“把分块的上游请求纳入多客户端�
 | 源码依据是否充分 | 沿用 DELTA-III-C 已评审的规则，没有新增程序行为的假设。依据以阅读为主，强度见第四节 |
 | 能否独立地与其他角色组合 | 代理一层（`PoolChunk`）不提源站；源站使用独立的 `NgxChunk.body_step`，可以读分块；两者只在 `ChunkWorld` 中通过字节相连。`no_origin_chunk` 与 `origin_read` 是 nginx 接 nginx 的结论 |
 | 同一执行与它的前缀能否恢复事实 | 能，见第六节 |
-| 目标域还缺什么 | 第八节末尾的各项，以及 SD 2.2 的多客户端接口 |
+| 目标域还缺什么 | 第八节末尾的各项，以及到 `ManyRegisters` 的对应（DELTA-O70） |
 
 总裁决不变：[SK-Q3、SK-Q4](research-goals.md#verdicts) 的 `BL-NGX-NGX/1` 仍为 OPEN。
 

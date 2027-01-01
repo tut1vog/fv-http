@@ -240,7 +240,7 @@ SK-Q6 的工作仍为暂缓，HS690 按 K3 归档。
 | DELTA-O67 | 源站拒绝之后，代理从不把这条连接放回连接池。目前只有实例（`RefuseTwo.refused_by_origin`），没有一般定理 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 未排期 |
 | DELTA-O68 | HTTP/0.9 形式的请求在多客户端联合执行中是否可达，**待核对**。模型有相应的步骤，单个代理有见证（`NgxProxyVersions.proxy_nine`）；联合执行中的客户端是严格的，既没有见证，也没有证明不可达 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 随 D2 的任意输入建模处理（DELTA-O61） |
 | DELTA-O69 | 多客户端联合执行中，代理拒绝正在读取的分块正文，**待核对**。内容超过 1 MiB（413）与编码开销过大（400）符合严格文法，预期可达，没有实例；格式错误（400）预期不会由严格客户端触发，没有证明。代理一层有实例（`ChunkTwo.bad_beside`） | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 未排期 |
-| DELTA-O70 | `ChunkWorld.phist_c` 的每个执行满足 SD 2.2 各接口的一般对应，包含分块读取规则的 `Solid`，并由此得到裁决。缺少它，含分块请求的多客户端执行没有安全结论。P1 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 等待 DELTA-O66-A |
+| DELTA-O70 | `ChunkWorld.phist_c` 的每个执行满足 SD 2.2 各接口的一般对应，包含分块读取规则的 `Solid`，并由此得到裁决。缺少它，含分块请求的多客户端执行没有安全结论。对接目标是 DELTA-O66-A 交付的多客户端实例，须直接证明整体对应。P1 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 未排期 |
 | DELTA-O9 | 第一条以外的上游连接上有字节到达时的执行，包括重试与任意字节的客户端。边界结论现在只到第一条连接 | SK-Q2、SK-Q4：`BL-NGX-NGX/1` | DELTA | 未排期 |
 | DELTA-O61 | 任意字节的客户端没有整链历史，III-D 与 B4 因此不能合并。多客户端执行中的客户端同样是严格的 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 未排期 |
 | SK-Q4-O1 | 客户端连接不满足 `Kept_down` 的历史，没有整链的 SD 2.1 结论。它是定理的前提，没有从基线推出。多客户端定理的 [`fa_down`](#fit) 是同一类前提，也是它对消息文本仅剩的前提。跨客户端归属已不需要它 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | SK | 未排期 |
