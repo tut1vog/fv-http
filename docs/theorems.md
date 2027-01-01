@@ -5639,6 +5639,9 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `FSH2Seen.acts_local2`、`FSH2Seen.end_exact`、`FSH2Seen.message_exact` | HTTP/2 服务器可做的动作只取决于可见历史；独立性不改变单条连接的合规域 | 后两项分别对连接规则与消息规则 |
 | `FSH2Early.early_streams`、`FSH2Early.cross_stream`、`FSH2Early.early_served` | 两条流上的提前响应见证；参考其他流已到达的内容仍然独立；见证来自总是合规的独立服务器 | 无 |
 | `FSServer.servers1_is`、`FSServer.Two.servers2_is`、`FSServer.Three.servers3_is` | 对所有总是合规的独立服务器陈述的结论，等价于哪个连接域上的结论 | 单条连接的性质 |
+| `FSH3Duty.kept_exact`、`FSH3Duty.bound_local`、`FSH3Duty.bound_split` | HTTP/3 加上消息规则与完成义务后，独立服务器的执行域及其精确内容 | 客户端合规；第二项要求方法规则不是 `SentR` |
+| `FSH3DutyEx.by_chance`、`FSH3DutyEx.declared_apart`、`FSH3DutyEx.early_kept`、`FSH3DutyEx.arrived_enough` | 两种碰巧合规、提前响应、已到达而没有读取的见证 | 第一项与第四项要求作答时刻不晚于 G-字节 |
+| `FSH3Duty.filed_exact`、`FSH3DutyEx.filed_safe`、`FSH3DutyEx.serving_safe`、`FSH3DutyEx.duty_not_enough` | 来源登记怎样与服务器行为组合；SD 2.2 下的充分条件；缺少来源义务时不够 | 第二、三项要求客户端按流使用 |
 ## SD 2.2 的判定与请求承诺（FS-V-A）
 
 | 定理 | 内容 | 前提 |
