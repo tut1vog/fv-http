@@ -2,7 +2,9 @@
 # IV-XI (docs/iv-xi.md), the semantic delta pilot: implementations/delta/
 # (IVDelta):
 # - nothing else loads it but implementations/pair/, for the exchanges of a connection (IV-XVIII),
-#   and implementations/hapconn/, which reads its tables by SD 2.1 (DELTA-IV-C);
+#   and implementations/hapconn/, which reads its tables by SD 2.1 (DELTA-IV-C).
+#   Of implementations/whole/ only FactConn and FactNgx do (FS-V-B, docs/fs-v-b.md),
+#   and only DeltaPath and DeltaSerial, for the texts of HF-X's requests and responses;
 # - the files about the protocol alone load nothing of an implementation: what
 #   they prove can be used for another one;
 # - no file defines a step relation: the executions are those of HF-X;
@@ -52,8 +54,9 @@ if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjectur
   echo "error: unfinished proof or axiom in $dir" >&2
   exit 1
 fi
-if grep -rnwE 'IVDelta' --include='*.v' --include=dune theories implementations common | grep -vE "^($dir|implementations/pair|implementations/hapconn)/"; then
-  echo "error: a file outside $dir, implementations/pair and implementations/hapconn loads IVDelta" >&2
+if grep -rnwE 'IVDelta' --include='*.v' --include=dune theories implementations common | grep -vE "^($dir|implementations/pair|implementations/hapconn)/" |
+    grep -vE '^implementations/whole/(Fact(Conn|Ngx)\.v:[0-9]+:From IVDelta Require Import DeltaPath DeltaSerial\.$|dune:)'; then
+  echo "error: a file outside $dir, implementations/pair and implementations/hapconn loads IVDelta (docs/fs-v-b.md says what two files of implementations/whole may load)" >&2
   exit 1
 fi
 python3 - <<'PY'

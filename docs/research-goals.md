@@ -512,6 +512,7 @@ flowchart LR
 | <a id="fs-s11"></a>FS-S11 | HTTP/1.1 与 HTTP/2 提前响应的行为合规，以及三个版本对服务器量化的接口 | [FS-IV](fs-iv.md) 评审为 A−，FS-F18、FS-F19 整改后闭合（2027-01-01）（`theories/FSEarly.v`、`theories/FSH1Early.v`、`theories/FSH2Early.v`、`theories/FSServer.v`）。HTTP/1.1 的独立性裁定为 Admissible，主解释（[D11](fs-i-a.md#d11)）。HTTP/3 加上消息规则与完成义务后的对应由 [FS-IV-B](fs-iv-b.md)（FS71–FS76）交付，评审为 A−，FS-F22、FS-F23 整改后 FS-IV 整体闭合（2027-01-01）（`theories/FSH3Duty.v`、`theories/FSH3DutyEx.v`） | P0 |
 | <a id="fs-v-a"></a>FS-V-A | SD 2.2 的判定是否依赖请求承诺（`TRPledge.Bound_in`）、配置与 RFC 解释（FS77–FS82）。支撑 SK 各问题使用的安全定义 | 已闭合（2027-01-01，FS-F20、FS-F21 已整改）。[标准读取规则下不依赖请求承诺](fs-v-a.md)；同一条登记执行在两组标准配置下都可达时，状态相同；非标准规则下，判定不同当且仅当 `FSPledge.Misbound` 成立而去掉承诺后没有失步；SD 2.2 不需要修订 | P0 |
 | <a id="fs-v-c"></a>FS-V-C | SD 2.2 的实际取材与登记取材（FS89 至 FS94，FS-SD-I4）：多登记时哪些结论可信，报告的失步怎样核实。支撑 SK 各问题中依赖来源登记的结论 | 完成，已通过用户评审（2027-01-01）：[FS-V-C](fs-v-c.md)（`theories/FSTake.v`、`theories/FSTakeNine.v`、`theories/FSTakeEx.v`）。`FSTake.Registers22` 认可为实现模型的正式来源对应接口；上游为 HTTP/3 时，DELTA 须保留转交与上游请求开始的[相对时序](fs-v-c.md#order)。SD 2.2 未改动。没有为任何实现证明取材登记完整 | P0 |
+| <a id="fs-v-b"></a>FS-V-B | HF 与 DELTA 从各自来源提取的安全事实是否相同（FS83 至 FS88，FS-SD-I3），以及丢失的信息会不会改变 SD 2.2 的裁决。支撑 SK 各问题中由实现模型得到的结论 | [FS-V-B](fs-v-b.md) 评审为 A−，FS-F24 至 FS-F26（评审中的 FS-F22 至 FS-F24）已整改（2027-01-01）（`implementations/whole/Fact*.v`）。nginx 接 nginx 的限定共同域内，安全事实逐项对应，允许不影响裁决的局部差异，三种状态分别等价。DELTA-O50 [拆为四项](fs-v-b.md#o50)：A 至 C 关闭，O50-D（支持中间响应的实现接入）开放；`LineDuty.inter_ok` 是充分条件，没有证明是最弱的。SD 2.2 未改动，总裁决不变 | P0 |
 
 HS 支线不再单独立项，原有的定理、证明与编号全部保留，遗留问题的移交见 [HS690](hs-vi-d-sum-v1.md)。
 
