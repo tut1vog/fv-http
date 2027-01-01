@@ -811,6 +811,7 @@
 | `docs/fs-v-d.md`、`docs/entry/fs-grammar.md`、`theories/FSGrammar.v`、`theories/FSGrammarNine.v`、`theories/FSGrammarEx.v`、`implementations/whole/FactWhole.v`、`docs/fs-final.md`、`scripts/sd2-deps.py` | FS-V-D：SD 2.2 与 HF 共用的响应文法对判定的影响；单条连接与九种代理组合，方法取错与判断过宽的对照；HEAD 误报的消除与 DELTA 的证据清单；四项重点依赖的清单与提取脚本；FS 的最终交付、冻结记录与重新启动条件 |
 | `docs/fs-s12.md`、`docs/entry/fs-many.md`、`theories/FSMany.v`、`theories/FSManyNine.v`、`theories/FSManyEx.v` | FS-S12：SD 2.2 的多客户端组合接口；复用 `TRMany`，状态与 `Registers22` 按客户端分解，单客户端一致，共享连接与跨客户端错配的见证 |
 | `docs/fs-vi-a.md`、`docs/entry/fs-push.md`、`theories/FSH2Push.v`、`theories/FSPush23.v`、`theories/FSPush23Ex.v` | FS-VI-A：HTTP/2 推送的合规执行域与独立服务器接口，没有推送时等价于原合规域；请求身份与两种登记时刻；SD 2.3 的候选事实提取，以及它与 SD 2.2 的精确对应；SETTINGS、GOAWAY、不合规承诺与信息丢失的实例 |
+| `docs/fs-vi-b.md`、`docs/entry/fs-push-h3.md`、`theories/FSH3Push.v`、`theories/FSH3Push23.v`、`theories/FSH3PushConf.v`、`theories/FSH3PushMsg.v`、`theories/FSH3PushOld.v`、`theories/FSH3PushServe.v`、`theories/FSH3PushCheck.v`、`theories/FSH3Push23Ex.v`、`theories/FSH3PushMsgEx.v`、`theories/FSPush23Use.v` | FS-VI-B：HTTP/3 推送的执行、连接层与完整消息层合规域、独立服务器接口；以 Push ID 为身份的事实提取与四种登记时刻；与 SD 2.2 的对应；乱序、并发、重复承诺、取消、重置与 GOAWAY 的实例；HTTP/2 与 HTTP/3 的统一读法 |
 | `docs/sk-q7-t4.md`、`theories/SKH1Ends.v`、`theories/SKH1Duty.v` | SK-Q7-T4 至 T14：HTTP/1.1 直连的无失步保证。合规推出线上无失步与两端计数一致；两端各自的责任、条件保证与精确条件；空闲 408 的反例；满足条件的 `Safe` 与 `Pending` 实例 |
 | `theories/SKH1Born.v` | SK-Q7-F6：空闲 408 的反例对来源假设的依赖。原反例用到的部分及其必要性；请求启动之前就生成 408 的反例，不需要额外的来源假设与端点契约 |
 | `docs/sk-q7-t15.md`、`theories/SKH2Duty.v` | SK-Q7-T15 至 T24：HTTP/2 直连的无失步保证。合规推出没有边界失步、没有未定状态、发送在读到请求之后；两端各自的责任、条件保证与失步的充要条件；去掉生成时机条件的模型反例；满足全部条件的 `Safe` 实例 |
@@ -819,7 +820,8 @@
 | `docs/sk-q7-t41.md`、`theories/SKH2Reach.v` | SK-Q7-T41 至 T46：三个版本的目标域审计与交付。共同的三项工程条件、额外责任汇总、缺口评估；HTTP/2 上 CONNECT 隧道、早期数据与 304 复用的三条见证 |
 | `docs/sk-q7-t48.md`、`docs/sk-q7-summary.md` | SK-Q7-T48 至 T51：协议层的最终验收（限定域闭合，原始 P0 部分完成），与面向外部读者的安全知识摘要。没有新增证明 |
 | `docs/sk-q7-t52.md`、`theories/SKH2Push.v`、`theories/SKH2PushDuty.v`、`theories/SKH2PushEx.v` | SK-Q7-T52 至 T61：HTTP/2 服务器推送。带承诺的合规连接与保守扩展；被承诺请求的事务身份；扩展的事实提取与冻结核心；条件保证与失步的精确条件；正常、先创建后承诺、另作他用、只用普通响应、拒绝五个实例 |
-| `docs/sk-q7-t62.md`、`theories/SKH2PushServe.v`、`theories/SKH2PushServeEx.v` | SK-Q7-T62 至 T71：HTTP/2 推送的服务器层。逐步核对的服务器责任；推送时机由协议承担；独立服务器的两层执行域与条件保证；每条连接、任意使用的登记；混合执行的逐字节条件；一个安全实例与两个去掉责任的实例 |
+| `docs/sk-q7-t62.md`、`theories/SKH2PushServe.v`、`theories/SKH2PushServeEx.v` | SK-Q7-T62 至 T71：HTTP/2 推送的服务器层。逐步核对的服务器责任；较晚解释下无需限制推送响应的创建时机；独立服务器的两层执行域与条件保证；每条连接、任意使用的登记；混合执行的逐字节条件；一个安全实例与两个去掉责任的实例 |
+| `docs/sk-q7-t72.md`、`theories/SKH3Push.v`、`theories/SKH3PushEx.v` | SK-Q7-T72 至 T81：HTTP/3 推送。RFC 9114 条文审计；以 Push ID 为身份的候选登记执行与四种时刻解释；执行层条件保证；按“使用”判定时推送响应创建时机的消除；无推送时恢复 SD 2.2；十一个由计算检查的实例 |
 | `docs/hs-domain-iv-a-v1.md`、`theories/HSDSd21.v` | HSD-IV-A（评审通过）：HTTP/1.1 的 S₂ + H₁ 迁到 SD 2.1，SD 2.1 失步 ⇔ Astray，加上两项来源前提后为有条件的 YES |
 | `docs/qa-i.md` | QA-I 报告：现有语义能力审计，QA01–QA10 与 QA-F01–F08，Q1–Q6 的正式裁决与剩余义务 |
 | `docs/qa-ii-a.md` | QA-II-A 报告：请求读取规则的局部替换，QA11–QA20，保守性、边界偏差、结构不变量与裁决 |

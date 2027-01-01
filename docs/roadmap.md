@@ -250,8 +250,9 @@
 | 多客户端分块请求语义 DELTA-D1-B | 评审 A−（2027-01-01）。分块正文进入含拒绝与连接池的共同历史；客户端发送、代理读取、代理写出、源站读取四处分别可提取，已读完的请求互相对应；默认配置下上游请求总是定长；完整交换、未完前缀与连接复用在同一个实例中。余下 DELTA-O70、O71 | `implementations/pair/`、[`delta-d1-b.md`](delta-d1-b.md) |
 | 任意外部输入的整链语义 DELTA-D2-A | 评审 A−，D2-A-F01、F02 已整改（2027-01-01）。客户端可以发送任意字节，发送与接收规则分开；客户端自述、代理读取、上游尝试三种身份分别可提取，事实、没有与未知分开；DELTA-O71 的两项 P0 与 DELTA-O68 已关闭（均可达）；D1-B-F02、F03 的实例已补。余下 DELTA-O70、O71-C、O72-B | `implementations/pair/`、[`delta-d2-a.md`](delta-d2-a.md) |
 | 任意发送客户端的接口适用性 DELTA-O72-A | 评审 A（2027-01-01），已关闭。现有 SD 2.2 接口够用，不修改定义；只有客户端与代理的请求边界需要合法发送；任意发送的客户端与严格客户端可以在同一个执行中裁决；从联合执行的每个时刻读出连接；发送不合法而响应方向没有失步的实例。DELTA-O80 已裁决：按实际使用判定违反，责任归因另行报告。余下 DELTA-O72-B | `implementations/models/attribution/`、`implementations/whole/`、[`delta-o72-a.md`](delta-o72-a.md) |
-| 后续上游连接、多次尝试与重试 DELTA-D2-B | 评审 A−，D2-B-F01 已整改（2027-01-01）。多条上游连接上的尝试、结束方式、读写历史与响应来源可从同一个执行提取；默认基线的重试规则按源码人工转写，不可达的种类已登记；DELTA-O9 的执行语义部分关闭。余下 DELTA-O73、O70，以及 P0 的 DELTA-O74 至 O76（源站提前响应、不读完正文、挂起）与 O77（重试状态的过近似） | `implementations/pair/`、[`delta-d2-b.md`](delta-d2-b.md) |
-| 源站处理与请求生命周期 DELTA-D2-C1 | 评审 A−，D2-C1-F01 至 F03 已整改，待复验（2027-01-01）。两种 nginx 源站配置的规则已核对；提前回答、部分读取、放弃与挂起可以从同一个执行逐时刻提取；DELTA-O74、O75 在当前 nginx 处理模型中完成，O76 的无时钟部分完成，超时转 D2-C2。余下 P0 的 DELTA-O77（D2-C2）、O84（静态文件源站）与后续批次的 O83，以及 P1 的 DELTA-O73、O70。nginx 默认配置的 P0 语义尚未宣布完成 | `implementations/models/nginx/`、`implementations/pair/`、[`delta-d2-c1.md`](delta-d2-c1.md) |
+| 后续上游连接、多次尝试与重试 DELTA-D2-B | 评审 A−，D2-B-F01 已整改（2027-01-01）。多条上游连接上的尝试、结束方式、读写历史与响应来源可从同一个执行提取；默认基线的重试规则按源码人工转写，不可达的种类已登记；DELTA-O9 的执行语义部分关闭。余下 DELTA-O73、O70，以及 P0 的 DELTA-O74 至 O76（源站提前响应、不读完正文、挂起）与 O77（重试状态的过近似，已由 D2-C2-A 在当前模型内关闭） | `implementations/pair/`、[`delta-d2-b.md`](delta-d2-b.md) |
+| 源站处理与请求生命周期 DELTA-D2-C1 | 评审 A（2027-01-01），已闭合。两种 nginx 源站配置的规则已核对；提前回答、部分读取、放弃与挂起可以从同一个执行逐时刻提取；DELTA-O74、O75 在当前 nginx 处理模型中完成，O76 的无时钟部分完成，超时转 D2-C2。DELTA-O77 由下一行关闭。余下 P0 的 DELTA-O84（静态文件源站）与后续批次的 O83，以及 P1 的 DELTA-O73、O70。nginx 默认配置的 P0 语义尚未宣布完成 | `implementations/models/nginx/`、`implementations/pair/`、[`delta-d2-c1.md`](delta-d2-c1.md) |
+| 传输、重试与关闭 DELTA-D2-C2-A | 评审 A−，D2-C2-A-F01、F02 已整改（2027-01-01）。写出、到达与读取分开，关闭、到达与察觉分开，两端互不提前影响；DELTA-O77 在当前模型内关闭，O76 事件层完成。余下均为 P0，依次为 DELTA-O91（旧实例在新的一层中的对应）、D2-C2-B（异常生命周期与 COV-44）、DELTA-O90（计时器的时长）、DELTA-O84（静态文件源站），最后是 D2-FINAL（nginx 差分语义完整性复核）。nginx 默认配置的 P0 语义尚未宣布完成 | `implementations/pair/`、[`delta-d2-c2-a.md`](delta-d2-c2-a.md) |
 - **HS-IV-R 第一批（HS369–HS371）**：分帧条件对不变量与严格归属都不必要（`HSNeed.need_not_framings`）；性质只用到 `GotInv`；`GotInv` 的破坏面缩到归档步骤与答复步骤。见 [`hs-iv-r-need-v1.md`](hs-iv-r-need-v1.md)。
 - **HS-IV-R 第二批（HS372–HS374）**：`GotInv` 按序号拆分与合回；末尾序号无记录且未被走过时该条款为空；超时项正是这个形状。见 [`hs-iv-r-tail-v1.md`](hs-iv-r-tail-v1.md)。
 - **HS-IV-R 第三批**：判定「存在满足 `StrictAttrib` 却不满足完整 `MInvC` 的可达运行」为**是**（`HSStrong.strict_without_minvc`），并否定「运行上 `GotInv` 蕴涵 `MInvC`」（`gotinv_not_minvc`）；同时修正 HS-F170、HS-F171。见 [`hs-iv-r-strong-v1.md`](hs-iv-r-strong-v1.md)。
@@ -495,7 +496,8 @@
 | SK-Q7 目标域审计（FINAL-A，有条件通过并整改） | 三个版本的证明域、额外责任、解释与缺口；共同的三项工程条件；缓存复用的判据边界 | [审计与交付](sk-q7-t41.md) |
 | SK-Q7 协议层验收（FINAL-B，限定域闭合，原始 P0 部分完成） | 冻结目标域、证明域与差集；区分 RFC 义务、工程契约与对应假设；限定域验收表与外部摘要 | [验收报告](sk-q7-t48.md) |
 | SK-Q7 HTTP/2 推送（E1-A，已评审） | 带推送的合规连接；承诺的事务身份；条件保证与失步的精确条件；五个实例；三项 FS 维护需求 | [审计与证明](sk-q7-t52.md) |
-| SK-Q7 HTTP/2 推送的服务器层（E1-B，待评审） | 推送的时机由协议承担；逐步核对的服务器责任；独立服务器的条件保证与可达性；任意使用的登记；混合执行 | [证明与报告](sk-q7-t62.md) |
+| SK-Q7 HTTP/2 推送的服务器层（E1-B，已闭合） | 较晚解释下无需限制推送响应的创建时机；逐步核对的服务器责任；独立服务器的条件保证与可达性；任意使用的登记；混合执行 | [证明与报告](sk-q7-t62.md) |
+| SK-Q7 HTTP/3 推送（E2-A，整改后闭合） | 条文审计；Push ID 事务身份；四种时刻解释；执行层条件保证与时机责任的消除；无推送时恢复 SD 2.2；十一个实例；六项 FS 维护需求 | [审计与证明](sk-q7-t72.md) |
 - HS673（提取与生成来源的对照，F365、F366）：`HSH3Made.ahead_is_a_run`、`HSH3Made.ahead_split`、`HSH3Made.ahead_starts`、`HSH3Made.ahead_unread`、`HSH3Made.ahead_stray`、`HSH3Made.any_source_over`、`HSH3Made.read_then_answers`、`HSH3Made.unread_then_stray`、`HSH3Made.grounded_not_from_wire`、`HSH3Made.no_desync_from_domain`（F363 的简化路线）、`HSH3Made.ahead_not_in_domain`（F370）、`HSH3Made.fit_split`、`HSH3Made.mix_split`、`HSH3Made.mix_other_request`（F371）。
 - HS675（HS-VI-C）：消除 YES 判定的两项剩余前提——`HFXH3End.Prompted` 换成协议义务 `HSH3Turn.Settled` 并重证判定（`HSH3Turn.settled_no_desync`）；`TRConn3.In_turn` 的内容证清为「读取而非到达」，域内违反收窄为「未解码即作答」（`HSH3Turn.unasked_undelivered`），该项仍 OPEN。
 - HS681（HS-VI-C）：在形式化合规域内建出「请求已全部到达、服务器未读就作答」的执行（`HSH3Blind.blind_is_a_pair`、`blind_request_arrived`、`blind_order`），据此登记两条关于 `HSH3Fit.H3Fit` 的 NO——推不出 `TRConn3.In_turn`、推不出无冻结 SD 2.0 失步——完整 RFC 合规域与 SD 2.1 维持 OPEN。
@@ -521,6 +523,7 @@
 | FS-V-B：HF 与 DELTA 提取的安全事实 | 评审 A−，FS-F24 至 FS-F26 已整改：共同执行域、逐项对应及其强度、三种状态的等价、最终差异清单；DELTA-O50 的 A 至 C 关闭，O50-D 开放 | [报告](fs-v-b.md) |
 | FS-S12：SD 2.2 的多客户端组合接口 | DELTA-O66-A：复用 `TRMany`，不修改定义；三种状态、提前转交、未定边界与 `Registers22` 按客户端分解；单客户端一致；已评审（A） | [报告](fs-s12.md) |
 | FS-VI-A：HTTP/2 推送与 SD 2.3 候选 | 推送的合规执行域与消息语义；请求身份；两种登记时刻的精确差别；候选事实提取与 SD 2.2 的对应；方案 B 获批为 SD 2.3 候选设计；已闭合 | [报告](fs-vi-a.md) |
+| FS-VI-B：HTTP/3 推送与 SD 2.3 候选扩展 | RFC 9114 推送条文审计；以 Push ID 为身份；含推送的合规域与 QPACK 乱序；四种登记时刻的精确关系；与 SD 2.2 的对应；分层的服务器对应；HTTP/2 与 HTTP/3 的统一设计获接受，正式统一的判据由 FS-VI-C 完成；已闭合 | [报告](fs-vi-b.md) |
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度

@@ -3224,7 +3224,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
 | `TryRule.default_again` | 再试一次，当且仅当用的是缓存连接、以 ERROR 失败，并且请求还没有开始发送或方法不是 `POST`、`LOCK`、`PATCH` | 源码判断的人工转写；默认配置、单个地址 |
-| `TryRule.rule_sound`、`TryRule.rule_full`、`TryRule.retry_only` | 模型的重试步骤与这条转写出的规则双向对应，没有别的步骤能重试 | 函数模型；不是程序与模型的行为等价（DELTA-O77） |
+| `TryRule.rule_sound`、`TryRule.rule_full`、`TryRule.retry_only` | 模型的重试步骤与这条转写出的规则双向对应，没有别的步骤能重试 | 函数模型；不是程序与模型的行为等价；更精确的一层见 D2-C2-A |
 | `TryBook.one_end`、`TryBook.end_says` | 每次尝试正在进行，或恰好有一种结束方式；每种结束方式的状态事实以后一直成立 | 代理的任意执行 |
 | `TryBook.tried_again`、`TryBook.all_but_last`、`TryBook.other_conn` | 后一次尝试只在前一次被放弃以后开始；各次在不同的连接上 | 同上 |
 | `TryBook.next_after_whole`、`TryBook.given_up` | 同一连接的下一次尝试只在响应读完以后；被放弃的尝试在用过的连接上，`POST` 等方法没有写出任何字节 | 同上 |
@@ -3249,6 +3249,24 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `ServeJoint.made_once`、`ServeJoint.made_for`、`ServeJoint.never_before` | 每个响应恰由一步产生，产生时它所回答的请求已开始写出并开始到达 | 后两项另需 `Sendable` |
 | `ServeJoint.late_unused`、`ServeJoint.later_waits` | 已放弃的尝试得到的响应，没有登记为任何客户端响应的转发来源；源站不越过没有读完的请求 | 联合执行 |
 | `ServeTwo.serve_beside`、`ServeTwo.may_end` | 正文没有到齐就回答，连接被另一个客户端复用并失败，源站此后读完两个请求并迟到地回答；也可以直接关闭，永远读不完 | 模型的具体执行，`return 200` 配置 |
+
+## 传输、重试与关闭 DELTA-D2-C2-A
+
+见 [`delta-d2-c2-a.md`](delta-d2-c2-a.md)。执行模型 `TcpWorld.lhist`；nginx 代理与 nginx 源站的函数模型；客户端可以发送任意字节；机制前提 `PoolView.Alone`。没有无失步的结论。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TcpWorld.lay_under`、`TcpLift.lift` | 每个执行都是任意客户端联合执行的一个执行；反方向对一类执行成立 | 反方向：最后状态没有察觉过结束 |
+| `TcpWorld.fit_all`、`TcpFacts.lines`、`TcpFacts.waits_there` | 读取 ≤ 到达 ≤ 写出；到达的结束确实发生过；已到达的字节一直可读 | 任意执行 |
+| `TcpLine.one_end_moves`、`TcpFacts.end_is_local`、`TcpFacts.line_silent` | 没有一步同时改变连接两端的程序；一端的关闭不改变另一端；到达与路径失败不改变任何程序 | 同上 |
+| `TcpFacts.comes_later`、`TcpFacts.found_later` | 关闭、关闭到达、nginx 察觉，是严格先后的三个时刻 | 同上 |
+| `TcpFacts.other_then_pool`、`TcpFacts.pool_then_other` | 客户端或源站的一步与代理的一步可以交换，记录相同 | 两步在同一状态下都能走 |
+| `TcpFail.again_iff`、`TcpFail.next_rule`、`TcpFail.retry_gate` | 重试的充要条件，共四项：缓存连接、原因是连接的结束、没有察觉客户端离开、没有调用写出或方法不受限制；旧模型的重试中恰好留下符合条件的 | 源码判断的人工转写；默认配置、单个地址 |
+| `TcpFail.log_book`、`TcpFail.log_true`、`TcpFail.fail_note` | 每次尝试的结束都有记录，写下时模型对那种原因规定的条件成立；失败的都记有一种原因 | 任意执行；不说明具体程序原因已精确恢复 |
+| `TcpFail.again_note`、`TcpFail.own_note`、`TcpFail.timed_note`、`TcpFail.eof_note` | 重试只因连接的结束；超时不引起重试；读到关闭为止的响应，源站确已结束发送并且内容已全部读取 | 同上 |
+| `TcpTwo.two_rules` | 程序状态相同、传输或观察不同的状态，重试的裁决不同 | 模型的具体执行 |
+| `TcpTwo.half_closed` | 客户端半关闭，nginx 放弃而不回答，源站仍读完请求并回答 | 同上 |
+| `TcpTwo.timer_race` | 响应已到达而没有读取时，读取与读取计时器触发都可以是下一步 | 同上；没有时钟 |
 
 ## HTTP 标准安全性 HS-IV-F（HS171–HS180）
 
@@ -5523,7 +5541,11 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 
 `SKH2Push.pconf_old` 与 `SKH2Push.conf_no_promise` 说明带推送的合规连接是原有合规连接的保守扩展，原有连接中没有完整的承诺。`SKH2Push.said_standing`、`promise_parent`、`promise_once` 与 `promise_apart` 只用协议事件给出推送的归属。`SKH2PushDuty.push_exact` 与 `push_desync` 在冻结的核心上给出扩展事实提取的等价，`SKH2PushDuty.old_exact` 与 `old_kept` 说明普通请求的裁决不变，`SKH2PushDuty.old_wrong` 标出 SD 2.2 的提取在哪里不够。`SKH2PushDuty.push_safe` 是条件保证，`push_exactly`、`late_exactly` 是失步的精确条件，`late_safe` 说明在较晚的登记解释下推送不需要时机条件。`SKH2PushEx.push_normal`、`push_before`、`push_reused`、`push_refused` 与 `plain_kept` 是五个实例。见[适用范围](sk-q7-t52.md)。
 
-服务器层：`SKH2PushServe.serves_step` 说明服务器的责任可以逐步核对，`SKH2PushServe.timing_exactly` 说明推送的时机由协议承担，只有客户端自己的请求还有时机条件。`SKH2PushServe.push_servers_safe` 与 `SKH2PushServe.push_conn_servers` 是独立服务器的条件保证，`SKH2PushServe.rserved` 是可达性。`SKH2PushServe.push_every_use` 为每条合规连接、任意一部分被使用的内容构造满足责任的登记，`SKH2PushServe.mixed_exactly` 逐字节给出混合执行的条件，`SKH2PushServe.old_again` 恢复没有推送时的结论。`SKH2PushServeEx.mixed_served`、`SKH2PushServeEx.late_ask` 与 `SKH2PushServeEx.misfiled` 是一个安全实例和两个去掉责任的实例。这些结论使用候选事实提取。见[服务器层](sk-q7-t62.md)。
+服务器层：`SKH2PushServe.serves_step` 说明服务器的责任可以逐步核对，`SKH2PushServe.timing_exactly` 说明在较晚解释下协议保证承诺先于响应发送，证明无需限制推送响应的创建时机，只有客户端自己的请求还有时机条件。`SKH2PushServe.push_servers_safe` 与 `SKH2PushServe.push_conn_servers` 是独立服务器的条件保证，`SKH2PushServe.rserved` 是可达性。`SKH2PushServe.push_every_use` 为每条合规连接、任意一部分被使用的内容构造满足责任的登记，`SKH2PushServe.mixed_exactly` 逐字节给出混合执行的条件，`SKH2PushServe.old_again` 恢复没有推送时的结论。`SKH2PushServeEx.mixed_served`、`SKH2PushServeEx.late_ask` 与 `SKH2PushServeEx.misfiled` 是一个安全实例和两个去掉责任的实例。这些结论使用候选事实提取。见[服务器层](sk-q7-t62.md)。
+
+## HTTP/3 服务器推送 SK-Q7
+
+`SKH3Push.tx` 以 Push ID 为推送事务的身份，`SKH3Push.tx_stream` 说明一个事务只有一个承载流，`SKH3Push.stands_blind` 说明判定与父请求无关。`SKH3Push.push_safe3` 在按流使用、按流登记、普通请求的创建时机与所选解释的推送责任下给出每个前缀满足 `~ QAstray`，`SKH3Push.qastray_stays` 说明失步不可撤销。`SKH3Push.timing_exactly3` 与 `SKH3Push.push_untimed3` 说明按“使用”判定时推送响应的创建时机不进入失步条件。`SKH3Push.old_same3` 恢复没有推送时 SD 2.2 的执行与裁决。`SKH3PushEx.data_first_late` 与 `SKH3PushEx.data_first_strict` 说明先发推送流、后发承诺在两类解释下的不同裁决。见[审计与证明](sk-q7-t72.md)。
 ### `theories/HSH3Why.v`
 
 `HSH3Why.answers_same_stream`、`HSH3Why.answers_request_first`、`HSH3Why.asked_by_needs_one_unit`、`HSH3Why.answers_from_any_request`、`HSH3Why.asked_by_without_done`、`HSH3Why.stray_from_any_unread`、`HSH3Why.fit_answers`、`HSH3Why.part_answers`、`HSH3Why.mix_answers_zero`、`HSH3Why.mix_answers_four`、`HSH3Why.cut_no_answer_zero`、`HSH3Why.cut_answers_four`。
@@ -5855,6 +5877,20 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `FSPush23.exact23`、`FSPush23.lawful23` | 候选提取下，冻结的核心 ⇔ 没有失步；满足组合框架的要求 | 后者需要 `FSPush23.Distinct` |
 | `FSPush23.old_split`、`FSPush23.distinct_same`、`FSPush23.unpromised_same` | 与 SD 2.2 的精确差别；共同域上三种状态相同 | SD 2.2 的登记执行 |
 | `FSPush23Ex.told_apart` | 两条合规执行，略去推送的使用之后相同，候选一条判失步、一条判安全 | 具体执行 |
+## HTTP/3 推送与 SD 2.3 候选（FS-VI-B）
+
+| 定理 | 内容 | 前提 |
+| --- | --- | --- |
+| `FSH3PushConf.units_alike`、`FSH3PushConf.sections_alike` | 含推送流与承诺时，两端读法一致；解码结果与到达顺序无关 | `FSH3PushConf.PushConf` |
+| `FSH3PushConf.one_stream`、`FSH3PushConf.frame_after_id`、`FSH3PushConf.told_same_` | 一个 Push ID 只在一条推送流上；Push ID 先于帧；重复承诺的字段相同 | 同上 |
+| `FSH3Push.exact23`、`FSH3Push.lawful23` | 候选提取下，冻结的核心 ⇔ 没有失步；满足组合框架的要求 | 登记执行 |
+| `FSH3Push23.astray_chain`、`FSH3Push23.use_is` | 四种登记时刻的强弱；使用时的读法恰好是最宽读法在每个前缀上的判定 | 登记执行 |
+| `FSH3Push23.astray_stays`、`FSH3Push23.viol_stays` | 归属错误不可撤销；完整的失步不可撤销 | 登记执行；后者另需两端读法一致 |
+| `FSH3PushMsg.push_verdict`、`FSH3PushMsg.push_settled_` | 失步恰好是归属错误；没有 `Pending` | `FSH3PushMsg.Linked` |
+| `FSH3PushMsg.linked_safe` | 客户端等待承诺（`Waits`）或服务器先发承诺（`PromiseFirst`），则安全 | `Linked`、`Filed`、`Timely_open_`、`By_lane` |
+| `FSH3PushOld.full_new`、`FSH3PushOld.full_old`、`FSH3Push23.split22` | 没有推送时与 SD 2.2 的正式域一致；归属错误恰好分为旧有的与推送的 | 见陈述 |
+| `FSH3PushServe.conn_servers`、`FSH3PushServe.full_servers`、`FSH3PushServe.server_safe` | 对始终合规的独立服务器量化，分连接层与完整消息层；服务器责任加客户端责任推出安全 | 消息层要求 `qr <> SentR`；`Read_out` 是外加的共同执行条件；安全结论另需 `By_lane`，以及客户端等待承诺或服务器先发承诺 |
+| `FSPush23Use.same_use2`、`FSPush23Use.verdict_use2`、`FSPush23Use.same_use3` | HTTP/2 上使用时与发送时两种读法相同；HTTP/3 上服务器先发承诺时也相同。这是对照结果，HTTP/2 的正式候选仍以发送时刻为界 | 合规，客户端按流使用 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
