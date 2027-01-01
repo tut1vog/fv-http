@@ -13,13 +13,17 @@
     - [decide_is]: that is: the connection was from the cache, its end was
       found (not a timeout, not a bad head), and no call to write was made or
       the method is not POST, LOCK, PATCH;
+    - [again_iff]: the whole condition: these three, and nginx has not found its
+      client gone, which [decide] does not ask;
     - [retry_gate]: of the retries of [phist_o], those with such a cause are
       there, and only those.  So the older model is wider by just this;
     - [unsent_put]: with no call, no octet was written.  The other direction
       fails ([TcpTwo]): this is the difference between the two rules;
     - [log_book]: the ends of the book of D2-B and the notes are the same, one
       for one: each attempt that ended has its cause on record;
-    - [log_true]: and each note was true when it was made;
+    - [log_true]: and what [Found] asks for the cause was so when the note was
+      made.  For a timer and a bad head that is less than the cause itself, and
+      for [Itself] it is nothing: see [TcpWorld.Found];
     - [again_note], [own_note], [timed_note], [eof_note]: what the notes say.
     No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia.
@@ -55,6 +59,17 @@ Proof.
   - assert (ca0 = ca) as -> by congruence. match goal with H : forall m, _ -> decide _ _ _ _ = false |- _ => rewrite (H _ M) end. auto.
   - assert (ca0 = ca) as -> by congruence. assert (m0 = m) as ->; [|match goal with H : decide _ _ _ _ = true |- _ => rewrite H end; auto].
     match goal with H : X.method_of _ m0 |- _ => revert H M end. unfold X.method_of, NgxOrigin.holds. intros (o & E & (l0 & L & ->)) (o' & E' & (l1 & L' & ->)). assert (o' = o) as -> by congruence. now rewrite (DMJoint.ReqMade.shown_one _ _ _ L L').
+Qed.
+
+(** The whole condition, in one place.  [decide_is] alone leaves out [l_saw]. *)
+Theorem again_iff l k c x ca f q m : Why l k c x f q -> X.t_ph x = X.THead c ca -> X.method_of (side_o (l_w l) k) m ->
+  (f = FAgain <-> ca = true /\ (exists z, q = Some (Stopped z)) /\ l_saw l k = false /\ (l_sent l k = false \/ ~ X.once m)).
+Proof.
+  intros W P M. split.
+  - intros ->. destruct q as [q|]; [|inversion W]. destruct (next_rule _ _ _ _ _ _ _ _ W P M) as (D & Sa & _). destruct (decide ca (l_sent l k) (once_b m) q) eqn:E; [|discriminate D].
+    apply decide_is in E as (A & (z & ->) & B). split; [exact A|]. split; [eauto|]. split; [exact Sa|]. destruct B as [B|B]; [auto|right; apply once_not; exact B].
+  - intros (-> & (z & ->) & _ & B). destruct (next_rule _ _ _ _ _ _ _ _ W P M) as (D & _). rewrite D. replace (decide true (l_sent l k) (once_b m) (Stopped z)) with true; [reflexivity|].
+    symmetry. apply decide_is. split; [reflexivity|]. split; [eauto|]. destruct B as [B|B]; [auto|right; apply once_not; exact B].
 Qed.
 
 (** ** What was written, and the flag *)

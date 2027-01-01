@@ -114,7 +114,12 @@ Definition armed_side (n : D.st) (t : timer) : Prop := match t with
 Definition tx_of (w : oworld) (k : nat) : option X.tx := q_tx (m_cl (o_px w) k).
 Definition back (w : oworld) (i : conn) : D.st := match i with Dn k => side_o w k | Up c => o_or w c end.
 (** What nginx has before it when it gives up connection [c].  The end of the
-    other side is found behind all octets that had arrived. *)
+    other side is found behind all octets that had arrived.  How much each
+    says: for [Stopped] that this end had arrived; for [Timed] only that the
+    timer was set, not that it was due; for [BadHead] only that octets are there
+    that were not used, not that they are no head; for [Itself] nothing.  The
+    last three are causes that the model may choose, not causes that it has
+    found. *)
 Definition Found (l : lworld) (k c : nat) (x : X.tx) (q : cause) : Prop := match q with
   | Stopped Fin => told l (Up c) Back = Some Fin /\ took (l_w l) (Up c) Front = arrived l (Up c) Back
   | Stopped z => told l (Up c) Back = Some z

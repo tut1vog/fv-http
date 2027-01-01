@@ -222,7 +222,7 @@ REAL=1 BUT='HFClientConn\.c_out' uses ServeFacts "$hap|$client" 'ChunkWorld\.phi
   IVPair.ServeJoint.may_wait IVPair.ServeJoint.goes_on_alone IVPair.ServeJoint.handled IVPair.ServeJoint.refused IVPair.ServeJoint.made_once IVPair.ServeJoint.never_before
 uses ServeMany "$hap" 'OuterWorld\.phist_o' "From IVPair Require ServeTwo." IVPair.ServeTwo.serve_beside IVPair.ServeTwo.may_end
 REAL=1 uses TcpDecides "$roles|PoolView|PoolLoans|PoolChunk|TryBook|OuterClient|OuterWorld" 'TryRule\.again' "From IVPair Require TcpWorld." IVPair.TcpWorld.decide
-REAL=1 uses TcpSteps "$hap|TRCommon|TRDesync|TRUnits|TRTwice|TRRelay|TRLink|TRMany|PoolRight|PoolRule|PoolNgx|PoolJoin|OuterFacts" 'OuterWorld\.pstep_o' "From IVPair Require TcpFacts." \
+REAL=1 uses TcpSteps "$hap|TRCommon|TRDesync|TRUnits|TRTwice|TRRelay|TRLink|TRMany|PoolRight|PoolRule|PoolNgx|PoolJoin|OuterFacts" 'PoolView\.Alone' "From IVPair Require TcpFacts." \
   IVPair.TcpWorld.lhist IVPair.TcpWorld.Fit IVPair.TcpWorld.Later IVPair.TcpFacts.half IVPair.TcpFacts.aside
 uses TcpMany "$hap" 'OuterWorld\.phist_o' "From IVPair Require TcpFail TcpFacts TcpTwo." \
   IVPair.TcpFail.retry_gate IVPair.TcpFail.log_book IVPair.TcpFail.log_true IVPair.TcpFacts.other_then_pool IVPair.TcpFacts.pool_then_other \
