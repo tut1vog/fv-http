@@ -1,6 +1,6 @@
 # FS-II　HTTP/2 的多解释、合规与来源执行（FS31–FS42）
 
-**状态：已评审（A−），FS-F08 至 FS-F10 已整改，等待复验。** 登记为 [FS-S4、FS-S5 与 FS-S7 的 HTTP/2 部分](research-goals.md#fs-work)，依据是 [FS-I-A 的十项裁决](fs-i-a.md#rulings)。冻结的 SD 与 HF 都没有改动，总裁决不变。
+**状态：已闭合（2027-01-01）。** 评审为 A−，裁决是三项整改后闭合，FS-F08 至 FS-F10 已整改。HTTP/3 部分由 FS-III 承接。 登记为 [FS-S4、FS-S5 与 FS-S7 的 HTTP/2 部分](research-goals.md#fs-work)，依据是 [FS-I-A 的十项裁决](fs-i-a.md#rulings)。冻结的 SD 与 HF 都没有改动，总裁决不变。
 
 **本阶段得到什么**
 

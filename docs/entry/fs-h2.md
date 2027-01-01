@@ -1,6 +1,6 @@
 <!-- entry results-main 2030 -->
 
-- **HTTP/2 的合规域与来源执行域已统一（FS-II，已评审，整改待复验）。** 任意两端的执行中，两端都合规等价于去掉拒绝事件后属于 HF-X 的线路执行（`FSH2Dom.exact_own`），登记来源之后仍然成立（`FSH2Src.source_exact`），HS-F387 由此完成，引用时须写明[三项限定](fs-ii.md#hsf387)。每一端可以各选负窗口的读法与规范等级，流量控制、SETTINGS 与并发流上限已进入合规定义（`FSH2Conf.conf_exact`）。遵守已建模的全部规则仍不足以保证响应归属：同一条合规连接上，来源或使用任一项出错都会失步（`FSH2Use.conf21_open`），消息全部正确时也是如此（`FSH2Entry.msg_source`）。任一合规执行中，已使用的字节所属响应登记的来源不是使用它的请求，就有失步（`FSH2Reuse.other_source`）；只改一个来源时，裁决怎样变化也已完全确定（`FSH2Reuse.retag_exact`）。见[报告](fs-ii.md)。
+- **HTTP/2 的合规域与来源执行域已统一（FS-II，已闭合）。** 任意两端的执行中，两端都合规等价于去掉拒绝事件后属于 HF-X 的线路执行（`FSH2Dom.exact_own`），登记来源之后仍然成立（`FSH2Src.source_exact`），HS-F387 由此完成，引用时须写明[三项限定](fs-ii.md#hsf387)。每一端可以各选负窗口的读法与规范等级，流量控制、SETTINGS 与并发流上限已进入合规定义（`FSH2Conf.conf_exact`）。遵守已建模的全部规则仍不足以保证响应归属：同一条合规连接上，来源或使用任一项出错都会失步（`FSH2Use.conf21_open`），消息全部正确时也是如此（`FSH2Entry.msg_source`）。任一合规执行中，已使用的字节所属响应登记的来源不是使用它的请求，就有失步（`FSH2Reuse.other_source`）；只改一个来源时，裁决怎样变化也已完全确定（`FSH2Reuse.retag_exact`）。见[报告](fs-ii.md)。
 
 <!-- entry theorems-lines 4530 -->
 ## HTTP/2 的多解释、合规与来源（FS-II）
