@@ -14,7 +14,8 @@
       Last-Modified.  Now HF's rule for what may be combined
       ([HFCacheRangeUnion.compatible]) holds, every message is true, and the
       whole is what the resource never was.  [SKHistRun.Date_link] asks one
-      response as it was received, and this one has none ([lent_no_link]).
+      response as it was received, and this one has none ([lent_no_link],
+      [lent_apart]).
 
     These are executions of the model.  No axiom. *)
 From Stdlib Require Import List Bool Arith NArith Lia.
@@ -232,7 +233,7 @@ Proof.
   - intros i v. rewrite <- (SKPartEx.joins_two (B "ab") (B "gh")). split; intros (p & j & I & H); exists p, j; (split; [|exact H]); cbn in I |- *; tauto.
   - intros t q r E. injection E as <-. cbn [lshown sh_body]. destruct (t <? 11); discriminate.
 Qed.
-(** None of the three has both dates for the old part; and before the 304 the
+(** Neither the old part nor the 304 has both dates for it; and before the 304 the
     union was not allowed. *)
 Theorem lent_no_link : ~ Told_after lc (rfields lent0) l0 /\ (forall l, ~ Told_after lc (rfields lent1) l) /\ ~ HFCacheRangeUnion.compatible lc new_s [sample_ SKPartDateEx.ask0 lent0 (rfields lent0) [mkPiece 0 (B "ab")] 10].
 Proof.
@@ -240,4 +241,14 @@ Proof.
   split; [exact A|]. split; [intros l (M & _); unfold modified, cache_date_field in M; vm_compute in M; discriminate M|].
   intros (_ & _ & v & V). destruct (V _ (or_introl eq_refl)) as (_ & V1). destruct (V _ (or_intror (or_introl eq_refl))) as (_ & V2). destruct v as [o|l]; [vm_compute in V1; discriminate V1|].
   destruct V1 as (M1 & _). destruct V2 as (M2 & d & D & L & _). cbn [sample_ fragment headers] in M1, M2, D. change (modified lc (rfields lent0) = Some l) in M2. rewrite (lc_lm (rfields lent0) eq_refl) in M2. apply some_same in M2; subst. apply A. split; [exact (lc_lm (rfields lent0) eq_refl)|]. exists d. split; [exact D|lia].
+Qed.
+(** So [Link] does not hold: no group that rests on the old part and the 304
+    alone goes with the later part, whichever dates the client trusts and
+    whichever requests select one representation.  Their tags are weak. *)
+Corollary lent_apart sure Sel (X : Type) (ex : exch) (G : @group X) : x_ans ex = lent2 -> (forall y ey, In (y, ey) (exchanges G) -> x_ans ey = lent0 \/ x_ans ey = lent1) -> ~ Date_link rl sure Sel ex G /\ ~ Link rl sure Sel ex G.
+Proof.
+  intros E A. assert (D : ~ Date_link rl sure Sel ex G).
+  { intros (l & y & ey & (T & _) & I & (T' & _) & _). rewrite E in T. destruct T as (M & _). change (modified lc (rfields lent2) = Some l) in M. rewrite (lc_lm (rfields lent2) eq_refl) in M. apply some_same in M; subst l.
+    destruct lent_no_link as (N0 & N1 & _). destruct (A _ _ I) as [Q|Q]; rewrite Q in T'; [exact (N0 T')|exact (N1 _ T')]. }
+  split; [exact D|]. intros [(e & T & W & _)|T]; [|exact (D T)]. rewrite E in T. assert (Q : resp_etag (rfields lent2) = Some weak_v) by (vm_compute; reflexivity). rewrite Q in T. injection T as <-. discriminate W.
 Qed.
