@@ -331,6 +331,12 @@ Proof.
   intros S. destruct (role_cases _ _ S) as [O|H]; [|rewrite (proj1 (hand_reading _ _ _ i H)); lia].
   destruct (file_steps _ _ _ _ _ _ (whole_fstep _ _ O)) as [E|[(B & _)|(o & h & b0 & m & r & A & _)]]; cbn [pair_of fst] in *; [rewrite E; lia|exact (reading_up _ _ _ i B)|rewrite (proj1 (answer_reading _ _ _ _ i A)); lia].
 Qed.
+(** No octet of a body is given to a handler. *)
+Theorem role_discards x n h a b : rrun x -> In (Took n h a b) (s_octs (f_st x)) -> h = Discarded.
+Proof.
+  intros R. enough (D : Dflt (f_st x)) by exact (de_took _ D n h a b). induction R as [o ->|u v _ IH S]; [exact dflt0|]. destruct (role_cases _ _ S) as [O|H]; [|exact (hand_dflt _ _ _ H IH)].
+  destruct (file_steps _ _ _ _ _ _ (whole_fstep _ _ O)) as [E|[V|P]]; cbn [pair_of fst] in *; [rewrite E; exact IH|exact (dflt_step _ _ _ _ V IH)|exact (dflt_page _ _ P IH)].
+Qed.
 Theorem answers_apart x y e : role_step x y -> s_resp (f_st y) = s_resp (f_st x) ++ [e] -> e_final e = true -> (forall i, reading_of (f_st y) i = reading_of (f_st x) i) /\ s_got (f_st y) = s_got (f_st x) /\ s_octs (f_st y) = s_octs (f_st x).
 Proof.
   intros S E F. destruct (role_cases _ _ S) as [O|H]; [|split; [intros i; exact (proj1 (hand_reading _ _ _ i H))|split; [exact (proj1 (proj2 (hand_reading _ _ _ 0 H)))|exact (proj1 (proj2 (proj2 (hand_reading _ _ _ 0 H))))]]].

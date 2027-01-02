@@ -109,7 +109,7 @@
 | 静态文件源站的独立角色接口 DELTA-O94-A | 评审 A−（2027-01-02），O94-A-F01 已整改，O94-A 关闭。源站是独立的组件；联合系统需要证明源站投影满足初态和逐步转移条件（`Service.Hosted`）；执行状态记下每个响应的来由，事实可以逐时刻提取。已有的多客户端联合执行满足同一接口（`ServeHost.any_hosts`）。余下 O94-B：在 D3 中与 HAProxy 的联合执行接通 | `implementations/models/common/Service.v`、`implementations/models/nginx/`、[`delta-o94-a.md`](delta-o94-a.md) |
 | HAProxy 的独立角色与共享连接池 DELTA-D3-A | 评审 A−（2027-01-02），F01、F02 已整改，COV-29 在当前范围内关闭。默认 `http-reuse safe` 的连接池、专用连接与重试都在执行模型中，HAProxy 自己的跨客户端配对已证。余下：与静态文件源站的联合执行（DELTA-O94-B）、超时（COV-18）、HTTP/2 客户端（COV-32）、异常生命周期（COV-44）、边收边发的响应（DELTA-O97，P0） | `implementations/models/haproxy/`、[`delta-d3-a.md`](delta-d3-a.md) |
 | HAProxy 与 nginx 静态文件源站的联合执行 DELTA-D3-B | 评审 A−（2027-01-02），F01、F02 已整改，DELTA-O94 关闭。同一次联合执行、多客户端共享上游连接的实例、源站的完整生命周期、`keepalive_timeout` 参数化与 65 秒实例、SD 2.3 事实清单。余下：DELTA-O97，然后是 D3-FINAL；响应归属的安全结论归 SK | `implementations/models/joint/HapFile*.v`、`implementations/models/nginx/NgxServer*.v`、[`delta-d3-b.md`](delta-d3-b.md) |
-| 响应的生成与写出 DELTA-O96 | 待评审。两个独立的源站角色与 HAProxy 和静态文件源站的联合执行，都允许响应分段交出并与写出交错。余下 DELTA-O101：`return 200` 的新角色接入 nginx 与 nginx 的联合执行；完成以前 `BL-NGX-NGX/1` 的 P0 建模不能宣布完成 | `implementations/models/nginx/NgxHand*.v`、`NgxReturn.v`、[`delta-o96.md`](delta-o96.md) |
+| 响应的生成与写出 DELTA-O96 | 评审 A−（2027-01-02），F01 已整改，源站角色的建模义务关闭。两个独立的源站角色与 HAProxy 和静态文件源站的联合执行，都允许响应分段交出并与写出交错。余下由 DELTA-O101（P0）承接：`return 200` 的新角色接入 nginx 与 nginx 的联合执行；完成以前 `BL-NGX-NGX/1` 的 P0 建模不能宣布完成 | `implementations/models/nginx/NgxHand*.v`、`NgxReturn.v`、[`delta-o96.md`](delta-o96.md) |
 
 <!-- entry limitations-scope 3506 -->
 | 客户端、nginx、nginx 没有失步（IV-XV） | 只在函数模型上成立，执行域与 DELTA-II-B 相同。已删除两个连接总字节数前提。旧执行域包含于新执行域，尚未证明该包含关系为严格包含。只有一个客户端、一条客户端连接（IV-O601；多个客户端见 IV-XXII）。客户端按严格文法发请求，发送任意字节的客户端不在内（DELTA-O61）；代理到源站一侧已由 DELTA-III-D 去掉这个要求。代理与源站都没有正文计数的条件；响应正文的长度小于 $2^{63}$ 是源站角色自己的规则（DELTA-O13-D，见 [`delta-ii-a.md`](delta-ii-a.md#delta-o13)）。不含分块、以关闭定界的响应、拒绝之后的错误响应（另见 IV-XVII 与 IV-XIX）与 HTTP/0.9 形式的请求。响应的来源是模型在写出时记下的，它与 C 程序实际生成过程的对应是前提（IV-O606，见 [`iv-xvi.md`](iv-xvi.md)）；以冻结的 SD 2.0 为基线。101 与隧道在模型之外，所以两个 nginx “没有离开 HTTP”是模型范围。清单见 [`iv-xv.md`](iv-xv.md) 第七节 |
@@ -652,6 +652,7 @@
 | --- | --- | --- |
 | `NgxReturn.return_fits`、`NgxReturn.returns_there`、`NgxReturn.returns_back` | `return 200` 的角色满足 O94-A 的接口；响应一次给出时就是 D2-C1 的执行 | 任意执行 |
 | `NgxFileRole.role_text`、`NgxReturn.return_text` | 写出的是已交出字节的开头部分 | 同上 |
+| `NgxFileRole.role_discards` | 静态文件角色不把正文交给处理程序 | 同上 |
 | `NgxReturn.return_record`、`NgxReturn.return_once`、`NgxReturn.return_up`、`NgxReturn.return_discards`、`NgxReturn.return_still` | 响应以选定的头部开始；一个请求最多一个最终响应；读取位置只增不减；正文不交给处理程序；写出失败以后不再写出 | 同上 |
 | `NgxHand.planned_old`、`NgxFileRole.planned_whole`、`NgxReturn.planned_return` | 补上还没有交出的部分以后，是旧模型的一个执行，读到与写出的字节相同 | `NgxHand.planned` |
 | `NgxFileRole.whole_is_role`、`NgxFileRole.whole_planned`、`NgxReturn.return_planned` | 旧模型的每个执行都在新角色中 | 响应一次给出 |

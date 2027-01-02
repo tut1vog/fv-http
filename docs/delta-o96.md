@@ -1,6 +1,6 @@
 # DELTA-O96：响应的生成与写出
 
-**状态：待评审。** 按用户 2027-01-02 的裁决，在 D3-B 之后、D3-FINAL 以前单独处理，P0。
+**状态：评审 A−（2027-01-02），O96-F01 已整改。两个源站角色的建模义务关闭，联合执行的剩余部分由 DELTA-O101（P0）承接。** 按用户 2027-01-02 的裁决，在 D3-B 之后、D3-FINAL 以前单独处理，P0。
 
 > nginx 的两个源站角色，现在都把一个响应分成三件事：选定了什么，交出了什么，写出了什么。处理程序可以分多次交出一个响应，期间已交出的部分可以继续写出、等待或失败。静态文件源站与 HAProxy 的联合执行已经使用新的规则。`return 200` 源站有了同样的独立角色，但 nginx 与 nginx 的联合执行仍使用旧的源站，登记为 **DELTA-O101**。
 
@@ -62,11 +62,11 @@
 | 写出的是已交出字节的开头部分 | `NgxFileRole.role_text` | `NgxReturn.return_text` |
 | 每个响应都以选定的头部开始 | `NgxFileRole.record_right` | `NgxReturn.return_record` |
 | 一个请求最多一个最终响应 | `NgxFileRole.one_answer` | `NgxReturn.return_once` |
-| 读取位置只增不减；正文不交给处理程序 | `NgxFileRole.reads_up`、`NgxFileRun.file_discards` | `NgxReturn.return_up`、`NgxReturn.return_discards` |
+| 读取位置只增不减；正文不交给处理程序 | `NgxFileRole.reads_up`、`NgxFileRole.role_discards` | `NgxReturn.return_up`、`NgxReturn.return_discards` |
 | 写出失败以后不再写出 | `NgxFileRole.silent_stays` | `NgxReturn.return_still` |
 | 可以放进任意多条连接、任意对端的系统 | `NgxFileRole.file_fits` | `NgxReturn.return_fits` |
 
-`NgxFileRun.file_discards` 是关于旧执行的定理，表中其余各项都在新角色上证明。
+表中各项都在新角色的任意执行上证明。
 
 **收紧的结论。** 以前响应一次给出，它的全文就是选定响应的文本。新的步骤只规定头部，所以**关于响应全文的结论，只对各段连起来就是选定文本的执行成立**，这样的执行称为 `planned`。
 
@@ -109,16 +109,29 @@ D2-FINAL 给出的完成条件是“有独立依据说明不可达，或者写�
 | `BL-HAP-NGX/1` 的联合执行 | 满足 |
 | `BL-NGX-NGX/1` 的联合执行 | **不满足**，缺 DELTA-O101 |
 
-两种处理都可以：关闭 O96，由 DELTA-O101 承接剩余部分；或者保持 O96 为“部分完成”，到 DELTA-O101 完成。无论选哪种，**在 DELTA-O101 完成以前，`BL-NGX-NGX/1` 的 P0 建模不能宣布完成，也不能给出覆盖默认配置全部执行的 `YES`**。由用户评审时裁决。
+**裁决（用户，2027-01-02）：关闭 O96 的源站角色建模义务，剩余的联合执行接入独立登记为 DELTA-O101，P0。** 验收标准见[下文](#o101)。**在 DELTA-O101 完成以前，`BL-NGX-NGX/1` 的 P0 建模不能宣布完成，也不能给出覆盖默认配置全部执行的 `YES`**。
 
 <a id="open"></a>
 ## 五、没有证明的内容
 
-- **DELTA-O101（新，建议 P0）：** 把 `NgxReturn.return_role` 接入 nginx 与 nginx 的多客户端联合执行，并说明 D2 各层的定理哪些保留、哪些只适用于 `planned` 执行。
+- **DELTA-O101（新，P0）：** 把 `NgxReturn.return_role` 接入 nginx 与 nginx 的多客户端联合执行，并说明 D2 各层的定理哪些保留、哪些只适用于 `planned` 执行。
 - **哪些执行在程序中可达。** 模型只给出较宽的范围，没有回答可达性。按 D2-FINAL 的引用规则，模型内的存在性结论不能直接说成程序可达。
 - **代理自己生成的响应**（例如 502）仍然一次给出。它不属于 O96 所指的两个源站角色，这里只作说明。
 - **与 C 源码的对应**以人工阅读为依据（IV-O606，P2，暂停）。
 - **安全结论**没有新增。
+
+<a id="o101"></a>
+### DELTA-O101 的验收标准（用户，2027-01-02）
+
+1. 将 `NgxReturn.return_role` 接入 nginx 双端多客户端执行。
+2. 保留源站选定响应、交出字节和实际写出的独立状态。
+3. 保留已有传输、时钟、连接上限与缓存选择规则。
+4. 给出至少一个使用新交错步骤的联合执行。
+5. 列出 D2 各层及 O73-A 的既有定理适用范围变化。
+6. 更新 SD 2.3 事实提取清单，明确实际生成与写出记录的来源。
+7. 将新增的模型额外执行纳入 W16 登记。
+
+第 5 项要求完成适用范围审查。涉及安全性质的重新证明由 SK 决定是否开展。
 
 ## 六、四个基本问题
 
