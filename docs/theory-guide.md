@@ -362,6 +362,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - [`delta-d1-a.md`](delta-d1-a.md)：多个客户端共享连接时的拒绝。先读第一节与第四节。代码先读 `RefuseWorld.v` 的 `pstep_r` 与 `made_by`，再读 `RefuseFacts.v` 的 `gives`，最后读 `RefuseTwo.v` 的两个定理陈述。
 - [`delta-d1-b.md`](delta-d1-b.md)：多个客户端的分块请求。先读第一节与第七节。代码先读 `ChunkWorld.v` 的 `pstep_c` 与 `Sendable`，再读 `ChunkFacts.v` 的 `one_body` 与 `mid_body`，最后读 `ChunkTwo.v` 的定理陈述。
 - [`delta-o72-a.md`](delta-o72-a.md)：发送任意字节的客户端怎样用 SD 2.2 裁决。先读第二、三节，再读第六节。代码先读 `implementations/models/attribution/OuterConn.v`，再读 `implementations/whole/OuterSeen.v`。
+- [`delta-23-a.md`](delta-23-a.md)：实现执行怎样提供 SD 2.3 的事实，哪些接口还缺。先读第二、三节，再读第五节。代码先读 `implementations/whole/Fact23.v` 的 `facts23`。
 - [`delta-o84.md`](delta-o84.md)：nginx 源站怎样为文件请求选择响应。先读第三节与第五节。代码先读 `NgxFile.v` 的 `conds`、`ranges` 与 `reply`，再读 `NgxFileRun.v` 的 `fstep`，最后读 `NgxFileRfc.v` 的 `verdicts`。
 - [`delta-o94-a.md`](delta-o94-a.md)：怎样把静态文件源站作为独立组件放进一个系统。先读第二节的接口与第六节的限制。代码先读 `Service.v` 的 `svc_step` 与 `Hosted`，再读 `NgxFileRole.v` 的 `why` 与 `tells`。
 - [`delta-d3-a.md`](delta-d3-a.md)：HAProxy 怎样在多个客户端之间共用上游连接。先读第三节的规则与第七节的限制。代码先读 `HapPool.v` 的 `turn` 与 `mstep`，再读 `HapPoolLine.v` 末尾的定理与 `HapPoolFacts.v` 的 `m_says`。

@@ -3263,6 +3263,19 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `UpOuter.old_filled` | `PoolApart.pool_apart` 所说的取用都是这里所说的取用；只有这一个方向 | `PoolWorld.phist_w` |
 | `UpOuter.late_unread` | 提前响应、放弃后重试与没有被读取的迟到响应在同一个执行中 | 模型的具体执行 |
 
+## SD 2.3 接口适配 DELTA-23-A
+
+见 [`delta-23-a.md`](delta-23-a.md)。只说明事实能够提取，没有 SD 2.3 的裁决。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `Fact23.facts23_registers`、`Fact23.facts23_same` | 为 SD 2.1 证明的来源对应也是 SD 2.3 的来源对应；使用、生成与请求编号相同 | 两侧都是 `TRLinks.engine1` |
+| `Fact23.facts23_source` | 用到的每个字节取自为同一个请求生成的上游字节 | 同上，另需 SD 2.1 没有失步 |
+| `Fact23.never_soon`、`Fact23.all_covered` | HTTP/1.1 上没有提前转交，也没有推送 | 同上 |
+| `Fact23.ngx_facts23` | nginx 接 nginx 的历史都有这样的登记 | 单客户端，`ClientRun.Domain_w`，`PartWhole.Kept` |
+| `Fact23.read_facts23` | 一个字节从使用到生成的全部事实 | 模型的具体执行 |
+| `Fact23.part_facts23` | 响应没有读完时，来源仍有登记，使用没有登记 | 模型的具体执行 |
+
 ## nginx 静态文件源站 DELTA-O84
 
 见 [`delta-o84.md`](delta-o84.md)。nginx 1.31.10 与自带的 `conf/nginx.conf`，源站单独的函数模型，规则是源码的人工转写。没有无失步的结论。
