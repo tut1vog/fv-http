@@ -63,7 +63,7 @@
 
 `two_clients`、`beside_a_refusal`、`refused_by_origin`、`chunks_beside`、`outside_beside` 与 `meant_else` 都以同一段开始：客户端 0 收到响应以后，nginx 关闭它的连接，而上游连接留在缓存中。
 
-这**不是** `keepalive_timeout` 到期。客户端一侧是 75 秒，上游一侧是 60 秒，同一个 worker 先处理期限较早的计时器。若 75 秒的计时器触发，同一 worker 每条仍然空闲的上游连接必定晚至少 15 秒才开始空闲（`OldEnd.keep_gap`、`OldEnd.not_by_keep`）。这些实例中，上游连接先归还，客户端的响应后结束。
+这**不是** `keepalive_timeout` 到期。客户端一侧是 75 秒，上游一侧是 60 秒，同一个 worker 先处理期限较早的计时器。若 75 秒的计时器触发，同一 worker 每条仍然空闲的上游连接必定晚至少 15 秒才开始空闲（`OldEnd.keep_gap`、`OldEnd.not_by_keep`）。**适用参数：**`keepalive_timeout` 为 75 秒，上游空闲时长为 60 秒；自带配置文件的 65 秒不适用（[D2-FINAL](delta-d2-final.md#numbers)）。这些实例中，上游连接先归还，客户端的响应后结束。
 
 在给定的计时器顺序下，可以排除客户端保持连接超时这一解释。连接资源不足（`worker_connections`，见 [DELTA-O93 第九节](delta-o93.md)）是源码阅读支持的一种候选原因。当前模型没有表达资源占用情况，尚未证明该原因在这些实例中可达，也没有排除其他原因。
 
