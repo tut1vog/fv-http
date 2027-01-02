@@ -499,8 +499,10 @@
 | SK-Q7 协议层验收（FINAL-B，限定域闭合，原始 P0 部分完成） | 冻结目标域、证明域与差集；区分 RFC 义务、工程契约与对应假设；限定域验收表与外部摘要 | [验收报告](sk-q7-t48.md) |
 | SK-Q7 HTTP/2 推送（E1-A，已评审） | 带推送的合规连接；承诺的事务身份；条件保证与失步的精确条件；五个实例；三项 FS 维护需求 | [审计与证明](sk-q7-t52.md) |
 | SK-Q7 HTTP/2 推送的服务器层（E1-B，已闭合） | 较晚解释下无需限制推送响应的创建时机；逐步核对的服务器责任；独立服务器的条件保证与可达性；任意使用的登记；混合执行 | [证明与报告](sk-q7-t62.md) |
+| SK-Q7 HTTP/2 推送迁移到 SD 2.3（E1-C，已评审） | 正式合规域与候选域的对应；“发送”与“使用”两种归属时刻的全部差别；`Trusted_of` 条件保证；正式合规的独立服务器与登记；六个实例；迁移审计 | [迁移报告](sk-q7-e1-c.md) |
 | SK-Q7 HTTP/3 推送（E2-A，整改后闭合） | 条文审计；Push ID 事务身份；四种时刻解释；执行层条件保证与时机责任的消除；无推送时恢复 `TRMade3.Astray`（不是 SD 2.2 的完整裁决）；十一个实例；六项 FS 维护需求 | [审计与证明](sk-q7-t72.md) |
 | SK-Q7 HTTP/3 推送的服务器层（E2-B，整改后闭合） | 四种解释的偏序；服务器的逐步责任；客户端读到、解码、核对三层；独立服务器的条件保证；服务器登记存在的精确条件；客户端登记；混合执行与完整实例 | [服务器层](sk-q7-t82.md) |
+| SK-Q7 HTTP/3 推送迁移到 SD 2.3（E2-C，整改后闭合） | 请求起点差异的精确刻画；服务器的最弱责任；G-字节及更严时每条合规连接的登记，G-流下的精确条件；`Trusted_of` 条件保证；正式合规域中的完整实例；迁移审计 | [迁移报告](sk-q7-e2-c.md) |
 - HS673（提取与生成来源的对照，F365、F366）：`HSH3Made.ahead_is_a_run`、`HSH3Made.ahead_split`、`HSH3Made.ahead_starts`、`HSH3Made.ahead_unread`、`HSH3Made.ahead_stray`、`HSH3Made.any_source_over`、`HSH3Made.read_then_answers`、`HSH3Made.unread_then_stray`、`HSH3Made.grounded_not_from_wire`、`HSH3Made.no_desync_from_domain`（F363 的简化路线）、`HSH3Made.ahead_not_in_domain`（F370）、`HSH3Made.fit_split`、`HSH3Made.mix_split`、`HSH3Made.mix_other_request`（F371）。
 - HS675（HS-VI-C）：消除 YES 判定的两项剩余前提——`HFXH3End.Prompted` 换成协议义务 `HSH3Turn.Settled` 并重证判定（`HSH3Turn.settled_no_desync`）；`TRConn3.In_turn` 的内容证清为「读取而非到达」，域内违反收窄为「未解码即作答」（`HSH3Turn.unasked_undelivered`），该项仍 OPEN。
 - HS681（HS-VI-C）：在形式化合规域内建出「请求已全部到达、服务器未读就作答」的执行（`HSH3Blind.blind_is_a_pair`、`blind_request_arrived`、`blind_order`），据此登记两条关于 `HSH3Fit.H3Fit` 的 NO——推不出 `TRConn3.In_turn`、推不出无冻结 SD 2.0 失步——完整 RFC 合规域与 SD 2.1 维持 OPEN。
