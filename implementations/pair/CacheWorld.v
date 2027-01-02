@@ -89,6 +89,7 @@ Record Waits_on (t t' : tworld) (W : wid) : Prop := mkWaitsOn {
   wo_flags : forall k, t_acc t' (Dn k) = Some W -> l_sent (t_l t') k = l_sent (t_l t) k /\ l_saw (t_l t') k = l_saw (t_l t) k; wo_acc : forall i, t_acc t' i = Some W -> t_acc t i = Some W }.
 
 Section CAPS.
+Context {Tm : times}.
 Variables (ca : caps) (ph : nat).
 (** [d] may be kept: its response is over, its request was sent whole, and it is
     below the limits (the checks at the head of

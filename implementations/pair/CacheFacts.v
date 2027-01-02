@@ -57,6 +57,7 @@ Proof.
 Qed.
 
 Section WORLD.
+Context {Tm : times}.
 Variables (ca : caps) (ph : nat) (rd : nat -> reading) (cd1 cd2 : D.code) (hostv : bytes).
 Hypotheses (One : 0 < cp_req ca) (Two : 0 < cu_req ca).
 Local Abbreviation Tstep := (tstep rd cd1 cd2 hostv).

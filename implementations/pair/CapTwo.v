@@ -52,6 +52,7 @@ Local Ltac lines := let c := fresh in let u := fresh in let Q := fresh in intros
 
 (** ** One step of nginx for client 0, at the end *)
 Section WIT.
+Context {Tm : times}.
 Variables (ro : rrole) (lv : level) (ph : nat).
 Local Abbreviation cc := (fun _ : nat => cw ro lv).
 Local Abbreviation rfc := (fun k : nat => by_rfc (cc k)).

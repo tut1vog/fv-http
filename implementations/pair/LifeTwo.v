@@ -50,6 +50,7 @@ Module X := DMNgxProxy.NgxProxy.
 Module NB := DMNginx.NgxChunk.
 
 Section WIT.
+Context {Tm : times}.
 Variables (ro : rrole) (lv : level).
 Local Abbreviation cc := (fun _ : nat => cw ro lv).
 Local Abbreviation rfc := (fun k : nat => by_rfc (cc k)).

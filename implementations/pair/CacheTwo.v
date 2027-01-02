@@ -85,6 +85,7 @@ Qed.
 End KIT.
 
 Section WIT.
+Context {Tm : times}.
 Variables (ro : rrole) (lv : level) (ph : nat).
 Local Abbreviation cc := (fun _ : nat => cw ro lv).
 Local Abbreviation rfc := (fun k : nat => by_rfc (cc k)).
