@@ -46,6 +46,7 @@
 - DELTA-D2-C2-B（异常生命周期与计时器，支撑工作）：在上面这一层旁边加上 worker 与时钟，程序的步骤不变（`LifeWorld.life_under`），以前每个执行的程序状态与步骤都保留（`LifeOld.timeless`），没有超时的原样保留（`LifeOld.timeless_same`）；原始超时原因与时间次序没有普遍证明。计时器不早于期限处理，源码的 300 毫秒例外已写明（`LifeTime.never_early`）；同一 worker 内按期限次序处理，不同 worker 之间没有次序（`LifeTime.in_order`、`LifeTime.other_first`）。退出中的 worker 完成已有请求，以后的尝试都新建连接（`LifeEnd.quit_connects`）；开始退出后没有占用上游连接的请求不再重试，已占用缓存连接的尝试不在此列（`LifeEnd.quit_never_again`）；分配失败不引起重试（`LifeEnd.fault_not_again`）。实例中，worker 被结束时源站已写出整个响应，而客户端一个字节也没有收到（`LifeTwo.killed_beside`）；源站写出一部分响应后被结束，nginx 重试（`LifeTwo.part_answer`）。没有安全结论。见 [`delta-d2-c2-b.md`](delta-d2-c2-b.md)。
 - DELTA-O93（连接的时间与次数上限，支撑工作）：在上面这一层旁边加上四项记录与四条规则，程序的步骤不变，执行只减少（`CapWorld.cap_under`）。默认配置下，每条客户端连接至多开始 1000 个请求，每条上游连接至多承载 1000 次尝试，每个 worker 至多缓存 32 条（`CapTime.thousand`）。达到上限以后，当前请求仍可继续处理，但连接不再具备复用资格（`CapTime.full_dn`、`CapTime.full_up`）；有完成当前请求后关闭上游连接的可达实例（`CapTwo.last_attempt`），没有证明请求最终完成或连接最终关闭。1 小时不是连接寿命的上限：超过以后仍可能再有一个请求（`CapTime.old_dn`、`CapTime.old_up`）。丢弃内容在开始 30 秒以后不再读取（`CapTime.thirty`）。worker 开始退出以后，旧连接上不再开始新的请求（`CapTime.quit_dn`、`CapTime.quit_up`）。满足四项条件的旧执行都有对应：客户端与上游连接的次数及当前状态在限度以内，建立过的上游连接总数不超过缓存容量（充分条件，不是部署的限制），延迟关闭的总时间不小于 5 秒；原来的超时原因与时间不保留（`CapOld.old_enters`）。见 [`delta-o93.md`](delta-o93.md)。
 - DELTA-O95（缓存连接的淘汰与选择，支撑工作）：在上面这一层旁边给每个 worker 加上缓存的次序与三条规则，程序的步骤不变，执行只减少（`CacheWorld.cache_under`）。一次尝试取用自己 worker 中最近归还的连接，缓存为空时才新建（`CacheFacts.takes_head`）。缓存已满时，为归还的连接关闭的是最久未用的一条，那时没有请求在使用它（`CacheFacts.makes_room`）；腾出的位置只给那条连接，除非 worker 在中间被终止（`CacheFacts.room_used`）。不同 worker 的缓存没有共同的连接（`CacheFacts.apart_workers`）；退出的 worker 不取用也不归还（`CacheFacts.quit_line`）。默认容量 32 处有淘汰的可达实例（`CacheTwo.full_cache`）。见 [`delta-o95.md`](delta-o95.md)。
+- DELTA-O92（其余旧实例在最新模型中的核对，支撑工作）：连接复用、分块正文、两端的拒绝与任意字节的客户端的旧实例，都在含时钟、上限与缓存次序的模型中（`OldTwo`）；进入条件允许 nginx 延迟关闭（`OldOne.one_kept`）。默认配置下，已经回答的请求可以在 5 秒没有数据以后被源站放弃，而代理的缓存中连接仍然打开（`OldEnd.end_by_timer`）；客户端连接因 `keepalive_timeout` 关闭时，同一个 worker 仍空闲的上游连接必定晚至少 15 秒才开始空闲（`OldEnd.keep_gap`）。没有新的安全结论。见 [`delta-o92.md`](delta-o92.md)。
 
 <!-- entry results-proved 1491 -->
 - DELTA-O72-A（任意发送客户端与 SD 2.2 接口，支撑工作）：现有接口够用，不修改定义。没有文法的客户端连接满足 SD 2.2 的全部要求（`OuterConn.outer_lawful`），可以与严格客户端在同一个执行中裁决，整体失步恰好是各类来源之和（`OuterMany.mixed_is`）。去掉客户端的自述，只改变它与代理的请求边界（`OuterConn.unmark_side`）；归属未知登记为未定，不算安全也不算失步。联合执行的每个客户端在每个时刻都可以读成这样的连接（`OuterSeen.seen_run`）；有一个发送不合法、响应方向没有失步的执行（`OuterSeenWit.seen_beside`）。客户端数错消息并因此错误使用响应时，代理没有错误也有归属违反（`OuterWit.misled_wrong`）。没有证明一般执行无失步。见 [`delta-o72-a.md`](delta-o72-a.md)。
@@ -95,10 +96,12 @@
 | 上游响应的事务对应 DELTA-O73-A | 评审 A−，O73-A-F01、F02 已整改（2027-01-02），已关闭。现有联合执行的事实足以证明代理读到的响应就是源站为同一次尝试产生的响应，覆盖任意客户端、每条上游连接、重试、拒绝、提前响应与中止。余下 O73-B（边界裁决）由用户裁决移交 SK。总裁决不变 | `implementations/whole/`、[`delta-o73-a.md`](delta-o73-a.md) |
 | SD 2.3 接口适配 DELTA-23-A | 已完成，待评审（2027-01-02）。DELTA 以 SD 2.3 为当前语义接口基准；依赖已分为历史证明、事实接口与过时的判定接口；HTTP/1.1 的来源证明可以复用。多客户端接口、没有读完的响应与非严格连接移交 FS（FS-S13），O66-B、O70、O72-B 与 O73-B 的安全证明归 SK。后续次序见[默认配置批次](research-goals.md#delta-p0)。总裁决不变 | `implementations/whole/Fact23.v`、[`delta-23-a.md`](delta-23-a.md) |
 | 传输、重试与关闭 DELTA-D2-C2-A | 评审 A−，D2-C2-A-F01、F02 已整改（2027-01-01）。写出、到达与读取分开，关闭、到达与察觉分开，两端互不提前影响；DELTA-O77 在当前模型内关闭，O76 事件层完成。余下均为 P0，依次为 DELTA-O91（见下一行）、D2-C2-B（异常生命周期与 COV-44）、DELTA-O90（计时器的时长）、DELTA-O84（静态文件源站），最后是 D2-FINAL（nginx 差分语义完整性复核）。nginx 默认配置的 P0 语义尚未宣布完成 | `implementations/pair/`、[`delta-d2-c2-a.md`](delta-d2-c2-a.md) |
-| 旧实例与新传输模型的对应 DELTA-O91 | 评审 A（2027-01-02），已关闭。两个旧实例都在新的一层中，旧结论保留，失败原因收紧为路径失败。其余旧实例没有逐个核对（DELTA-O92，P0，在 D2-FINAL 之前） | `implementations/pair/`、[`delta-o91.md`](delta-o91.md) |
-| 异常生命周期与计时器 DELTA-D2-C2-B、DELTA-O90 | 评审 A−，D2-C2-B-F01、F02 已整改（2027-01-02）。响应的部分交付、重载与退出、分配失败与释放、计时器的期限与处理次序都在同一个执行中；DELTA-O90 在当前计时器范围内关闭；COV-44 的 nginx 部分登记为当前模型完成，HAProxy 部分仍为 OPEN。余下 P0 的 DELTA-O92 与 O94；DELTA-O93 见下一行 | `implementations/pair/`、[`delta-d2-c2-b.md`](delta-d2-c2-b.md) |
+| 旧实例与新传输模型的对应 DELTA-O91 | 评审 A（2027-01-02），已关闭。两个旧实例都在新的一层中，旧结论保留，失败原因收紧为路径失败。其余旧实例见 DELTA-O92 一行 | `implementations/pair/`、[`delta-o91.md`](delta-o91.md) |
+| 异常生命周期与计时器 DELTA-D2-C2-B、DELTA-O90 | 评审 A−，D2-C2-B-F01、F02 已整改（2027-01-02）。响应的部分交付、重载与退出、分配失败与释放、计时器的期限与处理次序都在同一个执行中；DELTA-O90 在当前计时器范围内关闭；COV-44 的 nginx 部分登记为当前模型完成，HAProxy 部分仍为 OPEN。余下 P0 的 DELTA-O94；DELTA-O93 见下一行 | `implementations/pair/`、[`delta-d2-c2-b.md`](delta-d2-c2-b.md) |
 | 连接的时间与次数上限 DELTA-O93 | 评审 A−，O93-F01、F02 已整改（2027-01-02），在当前范围内关闭。延迟关闭的总时间、客户端连接与上游缓存连接的年龄和次数、缓存大小、达到上限以后的复用资格，以及与退出、重载的关系都在同一个执行中；上限是参数，默认值是推论。旧执行进入的充分条件已给出，供 DELTA-O92 使用。DELTA-O95（缓存连接的淘汰与选择）见下一行 | `implementations/pair/`、[`delta-o93.md`](delta-o93.md) |
 | 缓存连接的淘汰与选择 DELTA-O95 | 评审 A−，O95-F01 已整改（2027-01-02），在当前范围内关闭；模型的三项近似须在 D2-FINAL 汇总。每个 worker 的缓存有次序，取用最近归还的一条，缓存为空时才新建，已满时关闭最久未用的一条；与年龄、次数上限和 worker 退出的共同作用在同一个执行中；有默认容量 32 处的可达实例。旧执行进入的充分条件已给出，供 DELTA-O92 使用 | `implementations/pair/`、[`delta-o95.md`](delta-o95.md) |
+| 其余旧实例在最新模型中的核对 DELTA-O92 | 评审 A−，O92-F01、F02 已整改（2027-01-02），已关闭。九个旧实例都在含 O93 与 O95 的模型中，旧陈述不变；`ServeTwo.may_end` 补上了 5 秒计时器到期的执行；撤回 `refused_by_origin` 中源站先关闭的次序立即可达的解释 | `implementations/pair/`、[`delta-o92.md`](delta-o92.md) |
+| nginx 默认配置语义的覆盖审查 DELTA-D2-FINAL | 评审 A−，D2-FINAL-F01、F02 已整改（2027-01-02），D2 阶段性闭合。默认配置的行为、模型多出的执行、SD 判定事实与缺口分级各有清单。**nginx 默认配置的 P0 语义不能宣布完成**：余下 DELTA-O96（响应生成与部分写出之间的交互，两个源站角色）与 DELTA-O94-B（静态文件源站接入联合执行）；其余为 P1 的安全证明，首位是 DELTA-O73。DELTA-O96 暂缓，不阻塞 D3-A。没有新的定理 | [`delta-d2-final.md`](delta-d2-final.md) |
 
 <!-- entry roadmap-done 2088 -->
 | nginx 静态文件源站 DELTA-O84 | 评审 B+（2027-01-02），F01、F02 已整改。文件内容、范围请求、条件请求、错误页与发送失败都已写进源站的执行，并与 RFC 9110 参考语义对照。独立角色接口由 DELTA-O94-A 提供，还没有接入与 HAProxy 的联合执行（DELTA-O94-B，P0）；响应生成与部分写出之间的交互没有完全覆盖。nginx 默认配置的 P0 语义尚未宣布完成 | `implementations/models/nginx/`、[`delta-o84.md`](delta-o84.md) |
@@ -134,6 +137,8 @@
 | 异常生命周期与计时器（DELTA-D2-C2-B、DELTA-O90） | nginx 函数模型，单个源站地址，指令取默认值，重载前后配置相同。只有执行模型与事实，没有“无失步”的结论（DELTA-O73、O70）。退出规则、分配失败的去向、计时器的默认值与处理次序是源码的人工转写。模型不要求 nginx 先读取已到达的内容再处理超时，也没有证明到期的计时器最终会处理、退出或释放最终会完成。旧执行中的原始超时原因与时间次序没有普遍证明在默认时长下可达。当前模型尚未覆盖所有响应生成与部分写出之间的交互。相关定理仅适用于已建模执行，不能据此断言真实程序的所有可达响应历史均满足相同性质。这项限制适用于 `return 200` 与静态文件两个源站角色。时间与次数上限见下一行。HAProxy 的重载、退出与分配失败没有建模（COV-44）。见 [`delta-d2-c2-b.md`](delta-d2-c2-b.md) |
 | 连接的时间与次数上限（DELTA-O93） | nginx 函数模型，范围同上一行，默认配置或只改变这些数值的配置。只有执行模型与事实，没有“无失步”的结论（DELTA-O73、O70）。规则是源码的人工转写。客户端连接的年龄与次数只在选择 `location` 时检查，写在 `server` 一级的 `return` 不经过它，不在范围内。年龄不是连接寿命的上限。响应完成以前丢弃正文没有总时间上限。延迟关闭假设系统时间与单调时钟同步前进。`worker_connections` 没有表达。可达实例中次数上限取 1，没有构造在 1000 次或 1 小时处到达上限的执行；没有证明当前请求最终完成或连接最终关闭。缓存满时关闭哪一条、取用时选哪一条由下一行规定。旧执行的迁移定理要求建立过的上游连接总数不超过缓存容量，这是充分条件，不是部署的限制。见 [`delta-o93.md`](delta-o93.md) |
 | 缓存连接的淘汰与选择（DELTA-O95） | nginx 函数模型，范围同上一行，只有单个源站地址与单个 `location`；有多个地址时取用的不一定是头部。只有执行模型与事实，没有“无失步”的结论（DELTA-O73、O70）。规则是源码的人工转写。淘汰与放入是两步，源码中是一次调用。没有证明空闲连接最终关闭，也没有证明归还最终完成。有空闲连接却另外新建的旧执行不再是可达实例。HAProxy 的空闲连接管理没有建模。见 [`delta-o95.md`](delta-o95.md) |
+| 其余旧实例在最新模型中的核对（DELTA-O92） | nginx 函数模型，范围同上一行。除 `OldEnd.end_by_timer` 外，新执行都在时刻 0：只说明规则、上限与缓存次序不排除这些次序，不说明步骤之间可以经过多久，关闭的原因只记为“其他”。客户端 0 的连接在归还上游连接以后关闭，在给定的计时器顺序下可以排除保持连接超时；连接资源不足只是候选原因，没有建模，也没有证明可达。`TryTwo.retry_beside`、`ServeTwo.serve_beside` 与 `TcpTwo`、`LifeTwo`、`CapTwo` 的实例没有迁移到最新模型，作为最新模型中的存在性证据引用以前须先补齐迁移证明。不是全部旧执行都能进入（`OldOne.one_kept` 的前提，其中至多一条上游连接）。程序中的可达性没有机器检查的证明 |
+| nginx 默认配置语义的覆盖审查（DELTA-D2-FINAL） | 行为清单由人工阅读得到，没有机器检查它完整。两个 nginx 源站角色都没有覆盖所有响应生成与部分写出之间的交互（DELTA-O96），相关定理仅适用于已建模执行。“扩大执行集合不削弱全称结论”以实际执行都有对应的模型执行为前提，这一前提没有整体成立（DELTA-O96、IV-O606）。模型有十五项比程序宽：模型内的存在性可以直接引用，说到实现可达或基线 NO 以前须逐项核对。系统时间被调整的执行不在含时间上限的两层中，全称结论宜在更宽的一层证明。见 [`delta-d2-final.md`](delta-d2-final.md) |
 
 <!-- entry limitations-scope 3512 -->
 | 多个客户端共享上游连接的执行语义（DELTA-V） | nginx 函数模型，HTTP/1.1，不含错误页（见上一行）、分块的上游请求与升级；HAProxy 没有做。`PoolView.Alone` 与 C 程序的对应来自源码阅读。客户端按严格文法发请求。没有失步与 `Registers` 的结论限于 `PoolWide.Fit_any`：客户端连接上的消息文本说明连接保持（没有从基线推出），SD 2.1 一侧的服务器等级取 `Must`；对代理写给源站的请求没有要求。跨客户端归属的结论（`PoolApart.pool_apart`）不需要这两项，但只说归属，不说边界一致，也不给出 `Registers`。实际取材是模型的取材，不是 C 程序内存中的取材；nginx 重写的头部字段允许取自头部的任何位置；只决定读多远的字节不算取材。单客户端的嵌入是单向的，连接建立之前源站的状态不要求相同。见 [`delta-v.md`](delta-v.md) 第四至第六节 |
@@ -651,7 +656,7 @@
 | `LifeWorld.life_under`、`LifeOld.timeless`、`LifeOld.timeless_same` | 每个执行都是传输层的一个执行；反过来，传输层每个执行的程序状态与步骤都保留 | 反方向：时间停在 0，超时记录改写；没有超时记录时原样进入；不说明原始超时与时间次序可达 |
 | `LifeTime.never_early`、`LifeTime.set_before`、`LifeTime.timed_by`、`LifeTime.reply_waits` | 处理计时器时期限已过；刷新过的计时器最多早 300 毫秒；每条超时记录都来自一个已过期限的计时器 | 任意执行；默认值 |
 | `LifeTime.in_order`、`LifeTime.blocks_clock` | 同一个 worker 按期限次序处理，处理完以前不再读取时钟 | 源码机制的人工转写 |
-| `LifeTime.other_first`、`LifeTime.others_keep`、`LifeTime.idle_margin` | 不同 worker 之间没有次序，互不改变计时器；源站先关闭空闲连接，要求代理的时钟落后约 15 秒 | 任意执行；默认值 |
+| `LifeTime.other_first`、`LifeTime.others_keep`、`LifeTime.idle_margin` | 不同 worker 之间没有次序，互不改变计时器；源站先关闭空闲连接，要求代理的时钟落后约 15 秒 | 任意执行；`keepalive_timeout` 75 秒，上游空闲 60 秒 |
 | `LifePart.ladder`、`LifePart.end_fixed`、`LifePart.told_fixed` | 读取 ≤ 到达 ≤ 写出 ≤ 生成；结束发送以后写出的长度不变 | 任意执行 |
 | `LifePart.cut_marks`、`LifePart.one_hop` | 截断把响应标为不完整，不写出字节；两段连接的结束是两步 | 同上 |
 | `LifeEnd.life_silent`、`LifeEnd.worker_apart` | 进程与时钟的步骤不改变程序、连接与到达的内容；不同 worker 的客户端不共用上游连接 | 同上 |
@@ -662,3 +667,16 @@
 | `LifeTwo.late_answer` | 期限已过而响应刚到达时，回答 504 与读取响应都可以是下一步 | 模型的具体执行；带时钟 |
 | `LifeTwo.part_answer` | 源站写出一部分响应后被结束，nginx 重试，源站已处理过请求 | 同上 |
 | `LifeTwo.reload_beside`、`LifeTwo.killed_beside` | 重载时旧 worker 完成已有请求；worker 被结束时客户端什么也没有收到，而源站已写出整个响应 | 同上 |
+
+## 其余旧实例在最新模型中的核对 DELTA-O92
+
+见 [`delta-o92.md`](delta-o92.md)。执行模型 `CacheWorld.qhist`，默认时长与上限，范围同 DELTA-O95。没有无失步的结论。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `OldOne.one_kept` | 旧执行在最新模型中存在，每个时刻的程序状态与次序相同，允许 nginx 处于延迟关闭 | 至多建立过一条上游连接，并且它没有在空闲时关闭（最后仍打开，或使用它的响应已决定用完就关闭）；最后状态中客户端没有察觉过结束，nginx 没有发现客户端离开；以连接结束为界的正文都完整读完；次数在默认上限之内；全部在时刻 0 |
+| `OldOne.one_enters` | 传输层中的执行进入最新模型，并且可以继续加步骤 | 至多一条上游连接，它没有在空闲时关闭；次数在上限之内；任意上限，缓存至少 1 条，延迟关闭的总时间至少 5 秒 |
+| `OldTwo.two_clients_kept`、`OldTwo.beside_a_refusal_kept`、`OldTwo.refused_by_origin_kept`、`OldTwo.chunks_beside_kept`、`OldTwo.outside_beside_kept`、`OldTwo.meant_else_kept`、`OldTwo.hundred_beside_kept`、`OldTwo.loose_through_kept` | 同名的旧实例，陈述不变，并且在最新模型中 | 模型的具体执行；没有步骤之间的时长 |
+| `OldTwo.refused_closed_kept` | 源站拒绝以后，nginx 先关闭，源站得知以后才关闭；归属与旧实例相同 | 模型的具体执行 |
+| `OldEnd.end_by_timer` | 请求已回答而最后一个字节没有到达，5 秒以后源站因计时器关闭，请求永远不会读完 | 模型的具体执行；默认值 |
+| `OldEnd.keep_gap`、`OldEnd.not_by_keep` | 客户端连接因 `keepalive_timeout` 关闭时，同一 worker 仍空闲的上游连接至少晚 15 秒开始空闲 | 任意执行；`keepalive_timeout` 75 秒，上游空闲 60 秒 |
