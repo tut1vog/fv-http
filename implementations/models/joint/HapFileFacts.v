@@ -24,8 +24,15 @@
       request that HAProxy has for message [n].
 
     If besides the two say the same about the responses ([PairsAsMade]):
-    - [delivered]: a client gets, as the response to its request [q], what the
+    - [delivered]: a final response that HAProxy writes to a client for its
+      request [q], and that it took from a connection to the server, is what the
       file server has made for a request that is this client's request [q].
+      It asks for [Contracts], [Texts] and [PairsAsMade].  That the client gets
+      it, and what it takes it for, is not said: there is no reader at the
+      client.
+
+    The number of a request of a client is the one of HAProxy, from its parser.
+    Where the client itself begins and ends a request is not in the model.
 
     [Texts] and [PairsAsMade] are conditions here, not theorems.  [Texts] is
     about HAProxy's writer; [PairsAsMade] is the question of the pair, and is
@@ -192,7 +199,8 @@ Qed.
     begins, and both have it for the request with the same number. *)
 Definition PairsAsMade (j : joint K) (c : nat) : Prop := forall r e, nth_error (u_rd (m_up (j_hap K j) c)) r = Some e -> rv_fin e = true ->
   exists i x, nth_error (D.s_resp (srv_at j c)) i = Some x /\ D.e_final x = true /\ fst (rv_at e) = len (NG.texts (firstn i (D.s_resp (srv_at j c)))) /\ D.e_no x = rv_no e.
-(** What client [k] gets for its request [q] was made for this request. *)
+(** What HAProxy writes to client [k] as the final response to its request [q],
+    if it is from the server, was made for this request. *)
 Theorem delivered h M t k w r os qs : Contracts cd -> Jhist h M -> t <= M -> In w (cs_wr (m_cl (j_hap K (h t)) k)) -> wv_fin w = true -> wv_src w = Some r ->
   let c := m_src (j_hap K (h t)) k (wv_no w) in PairsAsMade (h t) c -> Texts (j_hap K (h t)) c os qs ->
   exists i n y, tells_ (a_or (line_at K (h t) c)) (FR.Made i n y) /\ nth_error (u_for (m_up (j_hap K (h t)) c)) n = Some (k, wv_no w) /\

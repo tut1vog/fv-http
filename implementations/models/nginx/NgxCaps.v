@@ -1,7 +1,7 @@
 (** * DELTA-D3-B (file NgxCaps): what nginx counts on a connection
 
     As [NgxTimes], these definitions come from the system of two nginx
-    (DELTA-O93, IVPair.CapWorld) and look at one connection of one nginx only.
+    (DELTA-O93, implementations/pair/CapWorld.v) and look at one connection of one nginx only.
 
     - [caps]: the limits, and [dcaps] their defaults;
     - [reqs]: c->requests, read from the state; [deed]: what one step does to

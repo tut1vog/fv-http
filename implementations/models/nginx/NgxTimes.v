@@ -1,7 +1,7 @@
 (** * DELTA-D3-B (file NgxTimes): the timers of nginx on a connection
 
     These definitions were made for two nginx, one behind the other
-    (DELTA-D2-C2-B, IVPair.LifeWorld), and need neither: they look at the state
+    (DELTA-D2-C2-B, implementations/pair/LifeWorld.v), and need neither: they look at the state
     of one connection of one nginx ([NgxSide.st]), at the clock of its worker,
     and at the timer that is set.  So they are here, for each system that has
     an nginx in it, whatever is on the other side.
