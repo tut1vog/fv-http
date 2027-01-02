@@ -159,6 +159,10 @@ Proof.
 Qed.
 
 (** ** HTTP/3 *)
+(** [reads3] does not ask for the end of the stream: without Content-Length it
+    takes the beginning of a response for the whole
+    ([SKPartThreeEx.short_as_whole]).  For whole exchanges use
+    [SKPartLink.reads3_end] (SK-Q7-F44). *)
 Section Three.
 Import FSJoinGap HFXBackH3 HFXH3Free HFH3ControlWire HFH3Control HFQpackDecode HFQpackSection FSH3Push.
 (** The readings of the checks on fields that HF leaves open. *)
