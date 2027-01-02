@@ -10,9 +10,11 @@
       the octets ([held_twice]) is a desync;
     - [crossed_304]: the same octets, but the response on stream 3 was made
       for the request on stream 1.  The cache sees no difference and has the
-      same leave; the connection is a desync; and an origin that says the
-      truth wherever it answers may by then have other content.  So the leave
-      does not do without the verdict.
+      same leave, and the connection is a desync.  With [Honest] and strong
+      tags the content need not be the one that is given as current: so
+      [reuse_current] cannot do without the verdict.  No more than that:
+      [Honest] asks nothing of this 304, whose own request has no condition;
+      what is current is given by [now_], with no history of the resource;
 
     On [SKH2PushEx.push_c]:
     - [pushed_reuse]: the content of stream 2, used for the promised request
@@ -196,8 +198,8 @@ Proof.
 Qed.
 
 (** ** A 304 that was made for another request *)
-(** An origin with new content for the second request, whose 304 would have
-    said so. *)
+(** An interpretation: what is current is laid down for each request, not
+    got from a history of the resource. *)
 Definition tags_ (_ : bytes) (_ : etag) (c : bytes) : Prop := c = B "hi".
 Definition now_ (q : request) (c : bytes) : Prop := c = match field_values (B "if-none-match") (req_fields q) with [] => B "hi" | _ => B "new" end.
 Local Abbreviation Src t ru cc sc := (Sourced ru cc sc (fun _ => Http2) (fun _ : unit => lift t) (Octs_of (fun _ : unit => lift t))).
@@ -213,8 +215,9 @@ Proof.
   replace (hmakes (lift cross_)) with [Some (TReq 1); Some (TReq 1)] in M by (vm_compute; reflexivity). destruct k as [|[|k]]; [discriminate M|discriminate M|destruct k; discriminate M].
 Qed.
 (** The cache has the same leave as in [checked_reuse].  The connection is a
-    desync; the origin is honest, its tags are strong, and the content is not
-    what it has for the second request. *)
+    desync.  [Honest] holds, asking nothing of the 304, which is not
+    [Sourced]; the tags are strong; and the content is not what [now_] gives
+    for the second request. *)
 Theorem crossed_304 v r : HConf v r lims tops (lift cross_) /\ hconn (lift cross_) = held_c /\ By_lane2 (lift cross_) /\
   AuthorizedReuse (Logs cross_) (fun _ => False) rl sure [entry_a] ask_a entry_a seen_at (s_resp fresh_a) /\ Kept (Logs cross_) rl sure entry_b /\
   (forall ru cc sc, Solid ru -> ~ Trusted_of ru cc sc Http2 (lift cross_) /\ ~ Src cross_ ru cc sc (at_ 3) /\
