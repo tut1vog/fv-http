@@ -5669,6 +5669,8 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 中断的响应：`SKCut.verdict_apart` 说明四种接收状态互不重叠，`SKCutLink.cut_own` 给出三个版本中已收到内容的归属，`SKCutLink.grant_ended` 说明 HTTP/3 的流末尾先于使用。`SKCutLink.cut_answers`、`SKCutLink.cut_fill` 与 `SKCutLink.cut_after_write` 是缓存历史中的结论，`SKPartOneEx.merged1` 是同一连接上合并两个 206 的实例，`SKCutOneEx.cut_unturned` 说明 HTTP/1.1 的归属条件不能由没有失步代替，它不是错误交付的实例。`SKPartMany.many_true` 与 `SKPartMany.cut_whole` 处理中断的多部分响应，`SKPartDate.dates_agree` 与 `SKPartDate.dated_whole` 处理日期验证器，`SKPartDateEx.other_variant` 说明日期不区分同一资源的不同表示。
 
 推送的写后保证：`SKCutLink.push_after_write`、`SKCutLink.asked_after_write` 与 `SKPartDate.making_after` 是三项充分条件，`SKPushWriteEx.no_telling` 说明在指定的观察中，连接事件、取用与时刻不足以判断。见[适用范围](sk-q7-e3-c2.md)。
+
+未完成响应的归属与统一的缓存历史：`SKTurn.turned_server` 由合规与服务器的三项责任推出 HTTP/1.1 中未完成响应的归属，`SKTurn.put_own` 说明来源保证只需要加在登记使用的内容上。`SKPartSide.cut_part` 与 `SKPartSide.side_use` 说明把这样的使用登记到 `TRPart1.part_side` 后，失步恰好是原有的失步或用错了请求。`SKHistRun.hist_answers` 是含中断的多部分响应与日期条件的缓存历史结论，`SKHistLink.all_at_once` 把授权、来源、完整与内容接到三个版本的同一组执行。实例为 `SKTurnEx.mended_right`、`SKMendTwoEx.two_mended`、`SKMendThreeEx.three_mended` 与 `SKHistEx.many_kept`、`SKHistEx.dates_kept`。`SKTurnEx.mended_wrong` 说明服务器违反责任时没有失步的判断不能代替归属，`SKHistEx.date_lent` 说明仅凭 304 更新后的日期字段不够，`SKHistEx.lent_apart` 说明日期条件拒绝这次合并。见[适用范围](sk-q7-e3-c3.md)。
 ### `theories/HSH3Why.v`
 
 `HSH3Why.answers_same_stream`、`HSH3Why.answers_request_first`、`HSH3Why.asked_by_needs_one_unit`、`HSH3Why.answers_from_any_request`、`HSH3Why.asked_by_without_done`、`HSH3Why.stray_from_any_unread`、`HSH3Why.fit_answers`、`HSH3Why.part_answers`、`HSH3Why.mix_answers_zero`、`HSH3Why.mix_answers_four`、`HSH3Why.cut_no_answer_zero`、`HSH3Why.cut_answers_four`。

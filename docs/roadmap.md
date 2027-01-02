@@ -515,6 +515,7 @@
 | SK-Q7 缓存的动态状态与授权历史（E3-B，整改后闭合） | 带时间的缓存历史；独立的资源状态；生成时真实性与归属分开；写后失效；三个版本的提取与实例；部分响应保留为 P0 义务 | [证明与报告](sk-q7-e3-b.md) |
 | SK-Q7 完整的动态授权与部分响应安全（E3-C，有条件通过并整改） | 统一的授权与多候选选择；当前交付与后续复用；写后保证及其下界；部分响应的合并条件、反例与缓存历史；中断响应的连接提取由 E3-C2 完成 | [证明与报告](sk-q7-e3-c.md) |
 | SK-Q7 中断响应、联合合并与推送写后保证（E3-C2，整改后闭合） | 三个版本的中断响应提取；同一 HTTP/1.1 连接上合并两个 206；中断的多部分响应与日期强验证器的使用条件；推送写后保证的三项充分条件与证据不足的证明 | [证明与报告](sk-q7-e3-c2.md) |
+| SK-Q7 HTTP/1.1 未完成响应的归属与缓存历史闭合（E3-C3，整改后闭合，E3 阶段验收通过） | 归属由已有端点契约推出；三个版本统一的来源与内容定理；中断的多部分响应与日期条件进入缓存历史；三个版本的续传合并实例 | [证明与报告](sk-q7-e3-c3.md) |
 - HS673（提取与生成来源的对照，F365、F366）：`HSH3Made.ahead_is_a_run`、`HSH3Made.ahead_split`、`HSH3Made.ahead_starts`、`HSH3Made.ahead_unread`、`HSH3Made.ahead_stray`、`HSH3Made.any_source_over`、`HSH3Made.read_then_answers`、`HSH3Made.unread_then_stray`、`HSH3Made.grounded_not_from_wire`、`HSH3Made.no_desync_from_domain`（F363 的简化路线）、`HSH3Made.ahead_not_in_domain`（F370）、`HSH3Made.fit_split`、`HSH3Made.mix_split`、`HSH3Made.mix_other_request`（F371）。
 - HS675（HS-VI-C）：消除 YES 判定的两项剩余前提——`HFXH3End.Prompted` 换成协议义务 `HSH3Turn.Settled` 并重证判定（`HSH3Turn.settled_no_desync`）；`TRConn3.In_turn` 的内容证清为「读取而非到达」，域内违反收窄为「未解码即作答」（`HSH3Turn.unasked_undelivered`），该项仍 OPEN。
 - HS681（HS-VI-C）：在形式化合规域内建出「请求已全部到达、服务器未读就作答」的执行（`HSH3Blind.blind_is_a_pair`、`blind_request_arrived`、`blind_order`），据此登记两条关于 `HSH3Fit.H3Fit` 的 NO——推不出 `TRConn3.In_turn`、推不出无冻结 SD 2.0 失步——完整 RFC 合规域与 SD 2.1 维持 OPEN。
