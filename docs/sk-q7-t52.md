@@ -1,6 +1,6 @@
 # SK-Q7-T52 至 T61　HTTP/2 服务器推送下的无失步保证
 
-**状态：已评审通过（2027-01-01），E1-A 闭合，安全知识等级 K2。** R1、R2、R3 已由 FS 接受，第七节记录裁决；服务器层见 [SK-Q7-T62](sk-q7-t62.md)。评审整改 SK-Q7-F20、F21 已完成。 属于 [SK-Q7](research-goals.md#q7)，是 [SK-Q7-E1](research-goals.md#q7e) 的第一部分（E1-A），对应[目标域缺口](sk-q7-t48.md#uncovered) G1，基线 `BL-H2/1`，判据 `SD-2.2`。HF、FS 与 SD 2.2 的冻结定义没有改动。证明在 `theories/SKH2Push.v`、`theories/SKH2PushDuty.v`、`theories/SKH2PushEx.v`，不依赖公理，没有未完成的证明。
+**状态：已评审通过（2027-01-01），E1-A 闭合，安全知识等级 K2。** R1、R2、R3 已由 FS 接受，第七节记录裁决；服务器层见 [SK-Q7-T62](sk-q7-t62.md)，迁移到 SD 2.3 见 [SK-Q7-E1-C](sk-q7-e1-c.md)。评审整改 SK-Q7-F20、F21 已完成。 属于 [SK-Q7](research-goals.md#q7)，是 [SK-Q7-E1](research-goals.md#q7e) 的第一部分（E1-A），对应[目标域缺口](sk-q7-t48.md#uncovered) G1，基线 `BL-H2/1`，判据 `SD-2.2`。HF、FS 与 SD 2.2 的冻结定义没有改动。证明在 `theories/SKH2Push.v`、`theories/SKH2PushDuty.v`、`theories/SKH2PushEx.v`，不依赖公理，没有未完成的证明。
 
 ## 一、问题与结论
 
