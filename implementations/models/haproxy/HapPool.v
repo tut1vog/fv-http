@@ -25,8 +25,10 @@
     - [may_take]: be_reuse_connection, conn_backend_get.  http-reuse is "safe":
       the first request of a client connection ([so_no] is 0) gets a new
       connection.  A later one takes one of its session; or else the oldest
-      unsafe one of its own thread, or if there is none the oldest safe one; or
-      else one of another thread.  A new one is always possible;
+      unsafe one of its own thread, or if there is none the oldest safe one; or,
+      if its own thread has none at all, one of another thread, any of them
+      (the search there passes over one whose lock or takeover fails).  A new
+      one is always possible;
     - [gives]: h1s_finish_detach, srv_add_to_idle_list: a connection that may be
       kept goes to the end of the line of the thread of its client, "safe" if
       it had a request before this one; or it is not wanted there (too many
@@ -89,7 +91,7 @@ Inductive may_take (L : pool) (k c no : nat) (used : bool) : Prop :=
 | TkNew : used = false -> may_take L k c no used
 | TkSess : no <> 0 -> In c (l_sess L k) -> may_take L k c no used
 | TkOwn l b r : no <> 0 -> l_sess L k = [] -> l_line L (thr k) = l ++ (c, b) :: r -> none_of b l -> (b = true -> none_of false (l_line L (thr k))) -> may_take L k c no used
-| TkOther t b : no <> 0 -> l_sess L k = [] -> t <> thr k -> none_of false (l_line L (thr k)) -> In (c, b) (l_line L t) -> may_take L k c no used.
+| TkOther t b : no <> 0 -> l_sess L k = [] -> t <> thr k -> l_line L (thr k) = [] -> In (c, b) (l_line L t) -> may_take L k c no used.
 (** [n]: the requests that [c] had, this one counted. *)
 Inductive gives (L : pool) (k c n : nat) : pool -> Prop :=
 | GvNot : gives L k c n L
