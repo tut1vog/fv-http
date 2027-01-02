@@ -68,7 +68,8 @@
 #   layer too (TcpWhen, TcpOld), and nothing of HAProxy is used for it;
 # - DELTA-D2-C2-B, DELTA-O90 (docs/delta-d2-c2-b.md): workers, clocks and timers
 #   beside that layer. They use no judgement either (LifeWorld), when a timer is
-#   set again and its deadline name no step of the model (LifeWorld.Reset), and
+#   set again and its deadline name no step of the model (NgxTimes.Reset, with
+#   the models of nginx since DELTA-D3-B), and
 #   nothing of HAProxy is used (LifeTime, LifePart, LifeEnd, LifeOld, LifeTwo);
 # - DELTA-O93 (docs/delta-o93.md): the limits beside that layer. They use no
 #   judgement (CapWorld), and nothing of HAProxy is used (CapTime, CapOld, CapTwo);
@@ -101,7 +102,7 @@ own = {"ClientRun.v": ["wstep"], "ConnSide.v": ["Conn_facts", "Conn_deeds"], "On
        "OuterClient.v": ["xdo"], "OuterWorld.v": ["pstep_o", "same_deed"], "OuterFacts.v": ["told"], "OneEnd.v": ["Nginx_at"],
        "TryRule.v": ["why"], "TryBook.v": ["fate", "entry", "rst", "trun"],
        "TcpLine.v": ["conn", "endp"], "TcpWorld.v": ["stop", "timer", "cause", "reason", "note", "Travels", "Why", "notes", "lstep"], "TcpFacts.v": ["aside"],
-       "LifeWorld.v": ["wid", "phase", "tkind", "Reset", "tstep"], "CapWorld.v": ["deed", "lent_step", "cstep"],
+       "LifeWorld.v": ["wid", "tstep"], "CapWorld.v": ["lent_step", "cstep"],
        "CacheWorld.v": ["Why_shut", "outs", "qstep", "turn"]}
 bad = []
 for f in sorted(glob.glob("implementations/pair/*.v")):
@@ -242,7 +243,7 @@ uses TcpMany "$hap" 'OuterWorld\.phist_o' "From IVPair Require TcpFail TcpFacts 
   IVPair.TcpTwo.two_rules IVPair.TcpTwo.half_closed IVPair.TcpTwo.timer_race
 uses TcpOldMany "$hap" 'TcpWorld\.lhist' "From IVPair Require TcpWhen TcpOld." \
   IVPair.TcpWhen.lift_at IVPair.TcpWhen.must_cut IVPair.TcpOld.retry_there IVPair.TcpOld.serve_there
-REAL=1 uses LifeTimers "$roles|PoolView|PoolLoans|PoolChunk|TryBook|TryRule|OuterClient|OuterWorld" 'LifeWorld\.hi' "From IVPair Require LifeWorld." IVPair.LifeWorld.Reset
+REAL=1 uses LifeTimers "$(echo "$roles" | tr '|' '\n' | grep -vxF NgxTimes | paste -sd'|')|PoolView|PoolLoans|PoolChunk|TryBook|TryRule|OuterClient|OuterWorld" 'NgxTimes\.hi' "From DMNginx Require NgxTimes." DMNginx.NgxTimes.Reset
 REAL=1 uses LifeSteps "$hap|TRCommon|TRDesync|TRUnits|TRTwice|TRRelay|TRLink|TRMany|PoolRight|PoolRule|PoolNgx|PoolJoin|OuterFacts" 'PoolView\.Alone' "From IVPair Require LifeWorld." \
   IVPair.LifeWorld.thist IVPair.LifeWorld.Tidy
 uses LifeMany "$hap" 'TcpWorld\.lhist' "From IVPair Require LifeTime LifePart LifeEnd LifeOld." \
@@ -255,7 +256,7 @@ REAL=1 uses CapSteps "$hap|TRCommon|TRDesync|TRUnits|TRTwice|TRRelay|TRLink|TRMa
 uses CapMany "$hap" 'LifeWorld\.thist' "From IVPair Require CapTime CapOld CapTwo." \
   IVPair.CapWorld.cap_under IVPair.CapTime.count_dn IVPair.CapTime.old_dn IVPair.CapTime.old_up IVPair.CapTime.thirty IVPair.CapTime.quit_dn IVPair.CapTime.quit_up \
   IVPair.CapOld.old_enters IVPair.CapTwo.last_attempt IVPair.CapTwo.last_request
-REAL=1 uses CacheSteps "$hap|TRCommon|TRDesync|TRUnits|TRTwice|TRRelay|TRLink|TRMany|PoolRight|PoolRule|PoolNgx|PoolJoin|OuterFacts" 'CapWorld\.throws' "From IVPair Require CacheWorld." \
+REAL=1 uses CacheSteps "$hap|TRCommon|TRDesync|TRUnits|TRTwice|TRRelay|TRLink|TRMany|PoolRight|PoolRule|PoolNgx|PoolJoin|OuterFacts" 'NgxCaps\.throws' "From IVPair Require CacheWorld." \
   IVPair.CacheWorld.qhist IVPair.CacheWorld.Rank
 uses CacheMany "$hap" 'CapWorld\.chist' "From IVPair Require CacheFacts CacheOld CacheTwo." \
   IVPair.CacheWorld.cache_under IVPair.CacheWorld.rank_all IVPair.CacheFacts.line_exact IVPair.CacheFacts.apart_workers IVPair.CacheFacts.one_line IVPair.CacheFacts.takes_head \
