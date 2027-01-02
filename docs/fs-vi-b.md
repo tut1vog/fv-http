@@ -269,7 +269,7 @@ SD 2.2 的登记执行须先满足 `FSH3Push23.No_stray_frame`，才能原样作
 | --- | --- | --- |
 | F-H3-1 | 推送流的帧结构，两端读法一致 | 已证：`FSH3PushConf.units_alike`、`FSH3PushMsg.wc_sound` |
 | F-H3-2 | Push ID 先于帧；只用一次；字段相同 | 已证：`FSH3PushConf.frame_after_id`、`FSH3PushConf.one_stream`、`FSH3PushConf.told_same_` |
-| F-H3-3 | 不合规的身份冲突 | **没有解决**，归入 SD23-O1（P0），保留为独立义务 |
+| F-H3-3 | 不合规的身份冲突 | 本阶段**没有解决**，归入 SD23-O1（P0）。处理方案见 [FS-VI-C](fs-vi-c.md#conflict)，待复验 |
 | F-H3-4 | 归属的时刻 | 已闭合：`RUse` 为候选主解释，依据见[第五节](#when)与[第九节](#design) |
 | F-H3-5 | 承诺与推送流的发送顺序 | **Unresolved**（D14），两种顺序都已覆盖，见[第二节](#order) |
 
