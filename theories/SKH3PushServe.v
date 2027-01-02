@@ -51,7 +51,12 @@
       [qserved]: each such execution is one of such a server, with no
       choice left;
     - [push_servers_safe3]: [SKH3Duty.servers_safe3], with pushes.
-      [old_again3]: without push it gives the verdict of SD 2.2 back.
+      [old_again3]: without push it gives back [TRMade3.Astray], whose
+      start of a request is [Begun] (the verdict of SD 2.1 under
+      [Read_out]); [open_old] and [old_again_open]: SD 2.2 goes by
+      [FSJoinGap.Astray_open], which only asks that the stream be opened,
+      so no [Astray] means no [Astray_open] too.  The converse fails:
+      [SKH3Duty.ahead_split].
 
     Records (T87, T88):
     - [every_conn3]: a connection has a record that [Serves3 r] exactly if
@@ -71,7 +76,7 @@
     No axiom. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Spec HFH3ControlWire HFH3Control HFH3Transport HFQpackSection HFQpackDecode HFXH3Free HFXH3End HFXBackH3 HXMade3 TRConn3 TRUnits3 TRMade3 SKH3Push.
-From FvHttp Require FSEarly SKH2PushServe.
+From FvHttp Require FSEarly SKH2PushServe FSJoinGap.
 Import ListNotations.
 Local Open Scope nat_scope.
 Set Default Goal Selector "!".
@@ -341,13 +346,22 @@ Lemma emb_told t : ToldFirst (emb t).
 Proof.
   intros s pos p tu (t3 & Eu). destruct (map_split _ _ _ _ _ Eu) as (a0 & x0 & b0 & _ & _ & Ex & _). destruct x0 as [[src|k e|e]|i q n]; discriminate Ex.
 Qed.
-(** On the old domain the new guarantee gives that of SD 2.2 back. *)
+(** On the old domain the new guarantee gives no [TRMade3.Astray]. *)
 Theorem old_again3 t s : WRun t s -> Pushless3 (conn t) -> Sound3 (conn t) -> ByTx (emb t) -> Serves3 main3 (emb t) -> forall x y, t = x ++ y -> ~ Astray x.
 Proof.
   intros W P S B V x y E. rewrite <- (old_verdict3 main3). assert (R : QRun (emb t) s) by exact (old_run3 _ _ W P).
   assert (J : Joint3 (emb t)) by (unfold Joint3; rewrite qunder_emb; exact (conj S (pushless_header _ P))).
   exact (serves3_safe main3 (emb t) s R J (conj B (fun _ => emb_told t)) V (emb x) (emb y) ltac:(rewrite E; apply emb_app)).
 Qed.
+(** SD 2.2 asks less of the start of a request: an opened stream. *)
+Lemma open_old t : FSJoinGap.Astray_open t -> Astray t.
+Proof.
+  intros (i & p & n & k & T & O & N). exists i, p, n, k. split; [exact T|]. split; [exact O|].
+  intros (m0 & M & B). apply N. exists m0. split; [exact M|exact (FSJoinGap.begun_opened _ _ B)].
+Qed.
+Corollary old_again_open t s : WRun t s -> Pushless3 (conn t) -> Sound3 (conn t) -> ByTx (emb t) -> Serves3 main3 (emb t) -> forall x y, t = x ++ y -> ~ FSJoinGap.Astray_open x.
+Proof. intros W P S B V x y E A. exact (old_again3 t s W P S B V x y E (open_old _ A)). Qed.
+
 
 (** ** Every connection that allows it has a record (T87) *)
 (** The server writes an answer on a request stream only once it has read

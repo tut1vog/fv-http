@@ -5,13 +5,15 @@
       response made before its promise and sent after it is a desync under
       [RMake] only; [RSend] and [RTold] do not contain one another;
     - [blocked_not_known] (T84): the client has read the promise and used
-      the pushed response, and no field of the promise is decoded (QPACK
-      may block it).  No desync under [RUse] and [RTold]: [ToldFirst] does
+      the pushed response, and no field of the promise is decoded.  It
+      is read and not decoded, in the abstract: no dynamic table entry is
+      shown to block the decoder (SK-Q7-F29; that is F-H3-6).  No desync under [RUse] and [RTold]: [ToldFirst] does
       not give that the client has the request;
     - [known_not_vetted], [vetted_use] (T84): the promise is decoded, and
       its fields do not pass the client's check; still no desync.  The
       verdict does not look at what the client may use: that is its duty
-      under RFC 9114 §4.6 ("MUST NOT be used"), apart from SD;
+      under RFC 9114 §4.6 ("MUST NOT be used"), apart from SD.  The check
+      [ok_get] only asks for GET: it is not the whole of §4.6 (E3);
     - [mixed_safe] (T89): one connection with a request, one push with two
       parents whose data is read before the promises, a cancelled push,
       and a push used with its promise read and not decoded.  No desync
@@ -298,7 +300,10 @@ Proof. split; reflexivity. Qed.
 (** ** A connection that conforms and has no such record (T87) *)
 (** [FSH3Use.ahead_] conforms ([FSH3Use.ahead_conf]): the server answers
     on stream 0 after a frame of an unknown type and before any request.
-    No record of it does the server's part. *)
+    No record of it does the server's part.  That is of [Serves3], which
+    asks [TimelyReq]: it is no desync.  SD 2.2 has a record of the same
+    connection that is safe on every prefix ([SKH3Duty.ahead_split]), so
+    the duty may ask more than safety needs (SK-Q7-F28). *)
 Theorem ahead_no_record r : ~ exists rt st, qunder rt = FSH3Use.ahead_ /\ QRun rt st /\ Serves3 r rt.
 Proof.
   intros (rt & st & E & R & V). pose proof (serves_answer _ _ _ R V) as A. rewrite E in A.

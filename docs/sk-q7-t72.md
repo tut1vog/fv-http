@@ -1,6 +1,6 @@
 # SK-Q7-T72 至 T81　HTTP/3 服务器推送的事务身份与条件安全保证
 
-**状态：有条件通过（2027-01-01 评审），本版完成 SK-Q7-F24 至 F26 整改后 E2-A 闭合；E2-B（T82–T91）见 [SK-Q7-T82](sk-q7-t82.md)。** 属于 [SK-Q7](research-goals.md#q7)，是 [SK-Q7-E2](research-goals.md#q7e) 的第一部分（E2-A），接续 HTTP/2 推送的 [SK-Q7-T52](sk-q7-t52.md) 与 [SK-Q7-T62](sk-q7-t62.md)。证明在 `theories/SKH3Push.v` 与 `theories/SKH3PushEx.v`，不依赖公理，没有未完成的证明。HF、HF-X、FS 与 SD 2.2 的冻结定义没有改动，传输仍是冻结的 `HFXH3End.CRun`。
+**状态：有条件通过（2027-01-01 评审），本版完成 SK-Q7-F24 至 F26 整改后 E2-A 闭合；第六节按 PR 1140 评审的 SK-Q7-F27 更正了与 SD 2.2 关系的陈述；E2-B（T82–T91）见 [SK-Q7-T82](sk-q7-t82.md)。** 属于 [SK-Q7](research-goals.md#q7)，是 [SK-Q7-E2](research-goals.md#q7e) 的第一部分（E2-A），接续 HTTP/2 推送的 [SK-Q7-T52](sk-q7-t52.md) 与 [SK-Q7-T62](sk-q7-t62.md)。证明在 `theories/SKH3Push.v` 与 `theories/SKH3PushEx.v`，不依赖公理，没有未完成的证明。HF、HF-X、FS 与 SD 2.2 的冻结定义没有改动，传输仍是冻结的 `HFXH3End.CRun`。
 
 **所用判据。** 本文关于推送的结论都使用 **SK 的候选接口**（事务身份 `tx`、登记执行 `QRun`、候选裁决 `QAstray`），不是 SD 2.2 的正式裁决，也不是 FS 的正式合规域。候选接口的名字与 FS-VI-B 对齐：FS 的正式定义（`theories/FSH3Push.v`、`theories/FSH3Push23.v`）沿用这里的 `tx`、`QMake`、`QPut`、`QConn`、`QTake` 与四种时刻解释，正式定义可用后由迁移阶段（E2-C）核对，核对项同 F23（见第九节）。
 
@@ -23,7 +23,7 @@
 | 推送响应的创建时机（`RUse`、`RTold`） | 无需限制（`SKH3Push.timing_exactly3`、`SKH3Push.push_untimed3`） |
 | 推送响应的创建时机（`RMake`、`RSend`） | 需要服务器额外保证承诺在先，RFC 9114 不给 |
 | 带推送的 HTTP/3 连接的条件保证 | 四种解释都成立，每个有限前缀满足 `~ QAstray`（`SKH3Push.push_safe3`）；到 SD 2.3 无失步的迁移待 FS |
-| 没有推送的执行 | 执行与裁决都恢复 SD 2.2（`SKH3Push.old_same3`） |
+| 没有推送的执行 | 执行恢复，候选裁决恢复 `TRMade3.Astray`（`SKH3Push.old_same3`）；这不是 SD 2.2 的完整裁决：SD 2.2 以 `Astray_open` 判定，普通请求的起点不同（第六节，F27） |
 
 ## 二、条文审计（T72）
 
@@ -123,13 +123,20 @@
 
 ## 六、保守扩展（T78）
 
-SD 2.2 的 HTTP/3 执行 `TRMade3.WRun` 经 `SKH3Push.emb` 映射为候选执行：来源 `Some i` 变为 `Some (TReq i)`，使用 `WTake i p n` 变为 `QTake i p (TReq n)`。
+HTTP/3 的登记执行 `TRMade3.WRun`（SD 2.1 与 SD 2.2 共用）经 `SKH3Push.emb` 映射为候选执行：来源 `Some i` 变为 `Some (TReq i)`，使用 `WTake i p n` 变为 `QTake i p (TReq n)`。
 
-- 裁决在四种解释下都与 SD 2.2 的 `TRMade3.Astray` 相同，不需要任何前提（`SKH3Push.old_verdict3`）；
+- 裁决在四种解释下都与 `TRMade3.Astray` 相同，不需要任何前提（`SKH3Push.old_verdict3`）；
 - 非请求流上没有消息帧时（`Pushless3`，即没有推送流），映射后仍是候选执行（`SKH3Push.old_run3`）；两者合起来是 `SKH3Push.old_same3`；
 - `SKH3PushEx.pushless_same` 是一个实例。
 
-由于 `Astray` 与 SD 2.2 的 `Viol3` 在原合规域上等价（`SKH3Duty.conf22_verdict`），原有的 HTTP/3 判定与条件保证（`SKH3Duty.open_safe`）在没有推送时不变。FS 合规连接推出 `Pushless3`（`no_push` 与 `unit_ok` 排除了推送流，`placement` 只允许 HEADERS、DATA 在请求流与推送流上）这一步留给 FS-VI-B 的正式保守性定理，本文没有证明。
+**与 SD 2.2 的关系（SK-Q7-F27 更正）。** `TRMade3.Astray` 以 `Begun`（客户端已在该流上写出请求的消息帧）为普通请求的起点，在 `Read_out` 下与 SD 2.1 的失步等价（`FSH3Done.out21`）。SD 2.2 的正式 HTTP/3 判据是 `FSJoinGap.Astray_open`，起点是 `Opened`（该流上已有客户端写出的任意整帧）：原合规域上 `SKH3Duty.conf22_verdict` 给出的是 `Viol3 ↔ Astray_open`，不是 `Astray`。因此：
+
+- `old_same3` 说明候选执行与裁决在没有推送时恢复 `TRMade3.Astray`，**不能称为与 SD 2.2 完整裁决等价**；
+- 两个判据只有单向关系：`Astray_open` 推出 `Astray`（`SKH3PushServe.open_old`），所以候选下没有失步的无推送执行在 SD 2.2 下也没有失步（`SKH3PushServe.old_again_open`）；
+- 反向不成立：`SKH3Duty.ahead_split` 的连接在 SD 2.1 下失步，在 SD 2.2 下每个前缀 `Safe3`；
+- 候选接口对普通请求沿用 `Begun`，比 SD 2.2 更严，这一差异由 E2-C（T96）形式化；SD 2.2 自己的判定与条件保证（`SKH3Duty.open_safe`）不受本文影响。
+
+此前本节写作“`Astray` 与 SD 2.2 的 `Viol3` 在原合规域上等价”，这是错误的，PR 1136 的评审也没有发现。FS 合规连接推出 `Pushless3`（`no_push` 与 `unit_ok` 排除了推送流，`placement` 只允许 HEADERS、DATA 在请求流与推送流上）这一步留给 FS-VI-B 的正式保守性定理，本文没有证明。
 
 ## 七、执行层条件保证（T79）
 
@@ -167,7 +174,7 @@ SD 2.2 的 HTTP/3 执行 `TRMade3.WRun` 经 `SKH3Push.emb` 映射为候选执行
 | `cancelled` | 客户端取消，推送数据仍到达，放弃读取 | 四种解释都安全 |
 | `misfiled`、`early_ask`、`used_early` | 去掉一项责任 | 见上表 |
 | `two_streams`、`other_fields` | 合规域外 | 候选裁决没有失步，FS 需求 |
-| `pushless` | 无推送的 SD 2.2 执行 | 新旧裁决相同 |
+| `pushless` | 无推送的登记执行 | 候选裁决与 `TRMade3.Astray` 相同 |
 
 ## 九、阶段报告（T81）
 

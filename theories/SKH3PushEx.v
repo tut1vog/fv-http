@@ -30,8 +30,8 @@
       streams, and two promises of one push ID with other fields.  Each
       breaks a MUST of RFC 9114 and the candidate verdict sees no desync
       in it: what is missing is FS's to say (docs/sk-q7-t72.md).
-    - [pushless]: an execution of SD 2.2, with no push, where the verdict
-      is the old one ([old_verdict3]).
+    - [pushless]: a registered execution with no push, where the verdict
+      is [TRMade3.Astray] ([old_verdict3]).
 
     These are executions of the model.  They are no protocol NO, and do
     not say that real software behaves so.  No axiom. *)
