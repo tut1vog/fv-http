@@ -3266,6 +3266,21 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `NgxFileRun.last_still`、`NgxFileRun.last_request`、`NgxFileRun.mute_short` | 412 或写出失败以后，不再有新的请求；写出失败以后响应永远不完整 | 同上 |
 | `NgxFileTwo.ends_412`、`NgxFileTwo.gives_206`、`NgxFileTwo.cut_short`、`NgxFileTwo.page_405` | 412 后关闭、单段 206、发送中断、正文格式错误而状态为 405 | 模型的具体执行 |
 
+## 静态文件源站的独立角色接口 DELTA-O94-A
+
+见 [`delta-o94-a.md`](delta-o94-a.md)。接口与实现无关；角色是 nginx 1.31.10 与自带的 `conf/nginx.conf` 的函数模型。没有无失步的结论。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `Service.host_hist`、`Service.hosted_runs` | 系统的每个执行在源站一侧都是源站自己的执行，每条连接上读取不超过送到 | `Service.Hosted`；第二项另需 `Fit_origin` |
+| `Service.family`、`Service.still_can` | 任意若干条连接上的执行可以同时出现；一条连接上能走的一步不因别的连接而失去 | 第一项：`Service.Fed`，初始状态唯一；第二项：`Fit_origin` |
+| `Service.joint_hosts`、`NgxFileRole.beside_any`、`ServeHost.any_hosts` | 单连接组合（任意代理）与已有的多客户端联合执行都满足接口 | 后者的源站是 `NgxChunk.nginx_body` |
+| `NgxFileRole.role_file`、`NgxFileRole.role_all`、`NgxFileRole.no_page_old` | 与 O84、D2-C1 的执行规则的关系 | 第二项：`NgxFileRole.Tied`；第三项：没有先选定的错误页 |
+| `NgxFileRole.record_right`、`NgxFileRole.made_why`、`NgxFileRole.one_answer` | 来由为 `ByReply`、`ByBody`、`ByPage` 的响应对应编号相同的请求；一个请求最多一个最终响应 | 角色的任意执行 |
+| `NgxFileRole.reads_up`、`NgxFileRole.answers_apart`、`NgxFileRole.wire_front` | 读取位置只增不减，最终响应不改变它；响应文本在字节中的位置 | 同上 |
+| `NgxFileRole.hosted_tells`、`NgxFileRole.done_stays`、`NgxFileRole.silent_stays` | 事实一直成立；`Done` 以后没有新的响应；`Silent` 以后不再写出 | 满足接口的任意系统 |
+| `NgxFileRoleTwo.three_at_once`、`NgxFileRoleTwo.page_made` | 三条连接同时得到 412、206 与中断的 200；先选定错误页的 405 | 模型的具体执行 |
+
 ## 传输、重试与关闭 DELTA-D2-C2-A
 
 见 [`delta-d2-c2-a.md`](delta-d2-c2-a.md)。执行模型 `TcpWorld.lhist`；nginx 代理与 nginx 源站的函数模型；客户端可以发送任意字节；机制前提 `PoolView.Alone`。没有无失步的结论。
