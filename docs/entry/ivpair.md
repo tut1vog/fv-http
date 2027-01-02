@@ -46,7 +46,7 @@
 - DELTA-O72-A（任意发送客户端与 SD 2.2 接口，支撑工作）：现有接口够用，不修改定义。没有文法的客户端连接满足 SD 2.2 的全部要求（`OuterConn.outer_lawful`），可以与严格客户端在同一个执行中裁决，整体失步恰好是各类来源之和（`OuterMany.mixed_is`）。去掉客户端的自述，只改变它与代理的请求边界（`OuterConn.unmark_side`）；归属未知登记为未定，不算安全也不算失步。联合执行的每个客户端在每个时刻都可以读成这样的连接（`OuterSeen.seen_run`）；有一个发送不合法、响应方向没有失步的执行（`OuterSeenWit.seen_beside`）。客户端数错消息并因此错误使用响应时，代理没有错误也有归属违反（`OuterWit.misled_wrong`）。没有证明一般执行无失步。见 [`delta-o72-a.md`](delta-o72-a.md)。
 
 <!-- entry results-proved 1491 -->
-- DELTA-O84（nginx 静态文件源站怎样决定响应，支撑工作，待评审）：nginx 1.31.10 自带配置下，响应是请求与文件系统结果的函数（`NgxFile.reply`，源码的人工转写）；头部写出的长度总与计划发送的内容相同，包括多段 206（`NgxFile.reply_len`）。条件请求与 RFC 9110 参考语义的判断只在四种情形不同，四种都可达，都不改变消息边界（`NgxFileRfc.verdicts`、`NgxFileRfc.all_four`；前提是两边对标签与日期的读取一致）。条件不成立的 412 以后连接一定关闭，即使头部写着保持连接（`NgxFileRun.last_request`、`NgxFileTwo.ends_412`）；发送中文件变短或出错时，响应停在中途，连接不再使用（`NgxFileRun.mute_short`）。没有证明这些执行无失步。见 [`delta-o84.md`](delta-o84.md)。
+- DELTA-O84（nginx 静态文件源站怎样决定响应，支撑工作）：nginx 1.31.10 自带配置下，响应是请求与文件系统结果的函数（`NgxFile.reply`，源码的人工转写）；头部写出的长度与计划发送的内容相同，包括多段 206（`NgxFile.reply_len`；它说的是计划，不是实际写出的历史）。条件请求与 RFC 9110 参考语义的判断只在四种情形不同，四种在模型中都可达；它们改变响应的选择，在当前模型和已覆盖的发送规则内没有造成响应定界不一致（`NgxFileRfc.verdicts`、`NgxFileRfc.all_four`；前提是两边对标签与日期的读取一致）。条件不成立的 412 以后连接一定关闭，即使头部写着保持连接（`NgxFileRun.last_request`、`NgxFileTwo.ends_412`）；发送中文件变短或出错时，响应停在中途，连接不再使用（`NgxFileRun.mute_short`）。没有证明这些执行无失步。见 [`delta-o84.md`](delta-o84.md)。
 
 <!-- entry roadmap-done 2076 -->
 | 具体实现验证 IV-XV（IV1200–IV1244） | 验收为 A，`WholeSafe.whole_safe` 冻结为第二个实现组合的安全定理：nginx 接 nginx 的 SD 2.0 映射覆盖与安全证明。第一步是上游连接与代理内部，第二步接上独立的客户端。验收后消除了代理与源站正文计数的条件（IV-O600、DELTA-O13）。登记的 IV-O603、IV-O604 由 IV-XVII、IV-XVI 完成，IV-O601、IV-O602 推迟 | `implementations/pair/`、[`iv-xv.md`](iv-xv.md) |
@@ -84,11 +84,11 @@
 | 任意外部输入的整链语义 DELTA-D2-A | 评审 A−，D2-A-F01、F02 已整改（2027-01-01）。客户端可以发送任意字节，发送与接收规则分开；客户端自述、代理读取、上游尝试三种身份分别可提取，事实、没有与未知分开；DELTA-O71 的两项 P0 与 DELTA-O68 已关闭（均可达）；D1-B-F02、F03 的实例已补。余下 DELTA-O70、O71-C、O72-B | `implementations/pair/`、[`delta-d2-a.md`](delta-d2-a.md) |
 | 任意发送客户端的接口适用性 DELTA-O72-A | 评审 A（2027-01-01），已关闭。现有 SD 2.2 接口够用，不修改定义；只有客户端与代理的请求边界需要合法发送；任意发送的客户端与严格客户端可以在同一个执行中裁决；从联合执行的每个时刻读出连接；发送不合法而响应方向没有失步的实例。DELTA-O80 已裁决：按实际使用判定违反，责任归因另行报告。余下 DELTA-O72-B | `implementations/models/attribution/`、`implementations/whole/`、[`delta-o72-a.md`](delta-o72-a.md) |
 | 后续上游连接、多次尝试与重试 DELTA-D2-B | 评审 A−，D2-B-F01 已整改（2027-01-01）。多条上游连接上的尝试、结束方式、读写历史与响应来源可从同一个执行提取；默认基线的重试规则按源码人工转写，不可达的种类已登记；DELTA-O9 的执行语义部分关闭。余下 DELTA-O73、O70，以及 P0 的 DELTA-O74 至 O76（源站提前响应、不读完正文、挂起）与 O77（重试状态的过近似，已由 D2-C2-A 在当前模型内关闭） | `implementations/pair/`、[`delta-d2-b.md`](delta-d2-b.md) |
-| 源站处理与请求生命周期 DELTA-D2-C1 | 评审 A（2027-01-01），已闭合。两种 nginx 源站配置的规则已核对；提前回答、部分读取、放弃与挂起可以从同一个执行逐时刻提取；DELTA-O74、O75 在当前 nginx 处理模型中完成，O76 的无时钟部分完成，超时转 D2-C2。DELTA-O77 由下一行关闭。DELTA-O84（静态文件源站）已建模，待评审。余下后续批次 P0 的 O83，以及 P1 的 DELTA-O73、O70。nginx 默认配置的 P0 语义尚未宣布完成 | `implementations/models/nginx/`、`implementations/pair/`、[`delta-d2-c1.md`](delta-d2-c1.md) |
+| 源站处理与请求生命周期 DELTA-D2-C1 | 评审 A（2027-01-01），已闭合。两种 nginx 源站配置的规则已核对；提前回答、部分读取、放弃与挂起可以从同一个执行逐时刻提取；DELTA-O74、O75 在当前 nginx 处理模型中完成，O76 的无时钟部分完成，超时转 D2-C2。DELTA-O77 由下一行关闭。DELTA-O84（静态文件源站）见下。余下后续批次 P0 的 O83，以及 P1 的 DELTA-O73、O70。nginx 默认配置的 P0 语义尚未宣布完成 | `implementations/models/nginx/`、`implementations/pair/`、[`delta-d2-c1.md`](delta-d2-c1.md) |
 | 传输、重试与关闭 DELTA-D2-C2-A | 评审 A−，D2-C2-A-F01、F02 已整改（2027-01-01）。写出、到达与读取分开，关闭、到达与察觉分开，两端互不提前影响；DELTA-O77 在当前模型内关闭，O76 事件层完成。余下均为 P0，依次为 DELTA-O91（旧实例在新的一层中的对应）、D2-C2-B（异常生命周期与 COV-44）、DELTA-O90（计时器的时长）、DELTA-O84（静态文件源站），最后是 D2-FINAL（nginx 差分语义完整性复核）。nginx 默认配置的 P0 语义尚未宣布完成 | `implementations/pair/`、[`delta-d2-c2-a.md`](delta-d2-c2-a.md) |
 
 <!-- entry roadmap-done 2088 -->
-| nginx 静态文件源站 DELTA-O84 | 待评审（2027-01-01）。文件内容、范围请求、条件请求、错误页与发送失败都已写进源站的执行，并与 RFC 9110 参考语义对照。还没有接入多客户端的联合执行（DELTA-O94）。nginx 默认配置的 P0 语义尚未宣布完成 | `implementations/models/nginx/`、[`delta-o84.md`](delta-o84.md) |
+| nginx 静态文件源站 DELTA-O84 | 评审 B+（2027-01-02），F01、F02 已整改。文件内容、范围请求、条件请求、错误页与发送失败都已写进源站的执行，并与 RFC 9110 参考语义对照。还没有接入多客户端的联合执行（DELTA-O94，P0）；响应生成与部分写出之间的交互没有完全覆盖。nginx 默认配置的 P0 语义尚未宣布完成 | `implementations/models/nginx/`、[`delta-o84.md`](delta-o84.md) |
 
 <!-- entry limitations-scope 3506 -->
 | 客户端、nginx、nginx 没有失步（IV-XV） | 只在函数模型上成立，执行域与 DELTA-II-B 相同。已删除两个连接总字节数前提。旧执行域包含于新执行域，尚未证明该包含关系为严格包含。只有一个客户端、一条客户端连接（IV-O601；多个客户端见 IV-XXII）。客户端按严格文法发请求，发送任意字节的客户端不在内（DELTA-O61）；代理到源站一侧已由 DELTA-III-D 去掉这个要求。代理与源站都没有正文计数的条件；响应正文的长度小于 $2^{63}$ 是源站角色自己的规则（DELTA-O13-D，见 [`delta-ii-a.md`](delta-ii-a.md#delta-o13)）。不含分块、以关闭定界的响应、拒绝之后的错误响应（另见 IV-XVII 与 IV-XIX）与 HTTP/0.9 形式的请求。响应的来源是模型在写出时记下的，它与 C 程序实际生成过程的对应是前提（IV-O606，见 [`iv-xvi.md`](iv-xvi.md)）；以冻结的 SD 2.0 为基线。101 与隧道在模型之外，所以两个 nginx “没有离开 HTTP”是模型范围。清单见 [`iv-xv.md`](iv-xv.md) 第七节 |
@@ -113,14 +113,14 @@
 | 任意外部输入的整链语义（DELTA-D2-A） | nginx 函数模型，默认的请求缓冲，源站是最小角色。只有执行模型与事实，没有“无失步”的结论（DELTA-O70）。任意客户端不能直接代入 HF-X 的客户端执行，SD 2.2 接口用另一种客户端连接承载（[DELTA-O72-A](delta-o72-a.md)）。`what_meant` 的 `Fact` 只是区间一致；`used_for` 只返回第一条使用记录，全部使用关系是 `OuterClient.uses`。代理看到客户端关闭没有单独的记录。从源站对回字节以分块内容短于 $2^{63}$ 字节为条件（DELTA-O41）。机制前提 `PoolView.Alone`。见 [`delta-d2-a.md`](delta-d2-a.md) |
 | 任意发送客户端的接口（DELTA-O72-A） | 只说明 SD 2.2 接口能够表达，没有证明任何执行满足 `Registers22`（DELTA-O72-B）。请求边界不适用不等于安全。读出的是一个时刻的连接，时刻之间的先后没有陈述。客户端自己数错消息并因此错误使用响应，也是归属违反；起点不对齐本身不是（DELTA-O80 的裁决）。见 [`delta-o72-a.md`](delta-o72-a.md) |
 | 后续上游连接、多次尝试与重试（DELTA-D2-B） | nginx 函数模型，单个源站地址，重试指令取默认值，源站是最小角色。只有执行模型与事实，没有“无失步”的结论（DELTA-O73、O70）。重试规则是源码的人工转写。这个模型的状态不记录失败的具体原因，并有两处已知的过近似：`POST` 等方法已开始写出但没有写成一个字节时，以及客户端连接已出错时，仍允许重试；因此它的执行的存在性不能直接证明程序执行可达。D2-C2-A 的一层消除了这两处（DELTA-O77，当前模型内关闭）。源站提前响应、不读完正文与挂起见下一行。“至多被源站读完一次”限于 `POST`、`LOCK`、`PATCH`，以 `Sendable` 为前提。多个地址或其他重试指令不适用。机制前提 `PoolView.Alone`。见 [`delta-d2-b.md`](delta-d2-b.md) |
-| 源站处理与请求生命周期（DELTA-D2-C1） | nginx 函数模型，源站是 `return 200` 或静态文件配置，单个源站地址。只有执行模型与事实，没有“无失步”的结论（DELTA-O73、O70）。处理程序不使用正文内容、没有异步挂起，依据是源码的人工阅读；Node.js、Tomcat 与其他应用不适用（DELTA-O83、O48）。模型没有时钟，源码中丢弃正文的时限没有表达，所以“可以停任意多步”不能直接搬到程序上。静态文件怎样决定响应见 DELTA-O84 一行。源站产生响应时请求已开始到达，不能代替 SD 2.2 的 `Soon_at` 判断。对应尝试的定理以 `Sendable` 为前提。机制前提 `PoolView.Alone`。见 [`delta-d2-c1.md`](delta-d2-c1.md) |
+| 源站处理与请求生命周期（DELTA-D2-C1） | nginx 函数模型，源站是 `return 200` 或静态文件配置，单个源站地址。只有执行模型与事实，没有“无失步”的结论（DELTA-O73、O70）。处理程序不使用正文内容、没有异步挂起，依据是源码的人工阅读；Node.js、Tomcat 与其他应用不适用（DELTA-O83、O48）。模型没有时钟，源码中丢弃正文的时限没有表达，所以“可以停任意多步”不能直接搬到程序上。静态文件怎样决定响应见 DELTA-O84 一行，两个源站角色的结论不能互相替代。当前模型尚未覆盖所有响应生成与部分写出之间的交互。相关定理仅适用于已建模执行，不能据此断言真实程序的所有可达响应历史均满足相同性质；两种源站配置都是如此。源站产生响应时请求已开始到达，不能代替 SD 2.2 的 `Soon_at` 判断。对应尝试的定理以 `Sendable` 为前提。机制前提 `PoolView.Alone`。见 [`delta-d2-c1.md`](delta-d2-c1.md) |
 | 传输、重试与关闭（DELTA-D2-C2-A） | nginx 函数模型，单个源站地址，重试、客户端离开与计时器的指令取默认值。只有执行模型与事实，没有“无失步”的结论（DELTA-O73、O70）。重试判断、察觉客户端离开和计时器的设置位置是源码的人工转写。没有时钟：计时器设置以后随时可以触发，不能排除只因时长才不可能的次序（DELTA-O90）。路径失败包含拒绝连接与传输超时，不再细分；记录的失败原因只满足模型规定的条件：超时只要求计时器已设置，头部无效只要求有没用过的字节、没有证明它们确实无效，nginx 自己的问题没有条件。旧执行中只证明一类在新的一层中存在（`TcpLift.lift`），D2-B 与 D2-C1 的实例没有重新构造（DELTA-O91，P0），引用时须注明属于旧模型。机制前提 `PoolView.Alone`。见 [`delta-d2-c2-a.md`](delta-d2-c2-a.md) |
 
 <!-- entry limitations-scope 3512 -->
 | 多个客户端共享上游连接的执行语义（DELTA-V） | nginx 函数模型，HTTP/1.1，不含错误页（见上一行）、分块的上游请求与升级；HAProxy 没有做。`PoolView.Alone` 与 C 程序的对应来自源码阅读。客户端按严格文法发请求。没有失步与 `Registers` 的结论限于 `PoolWide.Fit_any`：客户端连接上的消息文本说明连接保持（没有从基线推出），SD 2.1 一侧的服务器等级取 `Must`；对代理写给源站的请求没有要求。跨客户端归属的结论（`PoolApart.pool_apart`）不需要这两项，但只说归属，不说边界一致，也不给出 `Registers`。实际取材是模型的取材，不是 C 程序内存中的取材；nginx 重写的头部字段允许取自头部的任何位置；只决定读多远的字节不算取材。单客户端的嵌入是单向的，连接建立之前源站的状态不要求相同。见 [`delta-v.md`](delta-v.md) 第四至第六节 |
 
 <!-- entry limitations-scope 3512 -->
-| nginx 静态文件源站怎样决定响应（DELTA-O84） | nginx 1.31.10 与自带的 `conf/nginx.conf`，函数模型，源码的人工转写。只有源站自己的执行，没有接入联合执行（DELTA-O94），没有“无失步”的结论。与 RFC 9110 的对照以两边对标签与日期的读取一致为前提；多段、后缀范围与 `If-Range` 没有一般的对照定理。日期的解析、错误页的文字与路径对应的文件是参数。没有一次写完的 412 与 HTTP/0.9 不在模型内。见 [`delta-o84.md`](delta-o84.md) |
+| nginx 静态文件源站怎样决定响应（DELTA-O84） | nginx 1.31.10 与自带的 `conf/nginx.conf`，函数模型，源码的人工转写。只有源站自己的执行，没有接入联合执行（DELTA-O94），没有“无失步”的结论。与 RFC 9110 的对照以两边对标签与日期的读取一致为前提；多段、后缀范围与 `If-Range` 没有一般的对照定理。日期的解析、错误页的文字与路径对应的文件是参数。当前模型尚未覆盖所有响应生成与部分写出之间的交互。相关定理仅适用于已建模执行，不能据此断言真实程序的所有可达响应历史均满足相同性质。HTTP/0.9 不在模型内。见 [`delta-o84.md`](delta-o84.md) |
 
 <!-- entry architecture-relations 7093 -->
 | 客户端、nginx 代理与 nginx 源站的执行 → 没有 SD 2.0 失步（IV-XV） | 一般定理，域内任意历史，含未完成与中止的；函数模型 | `PairLined.no_desync_lined`、`PairSafe.pair_safe`、`WholeSafe.whole_safe`、`WholeSafe.whole_right`、`WholeSafe.whole_seen`、`WholeBound.whole_apart`、`ClientTold.octet_is`；见证 `WholeWit.whole_two` | 建立在 DELTA-II-C 的事实与 HF 的客户端之上；客户端的事实不使用 nginx 模型的常量，见 [`iv-xv.md`](iv-xv.md) |
@@ -542,7 +542,7 @@
 | `NgxFileRfc.verdicts`、`NgxFileRfc.all_four` | 条件判断与 `Conditional.eval_pre` 相同，当且仅当四种情形都不出现；四种都有实例 | `GET` 或 `HEAD`；`NgxFileRfc.Reads`；修改时间不早于 1970 年 |
 | `NgxFileRfc.asked_single`、`NgxFileRfc.head_range`、`NgxFileRfc.backward` | 起点在文件内的单段范围与参考语义相同；`HEAD` 也使用 `Range`；倒置的范围得 416 | 第一项：没有 `If-Range`，各数小于 $2^{63}$ |
 | `NgxFileRun.file_steps`、`NgxFileRun.file_client`、`NgxFileRun.plain_old`、`NgxFileRun.file_discards` | 与 D2-C1 执行规则的关系；正文不交给处理程序 | 源站的任意执行 |
-| `NgxFileRun.file_text`、`NgxFileRun.claimed` | 连接上的字节是各响应文本的前一部分；头部的长度等于计划的总长度 | 412 一次写完 |
+| `NgxFileRun.file_text`、`NgxFileRun.claimed` | 连接上的字节是各响应文本的前一部分；头部的长度等于计划的总长度 | 已建模的执行 |
 | `NgxFileRun.last_still`、`NgxFileRun.last_request`、`NgxFileRun.mute_short` | 412 或写出失败以后，不再有新的请求；写出失败以后响应永远不完整 | 同上 |
 | `NgxFileTwo.ends_412`、`NgxFileTwo.gives_206`、`NgxFileTwo.cut_short`、`NgxFileTwo.page_405` | 412 后关闭、单段 206、发送中断、正文格式错误而状态为 405 | 模型的具体执行 |
 

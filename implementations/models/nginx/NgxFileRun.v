@@ -35,7 +35,9 @@
     - [file_answer]: what a response of the handler is; [claimed]: the length
       in its head is that of its plan.
 
-    Outside: a 412 that is not written at once; a request without a version.
+    Outside: some ways in which the making of a response and a partial write
+    of it meet, so nothing here is said of every response history of the
+    program; a request without a version.
     No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec Response H1Ser RSer Conditional Range Origin.
