@@ -35,9 +35,10 @@
     - [file_answer]: what a response of the handler is; [claimed]: the length
       in its head is that of its plan.
 
-    Outside: some ways in which the making of a response and a partial write
-    of it meet, so nothing here is said of every response history of the
-    program; a request without a version.
+    Here each response is given at once.  The role that hands it on in pieces
+    while it is written is in [NgxFileRole], with the steps of [NgxHand]
+    (DELTA-O96); what is proved here holds of its [planned] executions only.
+    Outside: a request without a version.
     No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec Response H1Ser RSer Conditional Range Origin.

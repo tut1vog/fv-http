@@ -17,7 +17,7 @@ From Stdlib Require Import ZArith List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec Response H1Ser RSer Conditional Range Origin.
 From FvNgxBridge Require Import IVNgxCaller IVNgxCallerRun.
 From DMCommon Require Import MsgText Facts Compose Service.
-From DMNginx Require Import NgxSide NgxFacts NgxOrigin NgxRefuse NgxChunk NgxNormal NgxChunkNormal NgxServe NgxFile NgxFileRun NgxFileTwo NgxFileRole.
+From DMNginx Require Import NgxSide NgxFacts NgxOrigin NgxRefuse NgxChunk NgxNormal NgxChunkNormal NgxServe NgxFile NgxFileRun NgxFileTwo NgxHand NgxFileRole.
 Import ListNotations.
 Local Open Scope list_scope.
 Local Open Scope nat_scope.
@@ -31,23 +31,23 @@ Local Abbreviation gives a := (reply no_date a_page [] a_mark a_tag a the_world)
 
 (** ** From [NgxFileRun] *)
 (** As long as there is no response, there is no entry. *)
-Lemma early_role a : frun cdf no_date a_page a_tag a -> s_resp (fst a) = [] -> rrun (Role (fst a) (snd a) []).
+Lemma early_role a : frun cdf no_date a_page a_tag a -> s_resp (fst a) = [] -> or_run (whole_role cdf no_date a_page a_tag) (Role (fst a) (snd a) []).
 Proof.
-  induction 1 as [|a b R IH S]; intros E; [apply OrInit; reflexivity|]. assert (Ea : s_resp (fst a) = []).
+  induction 1 as [|a b R IH S]; intros E; [apply (OrInit (whole_role _ _ _ _)); reflexivity|]. assert (Ea : s_resp (fst a) = []).
   { destruct (file_steps _ _ _ _ _ _ S) as [Q|[(B & _)|P]]; [congruence| |].
     - destruct (made_at _ _ _ B) as [Q|(x & Q & _)]; [congruence|]. rewrite Q in E. destruct (s_resp (fst a)); discriminate E.
     - destruct (page_gives _ _ P) as (x & _ & _ & _ & Q & _). rewrite Q in E. destruct (s_resp (fst a)); discriminate E. }
-  apply (OrNext _ _ _ (IH Ea)). destruct a as (s, m), b as (s', m'). apply RsQuiet; [exact S|]. cbn in *. congruence.
+  apply (OrNext (whole_role _ _ _ _) _ _ (IH Ea)). destruct a as (s, m), b as (s', m'). apply RsQuiet; [exact S|]. cbn in *. congruence.
 Qed.
 Lemma ready_role w a : Bare w a -> exists s1 m0, whole s1 /\ Asked s1 s_GET a /\ rrun (Role (ready w s1 m0 false [] [] []) Live []).
-Proof. intros B. destruct (to_ready _ _ B) as (s1 & m0 & W & A & R). exists s1, m0. split; [exact W|]. split; [exact A|]. exact (early_role _ R eq_refl). Qed.
+Proof. intros B. destruct (to_ready _ _ B) as (s1 & m0 & W & A & R). exists s1, m0. split; [exact W|]. split; [exact A|]. exact (whole_is_role _ _ _ _ _ (early_role _ R eq_refl)). Qed.
 (** The handler answers as [NgxFile.reply] has it. *)
 Definition entry (a : ask) (r : resp) : why := ByReply a the_world [] a_mark r.
 Lemma reply_role w s1 m0 a r : whole s1 -> Asked s1 s_GET a -> r_keep r = true -> resp_ok r -> counted r -> In (r_code r) (codes_of Files) -> resp_text s_GET r <> [] -> Renders (gives a) r ->
   rrun (Role (ready w s1 m0 false [] [] []) Live []) -> rrun (Role (ready w s1 m0 true (resp_text s_GET r) [] [OutEv 0 true (resp_text s_GET r) Whole]) (mode_by (m_cut (gives a))) [entry a r]).
 Proof.
   intros W A K Ok C Cd Ne Re R. pose proof (as_meth _ _ _ A) as (Mt & _). pose proof (answer_serves w s1 m0 s_GET r W Mt Ok C K Cd Ne) as V. pose proof (given_reply w s1 m0 a r A K Re) as G. set (x := OutEv 0 true (resp_text s_GET r) Whole) in *.
-  refine (OrNext _ _ _ R _). apply (RsGives _ _ _ _ _ _ _ [] x); [|exact V|reflexivity|].
+  refine (OrNext _ _ _ R _). apply HsOld, (RsGives _ _ _ _ _ _ _ [] x); [|exact V|reflexivity|].
   - destruct (m_cut (gives a)).
     + eapply FCut; [exact V|reflexivity|reflexivity|reflexivity|reflexivity|exact G].
     + apply FGo; [exact V|]. intros o y [= <-] _ E _. cbn [ready s_resp app] in E. injection E as <-. exact G.
@@ -57,7 +57,7 @@ Qed.
 Lemma send_role w s1 m0 x y E m L : x <> [] -> m <> Mute -> rrun (Role (ready w s1 m0 true (x ++ y) [] E) m L) -> rrun (Role (ready w s1 m0 true y x E) m L).
 Proof.
   intros N Nm R. refine (OrNext _ _ _ R _). pose proof (NSend cdf (Obj s1 true false true [] false true (start_in [] w fresh0) (Some m0) w) None x y w [] false k_ready [Life (start_in [] w fresh0) m0 s1 w w] E [] N) as S.
-  apply RsQuiet; [|reflexivity]. destruct m; [|apply FWrite; [exact S|split; reflexivity|reflexivity]|contradiction].
+  apply HsOld, RsQuiet; [|reflexivity]. destruct m; [|apply FWrite; [exact S|split; reflexivity|reflexivity]|contradiction].
   apply FGo; [apply side_serves; [exact S|reflexivity|reflexivity]|]. intros o e _ _ Q. destruct (no_add _ _ Q).
 Qed.
 Lemma ready_covers w s1 m0 sn out wi E m L : octz (zoct w) = w -> covers (or_down the_role) (Role (ready w s1 m0 sn out wi E) m L) (zoct w).
@@ -88,7 +88,7 @@ Proof.
   destruct (ready_role _ _ plain_bare) as (s1 & m0 & W & A & R). assert (Re : Renders (gives ask_plain) r_200) by (split; [vm_compute; reflexivity|vm_compute; repeat constructor|vm_compute; reflexivity]).
   pose proof (reply_role g_plain s1 m0 ask_plain r_200 W A eq_refl) as X. specialize (X ltac:(split; try reflexivity; [cbn; lia|discriminate]) ltac:(vm_compute; reflexivity) ltac:(cbn; auto 12) ltac:(discriminate) Re R).
   assert (C : m_cut (gives ask_plain) = false) by (vm_compute; reflexivity). rewrite C in X. cbn [mode_by] in X. change (resp_text s_GET r_200) with (t_front ++ t_rest) in X at 1. apply send_role in X; [|discriminate|discriminate].
-  eexists. split; [refine (OrNext _ _ _ X (RsQuiet _ _ _ _ _ _ _ Mute _ _ eq_refl)); apply FFail; [discriminate|reflexivity|eexists; split; reflexivity|discriminate]|].
+  eexists. split; [refine (OrNext _ _ _ X (HsOld _ _ _ _ _ _ _ (RsQuiet _ _ _ _ _ _ _ Mute _ _ eq_refl))); apply FFail; [discriminate|reflexivity|eexists; split; reflexivity|discriminate]|].
   split; [apply ready_covers; vm_compute; reflexivity|]. split; [eapply first_made; reflexivity|]. split; [apply TlSilent; reflexivity|reflexivity].
 Qed.
 Theorem three_at_once : exists h M, svc_hist the_role nat h M /\ one_412 (v_or (h M) 0) /\ one_206 (v_or (h M) 1) /\ one_short (v_or (h M) 2) /\ forall c, 3 <= c -> v_or (h M) c = role0.
@@ -106,7 +106,7 @@ Theorem page_made : exists x r, rrun x /\ f_log x = [ByPage r] /\ r_code r = 405
 Proof.
   destruct page_405 as (a & b & R & S & _ & E & _ & _ & N). assert (P : Page a b) by (inversion S; subst; [contradiction|do 5 eexists; eauto 15|congruence]).
   destruct (page_gives _ _ P) as (x & o & m & r & Ex & F & _ & Eo & Ma & Me & T & K & I). pose proof Ex as Q. rewrite E in Q. destruct (s_resp a) as [|e l] eqn:Ea; [|destruct l; discriminate Q]. injection Q as <-.
-  exists (Role b Live [ByPage r]), r. pose proof (early_role _ R Ea) as Ra. split; [refine (OrNext _ _ _ Ra (RsPage _ _ _ _ _ _ [] _ o m r S P _ Eo Ma Me T K I)); rewrite Ea; exact E|]. split; [reflexivity|].
+  exists (Role b Live [ByPage r]), r. pose proof (whole_is_role _ _ _ _ _ (early_role _ R Ea)) as Ra. split; [refine (OrNext _ _ _ Ra (HsOld _ _ _ _ _ _ _ (RsPage _ _ _ _ _ _ [] _ o m r S P _ Eo Ma Me T K I))); rewrite Ea; exact E|]. split; [reflexivity|].
   split; [|exact (first_made (Role b Live [ByPage r]) _ _ eq_refl E eq_refl)]. destruct T as (T & Ok & _). cbn [e_text] in T. revert T I. clear. intros T I. cbn in I. assert (Q : firstn 12 (resp_text wpost r_405) = firstn 12 (resp_text m r)) by (rewrite T; reflexivity). revert Q. unfold resp_text, msg_text.
   destruct I as [C|[C|[C|[C|[C|[]]]]]]; rewrite <- C; vm_compute; first [reflexivity|discriminate].
 Qed.

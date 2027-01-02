@@ -20,7 +20,7 @@ From FvHttp Require Import Bytes Abnf Grammar Spec Response H1Ser RSer Condition
 From NginxFV Require SpecRequestInit SpecHandoff SpecBodyEnd SpecJoin SpecJoinWit.
 From FvNgxBridge Require Import IVNgxSemCall IVNgxSemRun IVNgxSemObs IVNgxCaller IVNgxCallerRun.
 From DMCommon Require Import MsgText Facts Compose Service Hist.
-From DMNginx Require Import NgxSide NgxFacts NgxOrigin NgxRefuse NgxContent NgxChunk NgxBodies NgxNormal NgxChunkNormal NgxServe NgxFile NgxFileRun NgxFileTwo NgxFileRole NgxFileRoleTwo NgxTimes NgxCaps NgxServer.
+From DMNginx Require Import NgxSide NgxFacts NgxOrigin NgxRefuse NgxContent NgxChunk NgxBodies NgxNormal NgxChunkNormal NgxServe NgxFile NgxFileRun NgxFileTwo NgxHand NgxFileRole NgxFileRoleTwo NgxTimes NgxCaps NgxServer.
 From DMNginx Require NgxOctets.
 Import ListNotations.
 Local Open Scope string_scope.
@@ -67,7 +67,7 @@ Lemma calms_app i x y z : calms i x y -> calms i y z -> calms i x z. Proof. intr
 Lemma calms_one i x y : rstep x y -> Calm i (f_st y) -> calms i x y. Proof. intros S C. exact (ClS _ _ _ _ (Cl0 _ _) S C). Qed.
 Lemma quiet_role a b L : side cdk a b -> s_resp b = s_resp a -> (forall h, k_call (s_ctl a) = NotCalled -> k_call (s_ctl b) = Inside h -> h = Discarded) -> rstep (Role a Live L) (Role b Live L).
 Proof.
-  intros S R K. apply RsQuiet; [|exact R]. apply FGo; [|intros o x _ _ E; rewrite R in E; destruct (no_add _ _ E)]. split.
+  intros S R K. apply HsOld, RsQuiet; [|exact R]. apply FGo; [|intros o x _ _ E; rewrite R in E; destruct (no_add _ _ E)]. split.
   - apply BOld; [exact (WBase _ _ _ _ (OSide _ _ _ S))|]. intros o e x _ _ _ E. rewrite R in E. destruct (no_add _ _ E).
   - split; [exact K|intros o x _ _ E|intros x E]; rewrite R in E; destruct (no_add _ _ E).
 Qed.
@@ -120,7 +120,7 @@ Proof.
       + intros y Ey Fi. cbn [a0 b0 s_resp] in Ey. apply app_inv_head in Ey. injection Ey as <-. discriminate Fi. }
   assert (Re : Renders (reply no_date a_page [] a_mark a_tag ask_plain the_world) r_200) by (split; [vm_compute; reflexivity|vm_compute; repeat constructor|vm_compute; reflexivity]).
   refine (calms_app _ _ (Role b0 Live (L ++ [the_entry])) _ (calms_one _ _ _ _ _) _).
-  { apply (RsGives _ _ _ _ _ _ _ _ ev); [|exact Sv|reflexivity|].
+  { apply HsOld, (RsGives _ _ _ _ _ _ _ _ ev); [|exact Sv|reflexivity|].
     - apply FGo; [exact Sv|]. intros o y [= <-] _ Ey _. cbn [a0 b0 s_resp] in Ey. apply app_inv_head in Ey. injection Ey as <-. apply (FromReply no_date a_page a_tag _ _ s_GET r_200 ask_plain the_world [] a_mark); [reflexivity|reflexivity|apply As|vm_compute; discriminate|reflexivity|exact Re].
     - apply (BcReply cdk no_date a_page a_tag _ _ ev o1 s_GET r_200 ask_plain the_world [] a_mark); try reflexivity; try exact Re; [split; [reflexivity|auto]|apply As|vm_compute; discriminate]. }
   { split; cbn [f_st b0 s_ctl s_cur]; try reflexivity; [apply Fs|unfold kepts; cbn; lia|intros o [= <-]; reflexivity]. }

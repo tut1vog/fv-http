@@ -28,9 +28,9 @@
     Left out: HAProxy has no clock here, so its own timeouts are not in it
     (COV-18); the lines to the clients have no transport of their own, the
     octets of a client come as HAProxy reads them; a response is sent on only
-    when it was read whole, as in [HapProxy].  And the model of nginx does not
-    have all interactions of making a response and writing a part of it: the
-    theorems are about the executions of the model.  No axiom. *)
+    when it was read whole, as in [HapProxy].  The server hands a
+    response on in pieces while it writes ([NgxHand], DELTA-O96).  The theorems
+    are about the executions of the model.  No axiom. *)
 From Stdlib Require Import ZArith NArith List Bool Arith Lia.
 From FvHttp Require Import Bytes.
 From HapFV Require Import HapOct HapState HapInc HapDemux HapDemuxSem.
