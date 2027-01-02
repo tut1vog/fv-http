@@ -12,7 +12,7 @@
       the two do is an execution of [HapProxy], whatever happens beside them.
 
     The octets that come from the server are chosen here; no model of a server
-    is used.  No axiom. *)
+    is used, and no execution of a server that gives them is shown.  No axiom. *)
 From Stdlib Require Import List Bool Arith Lia NArith ZArith.
 From Stdlib Require String.
 From FvHttp Require Import Bytes Abnf Grammar Spec Response H1Ser RSer HapReqLine HapHeaders HapReq.
