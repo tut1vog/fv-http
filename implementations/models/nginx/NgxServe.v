@@ -136,15 +136,17 @@ Proof.
   - intros o1 [= <-] _ _ _. right. right. cbn [o_c]. match goal with R : refuses_body _ _ _ _ _ |- _ => destruct (refuses_body_step cd _ _ _ _ _ q lh tr R) as (_ & _ & N & _) end. eexists. split; [reflexivity|exact N].
   - intros o1 [= <-] _ (w0 & Qw). cbn [o_c c_ph] in Qw. match goal with R : refuses_body _ _ _ _ _ |- _ => rewrite (way_dflt _ C) in R; destruct R; [|discriminate|discriminate] end. discriminate Qw.
 Qed.
-Theorem serve_dflt s : serve_run s -> Dflt s.
+Lemma dflt_step s s' : serves s s' -> Dflt s -> Dflt s'.
 Proof.
-  induction 1 as [|s s' _ IH (S & V)]; [exact dflt0|]. destruct S as [[[S|h b m r A _ _ _ _]|L|a b C _ _ _ _ ->] _|S]; [exact (dflt_side _ _ S (sv_call _ _ V) IH)| | | |exact (dflt_chunk _ _ S IH)].
+  intros (S & V) IH. destruct S as [[[S|h b m r A _ _ _ _]|L|a b C _ _ _ _ ->] _|S]; [exact (dflt_side _ _ S (sv_call _ _ V) IH)| | | |exact (dflt_chunk _ _ S IH)].
   - destruct IH as [C T W U]. destruct A. subst a. split; cbn [s_ctl s_octs s_cur] in *; auto.
     + intros o [= <-] _ Lf Kb. exact (W _ eq_refl eq_refl Lf Kb).
     + intros o [= <-] _. exact (U _ eq_refl eq_refl).
   - destruct IH as [C T W U]. destruct L; split; cbn [s_ctl s_octs s_cur] in *; auto; try (split; discriminate); intros o [= <-] Hh; discriminate Hh.
   - destruct IH as [Ca T W U]. split; cbn [s_ctl s_octs s_cur] in *; auto. intros n h x y I. apply in_app_or in I as [I|[I|[]]]; [exact (T _ _ _ _ I)|discriminate I].
 Qed.
+Theorem serve_dflt s : serve_run s -> Dflt s.
+Proof. induction 1 as [|s s' _ IH S]; [exact dflt0|exact (dflt_step _ _ S IH)]. Qed.
 Theorem never_processed s n h a b : serve_run s -> In (Took n h a b) (s_octs s) -> h = Discarded.
 Proof. intros R. exact (de_took _ (serve_dflt _ R) n h a b). Qed.
 (** Neither the limit on the length of a body nor that on its framing is
