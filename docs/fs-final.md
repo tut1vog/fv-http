@@ -203,7 +203,7 @@ SK 不需要继续等待 FS。
 
 | 问题 | 何时重新考虑 |
 | --- | --- |
-| 复用的合法条件（RFC 9111，FS-SD-I6）。已有形式化的潜在误报 `SKH2Reach.held2_viol`，见 [SK-Q7-O4](sk-q7-t41.md#cache) | 由 SK-Q7-E3 承接（2027-01-01）；SK-Q7-O4 的初步裁定不改定义 |
+| 复用的合法条件（RFC 9111，FS-SD-I6）。已有形式化的潜在误报 `SKH2Reach.held2_viol`，见 [SK-Q7-O4](sk-q7-t41.md#cache) | 由 SK-Q7-E3 承接（2027-01-01）；SK-Q7-O4 的初步裁定不改定义。2027-01-02：O4 关闭，FS-SD-I6 部分解决并拆分，见[义务表](research-goals.md#obligations) |
 | 推送、CONNECT 隧道、0-RTT | 目标域需要它们时。冻结后：HTTP/2 推送由 [FS-VI-A](fs-vi-a.md) 完成，HTTP/3 推送由 [FS-VI-B](fs-vi-b.md) 完成 |
 | 代理串联到 SD 2.2 的迁移 | 同上。SD 2.1 已有结论，不能直接继承。任意多客户端的迁移已恢复并完成，见 [FS-S12](fs-s12.md) |
 | HTTP/3 只写出部分帧的情形 | 实现模型需要表达它时 |
