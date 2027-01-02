@@ -603,7 +603,7 @@ flowchart TD
 | HF-X 执行 → 多解释合规 → SD 2.1 | 两端各选解释，联合执行接入 `TRMade1.RRun` | `theories/FSLocal.v`、`theories/FSInterp.v`、`theories/FSOrder.v`、`theories/FSApart.v`、`theories/FSUse.v` | 不修改 SD 定义，不预设来源正确 |
 | SD 2.1 → SD 2.2 候选（HTTP/1.1 单条连接） | 替换响应边界的登记与核心承诺，重新证明等价，并给出未定状态 | `theories/FSCand.v`、`theories/FSCandSide.v`、`theories/FSCandState.v`、`theories/FSCandAsk.v`、`theories/FSCandEx.v` | 已并入正式的 SD 2.2 |
 | SD 2.2 候选 → 九种代理组合 | 证明新旧版本是同一批联合执行，由 `TRLink` 得到核心等价，并给出组合层状态与报告附加项 | `theories/FSJoin.v`、`theories/FSJoinState.v`、`theories/FSJoinAsk.v`、`theories/FSJoinEx.v`、`theories/FSJoinGap.v` | HTTP/3 部分由正式的 SD 2.2 修正；实现须提供的事实另行登记 |
-| SD 2.1 的执行 → SD 2.2 的判定 | 在同一批执行上改变 HTTP/1.1 的结束位置与 HTTP/3 的请求开始，重新证明九种组合 | `theories/FSH3Side.v`、`theories/FSFinal.v`、`theories/FSFinalNine.v`、`theories/FSFinalEx.v`、`theories/FSFinalHist.v` | SD 2.2 正式版本；来源登记的忠实性由 DELTA 提供 |
+| SD 2.1 的执行 → SD 2.2 的判定 | 在同一批执行上改变 HTTP/1.1 的结束位置与 HTTP/3 的请求开始，重新证明九种组合 | `theories/FSH3Side.v`、`theories/FSFinal.v`、`theories/FSFinalNine.v`、`theories/FSFinalEx.v`、`theories/FSFinalHist.v` | SD 2.2，现为历史冻结；来源登记的忠实性由 DELTA 提供 |
 | HF-X 的 HTTP/2 线路执行 ⇄ SD 2.1 的来源执行 | 已证：在两端合规的域上双向对应（`FSH2Dom.exact_any`、`FSH2Src.move_domain`） | `theories/FSH2Dom.v`、`theories/FSH2Src.v` | 不修改 HF 与 SD 的定义 |
 | HTTP/2 每一端的合规 → 联合执行 → SD 2.1 | 已证：两端分别合规即可合成（`FSH2Use.ends_fit`） | `theories/FSH2Local.v`、`theories/FSH2Conf.v`、`theories/FSH2Use.v`、`theories/FSH2Msg.v`、`theories/FSH2Resp.v`、`theories/FSH2Reuse.v`、`theories/FSH2Entry.v` | 推送与隧道 |
 | HTTP/3 每一端的合规 → 联合执行 → SD 2.1 | 已证：两端分别合规即可合成（`FSH3Conf.ends_conf`），SD 2.1 的判定另需 `Prompted` | `theories/FSH3Local.v`、`theories/FSH3Conf.v`、`theories/FSH3Runs.v`、`theories/FSH3Src.v`、`theories/FSH3Use.v`、`theories/FSH3Order.v` | 消息格式、推送与隧道 |
@@ -617,9 +617,9 @@ flowchart TD
 | HF 的响应文法 → SD 2.2 的判定 | 已证：给定执行时，每条 HTTP/1.1 连接至多在服务器中途关闭的一条响应上参与判定；生成的内容有自己的终点时，只需方法、状态码与第一个空行 | `theories/FSGrammar.v`、`theories/FSGrammarNine.v`、`theories/FSGrammarEx.v`、`implementations/whole/FactWhole.v` | 文法对执行域的影响由 HF 的条文审查负责 |
 | nginx 函数模型的事实 ↔ HF 执行的事实 | 已证：限定的共同域内，SD 2.2 所用的事实逐项对应，允许不影响裁决的局部差异，三种状态分别等价 | `implementations/whole/FactConn.v`、`implementations/whole/FactSame.v`、`implementations/whole/FactNgx.v` | 来源与使用取自各自的登记；其他实现须自己证明 `PartConn.Seen_so` |
 | SD 2.2 的单客户端裁决 ↔ 多客户端联合执行的裁决（FS-S12） | 已证：联合执行失步当且仅当某个客户端的视角失步；单客户端时两者相同；`Registers22` 按客户端分解 | `theories/FSMany.v`、`theories/FSManyNine.v`、`theories/FSManyEx.v` | 实现满足多客户端 `Registers22` 的证明由 DELTA 提供（DELTA-O66-B），目前没有 |
-| SD 2.2 的 HTTP/2 判定 ↔ SD 2.3 的推送候选（FS-VI-A） | 已证：两者的差别恰好是同一条流既由客户端请求又被承诺的执行；合规连接上三种状态相同 | `theories/FSPush23.v`、`theories/FSPush23Ex.v` | 身份冲突的域外裁决见 FS-VI-C（SD23-O1，待复验） |
-| SD 2.2 的 HTTP/3 判定 ↔ SD 2.3 的推送候选（FS-VI-B） | 已证：原合规域上失步等价；任意执行上归属错误恰好分为旧有的与推送的 | `theories/FSH3Push23.v`、`theories/FSH3PushOld.v` | 身份冲突的域外裁决见 FS-VI-C（F-H3-3，SD23-O1，待复验）；发送顺序的规范解释（F-H3-5，D14，Unresolved） |
-| SD 2.2 ↔ SD 2.3 正式候选（FS-VI-C） | 已证：没有推送时三种状态相同，直连与九种代理组合均成立；有推送的代理组合由定义排除 | `theories/FS23Nine.v`、`theories/FS23Kept.v`、`theories/FS23Move.v` | 服务器单向流上有消息帧的旧 HTTP/3 执行；代理推送的安全保证；是否发布由用户决定 |
+| SD 2.2 的 HTTP/2 判定 ↔ SD 2.3 的推送候选（FS-VI-A） | 已证：两者的差别恰好是同一条流既由客户端请求又被承诺的执行；合规连接上三种状态相同 | `theories/FSPush23.v`、`theories/FSPush23Ex.v` | 身份冲突的域外裁决见 FS-VI-C（SD23-O1，已闭合） |
+| SD 2.2 的 HTTP/3 判定 ↔ SD 2.3 的推送候选（FS-VI-B） | 已证：原合规域上失步等价；任意执行上归属错误恰好分为旧有的与推送的 | `theories/FSH3Push23.v`、`theories/FSH3PushOld.v` | 身份冲突的域外裁决见 FS-VI-C（F-H3-3，SD23-O1，已闭合）；发送顺序的规范解释（F-H3-5，D14，Unresolved） |
+| SD 2.2 ↔ SD 2.3 正式版本（FS-VI-C） | 已证：没有推送时三种状态相同，直连与九种代理组合均成立；有推送的代理组合由定义排除 | `theories/FS23Nine.v`、`theories/FS23Kept.v`、`theories/FS23Move.v` | 服务器单向流上有消息帧的旧 HTTP/3 执行；代理推送的安全保证 |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分

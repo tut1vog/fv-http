@@ -5904,7 +5904,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `FSH3PushOld.full_new`、`FSH3PushOld.full_old`、`FSH3Push23.split22` | 没有推送时与 SD 2.2 的正式域一致；归属错误恰好分为旧有的与推送的 | 见陈述 |
 | `FSH3PushServe.conn_servers`、`FSH3PushServe.full_servers`、`FSH3PushServe.server_safe` | 对始终合规的独立服务器量化，分连接层与完整消息层；服务器责任加客户端责任推出安全 | 消息层要求 `qr <> SentR`；`Read_out` 是外加的共同执行条件；安全结论另需 `By_lane`，以及客户端等待承诺或服务器先发承诺 |
 | `FSPush23Use.same_use2`、`FSPush23Use.verdict_use2`、`FSPush23Use.same_use3` | HTTP/2 上使用时与发送时两种读法相同；HTTP/3 上服务器先发承诺时也相同。这是对照结果，HTTP/2 的正式切换见 FS-VI-C | 合规，客户端按流使用 |
-## SD 2.3 正式候选（FS-VI-C）
+## SD 2.3 正式版本（FS-VI-C）
 
 | 定理 | 内容 | 前提 |
 | --- | --- | --- |
@@ -5918,7 +5918,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `FS23Fields.split3`、`FS23Fields.two_lanes`、`FS23Fields.later3` | 承诺字段冲突的三种情形；重复推送流不影响各自的来源；使用之后的承诺不影响已有的使用 | HTTP/3 登记执行 |
 | `FS23Trust.trusted_means3`、`FS23Trust.conf_trusted3`、`FS23Trust.old_trusted` | 可以引用的安全结论：使用时承诺存在，字段已登记，并且与响应对应同一组请求字段；合规连接上，没有失步、没有未定即可；SD 2.2 的执行自动满足身份条件 | 见陈述 |
 | `FS23Fields.known_is`、`FS23Ex.missing_case` | 字段证据恰好需要什么；字段缺失时原始判定不变，但不能引用为安全 | HTTP/3；前者要求编号已被承诺 |
-| `FS23Take.reg23_formal`、`FS23Take.kind_needed` | `Registers22` 可用于正式候选；有推送时，程序须另外记录事务的类型 | 前者要求登记满足 `Covered` |
+| `FS23Take.reg23_formal`、`FS23Take.kind_needed` | `Registers22` 可用于 SD 2.3；有推送时，程序须另外记录事务的类型 | 前者要求登记满足 `Covered` |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
