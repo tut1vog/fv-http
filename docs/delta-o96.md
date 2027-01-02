@@ -85,7 +85,7 @@
 ### 联合执行
 
 - **HAProxy 与静态文件源站。** `HapFileWorld.joint` 直接使用静态文件角色，所以[七项验收](delta-d3-b.md#seven)的定理与 65 秒实例在新规则上重新通过检查，陈述与证明都没有改动。请求一侧的追溯（`HapFileFacts.read_owned`、`HapFileFacts.made_traced`）不依赖响应的内容。响应一侧仍以 `HapFileFacts.PairsAsMade` 为条件，将来证明它时要面对新规则下的全部执行，或者写明只限于 `planned` 执行。
-- **nginx 与 nginx。** `implementations/pair/`、`conn/` 与 `whole/` 中的执行仍以 `NgxChunk.body_step` 为源站。它们的定理没有改变，也没有扩大到新的执行。
+- **nginx 与 nginx。** `implementations/pair/`、`conn/` 与 `whole/` 中的执行仍以 `NgxChunk.body_step` 为源站。它们的定理没有改变，也没有扩大到新的执行，包括 [DELTA-O73-A](delta-o73-a.md) 的响应对应。
 
 <a id="claims"></a>
 ## 四、覆盖声明的调整

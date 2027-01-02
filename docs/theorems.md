@@ -3250,6 +3250,19 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `ServeJoint.late_unused`、`ServeJoint.later_waits` | 已放弃的尝试得到的响应，没有登记为任何客户端响应的转发来源；源站不越过没有读完的请求 | 联合执行 |
 | `ServeTwo.serve_beside`、`ServeTwo.may_end` | 正文没有到齐就回答，连接被另一个客户端复用并失败，源站此后读完两个请求并迟到地回答；也可以直接关闭，永远读不完 | 模型的具体执行，`return 200` 配置 |
 
+## 上游响应的事务对应 DELTA-O73-A
+
+见 [`delta-o73-a.md`](delta-o73-a.md)。`OuterWorld.phist_o` 的每个执行与每个有限前缀；nginx 代理与 nginx 源站的函数模型；客户端可以发送任意字节；机制前提 `PoolView.Alone`。前提统一为函数合同、上游名字合法与 `Sendable`（由 `Of_sent … Small_chunks` 得到）。只说位置与归属，没有无失步的结论。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `UpTurn.turn_all`、`UpOuter.responses_same` | 代理在一条连接上读到的第 `i` 个响应，就是源站为第 `i` 次尝试产生的第 `i` 个响应；起点相同，读完时终点相同，没读完时不越过终点 | `Sendable` |
+| `UpOuter.transaction`、`UpOuter.octet_from` | 客户端的一个转发响应、其中的一个字节，恰好对应一个源站响应、一次尝试与一个客户端请求 | `Sendable` |
+| `UpOuter.responses_apart`、`UpOuter.outer_agree` | 一份源站响应的字节不会出现在两个客户端或两个请求的响应中；`SKPool.UpAgree` 成立 | `Sendable` |
+| `UpOuter.idle_even`、`UpOuter.failed_never` | 空闲的开放连接上没有遗留的响应字节；被放弃或失败的尝试得到的响应，以后任何时刻都不会被使用 | `Sendable` |
+| `UpOuter.old_filled` | `PoolApart.pool_apart` 所说的取用都是这里所说的取用；只有这一个方向 | `PoolWorld.phist_w` |
+| `UpOuter.late_unread` | 提前响应、放弃后重试与没有被读取的迟到响应在同一个执行中 | 模型的具体执行 |
+
 ## nginx 静态文件源站 DELTA-O84
 
 见 [`delta-o84.md`](delta-o84.md)。nginx 1.31.10 与自带的 `conf/nginx.conf`，源站单独的函数模型，规则是源码的人工转写。没有无失步的结论。
@@ -3295,6 +3308,21 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HapPoolTwo.alone_run` | 只与对方往来的客户端与连接，其执行就是单连接模型的执行 | `HapPoolTwo.alone` |
 | `HapPoolTwo.two_clients` | 客户端 1 的第二个请求使用客户端 0 用过的连接 | 模型的具体执行 |
 
+## HAProxy 与 nginx 静态文件源站的联合执行 DELTA-D3-B
+
+见 [`delta-d3-b.md`](delta-d3-b.md)。执行模型 `HapFileWorld.jhist`；HAProxy 3.5.0 默认配置与 nginx 1.31.10 静态文件源站的函数模型；客户端可以写出任意字节；限于已建模的执行（DELTA-O96、O97）。没有无失步的结论。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HapFileWorld.joint_hap`、`HapFileWorld.joint_srv`、`HapFileWorld.joint_hosts` | 从每一边看，都是那一边单独的一个执行；满足源站角色的接口 | 任意执行，任意不短于一秒的 `keepalive_timeout` |
+| `HapFileFacts.read_owned`、`HapFileFacts.owner_kept` | 源站读到的每个字节属于唯一一个客户端的唯一一个请求，以后不变 | 同上；次数上限非零；请求编号取自 HAProxy 对客户端输入的解析记录 |
+| `HapFileFacts.made_traced` | 源站每个响应所回答的请求，由第一个字节对回唯一一个客户端请求 | 同上；不含 `100 Continue` 与读取头部时就作出的拒绝；nginx 复用连接的函数合同 |
+| `HapFileFacts.same_number` | 源站读完的第 `n` 个请求就是 HAProxy 的第 `n` 条消息 | `ReqAgree.Contracts`；`HapFileFacts.Texts` |
+| `HapFileFacts.delivered` | HAProxy 写给客户端的最终响应，是源站为它的这个请求生成的 | `ReqAgree.Contracts`；`HapFileFacts.Texts`；`HapFileFacts.PairsAsMade`，没有证明；响应有上游来源 |
+| `HapFileFacts.ended_told`、`HapFileFacts.ended_why`、`HapFileFacts.idle_end` | 因对端关闭而离开连接池时，nginx 的结束已到达；来自空闲计时器时，至少已过 `keepalive_timeout` | 任意执行 |
+| `NgxServerFacts.line_fits`、`NgxServerFacts.keep_closes`、`NgxServerFacts.count_cap`、`NgxServerFacts.old_one_more`、`NgxServerFacts.throws_end`、`NgxServerFacts.quit_none` | 源站的传输、计时器、次数、年龄、延迟关闭与 worker 退出 | 任意对端 |
+| `HapFileTwo.shared_then_closed` | 两个客户端先后使用连接 0，双方记录一致，65 秒后由 nginx 关闭并离开连接池 | 模型的具体执行；65 秒，其余为默认值 |
+
 ## 传输、重试与关闭 DELTA-D2-C2-A
 
 见 [`delta-d2-c2-a.md`](delta-d2-c2-a.md)。执行模型 `TcpWorld.lhist`；nginx 代理与 nginx 源站的函数模型；客户端可以发送任意字节；机制前提 `PoolView.Alone`。没有无失步的结论。
@@ -3333,7 +3361,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `LifeWorld.life_under`、`LifeOld.timeless`、`LifeOld.timeless_same` | 每个执行都是传输层的一个执行；反过来，传输层每个执行的程序状态与步骤都保留 | 反方向：时间停在 0，超时记录改写；没有超时记录时原样进入；不说明原始超时与时间次序可达 |
 | `LifeTime.never_early`、`LifeTime.set_before`、`LifeTime.timed_by`、`LifeTime.reply_waits` | 处理计时器时期限已过；刷新过的计时器最多早 300 毫秒；每条超时记录都来自一个已过期限的计时器 | 任意执行；默认值 |
 | `LifeTime.in_order`、`LifeTime.blocks_clock` | 同一个 worker 按期限次序处理，处理完以前不再读取时钟 | 源码机制的人工转写 |
-| `LifeTime.other_first`、`LifeTime.others_keep`、`LifeTime.idle_margin` | 不同 worker 之间没有次序，互不改变计时器；源站先关闭空闲连接，要求代理的时钟落后约 15 秒 | 任意执行；`keepalive_timeout` 75 秒，上游空闲 60 秒 |
+| `LifeTime.other_first`、`LifeTime.others_keep`、`LifeTime.idle_margin` | 不同 worker 之间没有次序，互不改变计时器；源站先关闭空闲连接，要求代理的时钟落后约 `keepalive_timeout` − 60 秒：75 秒时为 15 秒（`LifeTime.idle_margin_75`），65 秒时为 5 秒（`LifeTime.idle_margin_65`） | 任意执行；上游空闲 60 秒 |
 | `LifePart.ladder`、`LifePart.end_fixed`、`LifePart.told_fixed` | 读取 ≤ 到达 ≤ 写出 ≤ 生成；结束发送以后写出的长度不变 | 任意执行 |
 | `LifePart.cut_marks`、`LifePart.one_hop` | 截断把响应标为不完整，不写出字节；两段连接的结束是两步 | 同上 |
 | `LifeEnd.life_silent`、`LifeEnd.worker_apart` | 进程与时钟的步骤不改变程序、连接与到达的内容；不同 worker 的客户端不共用上游连接 | 同上 |
@@ -3356,7 +3384,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `OldTwo.two_clients_kept`、`OldTwo.beside_a_refusal_kept`、`OldTwo.refused_by_origin_kept`、`OldTwo.chunks_beside_kept`、`OldTwo.outside_beside_kept`、`OldTwo.meant_else_kept`、`OldTwo.hundred_beside_kept`、`OldTwo.loose_through_kept` | 同名的旧实例，陈述不变，并且在最新模型中 | 模型的具体执行；没有步骤之间的时长 |
 | `OldTwo.refused_closed_kept` | 源站拒绝以后，nginx 先关闭，源站得知以后才关闭；归属与旧实例相同 | 模型的具体执行 |
 | `OldEnd.end_by_timer` | 请求已回答而最后一个字节没有到达，5 秒以后源站因计时器关闭，请求永远不会读完 | 模型的具体执行；默认值 |
-| `OldEnd.keep_gap`、`OldEnd.not_by_keep` | 客户端连接因 `keepalive_timeout` 关闭时，同一 worker 仍空闲的上游连接至少晚 15 秒开始空闲 | 任意执行；`keepalive_timeout` 75 秒，上游空闲 60 秒 |
+| `OldEnd.keep_gap`、`OldEnd.not_by_keep` | 客户端连接因 `keepalive_timeout` 关闭时，同一 worker 仍空闲的上游连接至少晚 `keepalive_timeout` − 60 秒开始空闲：75 秒时为 15 秒（`OldEnd.keep_gap_75`），65 秒时为 5 秒（`OldEnd.keep_gap_65`） | 任意执行；上游空闲 60 秒；第二项要求 `keepalive_timeout` 长于 60 秒 |
 
 ## HTTP 标准安全性 HS-IV-F（HS171–HS180）
 
@@ -5652,6 +5680,12 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 完整的动态授权：`SKCacheGrant.Grant` 是三种使用理由的统一关系，`SKCacheGrant.grant_authorized` 说明它与 `SKReuse.AuthorizedReuse` 只差候选的次序。`SKCacheGrant.own_check` 与 `SKCacheGrant.read_after_write` 给出等待期间的内容与写后内容，`SKCacheGrant.no_evidence` 是限定模型中的必要性下界；写后保证只适用于客户端发起的交换。
 
 部分响应：`SKPart.one_body` 与 `SKPart.merged_whole` 是合并定理，`SKPartEx.mixed_weak`、`SKPartEx.mixed_targets` 与 `SKPartEx.guessed_length` 说明条件不能去掉。`SKPartRun.grant_answers`、`SKPartRun.fill_while_waiting` 与 `SKPartRun.pread_after_write` 把它放进缓存历史，`SKPartLink.linked_answers`、`SKPartLink.linked_fill` 与 `SKPartLink.linked_after_write` 接到三个版本的连接。`SKPartThreeEx.short_as_whole` 说明 HTTP/3 的响应必须读到流的末尾。见[适用范围](sk-q7-e3-c.md)。
+
+中断的响应：`SKCut.verdict_apart` 说明四种接收状态互不重叠，`SKCutLink.cut_own` 给出三个版本中已收到内容的归属，`SKCutLink.grant_ended` 说明 HTTP/3 的流末尾先于使用。`SKCutLink.cut_answers`、`SKCutLink.cut_fill` 与 `SKCutLink.cut_after_write` 是缓存历史中的结论，`SKPartOneEx.merged1` 是同一连接上合并两个 206 的实例，`SKCutOneEx.cut_unturned` 说明 HTTP/1.1 的归属条件不能由没有失步代替，它不是错误交付的实例。`SKPartMany.many_true` 与 `SKPartMany.cut_whole` 处理中断的多部分响应，`SKPartDate.dates_agree` 与 `SKPartDate.dated_whole` 处理日期验证器，`SKPartDateEx.other_variant` 说明日期不区分同一资源的不同表示。
+
+推送的写后保证：`SKCutLink.push_after_write`、`SKCutLink.asked_after_write` 与 `SKPartDate.making_after` 是三项充分条件，`SKPushWriteEx.no_telling` 说明在指定的观察中，连接事件、取用与时刻不足以判断。见[适用范围](sk-q7-e3-c2.md)。
+
+未完成响应的归属与统一的缓存历史：`SKTurn.turned_server` 由合规与服务器的三项责任推出 HTTP/1.1 中未完成响应的归属，`SKTurn.put_own` 说明来源保证只需要加在登记使用的内容上。`SKPartSide.cut_part` 与 `SKPartSide.side_use` 说明把这样的使用登记到 `TRPart1.part_side` 后，失步恰好是原有的失步或用错了请求。`SKHistRun.hist_answers` 是含中断的多部分响应与日期条件的缓存历史结论，`SKHistLink.all_at_once` 把授权、来源、完整与内容接到三个版本的同一组执行。实例为 `SKTurnEx.mended_right`、`SKMendTwoEx.two_mended`、`SKMendThreeEx.three_mended` 与 `SKHistEx.many_kept`、`SKHistEx.dates_kept`。`SKTurnEx.mended_wrong` 说明服务器违反责任时没有失步的判断不能代替归属，`SKHistEx.date_lent` 说明仅凭 304 更新后的日期字段不够，`SKHistEx.lent_apart` 说明日期条件拒绝这次合并。见[适用范围](sk-q7-e3-c3.md)。
 ### `theories/HSH3Why.v`
 
 `HSH3Why.answers_same_stream`、`HSH3Why.answers_request_first`、`HSH3Why.asked_by_needs_one_unit`、`HSH3Why.answers_from_any_request`、`HSH3Why.asked_by_without_done`、`HSH3Why.stray_from_any_unread`、`HSH3Why.fit_answers`、`HSH3Why.part_answers`、`HSH3Why.mix_answers_zero`、`HSH3Why.mix_answers_four`、`HSH3Why.cut_no_answer_zero`、`HSH3Why.cut_answers_four`。
