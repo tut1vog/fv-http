@@ -88,11 +88,11 @@ S 与 M 不能混淆：模型里没有某种行为，不说明程序没有。只
 
 | 编号 | 限制 | 在哪里 | 类 | 状态 |
 | --- | --- | --- | --- | --- |
-| L24 | 只有一条客户端连接 | `NgxProxy.pst` 只有一个 `p_n` | M | 未完成，DELTA-O35。对应 COV-27 |
+| L24 | 只有一条客户端连接 | `NgxProxy.pst` 只有一个 `p_n` | M | `NgxProxy` 自身仍如此；多客户端联合执行已由 [DELTA-V](delta-v.md) 与 [DELTA-D2-A](delta-d2-a.md) 补上，DELTA-O35。对应 COV-27 |
 | L25 | 只有一条上游连接能收到字节 | `NgxProxy.up_covers` | M | 单连接端口的限制仍在；多客户端联合执行已去掉它，并给出重试后各次尝试的历史（[DELTA-D2-B](delta-d2-b.md)，DELTA-O9、O22）。对应 COV-28 |
-| L26 | 连接池只在一条客户端连接之内 | 同 L24 | M | 未完成，DELTA-O35。默认每个上游缓存 32 条、只在同一 `location` 内共用（`ngx_http_upstream_keepalive_module.c` 550–554），所以跨客户端复用默认可达。对应 COV-29 |
+| L26 | 连接池只在一条客户端连接之内 | 同 L24 | M | 同上；缓存的选择与淘汰见 [DELTA-O95](delta-o95.md)。默认每个上游缓存 32 条、只在同一 `location` 内共用（`ngx_http_upstream_keepalive_module.c` 550–554），所以跨客户端复用默认可达。对应 COV-29 |
 | L27 | 超时没有时刻：静默关闭随时可以发生；代理的 504 由 `NgxProxy.PFail` 覆盖 | `NgxSide.NShut`、`NgxProxy.PFail` | 模型更宽 | 时刻由 [DELTA-D2-C2-B](delta-d2-c2-b.md#clock) 补上，只对多客户端联合执行 |
-| L28 | 连接次数与时间上限没有计数 | `NgxProxy.PClose`、`NgxProxy.PIdle` | 模型更宽 | 不缩小范围 |
+| L28 | 连接次数与时间上限没有计数 | `NgxProxy.PClose`、`NgxProxy.PIdle` | 模型更宽 | 上限由 [DELTA-O93](delta-o93.md) 补上，只对多客户端联合执行 |
 | L29 | 客户端没有角色：只写出字节，不读响应，也没有半关闭 | `Compose.JoClient` | E 与 M | DELTA-O23，只在限定域内由 IV-XV 的协议客户端关闭（[`iv-xv.md`](iv-xv.md)），默认配置下的客户端行为未完成。半关闭在 nginx 一侧的反应是 M |
 | L30 | 字节按序到达、不改动 | `Compose.jo_step` | E | 保留：TCP |
 | L31 | 内存分配失败时静默结束；重载与退出没有 | `EEarly` 的 `CutMem` | E 与 M | 分配失败已在模型中；重载、退出与 worker 由 [DELTA-D2-C2-B](delta-d2-c2-b.md) 补上，只对多客户端联合执行 |
