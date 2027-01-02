@@ -177,7 +177,7 @@ SD 2.3 自 2027-01-02 起是当前正式版本，**新的协议安全结论与�
 | SK-Q1 | `BL-NGX-TOM/1` | `ATTR-2.1` | OPEN | [DELTA-IV-D](delta-iv-d.md)：机制模型、一条上游连接、非异步 servlet 时归属正确（`TomcatSource.tomcat_right`），以代理守序和双方边界一致为前提 | DELTA-O48 | DELTA |
 | SK-Q1 | `BL-HAP-NODE/1` | `ATTR-2.1` | OPEN | [DELTA-IV-Q1](delta-iv-q1.md)：条件同 nginx 一行，另以 llhttp 接受每个请求的完整文本为前提（`NodeNgx.node_whole`）。HAProxy 首请求空闲时的 408 是归属错误的[候选](iv-xiv-a.md#408)，只有源码阅读 | COV-18 | DELTA |
 | SK-Q1 | `BL-HAP-TOM/1` | `ATTR-2.1` | OPEN | 同 `BL-NGX-TOM/1` 的 `TomcatSource.tomcat_right`；408 候选同上一行 | COV-18 | DELTA |
-| SK-Q2 | `BL-NGX-NGX/1` | `END-2.1` | OPEN | [DELTA-III-D](delta-iii-d.md)：单个客户端发送任意字节，**第一条**上游连接上请求边界一致（`NgxAnyClient.same_ends`）。第一条以外的连接、重试与任意字节的客户端已有共同执行与逐次尝试的历史（[DELTA-D2-B](delta-d2-b.md)），还没有边界裁决 | DELTA-O73 | DELTA |
+| SK-Q2 | `BL-NGX-NGX/1` | `END-2.1` | OPEN | [DELTA-III-D](delta-iii-d.md)：单个客户端发送任意字节，**第一条**上游连接上请求边界一致（`NgxAnyClient.same_ends`）。第一条以外的连接、重试与任意字节的客户端已有共同执行与逐次尝试的历史（[DELTA-D2-B](delta-d2-b.md)），还没有边界裁决 | DELTA-O73 的 O73-B 部分 | SK |
 | SK-Q3 | `BL-NGX-NGX/1` | `XATTR-2.1` | OPEN | [DELTA-V-C](delta-v.md#v-c)：对多客户端模型 `PoolWorld.phist_w` 的每个执行，两个客户端的请求不会用到同一份上游响应的内容（`PoolApart.pool_apart`），前提只有配置的上游名字与函数模型的契约；[SK-II-B](sk-ii-b.md) 的两项逐连接条件由此已证。[DELTA-V-B](delta-v.md)（#1091、#1097）与 DELTA-V-C 另给出没有失步与完整登记，见[下文](#shared)。`phist_w` 不是全部目标执行：客户端严格，不含拒绝请求与分块的上游请求。含拒绝请求与客户端分块请求的执行已有模型与来源事实（[DELTA-D1-A](delta-d1-a.md)、[DELTA-D1-B](delta-d1-b.md)），客户端可以发送任意字节（[DELTA-D2-A](delta-d2-a.md)），同一请求的多次尝试与响应来源已可提取（[DELTA-D2-B](delta-d2-b.md)），源站的提前回答、部分读取与挂起也已区分（[DELTA-D2-C1](delta-d2-c1.md)），还没有安全结论 | DELTA-O52 | DELTA |
 | SK-Q3 | `BL-HAP-NGX/1` | `XATTR-2.1` | OPEN | 没有 HAProxy 连接池的模型。[IV-XXII](iv-xxii.md) 的一般条件可用，尚未对 HAProxy 证明 | COV-29 | DELTA |
 | SK-Q3 | `BL-NGX-NODE/1` | `XATTR-2.1` | OPEN | [IV-XXII](iv-xxii.md)：单条连接上的归属错误在共享时会跨客户端。它的 Node.js 实例用抽象代理，不是 nginx | DELTA-O53 | DELTA |
@@ -338,25 +338,28 @@ SK-Q6 的原问题、判据与裁决不变，HS690 按 K3 归档。它的合规�
 | DELTA-O52 | 多条上游连接、多个客户端在同一次执行上的共同历史，以及 `Registers` 五项。缺少它，逐连接的结论合不成整体结论，漏登的取材也不会被判出。**部分完成**：两项都已证（#1097），上游请求的严格文法与上游连接的保持条件已去掉（[DELTA-V-C](delta-v.md#v-c)）。拒绝请求已进入多客户端执行，事务身份与来源事实可以提取（[DELTA-D1-A](delta-d1-a.md)），但那些执行还没有无失步的结论（DELTA-O66-B）。客户端的分块请求也已纳入（[DELTA-D1-B](delta-d1-b.md#o52)）；默认配置下代理总以定长写出，所以分块的上游请求不可达（`ChunkWorld.no_origin_chunk`，以 DELTA-O41 为条件）。D1 的建模部分由此关闭（评审 2027-01-01）：共享连接、共同历史、拒绝与客户端分块正文已完成；上游的默认分块行为有条件完成（DELTA-O41）。**剩余**：一般的 SD 2.2 对应与安全结论（DELTA-O66-B、O70） | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 部分完成，下一步由项目负责人选定 |
 | DELTA-O65 | 多客户端拒绝执行中，由严格客户端推出 `PoolRefuse.No_nine`（没有请求以 HTTP/0.9 形式读完）与 `RefuseWorld.Passable`（每个客户端读完的请求都能转发），以及源站当前的请求不是 HTTP/0.9 形式。它们是“被源站拒绝的是哪个客户端的请求”（`RefuseWorld.or_refusal_of`）的前提 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 未排期 |
 | DELTA-O66-A | SD 2.2 的组合接口能否承载多客户端的事实（问题与见证见 [DELTA-D1-A](delta-d1-a.md#sd22)）。**能**：复用 `TRMany`，定义不变，见 [FS-S12](fs-s12.md)。只扩大“替谁发送”的取值不够，还须保留每个客户端的取材与使用。对应关系为 `FSManyNine.ManyRegisters`，由实现证明它属于 DELTA-O66-B。P0 接口维护，不阻塞 DELTA-D1-B | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | FS | 关闭（2027-01-01，评审为 A） |
-| DELTA-O66-B | 所有多客户端拒绝执行满足完整的 `Registers22` 对应，以及 SD 2.2 其余各接口的一般对应。要证明的是整体的 `FSManyNine.ManyRegisters`；分别证明各客户端的 `Registers22` 不能代替它（[单向性](fs-s12.md#oneway)）。缺少它，拒绝执行没有 SD 2.2 的裁决。P1 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 依赖已解除（[FS-S12](fs-s12.md)），保留，未排期 |
+| DELTA-O66-B | 所有多客户端拒绝执行满足完整的 `Registers22` 对应，以及 SD 2.2 其余各接口的一般对应。要证明的是整体的 `FSManyNine.ManyRegisters`；分别证明各客户端的 `Registers22` 不能代替它（[单向性](fs-s12.md#oneway)）。缺少它，拒绝执行没有 SD 2.2 的裁决。P1。**分工**（2027-01-02，用户裁决）：安全证明与裁决归 SK，以 SD 2.3 为基准；DELTA 保留拒绝执行的事实提取 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | SK；事实提取归 DELTA | 安全证明未排期；事实提取随实现模型交付 |
 | DELTA-O67 | 源站拒绝之后，代理从不把这条连接放回连接池。目前只有实例（`RefuseTwo.refused_by_origin`），没有一般定理 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 未排期 |
 | DELTA-O68 | HTTP/0.9 形式的请求在多客户端联合执行中是否可达。**可达**，客户端须发送没有版本号的请求行（`OuterTwo.outside_beside` 的客户端 7）；它只能是一条连接上的最后一个请求（`OuterFacts.nine_last`）。严格客户端不会触发，证明仍属 DELTA-O65。见 [DELTA-D2-A](delta-d2-a.md#witness) | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 已关闭（2027-01-01，用户评审） |
 | DELTA-O69 | 接口适用性检查：不同协议版本的客户端共享上游连接时，SD 2.2 的多客户端组合是否适用。[FS-S12](fs-s12.md) 要求所有客户端使用同一版本。对 nginx 的 HTTP/1.1 基线没有直接阻碍；HAProxy 的不同协议入口共享上游连接时须核对。不要求 FS 现在扩展 | SK-Q3、SK-Q4：HAProxy 各条基线 | DELTA | 随 D3 核对 |
-| DELTA-O70 | `ChunkWorld.phist_c` 的每个执行满足 SD 2.2 各接口的一般对应，包含分块读取规则的 `Solid`，并由此得到裁决。缺少它，含分块请求的多客户端执行没有安全结论。要证明的是整体的 `FSManyNine.ManyRegisters`（[FS-S12](fs-s12.md#oneway)）。P1 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 未排期 |
+| DELTA-O70 | `ChunkWorld.phist_c` 的每个执行满足 SD 2.2 各接口的一般对应，包含分块读取规则的 `Solid`，并由此得到裁决。缺少它，含分块请求的多客户端执行没有安全结论。要证明的是整体的 `FSManyNine.ManyRegisters`（[FS-S12](fs-s12.md#oneway)）。P1。**分工**（2027-01-02，用户裁决）：安全证明与裁决归 SK，以 SD 2.3 为基准；DELTA 保留实际取材与登记的忠实性 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | SK；事实提取归 DELTA | 安全证明未排期；事实提取随实现模型交付 |
 | DELTA-O71-A | 联合执行中，代理因正文过大拒绝正在读取的分块正文（`CutLarge`，413）。**可达**：比较的是声明的块长度，内容不必到达（`OuterTwo.outside_beside` 的客户端 4），见 [DELTA-D2-A](delta-d2-a.md#o71)。P0 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 已关闭（2027-01-01，用户评审） |
 | DELTA-O71-B | 联合执行中，代理因编码开销过大拒绝正在读取的分块正文（`CutFrames`，400）。**可达**（同一执行的客户端 5）。P0 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 已关闭（2027-01-01，用户评审） |
 | DELTA-O71-C | 严格客户端永远不会触发 `CutBad`（块格式错误，400），**待证明**。发送任意字节的客户端可以触发（同一执行的客户端 3）。P1 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 未排期 |
 | DELTA-O9 | 第一条以外的上游连接上有字节到达时的执行，包括重试与任意字节的客户端。**执行语义部分已关闭**：连接数目不限，同一请求的各次尝试、结束方式、读写历史与响应来源都可以从同一个执行提取（[DELTA-D2-B](delta-d2-b.md)）。默认配置与单个源站地址下，重试只发生在缓存连接以 ERROR 失败之后，其余种类不可达，依据见[同一文件第四节](delta-d2-b.md#unreachable)。边界裁决另立 DELTA-O73 | SK-Q2、SK-Q4：`BL-NGX-NGX/1` | DELTA | 已关闭（2027-01-01，用户评审） |
 | DELTA-O61 | 任意字节的客户端没有整链历史，III-D 与 B4 因此不能合并。**部分完成**：多客户端联合执行现在允许任意发送，旧执行原样嵌入，三种请求身份与观察接口已有（[DELTA-D2-A](delta-d2-a.md)）。接口适用性已核对（[DELTA-O72-A](delta-o72-a.md)）；同一请求的多次尝试与响应来源已补上（[DELTA-D2-B](delta-d2-b.md)）。**剩余**：安全结论（DELTA-O70、O72-B） | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 部分完成 |
 | DELTA-O72-A | 接口适用性核对，**P0**。任意发送的客户端能否用现有 SD 2.2 接口表达既定的保护要求。**能，不需要修改 FS**（[报告](delta-o72-a.md)）：SD 2.2 的组合结构不要求严格发送，只有 HTTP/1.1 客户端的实例要求；另写一种没有文法的客户端连接即可与严格客户端并存（`OuterMany.clients`）。只有客户端与代理的请求边界需要合法发送；未知的意图只使使用归属成为未定。用户裁决（2027-01-01）的原文见 [DELTA-D2-A](delta-d2-a.md#o72) | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 关闭（2027-01-01，评审为 A） |
-| DELTA-O72-B | 任意发送客户端的所有相关执行满足完整的对应关系，P1。缺少它，这些执行没有 `SD-2.2` 裁决。还须给出不同时刻读出的连接如何相接。起点对齐可以作为归属保证的显式充分条件之一，[三点限制](delta-o72-a.md#aligned)见 DELTA-O80 的裁决 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 依赖已解除，保留，未排期 |
-| DELTA-O73 | 第一条以外的上游连接与重试后的尝试上，两端边界一致的裁决。**O73-A（响应的事务对应）已关闭**（2027-01-02，评审 A−，F01、F02 已整改，[DELTA-O73-A](delta-o73-a.md)）：在 `phist_o` 的每个执行、每个时刻、每条上游连接上，代理读到的第 `i` 个响应就是源站为第 `i` 次尝试产生的第 `i` 个响应（`UpOuter.responses_same`、`UpOuter.transaction`）；现有模型事实足够，不需要新的模型事实。**余下 O73-B**：把两个方向写成每条连接的 `END-2.1` 裁决与 `SD-2.1` 执行，即把 `PoolBook.pool_conn_safe` 从 `phist_w` 扩展到 `phist_o`。缺少它，SK-Q2 的裁决仍只有第一条连接的结论。P1 第一优先（2027-01-02，用户裁决） | SK-Q2、SK-Q4：`BL-NGX-NGX/1` | DELTA | O73-A 关闭；O73-B 进行中；整体保持 OPEN |
+| DELTA-O72-B | 任意发送客户端的所有相关执行满足完整的对应关系，P1。缺少它，这些执行没有 `SD-2.2` 裁决。还须给出不同时刻读出的连接如何相接。起点对齐可以作为归属保证的显式充分条件之一，[三点限制](delta-o72-a.md#aligned)见 DELTA-O80 的裁决。**分工**（2027-01-02，用户裁决）：安全证明与裁决归 SK，以 SD 2.3 为基准；DELTA 保留任意客户端与任意执行前缀的事实提取 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | SK；事实提取归 DELTA | 安全证明未排期；事实提取随实现模型交付 |
+| DELTA-O73 | 第一条以外的上游连接与重试后的尝试上，两端边界一致的裁决。**O73-A（响应的事务对应）已关闭**（2027-01-02，评审 A−，F01、F02 已整改，[DELTA-O73-A](delta-o73-a.md)）：在 `phist_o` 的每个执行、每个时刻、每条上游连接上，代理读到的第 `i` 个响应就是源站为第 `i` 次尝试产生的第 `i` 个响应（`UpOuter.responses_same`、`UpOuter.transaction`）；现有模型事实足够，不需要新的模型事实。**余下 O73-B**：把两个方向写成每条连接的 `END-2.1` 裁决与 `SD-2.1` 执行，即把 `PoolBook.pool_conn_safe` 从 `phist_w` 扩展到 `phist_o`。缺少它，SK-Q2 的裁决仍只有第一条连接的结论。**用户裁决（2027-01-02）：停止 O73-B 的安全证明工作，取消 DELTA 排期，移交 SK**，由 SK 决定何时研究以及使用哪个判据。没有已完成的部分 | SK-Q2、SK-Q4：`BL-NGX-NGX/1` | O73-A：DELTA；O73-B：SK | O73-A 关闭；O73-B 移交 SK，未排期；整体保持 OPEN |
+| FS-S13-O1 | SD 2.3 的多客户端组合接口：`Registers23_`、`Covered` 与 `Sd23_safe` 的多客户端形式，以及单客户端时与现有版本一致。SD 2.3 的组合只有一条客户端连接，[FS-S12](fs-s12.md) 是 SD 2.2 的结论。缺少它，多客户端执行没有 SD 2.3 的正式裁决。由 [DELTA-23-A](delta-23-a.md#many) 登记，不阻塞 DELTA 的建模与事实提取 | SK-Q3、SK-Q4：全部部署基线 | FS | OPEN，按需恢复定向维护 |
+| FS-S13-O2 | HTTP/1.1 客户端使用没有读完的响应。SD 2.3 的 HTTP/1.1 连接不登记这种使用，所以登记中没有失步不能覆盖它；实例 `Fact23.part_facts23`（[DELTA-23-A](delta-23-a.md#partial)）。SD 2.1 有正式扩展 `TRPart1`，没有迁移。实例中的使用是正确的，没有发现错误的使用 | SK-Q1、SK-Q3、SK-Q4、SK-Q5：全部部署基线 | FS | OPEN，按需恢复定向维护 |
+| FS-S13-O3 | SD 2.3 的正式入口怎样引用不符合严格文法的 HTTP/1.1 连接：任意发送的客户端（`OuterSeenWit.never_strict`），以及代理写出的非严格请求（`PoolWideWit.odd_strict`）。组合结构能够接受这类连接（[DELTA-O72-A](delta-o72-a.md)），缺的是正式入口。由 [DELTA-23-A](delta-23-a.md#handed) 登记 | SK-Q2、SK-Q3、SK-Q4：全部部署基线 | FS | OPEN，按需恢复定向维护 |
 | DELTA-O74 | 源站提前生成及写出响应：请求还没有读完时，源站已经开始回答。[基线](#baselines)允许这种行为。**P0**。**当前 nginx 处理模型完成**（用户评审）：默认配置的 nginx 源站可以这样做，源站的步骤本来就允许，[DELTA-D2-C1](delta-d2-c1.md) 补上了两种 nginx 配置的规则（`NgxServe.Serving`）、读取位置与回答的分离（`NgxServe.apart`）和联合实例（`ServeTwo.serve_beside`）。没有安全裁决 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 当前 nginx 模型完成（2027-01-01） |
 | DELTA-O75 | 源站不读取、只读取一部分、或放弃请求正文，以及这时连接的去向。**P0**。**当前 nginx 处理模型完成**（用户评审）：每个时刻都能读出读到哪里、读取结束没有（`NgxServe.reading_of`、`NgxEnds`）；部分读取后继续与永远读不完都可达（`ServeTwo.serve_beside`、`ServeTwo.may_end`）；两种 nginx 配置都不使用正文内容（`NgxServe.never_processed`），但仍读取、解析并丢弃它。见 [DELTA-D2-C1](delta-d2-c1.md#three) | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 当前 nginx 模型完成（2027-01-01） |
 | DELTA-O76 | 源站挂起、延迟处理，以及一直没有完成的执行。**P0**。**无时钟部分完成**（用户评审），定时器、超时触发及其与关闭的关系由 [DELTA-D2-C2-A](delta-d2-c2-a.md#timer) 建模，**事件层完成**（用户评审；`TcpFail.timed_note`、`TcpTwo.timer_race`），时长由 DELTA-O90 补上，时间与次数上限归 DELTA-O93。无时钟部分：源站可以停在任何位置，任意多步以后恢复或不恢复（`ServeJoint.may_wait`、`ServeJoint.may_hang`）；代理放弃尝试并关闭连接以后，源站仍独立演进（`ServeJoint.goes_on_alone`）。O74 至 O76 都区分了 nginx 最小 `return 200`、nginx 静态文件与通用应用三种源站，见 [DELTA-D2-C1](delta-d2-c1.md#rules)；通用应用归 DELTA-O83 与 O48 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 事件层完成（2027-01-01） |
 | DELTA-O77 | 重试状态的两处已知过近似（D2-B-F02）：请求已开始写出但没有写成一个字节时，以及代理已发现客户端连接出错时，源码不再重试，D2-B 的模型仍允许。**当前模型内关闭**（2027-01-01，用户评审）：[DELTA-D2-C2-A](delta-d2-c2-a.md#retry) 记录了是否已调用写出、写出的字节数、是否已察觉客户端离开、尝试结束的原因，并证明只剩符合源码判断的重试（`TcpFail.again_iff`、`TcpFail.retry_gate`、`TcpFail.log_book`；实例 `TcpTwo.two_rules`）。按用户的要求不含 C 级精化证明。**P0** | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 当前模型内关闭（2027-01-01） |
 | DELTA-O80 | 任意发送的客户端可以在代理完全正确时自己造成归属错配（接口实例 `OuterWit.misled_wrong`，联合执行中是否可达没有证明），怎样裁决。**用户裁决（2027-01-01）**：按实际使用判定，已经发生的错误使用就是违反；起点不对齐本身不是违反；执行裁决与责任归因分开报告。见 [DELTA-O72-A](delta-o72-a.md#aligned) | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | SK、DELTA | 关闭（2027-01-01，用户裁决） |
-| DELTA-O83 | Node.js、Tomcat 源站的处理机制接入多客户端联合执行：应用读取多少正文、何时回答、怎样挂起。现在只有[各自的机制模型](delta-iv-b1.md)，没有与代理、连接池和重试处于同一个执行中。nginx 源站不产生这些步骤，所以不影响 `BL-NGX-NGX/1`。两者属于要覆盖的默认部署基线，这是实现语义的缺口。**后续批次 P0**（2027-01-01，用户裁决），排在 nginx、HAProxy 之后；组合安全证明才是 P1 | SK-Q1、SK-Q3：`BL-NGX-NODE/1`、`BL-NGX-TOM/1` | DELTA | 后续批次 |
+| DELTA-O83 | Node.js、Tomcat 源站的处理机制接入多客户端联合执行：应用读取多少正文、何时回答、怎样挂起。现在只有[各自的机制模型](delta-iv-b1.md)，没有与代理、连接池和重试处于同一个执行中。nginx 源站不产生这些步骤，所以不影响 `BL-NGX-NGX/1`。两者属于要覆盖的默认部署基线，这是实现语义的缺口。**后续批次 P0**（2027-01-01，用户裁决），排在 nginx、HAProxy 之后；组合安全证明才是 P1。**2027-01-02，用户裁决：纳入 [DELTA-D4 与 DELTA-D5](#delta-p0)** | SK-Q1、SK-Q3：`BL-NGX-NODE/1`、`BL-NGX-TOM/1` | DELTA | 随 D4、D5，尚未启动 |
 | DELTA-O84 | nginx 静态文件源站的剩余覆盖：文件内容、范围请求、条件请求怎样决定响应，以及打开或发送文件失败。**P0**。**评审 B+（2027-01-02），F01、F02 已整改**（[报告](delta-o84.md)）：响应由请求与文件系统的结果决定（`NgxFile.reply`），头部的长度总与计划发送的内容相同（`NgxFile.reply_len`）；条件判断与 RFC 9110 参考语义只在四种情形不同（`NgxFileRfc.verdicts`，前提是两边对标签与日期的读取一致）；发送中文件变短或出错时响应不完整，连接不再使用（`NgxFileRun.mute_short`、`NgxFileRun.last_request`）。响应生成与部分写出之间的交互没有完全覆盖，不能断言真实程序的所有可达响应历史满足相同性质；`return 200` 源站同样如此。没有安全裁决 | SK-Q1、SK-Q3：`BL-HAP-NGX/1` | DELTA | 第 5 位，已整改 |
 | DELTA-O90 | 计时器的时长与相互次序。[DELTA-D2-C2-A](delta-d2-c2-a.md#open) 的计时器没有时钟，设置以后随时可以触发，也可以永不触发，对可达性与存在性结论证据不足。**P0，限定范围实施**（2027-01-01，用户裁决）：统一的单调逻辑时间；设置时刻与期限；刷新、取消与重新设置；期限前不能超时触发；数据到达、关闭、到期与实际处理分开；不同计时器的期限关系；对应版本的默认值及适用条件；与无时钟执行的关系。到期与执行超时处理是两件事，期限的先后不自动等于处理的先后。不要求完整的调度器、时延的概率模型、精确的 CPU 时间或一般实时理论。与 D2-C2-B 同步建设，**在当前计时器范围内关闭**，未覆盖的上限由 DELTA-O93 承接（[报告](delta-d2-c2-b.md#clock)；`LifeTime.never_early`、`LifeTime.in_order`、`LifeTwo.late_answer`、`LifeOld.timeless`） | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 关闭（2027-01-02，用户评审，限当前计时器范围） |
 | DELTA-O91 | D2-B 与 D2-C1 的实例（`TryTwo.retry_beside`、`ServeTwo.serve_beside`）在传输与观察的一层中是否存在。**P0，优先于 O90**（2027-01-01，用户裁决），验收要求是核对、给出关键时刻、判断旧结果去留，并且不放宽 O77 已修正的约束。**两个都存在**（[报告](delta-o91.md)）：对每个合法的到达时刻表都有对应的执行（`TcpOld.retry_there`、`TcpOld.serve_there`），重试规则没有改动。旧结论保留，解释收紧：其中失败的原因只能是路径失败，不能是源站关闭了缓存连接（`TcpWhen.must_cut`）。不要求全部旧执行都能进入 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 关闭（2027-01-02，评审为 A） |
@@ -626,6 +629,85 @@ flowchart LR
 
 **底线不变：** 可以假设具体的程序机制，不能把待证明的安全性质直接写进模型假设，见[实现对应的证据](#实现对应的证据)。
 
+<a id="delta-p0"></a>
+#### DELTA 的默认配置批次
+
+用户 2027-01-02 裁决：**DELTA 全面采用 [SD 2.3](sd2-3.md) 作为当前语义接口基准，P0 集中于不同实现的差分语义建设。** 安全性质的发现与证明归 SK，定义与公共接口归 FS。
+
+| 任务 | 内容 | 优先级与次序 |
+| --- | --- | --- |
+| [DELTA-23-A](delta-23-a.md) | SD 2.3 接口适配与历史义务整理 | P0，已交付，待评审 |
+| DELTA-D3-B | HAProxy 与 nginx 静态文件源站的联合执行，含 DELTA-O94-B | P0，进行中 |
+| DELTA-O96 | nginx 源站响应生成与写出的语义覆盖 | P0，D3-B 之后、D3-FINAL 之前 |
+| DELTA-D3-FINAL | HAProxy 首批差分语义的覆盖审查 | P0 |
+| DELTA-D4 | Node.js 26.15.1 源站 | P0，尚未启动，可与 D5 并行 |
+| DELTA-D5 | Tomcat 11.0.30 源站 | P0，尚未启动，可与 D4 并行 |
+| DELTA-D6 | 六种部署组合的统一交付与覆盖审查 | P0 |
+| DELTA-D7 | HTTP/2 实现语义及跨版本转换 | 后续批次 |
+
+**六种组合由哪个任务交付**
+
+| 代理 | nginx 源站 | Node.js 源站 | Tomcat 源站 |
+| --- | --- | --- | --- |
+| nginx | D2，剩余 DELTA-O96 | D4 | D5 |
+| HAProxy | D3 | D4 | D5 |
+
+**D3-B 的要求。** 不要求证明响应边界一致或事务归属安全。
+
+1. HAProxy 与静态文件源站处于同一次联合执行。
+2. 双方共享连接身份，各自独立解析与处理。
+3. 保留客户端、上游尝试、源站请求之间的身份关系。
+4. 复用 D3-A 的连接池不变量。
+5. 给出多个客户端共享上游连接的非空实例。
+6. 接入传输、计时器、worker、连接上限，以及 65 秒的 `keepalive_timeout`。
+7. 列出可以提供给 SD 2.3 的事实、缺失的事实与接口限制。
+
+**D4 与 D5 的要求。** 各自建立独立的源站角色，优先复用 IV 已有的角色模型、函数合同与处理规则。下列各项都必须：请求解析与消费；请求正文与拒绝语义；应用处理与响应生成；提前响应与剩余正文的处理；响应写出与中止；连接复用与关闭；超时与生命周期；独立的事务身份与字节来源；SD 2.3 所需事实的提取；与两种代理分别组合。无失步的安全证明归 SK。
+
+**已有义务的安排**
+
+| 义务 | 安排 |
+| --- | --- |
+| DELTA-O73-A | 保留成果，按原评审整改 |
+| DELTA-O73-B | 取消 DELTA 排期，安全证明移交 SK |
+| DELTA-O66-B、O70、O72-B | 安全证明归 SK，事实提取归 DELTA，见[义务表](#obligations) |
+| DELTA-O41、O42 | 按实现语义的准确性与事实提取的需要处理 |
+| DELTA-O83 | 纳入 D4 与 D5 |
+| DELTA-O94-B | 纳入 D3-B |
+| DELTA-O96 | P0，D3-B 之后处理 |
+| DELTA-O69 | 纳入后续跨版本扩域 D7 |
+| SD 2.3 的多客户端接口 | 移交 FS，登记为 FS-S13-O1 |
+
+<a id="delta-standard"></a>
+#### DELTA 的统一交付标准
+
+每种部署组合按下表验收。六种组合全部达到要求，即可宣布本批 DELTA P0 完成；**安全裁决可以全部仍为 OPEN**。
+
+| 编号 | 要求 |
+| --- | --- |
+| 1 | 软件版本与默认配置明确 |
+| 2 | 与 RFC 语义的差异明确 |
+| 3 | 实现行为有源码或文档依据 |
+| 4 | 双方能够独立演进，并组成联合执行 |
+| 5 | 至少有一个有效的非空联合执行 |
+| 6 | 支持多个客户端与连接的生命周期 |
+| 7 | SD 2.3 所需的事实能够提取，缺口逐项登记 |
+| 8 | 模型遗漏的行为、额外的行为与可信前提分别列出 |
+
+第 7 项按下面的清单逐行回答“可提取”“确定没有”或“执行中没有说明”，并给出字段或读取定义。nginx 的答案见 [DELTA-23-A](delta-23-a.md#map)。
+
+- 客户端声明、代理解析、源站读取三种身份各自的编号与起点；不能只保存换算以后的结果。
+- 双方各自的消息边界，包括只写出一部分、中止与关闭。
+- 每个响应字节为哪个请求生成，或由代理自己产生。
+- 每次上游尝试替哪个客户端的哪个请求发送，失败与重试的尝试分别保留。
+- 客户端得到的每个字节取自哪个上游字节；“没有取材”与“不知道”分开。
+- 客户端把每个字节用于哪个请求，包括没有读完的响应。
+- 请求没有到齐就回答时的先后次序。
+
+SD 2.3 还没有正式入口的部分（FS-S13），DELTA 照样保留事实，注明接口限制，不等待 FS，也不自行定义替代的判据。
+
+**进度指标**是实现覆盖的数量、语义覆盖的程度、联合执行的能力与事实提取的完整性，不是安全定理的数量。
+
 ### 安全问题与编号
 
 下表只说明每个编号问什么、对应哪些已有编号。目标、裁决、义务与承接支线见[总裁决](#verdicts)，不在这里重复。
@@ -640,6 +722,8 @@ flowchart LR
 | SK-Q6 | HTTP/2 与 HTTP/3 的双方都遵守规范时，事务归属能否保证？只看连接与使用，能否判定完整的 SD 2.1，能否判定归属，还需要哪些端内事实？ | HS-VI-D，HS690 |
 | SK-Q7 | 双方都遵守规范时，HTTP/1.1、HTTP/2、HTTP/3 各自能否保证不发生 SD 2.2 定义的失步？不能无条件保证时，还需要哪些独立的端点行为保证？**P0**，命题与量化层次见[上文](#q7) | HS 的协议判定，FS-I 至 FS-IV 的合规域；HTTP/2 与 HTTP/3 的归属部分与 SK-Q6 共用 SK-Q6-O1 |
 | DELTA-S1 | 支撑工作：增强实现对应的可信度。P2，暂停 | IV-O606 等 |
+| DELTA-23-A | 支撑工作：SD 2.3 接口适配与历史义务整理，服务于 SK-Q1 至 SK-Q5。见[报告](delta-23-a.md) | DA23-01 至 DA23-10 |
+| FS-S13 | 支撑工作：SD 2.3 正式入口的表达能力，三项义务见[义务表](#obligations)。未启动，由 DELTA-23-A 登记，服务于 SK-Q1 至 SK-Q5 | 无 |
 | FS-S1 至 FS-S12 | 支撑工作：补全协议的多解释形式化语义，见[下表](#fs-work) | HS-F387、SK-Q6-O1 的规范部分、HSD-H3-C1、DELTA-O66-A，四项均已交付 |
 
 新问题选定后先在上表和[统一登记](#统一目标与总裁决)各加一行再使用。
