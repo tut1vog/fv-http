@@ -9,8 +9,8 @@
     - as a second use of the same octets.  [two_uses]: an octet used for two
       requests is a desync, in every version and whatever the sources on
       record.  [use_says]: with no desync a use says that the octet was made
-      for that very request.  So a reuse cannot be told as a use, but by a
-      false source;
+      for that very request.  No source on record, true or false, lets one
+      octet be used for two requests: a reuse has to be told otherwise;
     - as a reading of what was stored.  The cache takes the octets for the
       request that they answer, once ([Booked]), and the later request takes
       none.  Then the verdict is on the first transaction, and the leave to
@@ -111,7 +111,9 @@ Proof.
 Qed.
 
 (** What the origin says is the truth about a request where it made it for
-    that request. *)
+    that request.  Nothing is asked of a response that was not made for the
+    request it is read for: this is enough for [reuse_current], and it does
+    not say that the origin was truthful when it made such a response. *)
 Variable Tagged : bytes -> Conditional.etag -> bytes -> Prop.
 Variable Current : request -> bytes -> Prop.
 Definition Honest : Prop := forall x ex, Saw x ex -> Sourced x -> Truthful Tagged Current ex.

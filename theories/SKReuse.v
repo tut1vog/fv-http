@@ -29,7 +29,13 @@
     - [still_current]: if the origin says the truth in the two exchanges
       ([Truthful]), a strong entity tag in the 304 makes the stored content
       the current one.  This needs the 304 to be the origin's answer to this
-      very request; [SKReuseSD] is where that comes from.
+      very request; [SKReuseSD] is where that comes from.  [Current] is given,
+      speaks of a request and has no time: of the request that was validated,
+      not of a later moment at which the content is used.
+
+    [Confirms] asks that some cache, with some candidates, makes the 304
+    update [st].  That it is the cache as it was then is not shown, nor that
+    it is the [db] of [AuthorizedReuse].
 
     The rules are those of HF ([HFCachePolicyUse.permission_to_use],
     [HFCachePolicyStore.store], [HFCacheValidateUpdate.validation]).  Partial
