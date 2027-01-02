@@ -91,7 +91,7 @@
 | 任意发送客户端的接口适用性 DELTA-O72-A | 评审 A（2027-01-01），已关闭。现有 SD 2.2 接口够用，不修改定义；只有客户端与代理的请求边界需要合法发送；任意发送的客户端与严格客户端可以在同一个执行中裁决；从联合执行的每个时刻读出连接；发送不合法而响应方向没有失步的实例。DELTA-O80 已裁决：按实际使用判定违反，责任归因另行报告。余下 DELTA-O72-B | `implementations/models/attribution/`、`implementations/whole/`、[`delta-o72-a.md`](delta-o72-a.md) |
 | 后续上游连接、多次尝试与重试 DELTA-D2-B | 评审 A−，D2-B-F01 已整改（2027-01-01）。多条上游连接上的尝试、结束方式、读写历史与响应来源可从同一个执行提取；默认基线的重试规则按源码人工转写，不可达的种类已登记；DELTA-O9 的执行语义部分关闭。余下 DELTA-O73、O70，以及 P0 的 DELTA-O74 至 O76（源站提前响应、不读完正文、挂起）与 O77（重试状态的过近似，已由 D2-C2-A 在当前模型内关闭） | `implementations/pair/`、[`delta-d2-b.md`](delta-d2-b.md) |
 | 源站处理与请求生命周期 DELTA-D2-C1 | 评审 A（2027-01-01），已闭合。两种 nginx 源站配置的规则已核对；提前回答、部分读取、放弃与挂起可以从同一个执行逐时刻提取；DELTA-O74、O75 在当前 nginx 处理模型中完成，O76 的无时钟部分完成，超时转 D2-C2。DELTA-O77 由下一行关闭。DELTA-O84（静态文件源站）见下。余下后续批次 P0 的 O83，以及 P1 的 DELTA-O73、O70。nginx 默认配置的 P0 语义尚未宣布完成 | `implementations/models/nginx/`、`implementations/pair/`、[`delta-d2-c1.md`](delta-d2-c1.md) |
-| 上游响应的事务对应 DELTA-O73-A | 证明完成，待评审（2027-01-02）。现有联合执行的事实足以证明代理读到的响应就是源站为同一次尝试产生的响应，覆盖任意客户端、每条上游连接、重试、拒绝、提前响应与中止。余下 O73-B：写成每条连接的 `END-2.1` 裁决与 `SD-2.1` 执行。总裁决不变 | `implementations/whole/`、[`delta-o73-a.md`](delta-o73-a.md) |
+| 上游响应的事务对应 DELTA-O73-A | 评审 A−，O73-A-F01、F02 已整改（2027-01-02），已关闭。现有联合执行的事实足以证明代理读到的响应就是源站为同一次尝试产生的响应，覆盖任意客户端、每条上游连接、重试、拒绝、提前响应与中止。余下 O73-B：写成每条连接的 `END-2.1` 裁决与 `SD-2.1` 执行。总裁决不变 | `implementations/whole/`、[`delta-o73-a.md`](delta-o73-a.md) |
 | 传输、重试与关闭 DELTA-D2-C2-A | 评审 A−，D2-C2-A-F01、F02 已整改（2027-01-01）。写出、到达与读取分开，关闭、到达与察觉分开，两端互不提前影响；DELTA-O77 在当前模型内关闭，O76 事件层完成。余下均为 P0，依次为 DELTA-O91（见下一行）、D2-C2-B（异常生命周期与 COV-44）、DELTA-O90（计时器的时长）、DELTA-O84（静态文件源站），最后是 D2-FINAL（nginx 差分语义完整性复核）。nginx 默认配置的 P0 语义尚未宣布完成 | `implementations/pair/`、[`delta-d2-c2-a.md`](delta-d2-c2-a.md) |
 | 旧实例与新传输模型的对应 DELTA-O91 | 评审 A（2027-01-02），已关闭。两个旧实例都在新的一层中，旧结论保留，失败原因收紧为路径失败。其余旧实例没有逐个核对（DELTA-O92，P0，在 D2-FINAL 之前） | `implementations/pair/`、[`delta-o91.md`](delta-o91.md) |
 | 异常生命周期与计时器 DELTA-D2-C2-B、DELTA-O90 | 评审 A−，D2-C2-B-F01、F02 已整改（2027-01-02）。响应的部分交付、重载与退出、分配失败与释放、计时器的期限与处理次序都在同一个执行中；DELTA-O90 在当前计时器范围内关闭；COV-44 的 nginx 部分登记为当前模型完成，HAProxy 部分仍为 OPEN。余下 P0 的 DELTA-O92 与 O94；DELTA-O93 见下一行 | `implementations/pair/`、[`delta-d2-c2-b.md`](delta-d2-c2-b.md) |
@@ -561,7 +561,7 @@
 | `UpOuter.transaction`、`UpOuter.octet_from` | 客户端的一个转发响应、其中的一个字节，恰好对应一个源站响应、一次尝试与一个客户端请求 | `Sendable` |
 | `UpOuter.responses_apart`、`UpOuter.outer_agree` | 一份源站响应的字节不会出现在两个客户端或两个请求的响应中；`SKPool.UpAgree` 成立 | `Sendable` |
 | `UpOuter.idle_even`、`UpOuter.failed_never` | 空闲的开放连接上没有遗留的响应字节；被放弃或失败的尝试得到的响应，以后任何时刻都不会被使用 | `Sendable` |
-| `UpOuter.old_filled` | `PoolApart.pool_apart` 所说的取用都是这里所说的取用 | `PoolWorld.phist_w` |
+| `UpOuter.old_filled` | `PoolApart.pool_apart` 所说的取用都是这里所说的取用；只有这一个方向 | `PoolWorld.phist_w` |
 | `UpOuter.late_unread` | 提前响应、放弃后重试与没有被读取的迟到响应在同一个执行中 | 模型的具体执行 |
 
 ## nginx 静态文件源站 DELTA-O84
