@@ -8,8 +8,10 @@
     - T112, [step]: the five things that change or read a cache;
     - T113, [S_checked]: the candidates of a 304 are those of the cache as it
       is then.  [real_confirms], [real_kept], [real_permit]: what such a run
-      does is what [SKReuse] allows, with that cache for the database which
-      [SKReuse.Confirms] leaves open;
+      does is a [SKReuse.Confirms], [SKReuse.Kept] or [SKReuse.Permit], with
+      that cache for the database which [SKReuse.Confirms] leaves open.  It
+      is not [SKReuse.AuthorizedReuse]: this also compares the candidates,
+      and not in the same way ([SKCacheGrant.grant_authorized]);
     - T114: four times.  A response is made, arrives ([x_got]), a 304 is made,
       and the content is used: [checked_content] is of the third;
     - T115, [World]: what the resource has to show, at each time and for each

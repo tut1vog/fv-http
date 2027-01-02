@@ -828,6 +828,7 @@
 | `docs/sk-q7-e2-c.md`、`theories/SKH3Push23.v`、`theories/SKH3Push23Serve.v`、`theories/SKH3Push23Ex.v` | SK-Q7-E2-C（T96 至 T99，T92、T100、T101 的 HTTP/3 部分）：HTTP/3 推送结论迁移到 SD 2.3。两种请求起点的全部差别；服务器的最弱责任；保留原时刻的登记存在性与精确条件；`Trusted_of` 条件保证；正式合规域中的完整实例；迁移审计 |
 | `docs/sk-q7-e3-a.md`、`theories/SKReuse.v`、`theories/SKReuseSD.v`、`theories/SKReuseEx.v` | SK-Q7-E3-A（T102 至 T111）：授权的缓存复用。只由 RFC 9111 规则定义的复用授权；它与 SD 2.3 的组合保证，三个版本通用；HTTP/2 的 304、推送复用、错归的 304 与 `gap23` 对照；SD 2.3 不必扩展的裁决 |
 | `docs/sk-q7-e3-b.md`、`theories/SKCacheRun.v`、`theories/SKCacheLink.v`、`theories/SKCacheRunEx.v`、`theories/SKCacheLinkEx.v`、`theories/SKCacheOneEx.v`、`theories/SKCacheThreeEx.v` | SK-Q7-E3-B（T112 至 T121）：缓存的动态状态与授权历史。带时间的缓存状态转移、独立的资源状态、写后失效；从三个版本的连接读出交换，与 SD 2.3 的组合保证；缓存层、HTTP/2、HTTP/1.1 与 HTTP/3 的实例 |
+| `docs/sk-q7-e3-c.md`、`theories/SKCacheGrant.v`、`theories/SKCacheGrantEx.v`、`theories/SKPart.v`、`theories/SKPartRun.v`、`theories/SKPartLink.v`、`theories/SKPartEx.v`、`theories/SKPartThreeEx.v` | SK-Q7-E3-C（T122 至 T131）：完整的动态授权与部分响应安全。统一的授权与多候选选择、当前交付与后续复用、写后保证及其下界；部分表示的身份与合并条件、带部分响应的缓存历史、与 SD 2.3 的组合；反例、补全实例与 HTTP/3 响应末尾的对照 |
 | `docs/hs-domain-iv-a-v1.md`、`theories/HSDSd21.v` | HSD-IV-A（评审通过）：HTTP/1.1 的 S₂ + H₁ 迁到 SD 2.1，SD 2.1 失步 ⇔ Astray，加上两项来源前提后为有条件的 YES |
 | `docs/qa-i.md` | QA-I 报告：现有语义能力审计，QA01–QA10 与 QA-F01–F08，Q1–Q6 的正式裁决与剩余义务 |
 | `docs/qa-ii-a.md` | QA-II-A 报告：请求读取规则的局部替换，QA11–QA20，保守性、边界偏差、结构不变量与裁决 |
