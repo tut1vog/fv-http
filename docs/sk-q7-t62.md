@@ -2,7 +2,7 @@
 
 **状态：已评审，SK-Q7-E1-B 闭合（2027-01-01）。** 属于 [SK-Q7](research-goals.md#q7)，是 [SK-Q7-E1](research-goals.md#q7e) 的第二部分（E1-B），接续 [SK-Q7-T52](sk-q7-t52.md)，基线 `BL-H2/1`。证明在 `theories/SKH2PushServe.v` 与 `theories/SKH2PushServeEx.v`，不依赖公理，没有未完成的证明。HF、FS 与 SD 2.2 的冻结定义没有改动。
 
-**所用判据。** 本文所有关于推送的结论都使用**候选事实提取**（`SKH2PushDuty.PFacts`，冻结的抽象核心不变），不是 SD 2.2 的正式裁决。正式接口由 FS-VI-A 评估，确定之后再迁移。
+**所用判据。** 本文所有关于推送的结论都使用**候选事实提取**（`SKH2PushDuty.PFacts`，冻结的抽象核心不变），不是 SD 2.2 的正式裁决。结论已迁移到 SD 2.3 的正式接口，见 [SK-Q7-E1-C](sk-q7-e1-c.md)。
 
 ## 一、结论
 
