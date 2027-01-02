@@ -78,10 +78,10 @@ Lemma ask_if_right : eval_pre (req_method ask_if) (sh_rep old_) (parse_conds 202
 
 Definition put_ : request := mkRequest (B "PUT") (B "http://a/") (2, 0) [] (B "new") [].
 Definition seen_of (l : list exch) (x : nat) (ex : exch) : Prop := nth_error l x = Some ex.
-Lemma hit_now hs sent b : hs = [] \/ hs = the_tag -> sent = 5 \/ sent = 7 -> req_target b = B "http://a/" -> req_method b = s_GET -> req_fields b = [] ->
-  exists v life, direct standard (evidence seen_at) (freshness_policy seen_at) (config rl) (req_fields b) (mkSt (B "http://a/") s_GET [] 200 hs sent 10) (at_time seen_at) (age_model seen_at) (wishes seen_at) v life (emit (N.of_nat (14 - sent)) hs).
+Lemma hit_now u hs sent b : hs = [] \/ hs = the_tag -> sent = 5 \/ sent = 7 -> req_method b = s_GET -> req_fields b = [] ->
+  exists v life, direct standard (evidence seen_at) (freshness_policy seen_at) (config rl) (req_fields b) (mkSt u s_GET [] 200 hs sent 10) (at_time seen_at) (age_model seen_at) (wishes seen_at) v life (emit (N.of_nat (14 - sent)) hs).
 Proof.
-  intros H T U M G. rewrite G. exists 0%N, (Estimated 21%N). destruct H as [->| ->], T as [-> | ->].
+  intros H T M G. rewrite G. exists 0%N, (Estimated 21%N). destruct H as [->| ->], T as [-> | ->].
   all: apply ordinary_hit; constructor.
   all: try exact I; try reflexivity; try (split; [reflexivity|apply ordinary_date; reflexivity]); try (split; discriminate); try apply optional_preferences; try (rewrite one_age; reflexivity); try (split; [reflexivity|]; split; [intros Q; discriminate Q|left; reflexivity]).
   all: try (change (Estimated 21%N) with (Estimated (cap (arithmetic local_policy) 21%N)); apply (heuristic_lifetime local_policy _ _ _ 21%N); [reflexivity|left; reflexivity]).
@@ -125,7 +125,7 @@ Proof.
     + eapply (S_took _ _ _ _ _ _ _ _ _ _ _ []); [reflexivity|reflexivity| |]; [unfold Swept; destruct (target_of _); [exists []; constructor|reflexivity]|]. right. exists slow_item. split; [|reflexivity].
       exists tg_a, client, raw, false, False, no_ranges, (HFCacheRangeHeaders.store_headers raw the_tag). split; [vm_compute; reflexivity|]. split; [|reflexivity]. apply plain_store; vm_compute; reflexivity.
   - split; [reflexivity|]. split; [now left|]. split; [|intros i' o' [<-|[]] _; apply Nat.le_refl]. split; [apply SKReuseEx.key_ok; vm_compute; reflexivity|]. split; [reflexivity|]. split; [left; intros arg []|].
-    exact (hit_now the_tag 5 ask_a (or_intror eq_refl) (or_introl eq_refl) ltac:(vm_compute; reflexivity) ltac:(vm_compute; reflexivity) ltac:(vm_compute; reflexivity)).
+    exact (hit_now _ the_tag 5 ask_a (or_intror eq_refl) (or_introl eq_refl) ltac:(vm_compute; reflexivity) ltac:(vm_compute; reflexivity)).
   - apply made_true. intros ex g [Q|[Q|[]]]; injection Q as <- <-; [exact wrote_true|apply first_true; lia].
   - intros x ex H. apply owned_of; [exact H|]. intros ex' g [Q|[Q|[]]]; injection Q as <- <-; cbn; lia.
   - intros t L. unfold written. apply Nat.ltb_ge in L. now rewrite L.
@@ -157,7 +157,7 @@ Proof.
         destruct (ordinary_release local_cache (mkSt [] s_GET [] 304 the_tag 0 0) ltac:(vm_compute; reflexivity) ltac:(vm_compute; reflexivity)) as (D & N & _).
         split; [reflexivity|]. split; [exact D|]. split; [exact N|]. split; [apply local_headers|]. split; [apply raw_keeps|]. split; [reflexivity|]. apply plain_admits; vm_compute; reflexivity.
   - intros ->. split; [reflexivity|]. split; [now left|]. split; [|intros i' o' [<-|[]] _; apply Nat.le_refl]. split; [apply SKReuseEx.key_ok; vm_compute; reflexivity|]. split; [reflexivity|]. split; [left; intros arg []|].
-    exact (hit_now the_tag 7 ask_a (or_intror eq_refl) (or_intror eq_refl) ltac:(vm_compute; reflexivity) ltac:(vm_compute; reflexivity) ltac:(vm_compute; reflexivity)).
+    exact (hit_now _ the_tag 7 ask_a (or_intror eq_refl) (or_intror eq_refl) ltac:(vm_compute; reflexivity) ltac:(vm_compute; reflexivity)).
   - intros -> b t obs out (_ & _ & (_ & O & _) & _). discriminate O.
   - apply made_true. intros ex g [Q|[Q|[Q|[]]]]; injection Q as <- <-; [apply first_true; lia|exact wrote_true|apply again_true; lia].
   - intros x ex H. apply owned_of; [exact H|]. intros ex' g [Q|[Q|[Q|[]]]]; injection Q as <- <-; cbn; lia.
