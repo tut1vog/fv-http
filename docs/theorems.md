@@ -5619,6 +5619,8 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 ## 授权的缓存复用 SK-Q7
 
 `SKReuse.AuthorizedReuse` 只由 RFC 9111 规则定义复用授权，`SKReuse.kept_from` 说明内容始终来自最初的交换。`SKReuseSD.two_uses` 说明把复用记成线路字节的再次使用，在三个版本中都不可信任。`SKReuseSD.reuse_whole` 是授权与没有失步的组合保证，`SKReuseSD.reuse_current` 在归属正确的交换如实、强标签与 304 验证下，给出正文与那次条件请求所选的表示一致，`SKReuseSD.reuse_whole2` 是 HTTP/2 形式。`SKReuseEx.crossed_304` 与 `SKReuseEx.pushed_refused` 说明两个条件互不蕴含。
+
+缓存的历史：`SKCacheRun.real_permit` 说明历史中的使用满足上述授权关系，`SKCacheRunEx.not_this_cache` 说明反过来不成立。`SKCacheLink.all_own` 从没有失步得到归属，`SKCacheLink.history_checked` 是三个版本的主要结论，`SKCacheLink.history_content` 与 `SKCacheLink.history_after_write` 分别给出其他使用理由与写入之后的保证。`SKCacheLinkEx.confirmed_then_written`、`SKCacheOneEx.confirmed1` 与 `SKCacheThreeEx.confirmed3` 是三个版本的实例，`SKCacheThreeEx.pushed3` 是推送的复用，`SKCacheLinkEx.true_but_crossed` 说明源站如实不能代替归属。`SKCacheRunEx.stored_after_write` 与 `SKCacheRunEx.lifted_after_write` 说明写后保证的两个次序条件不能去掉。见[适用范围](sk-q7-e3-b.md)。
 ### `theories/HSH3Why.v`
 
 `HSH3Why.answers_same_stream`、`HSH3Why.answers_request_first`、`HSH3Why.asked_by_needs_one_unit`、`HSH3Why.answers_from_any_request`、`HSH3Why.asked_by_without_done`、`HSH3Why.stray_from_any_unread`、`HSH3Why.fit_answers`、`HSH3Why.part_answers`、`HSH3Why.mix_answers_zero`、`HSH3Why.mix_answers_four`、`HSH3Why.cut_no_answer_zero`、`HSH3Why.cut_answers_four`。

@@ -507,6 +507,7 @@
 | SK-Q7 HTTP/3 推送的服务器层（E2-B，整改后闭合） | 四种解释的偏序；服务器的逐步责任；客户端读到、解码、核对三层；独立服务器的条件保证；服务器登记存在的精确条件；客户端登记；混合执行与完整实例 | [服务器层](sk-q7-t82.md) |
 | SK-Q7 HTTP/3 推送迁移到 SD 2.3（E2-C，整改后闭合） | 请求起点差异的精确刻画；服务器的最弱责任；G-字节及更严时每条合规连接的登记，G-流下的精确条件；`Trusted_of` 条件保证；正式合规域中的完整实例；迁移审计 | [迁移报告](sk-q7-e2-c.md) |
 | SK-Q7 授权的缓存复用（E3-A，整改后闭合） | 独立于 SD 的复用授权；与 SD 2.3 的组合保证；304、推送复用、错归的 304 与 `gap23` 的 HTTP/2 实例；不启动 SD 2.4 的裁决 | [证明与报告](sk-q7-e3-a.md) |
+| SK-Q7 缓存的动态状态与授权历史（E3-B，待评审） | 带时间的缓存历史；独立的资源状态；生成时真实性与归属分开；写后失效；三个版本的提取与实例；部分响应保留为 P0 义务 | [证明与报告](sk-q7-e3-b.md) |
 - HS673（提取与生成来源的对照，F365、F366）：`HSH3Made.ahead_is_a_run`、`HSH3Made.ahead_split`、`HSH3Made.ahead_starts`、`HSH3Made.ahead_unread`、`HSH3Made.ahead_stray`、`HSH3Made.any_source_over`、`HSH3Made.read_then_answers`、`HSH3Made.unread_then_stray`、`HSH3Made.grounded_not_from_wire`、`HSH3Made.no_desync_from_domain`（F363 的简化路线）、`HSH3Made.ahead_not_in_domain`（F370）、`HSH3Made.fit_split`、`HSH3Made.mix_split`、`HSH3Made.mix_other_request`（F371）。
 - HS675（HS-VI-C）：消除 YES 判定的两项剩余前提——`HFXH3End.Prompted` 换成协议义务 `HSH3Turn.Settled` 并重证判定（`HSH3Turn.settled_no_desync`）；`TRConn3.In_turn` 的内容证清为「读取而非到达」，域内违反收窄为「未解码即作答」（`HSH3Turn.unasked_undelivered`），该项仍 OPEN。
 - HS681（HS-VI-C）：在形式化合规域内建出「请求已全部到达、服务器未读就作答」的执行（`HSH3Blind.blind_is_a_pair`、`blind_request_arrived`、`blind_order`），据此登记两条关于 `HSH3Fit.H3Fit` 的 NO——推不出 `TRConn3.In_turn`、推不出无冻结 SD 2.0 失步——完整 RFC 合规域与 SD 2.1 维持 OPEN。
