@@ -255,7 +255,7 @@ REAL=1 uses CapSteps "$hap|TRCommon|TRDesync|TRUnits|TRTwice|TRRelay|TRLink|TRMa
 uses CapMany "$hap" 'LifeWorld\.thist' "From IVPair Require CapTime CapOld CapTwo." \
   IVPair.CapWorld.cap_under IVPair.CapTime.count_dn IVPair.CapTime.old_dn IVPair.CapTime.old_up IVPair.CapTime.thirty IVPair.CapTime.quit_dn IVPair.CapTime.quit_up \
   IVPair.CapOld.old_enters IVPair.CapTwo.last_attempt IVPair.CapTwo.last_request
-REAL=1 uses CacheSteps "$hap|TRCommon|TRDesync|TRUnits|TRTwice|TRRelay|TRLink|TRMany|PoolRight|PoolRule|PoolNgx|PoolJoin|OuterFacts" 'CapWorld\.Within' "From IVPair Require CacheWorld." \
+REAL=1 uses CacheSteps "$hap|TRCommon|TRDesync|TRUnits|TRTwice|TRRelay|TRLink|TRMany|PoolRight|PoolRule|PoolNgx|PoolJoin|OuterFacts" 'CapWorld\.throws' "From IVPair Require CacheWorld." \
   IVPair.CacheWorld.qhist IVPair.CacheWorld.Rank
 uses CacheMany "$hap" 'CapWorld\.chist' "From IVPair Require CacheFacts CacheOld CacheTwo." \
   IVPair.CacheWorld.cache_under IVPair.CacheWorld.rank_all IVPair.CacheFacts.line_exact IVPair.CacheFacts.apart_workers IVPair.CacheFacts.one_line IVPair.CacheFacts.takes_head \
