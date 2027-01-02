@@ -1,4 +1,16 @@
-(** HEAD *)
+(** * SK-Q7-E3-B (file SKCacheThreeEx): a cache over HTTP/3 (T119)
+
+    - [confirmed3]: two requests on one connection, the second with a
+      condition; its 304 confirms the stored content, which is used again.
+      The field sections are decoded there, and the record is [Trusted_of];
+    - [pushed3]: a pushed response, of which the promise was decoded, is
+      stored and answers a later request that is never sent.
+
+    Under any checks on order, any decoder state, and any reading of when a
+    promise is known ([reuse3_linked], [push3_linked]).
+
+    Times are not on the wire; the clock is chosen here.  These are
+    executions of the model.  No axiom. *)
 From Stdlib Require Import List Bool Arith ZArith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec Response HFUri HFH3ControlWire HFH3Control HFH3Transport HFQpackTable HFQpackSection HFQpackState HFQpackDecode HFHpackWire HFXH3Free HFXH3Units HFXH3Plays HFXH3Joint HFXH3JointEx HFXH3End HFXBackH3 HXMade3 HSH3Fit HFXPairEx TRConn3 TRCommon TRGate TRDesyncThree TRUnits3 TRSpots TRExact3 TRVia3Ex TRMade3Ex TRTalk FSJoinGap FSH3Side FSH3Local FSH3Conf FSH3Runs FSH3Stage FSH3Done FSH3Msg FSH3Entry FSH3Push FSH3Push23 FSH3PushConf FSH3PushMsg FSH3PushCheck FSH3Push23Ex FS23Nine FS23Trust.
 From FvHttp Require HFH3Fields HFH3Frames HFH3Message HFH3Examples HFH2Push HFXH2PairEx HFContext HFCacheRangeEx SKH3Push23 SKH3Push23Ex SKReuse SKReuseSD SKReuseEx SKCacheRun SKCacheLink SKCacheRunEx SKCacheLinkEx.

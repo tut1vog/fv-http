@@ -1,8 +1,21 @@
-(** * SK-Q7-E3-B (file SKCacheRunEx): what the guarantees say, and do not
+(** * SK-Q7-E3-B (file SKCacheRunEx): what the guarantees of a cache with a
+      history say, and what they do not
 
-    [asked_again]: a cache with one response that a 304 confirms, for any two
-    exchanges that fit.
-    Placeholder header. *)
+    - [asked_again]: a cache stores a response, and a 304 confirms it: this
+      is a run of [SKCacheRun], for any two exchanges that fit
+      ([Plain_pair]).  The witnesses of the three versions use it;
+    - [stored_after_write] (T117): the response was made before a write and
+      comes after it.  The cache keeps every rule here and uses it, as RFC
+      9111 §4.4 is of what is stored when the write is answered;
+    - [lifted_after_write] (T117): the same with a 304 that was on its way.
+      If any 304 lifts the mark, the old content is used as fresh; if it has
+      to be the answer to a later request ([strict]), it is not;
+    - [not_this_cache] (T113): [SKReuse.Confirms] can be met with a database
+      that the cache never had.  The same 304, in a run, changes nothing.
+
+    The exchanges of the two witnesses on writes are given with their times,
+    and are not on a connection.  These are executions of the model; nothing
+    here is about a program.  No axiom. *)
 From Stdlib Require Import List Bool Arith NArith ZArith Lia.
 From FvHttp Require Import FSEarly Bytes Abnf Grammar Spec HFUri HFOrigin HFH2Push HFH2Control HFXH2Unit HFXH2Wire HFXH2Free HFXH2Ex QABound TRHop TRCommon TRFreeTwo TRFreeRun TRUnits2 TRMade2 TRMade2Ex TRRelay FSH2Local FSH2Conf FSH2Msg FSH2Use FSH2Resp SKH2Push SKH2PushDuty SKH2PushEx SKH2PushServe SKH2PushServeEx FS23H2 FS23Nine FS23Trust SKH2Push23 SKH2Push23Ex SKReuse SKReuseSD SKReuseEx SKCacheRun SKCacheLink.
 From FvHttp Require Import TRGate TRTalk TRLink FSPush23 FS23H2Old FSPush23Ex.

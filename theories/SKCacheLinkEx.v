@@ -1,4 +1,21 @@
-(** HEAD *)
+(** * SK-Q7-E3-B (file SKCacheLinkEx): a cache over HTTP/2
+
+    - [confirmed_then_written] (T114, T118): every condition of
+      [SKCacheLink.history_checked] and [SKCacheLink.history_content] holds,
+      a 304 confirms the content at 12, the resource is written at 13, and
+      the content is used at 14.  It is what the resource was when it was
+      validated, and not what it is when it is used;
+    - [true_but_crossed] (T116): the origin says the truth of each response
+      for the request that it made it for, strong tags are not shared, the
+      cache keeps its rules, and the content is old at the time of the
+      validation.  The 304 was made for one stream and came on another: only
+      [Trusted_of] fails.  So truth when made does not make up for
+      attribution when delivered;
+    - [crossing_untrue]: the crossing of SK-Q7-E3-A ([SKReuseEx.crossed_304])
+      has no origin that is true: its 304 is for a request with no condition.
+
+    Times are not on the wire; the clock is chosen here.  These are
+    executions of the model.  No axiom. *)
 From Stdlib Require Import List Bool Arith NArith ZArith Lia.
 From FvHttp Require Import FSEarly Bytes Abnf Grammar Spec HFUri HFOrigin HFH2Push HFH2Control HFXH2Unit HFXH2Wire HFXH2Free HFXH2Ex QABound TRHop TRCommon TRFreeTwo TRFreeRun TRUnits2 TRMade2 TRMade2Ex TRRelay FSH2Local FSH2Conf FSH2Msg FSH2Use FSH2Resp SKH2Push SKH2PushDuty SKH2PushEx SKH2PushServe SKH2PushServeEx FS23H2 FS23Nine FS23Trust SKH2Push23 SKH2Push23Ex SKReuse SKReuseSD SKReuseEx SKCacheRun SKCacheLink SKCacheRunEx.
 From FvHttp Require Import TRGate TRTalk TRLink FSPush23 FS23H2Old FSPush23Ex.

@@ -23,8 +23,12 @@
     with [Gen].  The time of making is between the other two; for a pushed
     response only the later bound is there.
 
-    [history_whole], [history_content], [history_after_write] (T120): a cache
-    with a history, over connections that are [Trusted_of].
+    [pushed_decoded] (T119): over HTTP/3, no pushed response without a promise
+    that was decoded.
+
+    [history_whole], [history_checked], [history_content],
+    [history_after_write] (T120): a cache with a history, over connections
+    that are [Trusted_of].
 
     No axiom. *)
 From Stdlib Require Import List Bool Arith Lia.
@@ -202,6 +206,10 @@ Proof.
     + intros (_ & H). exists x. auto.
   - intros t i p n. split; [intros (x & T & ->); exists (QTake i p x); eauto|intros (e & I & x & -> & ->); exists x; auto].
 Qed.
+(** T119: a pushed response goes down in the cache only for a promise that
+    the client has read and decoded, and with the request of that promise. *)
+Theorem pushed_decoded t clk q ex : Log _ reads3 t clk (code (TPush q)) ex -> exists m fs, FSH3Msg.method_in fs = Some m /\ FSH3PushConf.Decoded_promise (conn t) q fs /\ x_ask ex = ask3 m fs [].
+Proof. intros ((x & E & m & fs & d & M & Q & A) & _). apply code_inj in E as <-. destruct A as [-> D]. exists m, fs. auto. Qed.
 End Three.
 
 (** ** HTTP/1.1 *)

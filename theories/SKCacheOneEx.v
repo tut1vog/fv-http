@@ -1,4 +1,17 @@
-(** HEAD *)
+(** * SK-Q7-E3-B (file SKCacheOneEx): a cache over HTTP/1.1 (T118)
+
+    One connection that is kept: a GET and its 200 with an entity tag, then
+    the same GET with If-None-Match and its 304 ([kept1]).  It conforms under
+    every reading and at any level ([kept_conf]).
+
+    [reuse1] says of each octet what it was made for and what it was used
+    for; it is [Trusted_of] ([reuse1_trusted]).  [made1_known]: what the
+    origin made there.  [confirmed1]: the 304 confirms the stored content,
+    which is used again, and every condition of the guarantees of
+    [SKCacheLink] holds.
+
+    Times are not on the wire; the clock is chosen here.  This is an
+    execution of the model.  No axiom. *)
 From Stdlib Require Import List Bool Arith ZArith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Sound Response RRole H1Ser RSer HFUri HFOctets HFGiven HFServerRead HFClientRead HFAssoc HFDuplex HFDuplexEx HFPersist HFSeq HFLimits HFServerConn HFClientConn HFConn HFMulti HFMultiEx HFXRun HFXInst HFXPairEx HFXOctets QARead QABound TRCommon TRTalk TRMade1 TRNumber HSDInterp HSDH1 HSLimit HSRefuse HSIdle HSDZero HSDHead FSHead FSLocal FSInterp FSOrder FSApart FSCandSide FSCandState SKH1Ends SKH1Duty FS23Nine FS23Trust.
 From FvHttp Require TRLinks HFContext FSH3Entry HFCacheRangeEx TRLinkHist SKReuse SKReuseSD SKReuseEx SKCacheRun SKCacheLink SKCacheRunEx SKCacheLinkEx.
