@@ -70,6 +70,8 @@
 #   beside that layer. They use no judgement either (LifeWorld), when a timer is
 #   set again and its deadline name no step of the model (LifeWorld.Reset), and
 #   nothing of HAProxy is used (LifeTime, LifePart, LifeEnd, LifeOld, LifeTwo);
+# - DELTA-O93 (docs/delta-o93.md): the limits beside that layer. They use no
+#   judgement (CapWorld), and nothing of HAProxy is used (CapTime, CapOld, CapTwo);
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -96,7 +98,7 @@ own = {"ClientRun.v": ["wstep"], "ConnSide.v": ["Conn_facts", "Conn_deeds"], "On
        "OuterClient.v": ["xdo"], "OuterWorld.v": ["pstep_o", "same_deed"], "OuterFacts.v": ["told"], "OneEnd.v": ["Nginx_at"],
        "TryRule.v": ["why"], "TryBook.v": ["fate", "entry", "rst", "trun"],
        "TcpLine.v": ["conn", "endp"], "TcpWorld.v": ["stop", "timer", "cause", "reason", "note", "Travels", "Why", "notes", "lstep"], "TcpFacts.v": ["aside"],
-       "LifeWorld.v": ["wid", "phase", "tkind", "Reset", "tstep"]}
+       "LifeWorld.v": ["wid", "phase", "tkind", "Reset", "tstep"], "CapWorld.v": ["deed", "lent_step", "cstep"]}
 bad = []
 for f in sorted(glob.glob("implementations/pair/*.v")):
     s = open(f, encoding="utf-8").read()
@@ -244,5 +246,10 @@ uses LifeMany "$hap" 'TcpWorld\.lhist' "From IVPair Require LifeTime LifePart Li
   IVPair.LifeEnd.release IVPair.LifeEnd.quit_never_again IVPair.LifeEnd.fault_not_again IVPair.LifeOld.timeless
 uses LifeReal "$hap" 'LifeWorld\.thist' "From IVPair Require LifeTwo." \
   IVPair.LifeTwo.late_answer IVPair.LifeTwo.part_answer IVPair.LifeTwo.reload_beside IVPair.LifeTwo.killed_beside
+REAL=1 uses CapSteps "$hap|TRCommon|TRDesync|TRUnits|TRTwice|TRRelay|TRLink|TRMany|PoolRight|PoolRule|PoolNgx|PoolJoin|OuterFacts" 'LifeWorld\.Obeys' "From IVPair Require CapWorld." \
+  IVPair.CapWorld.chist IVPair.CapWorld.Fact
+uses CapMany "$hap" 'LifeWorld\.thist' "From IVPair Require CapTime CapOld CapTwo." \
+  IVPair.CapWorld.cap_under IVPair.CapTime.count_dn IVPair.CapTime.old_dn IVPair.CapTime.old_up IVPair.CapTime.thirty IVPair.CapTime.quit_dn IVPair.CapTime.quit_up \
+  IVPair.CapOld.old_enters IVPair.CapTwo.last_attempt IVPair.CapTwo.last_request
 
 finish_checks
