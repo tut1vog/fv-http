@@ -40,13 +40,13 @@
     - [good_all]: what holds in each state.
 
     keepalive_timeout is a parameter ([NgxTimes.times]).  Read by hand from
-    nginx 1.31.10 (docs/delta-d2-c2-b.md, docs/delta-o93.md).  The model does
-    not have all interactions of making a response and writing a part of it;
-    what is proved is about its executions.  No axiom. *)
+    nginx 1.31.10 (docs/delta-d2-c2-b.md, docs/delta-o93.md).  A response
+    is handed on and written as in [NgxHand]; what is proved is about the
+    executions of the model.  No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia.
 From FvHttp Require Import Bytes Response.
 From DMCommon Require Import MsgText Facts Compose Service Hist.
-From DMNginx Require Import NgxSide NgxFacts NgxOrigin NgxRefuse NgxEnds NgxChunk NgxServe NgxFile NgxFileRun NgxFileRole NgxTimes NgxCaps.
+From DMNginx Require Import NgxSide NgxFacts NgxOrigin NgxRefuse NgxEnds NgxChunk NgxServe NgxFile NgxFileRun NgxHand NgxFileRole NgxTimes NgxCaps.
 From DMNginx Require NgxOctets NgxBytes.
 Import ListNotations.
 Local Open Scope list_scope.
@@ -197,7 +197,7 @@ Proof.
   assert (An : forall h b u s s', answer h b u s s' -> s_shut s = false) by (intros h b u s s' A; destruct A; reflexivity).
   assert (Bo : forall s s', body_step cd s s' -> s_shut s = false).
   { intros s s' [[S|L|a b _ Sh _ _ _ _] _|S]; [|destruct L; reflexivity|exact Sh|exact (proj1 (chunk_still _ _ _ S))]. destruct (origin_base _ _ _ S) as [S1|(h & b & u & A)]; eauto. }
-  intros S. apply role_fstep in S. cbn [pair_of] in S. inversion S; subst; cbn [fst] in *; eauto.
+  intros S. destruct (role_cases _ _ _ _ _ _ S) as [O|H]; [|exact (hand_open _ _ _ H)]. clear S. apply whole_fstep in O. unfold pair_of in O. inversion O; subst; cbn [fst] in *; eauto.
   all: match goal with V : serves _ _ _ _ |- _ => exact (Bo _ _ (proj1 V)) end.
 Qed.
 Lemma role_deed x y : Rstep x y -> f_st y = f_st x \/ deed (f_st x) (f_st y).

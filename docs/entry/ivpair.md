@@ -55,7 +55,8 @@
 - DELTA-O84（nginx 静态文件源站怎样决定响应，支撑工作）：nginx 1.31.10 自带配置下，响应是请求与文件系统结果的函数（`NgxFile.reply`，源码的人工转写）；头部写出的长度与计划发送的内容相同，包括多段 206（`NgxFile.reply_len`；它说的是计划，不是实际写出的历史）。条件请求与 RFC 9110 参考语义的判断只在四种情形不同，四种在模型中都可达；它们改变响应的选择，在当前模型和已覆盖的发送规则内没有造成响应定界不一致（`NgxFileRfc.verdicts`、`NgxFileRfc.all_four`；前提是两边对标签与日期的读取一致）。条件不成立的 412 以后连接一定关闭，即使头部写着保持连接（`NgxFileRun.last_request`、`NgxFileTwo.ends_412`）；发送中文件变短或出错时，响应停在中途，连接不再使用（`NgxFileRun.mute_short`）。没有证明这些执行无失步。见 [`delta-o84.md`](delta-o84.md)。
 - DELTA-O94-A（静态文件源站的独立角色接口，支撑工作）：nginx 1.31.10 自带配置的静态文件源站是独立的组件，接口对通信对端不施加特定品牌或安全性质要求（`NgxFileRole.file_fits`）。联合系统需要证明源站投影满足初态和逐步转移条件：到达的输入只能延伸，各连接按照独立源站规则演进（`Service.Hosted`）。证明以后，系统的每个执行在源站一侧都是源站自己的执行（`Service.host_hist`）；任意若干条连接上的执行可以同时出现，接口没有排除源站的执行（`Service.family`）。处理程序生成的每个响应，都记下依据哪个请求与哪个文件结果（`NgxFileRole.record_right`），事实一旦成立就一直成立（`NgxFileRole.hosted_tells`）。结论只适用于已建模的执行。与 HAProxy 的联合执行（O94-B）没有做，也没有无失步的结论。见 [`delta-o94-a.md`](delta-o94-a.md)。
 - DELTA-D3-A（HAProxy 的独立角色与共享连接池，支撑工作）：HAProxy 3.5.0 默认配置下，任意多个客户端共用上游连接的执行模型，不涉及对端是谁。下一个请求只在上一个请求写完、它的最终响应按 HAProxy 的解析读完以后，才出现在同一条上游连接上（`HapPoolLine.line_all`）。池中的连接没有请求在使用，到达的字节都已读过（`HapPoolLine.pool_all`）。客户端连接的第一个请求总是得到新连接（`HapPoolLine.first_new`）；需要 NTLM 或 Negotiate 认证的连接变为专用以后，只有一个客户端使用（`HapPoolLine.bound_to`）。取自上游的响应，都取自 HAProxy 认为在回答这个客户端这个请求的那条消息（`HapPoolFacts.pool_paired`）；源站是否同意，没有说明。有两个客户端先后使用一条连接的实例（`HapPoolTwo.two_clients`）。没有安全结论。见 [`delta-d3-a.md`](delta-d3-a.md)。
-- DELTA-D3-B（HAProxy 与 nginx 静态文件源站的联合执行，支撑工作）：DELTA-D3-A 的连接池与带传输、计时器、worker、次数与年龄上限的静态文件源站处在同一个执行中，只共享连接编号，各自解析与记录（`HapFileWorld.joint_hap`、`HapFileWorld.joint_srv`）。源站读到的每个字节属于唯一一个客户端的唯一一个请求，源站给出的每个响应由此追溯到客户端请求的字节（`HapFileFacts.read_owned`、`HapFileFacts.made_traced`）。请求编号取自 HAProxy 对客户端输入的解析记录，客户端自身声明的请求身份及边界尚未建模。`keepalive_timeout` 是参数，75 秒与 65 秒各有推论。一个具体执行：两个客户端先后使用同一条上游连接，随后它空闲满 65 秒，由 nginx 关闭（`HapFileTwo.shared_then_closed`）。双方对响应边界是否一致没有证明（SK-Q3）；响应生成与部分写出的交互、边收边发的响应不在模型中（DELTA-O96、O97）。没有安全结论。见 [`delta-d3-b.md`](delta-d3-b.md)。
+- DELTA-D3-B（HAProxy 与 nginx 静态文件源站的联合执行，支撑工作）：DELTA-D3-A 的连接池与带传输、计时器、worker、次数与年龄上限的静态文件源站处在同一个执行中，只共享连接编号，各自解析与记录（`HapFileWorld.joint_hap`、`HapFileWorld.joint_srv`）。源站读到的每个字节属于唯一一个客户端的唯一一个请求，源站给出的每个响应由此追溯到客户端请求的字节（`HapFileFacts.read_owned`、`HapFileFacts.made_traced`）。请求编号取自 HAProxy 对客户端输入的解析记录，客户端自身声明的请求身份及边界尚未建模。`keepalive_timeout` 是参数，75 秒与 65 秒各有推论。一个具体执行：两个客户端先后使用同一条上游连接，随后它空闲满 65 秒，由 nginx 关闭（`HapFileTwo.shared_then_closed`）。双方对响应边界是否一致没有证明（SK-Q3）；边收边发的响应不在模型中（DELTA-O97）。没有安全结论。见 [`delta-d3-b.md`](delta-d3-b.md)。
+- DELTA-O96（响应的生成与写出，支撑工作）：nginx 1.31.10 的两个源站角色，`return 200` 与静态文件，都把选定的响应、交出的字节与写出的字节分开，响应可以分多次交出，期间写出可以前进、等待或失败。在任意执行中，写出的总是已交出字节的开头部分，每个响应以选定的头部开始，一个请求最多一个最终响应（`NgxFileRole.record_right`、`NgxReturn.return_text`、`NgxReturn.return_record`、`NgxReturn.return_once`）。旧模型的执行全部保留；关于响应全文的旧结论只适用于各段连起来就是选定文本的执行（`NgxFileRole.planned_whole`、`NgxReturn.planned_return`）。HAProxy 与静态文件源站的联合执行已使用新的步骤；nginx 与 nginx 的联合执行没有（DELTA-O101）。没有安全结论。见 [`delta-o96.md`](delta-o96.md)。
 
 <!-- entry roadmap-done 2076 -->
 | 具体实现验证 IV-XV（IV1200–IV1244） | 验收为 A，`WholeSafe.whole_safe` 冻结为第二个实现组合的安全定理：nginx 接 nginx 的 SD 2.0 映射覆盖与安全证明。第一步是上游连接与代理内部，第二步接上独立的客户端。验收后消除了代理与源站正文计数的条件（IV-O600、DELTA-O13）。登记的 IV-O603、IV-O604 由 IV-XVII、IV-XVI 完成，IV-O601、IV-O602 推迟 | `implementations/pair/`、[`iv-xv.md`](iv-xv.md) |
@@ -101,13 +102,14 @@
 | 连接的时间与次数上限 DELTA-O93 | 评审 A−，O93-F01、F02 已整改（2027-01-02），在当前范围内关闭。延迟关闭的总时间、客户端连接与上游缓存连接的年龄和次数、缓存大小、达到上限以后的复用资格，以及与退出、重载的关系都在同一个执行中；上限是参数，默认值是推论。旧执行进入的充分条件已给出，供 DELTA-O92 使用。DELTA-O95（缓存连接的淘汰与选择）见下一行 | `implementations/pair/`、[`delta-o93.md`](delta-o93.md) |
 | 缓存连接的淘汰与选择 DELTA-O95 | 评审 A−，O95-F01 已整改（2027-01-02），在当前范围内关闭；模型的三项近似须在 D2-FINAL 汇总。每个 worker 的缓存有次序，取用最近归还的一条，缓存为空时才新建，已满时关闭最久未用的一条；与年龄、次数上限和 worker 退出的共同作用在同一个执行中；有默认容量 32 处的可达实例。旧执行进入的充分条件已给出，供 DELTA-O92 使用 | `implementations/pair/`、[`delta-o95.md`](delta-o95.md) |
 | 其余旧实例在最新模型中的核对 DELTA-O92 | 评审 A−，O92-F01、F02 已整改（2027-01-02），已关闭。九个旧实例都在含 O93 与 O95 的模型中，旧陈述不变；`ServeTwo.may_end` 补上了 5 秒计时器到期的执行；撤回 `refused_by_origin` 中源站先关闭的次序立即可达的解释 | `implementations/pair/`、[`delta-o92.md`](delta-o92.md) |
-| nginx 默认配置语义的覆盖审查 DELTA-D2-FINAL | 评审 A−，D2-FINAL-F01、F02 已整改（2027-01-02），D2 阶段性闭合。默认配置的行为、模型多出的执行、SD 判定事实与缺口分级各有清单。**nginx 默认配置的 P0 语义不能宣布完成**：余下 DELTA-O96（响应生成与部分写出之间的交互，两个源站角色）与 DELTA-O94-B（静态文件源站接入联合执行）；其余为 P1 的安全证明，首位是 DELTA-O73。DELTA-O96 暂缓，不阻塞 D3-A。没有新的定理 | [`delta-d2-final.md`](delta-d2-final.md) |
+| nginx 默认配置语义的覆盖审查 DELTA-D2-FINAL | 评审 A−，D2-FINAL-F01、F02 已整改（2027-01-02），D2 阶段性闭合。默认配置的行为、模型多出的执行、SD 判定事实与缺口分级各有清单。**nginx 默认配置的 P0 语义不能宣布完成**：余下 DELTA-O96（响应生成与部分写出之间的交互，两个源站角色）与 DELTA-O94-B（静态文件源站接入联合执行）；其余为 P1 的安全证明，首位是 DELTA-O73。两项后来由 DELTA-O96 与 DELTA-D3-B 提交，见各自一行；`BL-NGX-NGX/1` 还缺 DELTA-O101。没有新的定理 | [`delta-d2-final.md`](delta-d2-final.md) |
 
 <!-- entry roadmap-done 2088 -->
-| nginx 静态文件源站 DELTA-O84 | 评审 B+（2027-01-02），F01、F02 已整改。文件内容、范围请求、条件请求、错误页与发送失败都已写进源站的执行，并与 RFC 9110 参考语义对照。独立角色接口由 DELTA-O94-A 提供，还没有接入与 HAProxy 的联合执行（DELTA-O94-B，P0）；响应生成与部分写出之间的交互没有完全覆盖。nginx 默认配置的 P0 语义尚未宣布完成 | `implementations/models/nginx/`、[`delta-o84.md`](delta-o84.md) |
+| nginx 静态文件源站 DELTA-O84 | 评审 B+（2027-01-02），F01、F02 已整改。文件内容、范围请求、条件请求、错误页与发送失败都已写进源站的执行，并与 RFC 9110 参考语义对照。独立角色接口由 DELTA-O94-A 提供，与 HAProxy 的联合执行见 DELTA-D3-B，响应生成与部分写出之间的交互见 DELTA-O96。nginx 默认配置的 P0 语义尚未宣布完成 | `implementations/models/nginx/`、[`delta-o84.md`](delta-o84.md) |
 | 静态文件源站的独立角色接口 DELTA-O94-A | 评审 A−（2027-01-02），O94-A-F01 已整改，O94-A 关闭。源站是独立的组件；联合系统需要证明源站投影满足初态和逐步转移条件（`Service.Hosted`）；执行状态记下每个响应的来由，事实可以逐时刻提取。已有的多客户端联合执行满足同一接口（`ServeHost.any_hosts`）。余下 O94-B：在 D3 中与 HAProxy 的联合执行接通 | `implementations/models/common/Service.v`、`implementations/models/nginx/`、[`delta-o94-a.md`](delta-o94-a.md) |
 | HAProxy 的独立角色与共享连接池 DELTA-D3-A | 评审 A−（2027-01-02），F01、F02 已整改，COV-29 在当前范围内关闭。默认 `http-reuse safe` 的连接池、专用连接与重试都在执行模型中，HAProxy 自己的跨客户端配对已证。余下：与静态文件源站的联合执行（DELTA-O94-B）、超时（COV-18）、HTTP/2 客户端（COV-32）、异常生命周期（COV-44）、边收边发的响应（DELTA-O97，P0） | `implementations/models/haproxy/`、[`delta-d3-a.md`](delta-d3-a.md) |
-| HAProxy 与 nginx 静态文件源站的联合执行 DELTA-D3-B | 评审 A−（2027-01-02），F01、F02 已整改，DELTA-O94 关闭。同一次联合执行、多客户端共享上游连接的实例、源站的完整生命周期、`keepalive_timeout` 参数化与 65 秒实例、SD 2.3 事实清单。余下：DELTA-O96、DELTA-O97，然后是 D3-FINAL；响应归属的安全结论归 SK | `implementations/models/joint/HapFile*.v`、`implementations/models/nginx/NgxServer*.v`、[`delta-d3-b.md`](delta-d3-b.md) |
+| HAProxy 与 nginx 静态文件源站的联合执行 DELTA-D3-B | 评审 A−（2027-01-02），F01、F02 已整改，DELTA-O94 关闭。同一次联合执行、多客户端共享上游连接的实例、源站的完整生命周期、`keepalive_timeout` 参数化与 65 秒实例、SD 2.3 事实清单。余下：DELTA-O97，然后是 D3-FINAL；响应归属的安全结论归 SK | `implementations/models/joint/HapFile*.v`、`implementations/models/nginx/NgxServer*.v`、[`delta-d3-b.md`](delta-d3-b.md) |
+| 响应的生成与写出 DELTA-O96 | 评审 A−（2027-01-02），F01 已整改，源站角色的建模义务关闭。两个独立的源站角色与 HAProxy 和静态文件源站的联合执行，都允许响应分段交出并与写出交错。余下由 DELTA-O101（P0）承接：`return 200` 的新角色接入 nginx 与 nginx 的联合执行；完成以前 `BL-NGX-NGX/1` 的 P0 建模不能宣布完成 | `implementations/models/nginx/NgxHand*.v`、`NgxReturn.v`、[`delta-o96.md`](delta-o96.md) |
 
 <!-- entry limitations-scope 3506 -->
 | 客户端、nginx、nginx 没有失步（IV-XV） | 只在函数模型上成立，执行域与 DELTA-II-B 相同。已删除两个连接总字节数前提。旧执行域包含于新执行域，尚未证明该包含关系为严格包含。只有一个客户端、一条客户端连接（IV-O601；多个客户端见 IV-XXII）。客户端按严格文法发请求，发送任意字节的客户端不在内（DELTA-O61）；代理到源站一侧已由 DELTA-III-D 去掉这个要求。代理与源站都没有正文计数的条件；响应正文的长度小于 $2^{63}$ 是源站角色自己的规则（DELTA-O13-D，见 [`delta-ii-a.md`](delta-ii-a.md#delta-o13)）。不含分块、以关闭定界的响应、拒绝之后的错误响应（另见 IV-XVII 与 IV-XIX）与 HTTP/0.9 形式的请求。响应的来源是模型在写出时记下的，它与 C 程序实际生成过程的对应是前提（IV-O606，见 [`iv-xvi.md`](iv-xvi.md)）；以冻结的 SD 2.0 为基线。101 与隧道在模型之外，所以两个 nginx “没有离开 HTTP”是模型范围。清单见 [`iv-xv.md`](iv-xv.md) 第七节 |
@@ -132,23 +134,24 @@
 | 任意外部输入的整链语义（DELTA-D2-A） | nginx 函数模型，默认的请求缓冲，源站是最小角色。只有执行模型与事实，没有“无失步”的结论（DELTA-O70）。任意客户端不能直接代入 HF-X 的客户端执行，SD 2.2 接口用另一种客户端连接承载（[DELTA-O72-A](delta-o72-a.md)）。`what_meant` 的 `Fact` 只是区间一致；`used_for` 只返回第一条使用记录，全部使用关系是 `OuterClient.uses`。代理看到客户端关闭没有单独的记录。从源站对回字节以分块内容短于 $2^{63}$ 字节为条件（DELTA-O41）。机制前提 `PoolView.Alone`。见 [`delta-d2-a.md`](delta-d2-a.md) |
 | 任意发送客户端的接口（DELTA-O72-A） | 只说明 SD 2.2 接口能够表达，没有证明任何执行满足 `Registers22`（DELTA-O72-B）。请求边界不适用不等于安全。读出的是一个时刻的连接，时刻之间的先后没有陈述。客户端自己数错消息并因此错误使用响应，也是归属违反；起点不对齐本身不是（DELTA-O80 的裁决）。见 [`delta-o72-a.md`](delta-o72-a.md) |
 | 后续上游连接、多次尝试与重试（DELTA-D2-B） | nginx 函数模型，单个源站地址，重试指令取默认值，源站是最小角色。只有执行模型与事实，没有“无失步”的结论（DELTA-O73、O70）。重试规则是源码的人工转写。这个模型的状态不记录失败的具体原因，并有两处已知的过近似：`POST` 等方法已开始写出但没有写成一个字节时，以及客户端连接已出错时，仍允许重试；因此它的执行的存在性不能直接证明程序执行可达。D2-C2-A 的一层消除了这两处（DELTA-O77，当前模型内关闭）。源站提前响应、不读完正文与挂起见下一行。“至多被源站读完一次”限于 `POST`、`LOCK`、`PATCH`，以 `Sendable` 为前提。多个地址或其他重试指令不适用。机制前提 `PoolView.Alone`。见 [`delta-d2-b.md`](delta-d2-b.md) |
-| 源站处理与请求生命周期（DELTA-D2-C1） | nginx 函数模型，源站是 `return 200` 或静态文件配置，单个源站地址。只有执行模型与事实，没有“无失步”的结论（DELTA-O73、O70）。处理程序不使用正文内容、没有异步挂起，依据是源码的人工阅读；Node.js、Tomcat 与其他应用不适用（DELTA-O83、O48）。模型没有时钟，源码中丢弃正文的时限没有表达，所以“可以停任意多步”不能直接搬到程序上。静态文件怎样决定响应见 DELTA-O84 一行，两个源站角色的结论不能互相替代。当前模型尚未覆盖所有响应生成与部分写出之间的交互。相关定理仅适用于已建模执行，不能据此断言真实程序的所有可达响应历史均满足相同性质；两种源站配置都是如此。源站产生响应时请求已开始到达，不能代替 SD 2.2 的 `Soon_at` 判断。对应尝试的定理以 `Sendable` 为前提。机制前提 `PoolView.Alone`。见 [`delta-d2-c1.md`](delta-d2-c1.md) |
-| 上游响应的事务对应（DELTA-O73-A） | nginx 函数模型，nginx 源站，单个源站地址。只说响应的位置与归属，不是无失步的结论（DELTA-O73-B），也不说客户端怎样切分收到的字节（DELTA-O72-B）。前提是已发出的请求中分块到达的正文短于 $2^{63}$ 字节（DELTA-O41），以及机制前提 `PoolView.Alone`。限于已建模执行：响应生成与部分写出之间的交互没有完全覆盖（DELTA-O96），不能据此断言真实程序的所有响应历史都有同样的对应。见 [`delta-o73-a.md`](delta-o73-a.md) |
+| 源站处理与请求生命周期（DELTA-D2-C1） | nginx 函数模型，源站是 `return 200` 或静态文件配置，单个源站地址。只有执行模型与事实，没有“无失步”的结论（DELTA-O73、O70）。处理程序不使用正文内容、没有异步挂起，依据是源码的人工阅读；Node.js、Tomcat 与其他应用不适用（DELTA-O83、O48）。模型没有时钟，源码中丢弃正文的时限没有表达，所以“可以停任意多步”不能直接搬到程序上。静态文件怎样决定响应见 DELTA-O84 一行，两个源站角色的结论不能互相替代。当前模型尚未覆盖所有响应生成与部分写出之间的交互。相关定理仅适用于已建模执行，不能据此断言真实程序的所有可达响应历史均满足相同性质；两种源站配置都是如此，接入新的源站角色归 DELTA-O101。源站产生响应时请求已开始到达，不能代替 SD 2.2 的 `Soon_at` 判断。对应尝试的定理以 `Sendable` 为前提。机制前提 `PoolView.Alone`。见 [`delta-d2-c1.md`](delta-d2-c1.md) |
+| 上游响应的事务对应（DELTA-O73-A） | nginx 函数模型，nginx 源站，单个源站地址。只说响应的位置与归属，不是无失步的结论（DELTA-O73-B），也不说客户端怎样切分收到的字节（DELTA-O72-B）。前提是已发出的请求中分块到达的正文短于 $2^{63}$ 字节（DELTA-O41），以及机制前提 `PoolView.Alone`。限于已建模执行：响应生成与部分写出之间的交互没有完全覆盖（DELTA-O101），不能据此断言真实程序的所有响应历史都有同样的对应。见 [`delta-o73-a.md`](delta-o73-a.md) |
 | 传输、重试与关闭（DELTA-D2-C2-A） | nginx 函数模型，单个源站地址，重试、客户端离开与计时器的指令取默认值。只有执行模型与事实，没有“无失步”的结论（DELTA-O73、O70）。重试判断、察觉客户端离开和计时器的设置位置是源码的人工转写。没有时钟：计时器设置以后随时可以触发，不能排除只因时长才不可能的次序（DELTA-O90）。路径失败包含拒绝连接与传输超时，不再细分；记录的失败原因只满足模型规定的条件：超时只要求计时器已设置，头部无效只要求有没用过的字节、没有证明它们确实无效，nginx 自己的问题没有条件。旧执行中只证明一类在新的一层中存在（`TcpLift.lift`、`TcpWhen.lift_at`）。D2-B 与 D2-C1 的实例属于这一类，但其中失败的原因只能是路径失败，不代表源站关闭缓存连接的情形（[DELTA-O91](delta-o91.md)）；其余旧实例没有核对，引用时须注明属于旧模型（DELTA-O92）。机制前提 `PoolView.Alone`。见 [`delta-d2-c2-a.md`](delta-d2-c2-a.md) |
-| 异常生命周期与计时器（DELTA-D2-C2-B、DELTA-O90） | nginx 函数模型，单个源站地址，指令取默认值，重载前后配置相同。只有执行模型与事实，没有“无失步”的结论（DELTA-O73、O70）。退出规则、分配失败的去向、计时器的默认值与处理次序是源码的人工转写。模型不要求 nginx 先读取已到达的内容再处理超时，也没有证明到期的计时器最终会处理、退出或释放最终会完成。旧执行中的原始超时原因与时间次序没有普遍证明在默认时长下可达。当前模型尚未覆盖所有响应生成与部分写出之间的交互。相关定理仅适用于已建模执行，不能据此断言真实程序的所有可达响应历史均满足相同性质。这项限制适用于 `return 200` 与静态文件两个源站角色。时间与次数上限见下一行。HAProxy 的重载、退出与分配失败没有建模（COV-44）。见 [`delta-d2-c2-b.md`](delta-d2-c2-b.md) |
+| 异常生命周期与计时器（DELTA-D2-C2-B、DELTA-O90） | nginx 函数模型，单个源站地址，指令取默认值，重载前后配置相同。只有执行模型与事实，没有“无失步”的结论（DELTA-O73、O70）。退出规则、分配失败的去向、计时器的默认值与处理次序是源码的人工转写。模型不要求 nginx 先读取已到达的内容再处理超时，也没有证明到期的计时器最终会处理、退出或释放最终会完成。旧执行中的原始超时原因与时间次序没有普遍证明在默认时长下可达。当前模型尚未覆盖所有响应生成与部分写出之间的交互。相关定理仅适用于已建模执行，不能据此断言真实程序的所有可达响应历史均满足相同性质。这项限制由 DELTA-O101 处理。时间与次数上限见下一行。HAProxy 的重载、退出与分配失败没有建模（COV-44）。见 [`delta-d2-c2-b.md`](delta-d2-c2-b.md) |
 | 连接的时间与次数上限（DELTA-O93） | nginx 函数模型，范围同上一行，默认配置或只改变这些数值的配置。只有执行模型与事实，没有“无失步”的结论（DELTA-O73、O70）。规则是源码的人工转写。客户端连接的年龄与次数只在选择 `location` 时检查，写在 `server` 一级的 `return` 不经过它，不在范围内。年龄不是连接寿命的上限。响应完成以前丢弃正文没有总时间上限。延迟关闭假设系统时间与单调时钟同步前进。`worker_connections` 没有表达。可达实例中次数上限取 1，没有构造在 1000 次或 1 小时处到达上限的执行；没有证明当前请求最终完成或连接最终关闭。缓存满时关闭哪一条、取用时选哪一条由下一行规定。旧执行的迁移定理要求建立过的上游连接总数不超过缓存容量，这是充分条件，不是部署的限制。见 [`delta-o93.md`](delta-o93.md) |
 | 缓存连接的淘汰与选择（DELTA-O95） | nginx 函数模型，范围同上一行，只有单个源站地址与单个 `location`；有多个地址时取用的不一定是头部。只有执行模型与事实，没有“无失步”的结论（DELTA-O73、O70）。规则是源码的人工转写。淘汰与放入是两步，源码中是一次调用。没有证明空闲连接最终关闭，也没有证明归还最终完成。有空闲连接却另外新建的旧执行不再是可达实例。HAProxy 的空闲连接管理没有建模。见 [`delta-o95.md`](delta-o95.md) |
 | 其余旧实例在最新模型中的核对（DELTA-O92） | nginx 函数模型，范围同上一行。除 `OldEnd.end_by_timer` 外，新执行都在时刻 0：只说明规则、上限与缓存次序不排除这些次序，不说明步骤之间可以经过多久，关闭的原因只记为“其他”。客户端 0 的连接在归还上游连接以后关闭，在给定的计时器顺序下可以排除保持连接超时；连接资源不足只是候选原因，没有建模，也没有证明可达。`TryTwo.retry_beside`、`ServeTwo.serve_beside` 与 `TcpTwo`、`LifeTwo`、`CapTwo` 的实例没有迁移到最新模型，作为最新模型中的存在性证据引用以前须先补齐迁移证明。不是全部旧执行都能进入（`OldOne.one_kept` 的前提，其中至多一条上游连接）。程序中的可达性没有机器检查的证明 |
-| nginx 默认配置语义的覆盖审查（DELTA-D2-FINAL） | 行为清单由人工阅读得到，没有机器检查它完整。两个 nginx 源站角色都没有覆盖所有响应生成与部分写出之间的交互（DELTA-O96），相关定理仅适用于已建模执行。“扩大执行集合不削弱全称结论”以实际执行都有对应的模型执行为前提，这一前提没有整体成立（DELTA-O96、IV-O606）。模型有十五项比程序宽：模型内的存在性可以直接引用，说到实现可达或基线 NO 以前须逐项核对。系统时间被调整的执行不在含时间上限的两层中，全称结论宜在更宽的一层证明。见 [`delta-d2-final.md`](delta-d2-final.md) |
+| nginx 默认配置语义的覆盖审查（DELTA-D2-FINAL） | 行为清单由人工阅读得到，没有机器检查它完整。审查时两个 nginx 源站角色都没有覆盖所有响应生成与部分写出之间的交互；DELTA-O96 补上了独立角色与 HAProxy 的联合执行，nginx 与 nginx 的联合执行仍然如此（DELTA-O101），相关定理仅适用于已建模执行。“扩大执行集合不削弱全称结论”以实际执行都有对应的模型执行为前提，这一前提没有整体成立（DELTA-O101、IV-O606）。模型有十六项比程序宽：模型内的存在性可以直接引用，说到实现可达或基线 NO 以前须逐项核对。系统时间被调整的执行不在含时间上限的两层中，全称结论宜在更宽的一层证明。见 [`delta-d2-final.md`](delta-d2-final.md) |
 
 <!-- entry limitations-scope 3512 -->
 | 多个客户端共享上游连接的执行语义（DELTA-V） | nginx 函数模型，HTTP/1.1，不含错误页（见上一行）、分块的上游请求与升级；HAProxy 没有做。`PoolView.Alone` 与 C 程序的对应来自源码阅读。客户端按严格文法发请求。没有失步与 `Registers` 的结论限于 `PoolWide.Fit_any`：客户端连接上的消息文本说明连接保持（没有从基线推出），SD 2.1 一侧的服务器等级取 `Must`；对代理写给源站的请求没有要求。跨客户端归属的结论（`PoolApart.pool_apart`）不需要这两项，但只说归属，不说边界一致，也不给出 `Registers`。实际取材是模型的取材，不是 C 程序内存中的取材；nginx 重写的头部字段允许取自头部的任何位置；只决定读多远的字节不算取材。单客户端的嵌入是单向的，连接建立之前源站的状态不要求相同。见 [`delta-v.md`](delta-v.md) 第四至第六节 |
 
 <!-- entry limitations-scope 3512 -->
-| nginx 静态文件源站怎样决定响应（DELTA-O84） | nginx 1.31.10 与自带的 `conf/nginx.conf`，函数模型，源码的人工转写。只有源站自己的执行，没有接入联合执行（DELTA-O94），没有“无失步”的结论。与 RFC 9110 的对照以两边对标签与日期的读取一致为前提；多段、后缀范围与 `If-Range` 没有一般的对照定理。日期的解析、错误页的文字与路径对应的文件是参数。当前模型尚未覆盖所有响应生成与部分写出之间的交互。相关定理仅适用于已建模执行，不能据此断言真实程序的所有可达响应历史均满足相同性质。HTTP/0.9 不在模型内。见 [`delta-o84.md`](delta-o84.md) |
-| 静态文件源站的独立角色接口（DELTA-O94-A） | 只有源站一侧与接口，没有接入 HAProxy（O94-B，在 D3），没有“无失步”的结论。O84 的执行要进入这个角色，处理程序给出的响应与格式正确的响应必须是同一个（`NgxFileRole.Tied`）。`Service.family` 只说明多个源站执行能够共同存在，没有证明某个具体代理能够产生它们。接口假定源站的连接互不等待；传输层、定时器与工作进程退出不在其中。当前模型尚未覆盖所有响应生成与部分写出之间的交互。相关定理仅适用于已建模执行，不能据此断言真实程序的所有可达响应历史均满足相同性质。见 [`delta-o94-a.md`](delta-o94-a.md) |
+| nginx 静态文件源站怎样决定响应（DELTA-O84） | nginx 1.31.10 与自带的 `conf/nginx.conf`，函数模型，源码的人工转写。只有源站自己的执行，没有“无失步”的结论。与 RFC 9110 的对照以两边对标签与日期的读取一致为前提；多段、后缀范围与 `If-Range` 没有一般的对照定理。日期的解析、错误页的文字与路径对应的文件是参数。这些执行把响应一次给出：当前模型尚未覆盖所有响应生成与部分写出之间的交互。相关定理仅适用于已建模执行，不能据此断言真实程序的所有可达响应历史均满足相同性质；分段交出见 DELTA-O96 一行。HTTP/0.9 不在模型内。见 [`delta-o84.md`](delta-o84.md) |
+| 静态文件源站的独立角色接口（DELTA-O94-A） | 只有源站一侧与接口，没有接入 HAProxy（O94-B，在 D3），没有“无失步”的结论。O84 的执行要进入这个角色，处理程序给出的响应与格式正确的响应必须是同一个（`NgxFileRole.Tied`）。`Service.family` 只说明多个源站执行能够共同存在，没有证明某个具体代理能够产生它们。接口假定源站的连接互不等待；传输层、定时器与工作进程退出不在其中。响应分段交出见 DELTA-O96 一行，相关定理仅适用于已建模执行。见 [`delta-o94-a.md`](delta-o94-a.md) |
 | HAProxy 的独立角色与共享连接池（DELTA-D3-A） | HAProxy 3.5.0 的函数模型，默认配置，一个 `server`，客户端与上游都是 HTTP/1.1。规则是源码的人工转写，有六项近似使模型的执行多于程序的执行，所以模型中存在某个执行不能直接说明程序可达。只有执行模型与 HAProxy 自己的配对，没有“无失步”的结论，也没有与任何源站联合。不含边收边发、分块或以关闭定界的响应、超时、重载与退出。见 [`delta-d3-a.md`](delta-d3-a.md) |
-| HAProxy 与 nginx 静态文件源站的联合执行（DELTA-D3-B） | 两个函数模型的联合执行，范围是 DELTA-D3-A 与 DELTA-O84 的交集。当前模型尚未覆盖所有响应生成与部分写出之间的交互（DELTA-O96），也没有边收边发的响应（DELTA-O97）；相关定理仅适用于已建模执行。HAProxy 没有时钟，客户端一侧没有传输。请求编号取自 HAProxy 对客户端输入的解析记录。响应的归属以 `ReqAgree.Contracts`、`HapFileFacts.Texts` 与 `HapFileFacts.PairsAsMade` 为条件，最后一项是未证明的安全问题，并且只说到 HAProxy 写给客户端的响应。没有 SD 2.3 的登记实例：客户端声明的边界、正文逐字节的取材与多客户端组合接口都还缺。见 [`delta-d3-b.md`](delta-d3-b.md) |
+| HAProxy 与 nginx 静态文件源站的联合执行（DELTA-D3-B） | 两个函数模型的联合执行，范围是 DELTA-D3-A 与 DELTA-O84 的交集。没有边收边发的响应（DELTA-O97）；相关定理仅适用于已建模执行。HAProxy 没有时钟，客户端一侧没有传输。请求编号取自 HAProxy 对客户端输入的解析记录。响应的归属以 `ReqAgree.Contracts`、`HapFileFacts.Texts` 与 `HapFileFacts.PairsAsMade` 为条件，最后一项是未证明的安全问题，并且只说到 HAProxy 写给客户端的响应。没有 SD 2.3 的登记实例：客户端声明的边界、正文逐字节的取材与多客户端组合接口都还缺。见 [`delta-d3-b.md`](delta-d3-b.md) |
+| 响应的生成与写出（DELTA-O96） | 两个独立的 nginx 源站角色的函数模型，写出规则是源码的人工转写。步骤只固定响应的头部，后面各段任意，比程序宽，没有回答哪些执行在程序中可达。关于响应全文的旧结论只适用于 `planned` 执行，这个条件没有从程序推出。nginx 与 nginx 的联合执行仍使用旧的源站（DELTA-O101）：当前模型尚未覆盖所有响应生成与部分写出之间的交互。相关定理仅适用于已建模执行，不能据此断言真实程序的所有可达响应历史均满足相同性质。代理自己生成的响应仍一次给出。没有“无失步”的结论。见 [`delta-o96.md`](delta-o96.md) |
 
 <!-- entry architecture-relations 7093 -->
 | 客户端、nginx 代理与 nginx 源站的执行 → 没有 SD 2.0 失步（IV-XV） | 一般定理，域内任意历史，含未完成与中止的；函数模型 | `PairLined.no_desync_lined`、`PairSafe.pair_safe`、`WholeSafe.whole_safe`、`WholeSafe.whole_right`、`WholeSafe.whole_seen`、`WholeBound.whole_apart`、`ClientTold.octet_is`；见证 `WholeWit.whole_two` | 建立在 DELTA-II-C 的事实与 HF 的客户端之上；客户端的事实不使用 nginx 模型的常量，见 [`iv-xv.md`](iv-xv.md) |
@@ -198,6 +201,7 @@
 | 任何使用静态文件源站的系统 → 源站自己的执行（DELTA-O94-A） | 系统满足 `Service.Hosted`：投影的初态是源站的初态；每一步或者只延伸输入，或者是源站按自己的规则在一条连接上走一步，只读取已送到的部分，其他连接不变；函数模型 | `Service.host_hist`、`NgxFileRole.hosted_record`；见证 `NgxFileRoleTwo.three_at_once` | 反方向：源站的任意若干执行可以同时出现（`Service.family`），但不说明某个具体代理会这样使用它，见 [`delta-o94-a.md`](delta-o94-a.md) |
 | HAProxy 的多客户端执行（DELTA-D3-A）→ 单连接的 HAProxy（DELTA-I） | 每个程序步骤都是单连接模型在一个客户端与一条上游连接上的一步。一个客户端与一条连接只与对方往来时，两者的执行就是单连接模型的执行，不论旁边发生什么；函数模型 | `HapPoolTwo.alone_run`；见证 `HapPoolTwo.two_clients` | 反方向不成立：单连接模型允许空闲时收到过字节的连接继续使用，见 [`delta-d3-a.md`](delta-d3-a.md) |
 | HAProxy 与静态文件源站的联合执行（DELTA-D3-B）→ 各自的执行（DELTA-D3-A、DELTA-O94-A） | 从任何一边看，都是那一边单独的一个执行，两边已有的定理直接适用；函数模型 | `HapFileWorld.joint_hap`、`HapFileWorld.joint_srv`、`HapFileWorld.joint_hosts`；见证 `HapFileTwo.shared_then_closed` | 反方向没有说明：两边各自的任意执行不一定能配成一个联合执行，见 [`delta-d3-b.md`](delta-d3-b.md) |
+| 响应分段交出的源站角色（DELTA-O96）→ 响应一次给出的源站（DELTA-O84、DELTA-D2-C1） | 各段连起来就是选定的文本（`planned`）；补上还没有交出的部分以后，是旧模型的一个执行，读到与写出的字节相同；函数模型 | `NgxFileRole.planned_whole`、`NgxReturn.planned_return`；见证 `NgxHandTwo.files_take_turns`、`NgxHandTwo.return_takes_turns` | 反方向：旧模型的每个执行都在新角色中（`NgxFileRole.whole_is_role`、`NgxReturn.return_planned`），见 [`delta-o96.md`](delta-o96.md) |
 
 <!-- entry guide-concepts 6026 -->
 | 各自数出的归属 | [`iv-xv.md`](iv-xv.md) | 客户端只用自己的计数决定响应属于哪个请求，代理用自己的记录。两者相同是定理，不能由一方继承另一方的结果 |
@@ -256,6 +260,7 @@
 - [`delta-o94-a.md`](delta-o94-a.md)：怎样把静态文件源站作为独立组件放进一个系统。先读第二节的接口与第六节的限制。代码先读 `Service.v` 的 `svc_step` 与 `Hosted`，再读 `NgxFileRole.v` 的 `why` 与 `tells`。
 - [`delta-d3-a.md`](delta-d3-a.md)：HAProxy 怎样在多个客户端之间共用上游连接。先读第三节的规则与第七节的限制。代码先读 `HapPool.v` 的 `turn` 与 `mstep`，再读 `HapPoolLine.v` 末尾的定理与 `HapPoolFacts.v` 的 `m_says`。
 - [`delta-d3-b.md`](delta-d3-b.md)：两个程序怎样放进同一个执行，以及源站的请求怎样对回客户端。先读第二节的七项回答与第六节的 SD 2.3 清单。代码先读 `HapFileWorld.v` 的 `Hap_law` 与 `Srv_law`，再读 `HapFileFacts.v` 的文件头与 `HapFileTwo.v` 的 `Shared`。
+- [`delta-o96.md`](delta-o96.md)：源站选定、交出与写出一个响应怎样分开。先读第一节与第三节。代码先读 `NgxHand.v` 的 `handed` 与 `planned`，再读 `NgxReturn.v` 的定理陈述。
 
 <!-- entry theorems-lines 3629 -->
 
@@ -604,8 +609,8 @@
 | `Service.host_hist`、`Service.hosted_runs` | 系统的每个执行在源站一侧都是源站自己的执行，每条连接上读取不超过送到 | `Service.Hosted`；第二项另需 `Fit_origin` |
 | `Service.family`、`Service.still_can` | 任意若干条连接上的执行可以同时出现；一条连接上能走的一步不因别的连接而失去 | 第一项：`Service.Fed`，初始状态唯一；第二项：`Fit_origin` |
 | `Service.joint_hosts`、`NgxFileRole.beside_any`、`ServeHost.any_hosts` | 单连接组合（任意代理）与已有的多客户端联合执行都满足接口 | 后者的源站是 `NgxChunk.nginx_body` |
-| `NgxFileRole.role_file`、`NgxFileRole.role_all`、`NgxFileRole.no_page_old` | 与 O84、D2-C1 的执行规则的关系 | 第二项：`NgxFileRole.Tied`；第三项：没有先选定的错误页 |
-| `NgxFileRole.record_right`、`NgxFileRole.made_why`、`NgxFileRole.one_answer` | 来由为 `ByReply`、`ByBody`、`ByPage` 的响应对应编号相同的请求；一个请求最多一个最终响应 | 角色的任意执行 |
+| `NgxFileRole.whole_file`、`NgxFileRole.whole_all`、`NgxFileRole.no_page_old` | 响应一次给出时，与 O84、D2-C1 的执行规则的关系 | 第二项：`NgxFileRole.Tied`；第三项：没有先选定的错误页 |
+| `NgxFileRole.record_right`、`NgxFileRole.made_why`、`NgxFileRole.one_answer` | 来由为 `ByReply`、`ByBody`、`ByPage` 的响应对应编号相同的请求，以选定的头部开始；一个请求最多一个最终响应 | 角色的任意执行 |
 | `NgxFileRole.reads_up`、`NgxFileRole.answers_apart`、`NgxFileRole.wire_front` | 读取位置只增不减，最终响应不改变它；响应文本在字节中的位置 | 同上 |
 | `NgxFileRole.hosted_tells`、`NgxFileRole.done_stays`、`NgxFileRole.silent_stays` | 事实一直成立；`Done` 以后没有新的响应；`Silent` 以后不再写出 | 满足接口的任意系统 |
 | `NgxFileRoleTwo.three_at_once`、`NgxFileRoleTwo.page_made` | 三条连接同时得到 412、206 与中断的 200；先选定错误页的 405 | 模型的具体执行 |
@@ -626,7 +631,7 @@
 
 ## HAProxy 与 nginx 静态文件源站的联合执行 DELTA-D3-B
 
-见 [`delta-d3-b.md`](delta-d3-b.md)。执行模型 `HapFileWorld.jhist`；HAProxy 3.5.0 默认配置与 nginx 1.31.10 静态文件源站的函数模型；客户端可以写出任意字节；限于已建模的执行（DELTA-O96、O97）。没有无失步的结论。
+见 [`delta-d3-b.md`](delta-d3-b.md)。执行模型 `HapFileWorld.jhist`；HAProxy 3.5.0 默认配置与 nginx 1.31.10 静态文件源站的函数模型；客户端可以写出任意字节；限于已建模的执行（DELTA-O97）。没有无失步的结论。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -638,6 +643,20 @@
 | `HapFileFacts.ended_told`、`HapFileFacts.ended_why`、`HapFileFacts.idle_end` | 因对端关闭而离开连接池时，nginx 的结束已到达；来自空闲计时器时，至少已过 `keepalive_timeout` | 任意执行 |
 | `NgxServerFacts.line_fits`、`NgxServerFacts.keep_closes`、`NgxServerFacts.count_cap`、`NgxServerFacts.old_one_more`、`NgxServerFacts.throws_end`、`NgxServerFacts.quit_none` | 源站的传输、计时器、次数、年龄、延迟关闭与 worker 退出 | 任意对端 |
 | `HapFileTwo.shared_then_closed` | 两个客户端先后使用连接 0，双方记录一致，65 秒后由 nginx 关闭并离开连接池 | 模型的具体执行；65 秒，其余为默认值 |
+
+## 响应的生成与写出 DELTA-O96
+
+见 [`delta-o96.md`](delta-o96.md)。nginx 1.31.10 两个源站角色的函数模型。没有无失步的结论。nginx 与 nginx 的联合执行不使用这些角色（DELTA-O101）。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `NgxReturn.return_fits`、`NgxReturn.returns_there`、`NgxReturn.returns_back` | `return 200` 的角色满足 O94-A 的接口；响应一次给出时就是 D2-C1 的执行 | 任意执行 |
+| `NgxFileRole.role_text`、`NgxReturn.return_text` | 写出的是已交出字节的开头部分 | 同上 |
+| `NgxFileRole.role_discards` | 静态文件角色不把正文交给处理程序 | 同上 |
+| `NgxReturn.return_record`、`NgxReturn.return_once`、`NgxReturn.return_up`、`NgxReturn.return_discards`、`NgxReturn.return_still` | 响应以选定的头部开始；一个请求最多一个最终响应；读取位置只增不减；正文不交给处理程序；写出失败以后不再写出 | 同上 |
+| `NgxHand.planned_old`、`NgxFileRole.planned_whole`、`NgxReturn.planned_return` | 补上还没有交出的部分以后，是旧模型的一个执行，读到与写出的字节相同 | `NgxHand.planned` |
+| `NgxFileRole.whole_is_role`、`NgxFileRole.whole_planned`、`NgxReturn.return_planned` | 旧模型的每个执行都在新角色中 | 响应一次给出 |
+| `NgxHandTwo.files_take_turns`、`NgxHandTwo.return_takes_turns` | 头部先交出并写完，此时没有字节等待而响应未完成；随后交出并写出正文 | 模型的具体执行 |
 
 ## 传输、重试与关闭 DELTA-D2-C2-A
 
