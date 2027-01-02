@@ -284,7 +284,7 @@ IV 的组合执行是 `HccEarly.egrun`。`JointCorr.JR` 是两边状态的对应
 | DELTA-O4 | HAProxy 的响应随到随转发、分块与以关闭定界的响应、多条上游连接、重试 |
 | DELTA-O5 | 204、304 已由 [`delta-iii-a.md`](delta-iii-a.md#delta49) 覆盖。余下：nginx 源站的分块与以关闭定界的响应；`Content-Length` 的 `off_t` 范围已写进源站角色（DELTA-O13-D） |
 | DELTA-O6 | nginx 代理：没有状态行的回答、101 与隧道、多个上游服务器、缓存与子请求（分块的请求正文已由 [`delta-iii-c.md`](delta-iii-c.md) 加入） |
-| DELTA-O7 | nginx 代理：空闲连接的事件处理没有时间次序，模型比程序宽（NP11）。接 nginx 源站时不影响结论：空闲连接上不会有多余的字节（[`delta-ii-b.md`](delta-ii-b.md#delta26)） |
+| DELTA-O7 | nginx 代理：空闲连接的事件处理没有时间次序，模型比程序宽（NP11）。接 nginx 源站时不影响结论：空闲连接上不会有多余的字节（[`delta-ii-b.md`](delta-ii-b.md#delta26)）。多客户端联合执行中，到达、察觉与关闭原因已由 [`delta-d2-c2-a.md`](delta-d2-c2-a.md)、[`delta-o95.md`](delta-o95.md) 区分，余下的更宽之处见 [`delta-d2-final.md`](delta-d2-final.md#wider) |
 | DELTA-O8 | nginx 代理写给客户端的字段集合与次序留作开放（`NgxProxy.relayed`），只固定了定界字段与 `Connection` |
 | DELTA-O9 | 端口只有一条上游连接：`NgxProxy.up_covers` 规定其余连接上没有字节到达。这是组合的条件 |
 | DELTA-O10 | 已由 [`delta-ii-a.md`](delta-ii-a.md) 关闭：本阶段只有一般定理 `RoleRun.nginx_nginx`，完整的通信见证是后来的 `PairRun.exchange` |
