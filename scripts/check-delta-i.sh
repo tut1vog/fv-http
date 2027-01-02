@@ -2,7 +2,7 @@
 # DELTA-I (docs/delta-i.md), DELTA-II-A (docs/delta-ii-a.md), DELTA-II-B
 # (docs/delta-ii-b.md), DELTA-II-C (docs/delta-ii-c.md), DELTA-III-A
 # (docs/delta-iii-a.md), DELTA-III-B (docs/delta-iii-b.md), DELTA-III-C
-# (docs/delta-iii-c.md), DELTA-III-D (docs/delta-iii-d.md) and, for HAProxy with many clients and a pool, DELTA-D3-A (docs/delta-d3-a.md) and, with the file server of nginx in one execution, DELTA-D3-B (docs/delta-d3-b.md): the independent role models in implementations/models/, libraries DMCommon, DMNginx, DMNgxProxy, DMHaproxy
+# (docs/delta-iii-c.md), DELTA-III-D (docs/delta-iii-d.md) and, for HAProxy with many clients and a pool, DELTA-D3-A (docs/delta-d3-a.md) and, with the file server of nginx in one execution, DELTA-D3-B (docs/delta-d3-b.md) and, with responses that HAProxy sends on while they arrive, DELTA-O97 (docs/delta-o97.md): the independent role models in implementations/models/, libraries DMCommon, DMNginx, DMNgxProxy, DMHaproxy
 # and DMJoint; DMSource (docs/delta-iv-b1.md), which loads nothing of the project, only Stdlib;
 # and DMAttr (docs/delta-iv-b2.md), which puts DMSource in the terms of SD 2.1 and loads no implementation:
 # - nothing outside the directory loads them but the proof about a pair
@@ -20,7 +20,7 @@
 #   not empty;
 # - the theorems between nginx and nginx (DELTA-II-A, II-B, II-C, III-A, III-B, III-C, III-C2, III-D) use no
 #   constant of a file with a security definition;
-# - neither do those between HAProxy and the file server (DELTA-D3-B), which are
+# - neither do those between HAProxy and the file server (DELTA-D3-B, DELTA-O97), which are
 #   seen to use both;
 # - of the files here only joint/BodySD.v, joint/PairSD.v and the witness of the
 #   latter name SD 2.0, and no other file but the witness joint/MixedRun.v loads
@@ -117,11 +117,14 @@ ask Origin nginx NgxContent.received_split NgxChunk.nginx_body NgxChunk.body_gro
   NgxServerFacts.throws_since NgxServerFacts.throws_end NgxServerFacts.quit_none NgxServerFacts.dead_still NgxServerTwo.first_one NgxServerTwo.next_one NgxServerTwo.inner_run NgxServerTwo.idle_timer
 ask NgxProxy nginx-proxy NgxProxyChunk.nginx_proxy_body NgxProxyChunk.old_is_body NgxProxyChunk.pbody_good NgxProxyChunk.sent_content NgxProxyChunk.sent_read NgxProxyChunk.unread_unsent NgxProxyWide.wide_good NgxProxyWide.wide_source NgxProxyWide.local_source NgxProxyWide.refusal_local NgxProxyWide.refused_tail NgxProxyVersions.proxy_refuses NgxProxyVersions.proxy_nine NgxProxyVersions.proxy_ten NgxProxyVersions.proxy_ten_kept NgxProxy.nginx_proxy NgxProxyFacts.px_grows NgxProxyFacts.px_wire NgxProxyFacts.px_request NgxProxyFacts.px_paired NgxProxyLife.request_conserved NgxProxyLife.attempt_conserved NgxProxyLife.source_whole NgxProxyLife.answered_once NgxProxyNormal.proxy_normal NgxProxyOctets.octet_class NgxProxyOctets.read_once NgxProxyOctets.read_stays NgxProxyOctets.dropped_stays NgxProxyOctets.left_next NgxProxyOctets.grown NgxProxyOctets.drop_only NgxProxyOctets.leave_drops NgxProxyOctets.px_reach
 ask Haproxy haproxy HapProxy.haproxy HapFacts.hap_grows HapFacts.hap_paired HapPool.hist_run HapPoolLine.line_all HapPoolLine.pool_all HapPoolLine.first_new HapPoolLine.bound_to \
-  HapPoolFacts.pool_paired HapPoolFacts.m_grows HapPoolFacts.m_paired HapPoolFacts.one_maker HapPoolFacts.port_adds HapPoolFacts.port_fit HapOwner.lined_all HapOwner.owner_of HapOwner.owner_one HapOwner.owner_stays
-ask HaproxyRun haproxy HapNormal.hap_normal HapPoolTwo.alone_run HapPoolTwo.two_clients
+  HapPoolFacts.pool_paired HapPoolFacts.m_grows HapPoolFacts.m_paired HapPoolFacts.one_maker HapPoolFacts.port_adds HapPoolFacts.port_fit HapOwner.lined_all HapOwner.owner_of HapOwner.owner_one HapOwner.owner_stays \
+  HapPart.full_at HapPart.opens_whole HapPart.reads_opens HapFlow.flow_hist_run HapFlow.pool_sees HapFlow.pool_under HapFlow.pool_in HapFlowFacts.flow_step HapFlowFacts.flow_ok HapFlowSays.all_tiled HapFlowSays.all_relayed HapFlowSays.in_order HapFlowSays.read_in_order HapFlowSays.end_silent \
+  HapFlowSays.out_grows HapFlowSays.given_from HapFlowSays.told_from HapFlowSays.every_octet HapFlowSays.cut_down HapFlowSays.cut_up HapFlowSays.not_kept HapFlowSays.back_whole HapFlowSays.last_can HapFlowSays.end_can
+ask HaproxyRun haproxy HapNormal.hap_normal HapPoolTwo.alone_run HapPoolTwo.two_clients HapFlowTwo.part_then_whole HapFlowTwo.until_close
 ask Joint joint JointCorr.iv_there JointCorr.iv_back RoleRun.haproxy_nginx RoleRun.nginx_nginx
 ask HapFile joint HapFileWorld.joint_hap HapFileWorld.joint_srv HapFileWorld.joint_hosts HapFileWorld.fit_all HapFileFacts.got_sent HapFileFacts.read_owned HapFileFacts.owner_kept HapFileFacts.made_traced HapFileFacts.hap_says_on HapFileFacts.first_there HapFileFacts.lent_there HapFileFacts.own_pairing \
   HapFileFacts.ended_told HapFileFacts.ended_why HapFileFacts.idle_end HapFileFacts.same_number HapFileFacts.delivered HapFileTwo.shared_then_closed HapFileTwo.cdk_contracts
+ask HapFlows joint HapFlowWorld.under_step HapFlowWorld.under_hist HapFlowWorld.joint_in HapFlowWorld.under_at HapFlowWorld.flow_runs HapFlowWorld.under_fit HapFlowWorld.four_places HapFlowWorld.given_made HapFlowWorld.whole_made HapFlowServe.sent_on
 ask Pair joint WidePass.run_passed WidePass.sent_iff WidePass.wide_domain LooseRun.not_strict LooseRun.loose_run NgxWire.wire_end NgxWire.grammar_end ChunkReads.places ChunkPass.body_made ChunkPass.body_agree ChunkPass.body_kept ChunkPass.old_pair_is_body ChunkRun.chunk_exchange ChunkRun.chunk_exchange_fits ChunkRun.half_proxy \
   BodyPair.sent_no_chunk BodyPair.pair_inv BodyAgree.old_domain_body BodyAgree.both_is_body OldPair.old_hist BodyAgree.body_gave BodyAgree.body_response_agree BodyAgree.body_request_agree BodyAgree.body_settled BodyAgree.body_settled_stays BodyAgree.body_passed_on BodyAgree.body_passed_apart BodyAgree.body_own_made \
   BodyFacts.says_grows BodyFacts.fact_moment BodyFacts.lined_up BodyFacts.octet_moments BodyFacts.decided_right BodyFacts.decided_moment BodyCause.gave_cause BodyCause.passed_cause BodyCause.cause_moments BodyCause.request_fate BodyStop.shut_for_ever BodyStop.broken_never_whole BodyAll.nothing_silent BodyAll.quit_never_whole BodyAll.stop_facts BodyOctets.none_lost \
@@ -168,9 +171,10 @@ for n, other, words in (("Origin", {"HapFV", "FvHapBridge", "DMHaproxy", "DMNgxP
 _, used = read("Joint")
 if not ({m for m, _ in used} & (ngx_mods - both)) or not ({m for m, _ in used} & (hap_mods - both)):
     bad.append("joint/ is not seen to use both implementations: the check is empty")
-_, used = read("HapFile")
-if not {"NgxServer", "NgxFileRole", "HapPool", "HapProxy"} <= {m for m, _ in used}: bad.append("the joint execution of DELTA-D3-B is not seen to use both sides: the check is empty")
-bad += [f"HapFile uses {m}.{c}, of a file with a security definition" for m, c in sorted(used) if m in SEC]
+for n, what, both_ in (("HapFile", "DELTA-D3-B", {"NgxServer", "NgxFileRole", "HapPool", "HapProxy"}), ("HapFlows", "DELTA-O97", {"NgxServer", "NgxFileRole", "HapPool", "HapFlow"})):
+    _, used = read(n)
+    if not both_ <= {m for m, _ in used}: bad.append(f"the joint execution of {what} is not seen to use both sides: the check is empty")
+    bad += [f"{n} uses {m}.{c}, of a file with a security definition" for m, c in sorted(used) if m in SEC]
 _, used = read("Pair")
 if not {"NgxProxy", "NgxOrigin"} <= {m for m, _ in used}: bad.append("the agreement theorems are not seen to use both roles: the check is empty")
 bad += [f"Pair uses {m}.{c}, of a file with a security definition" for m, c in sorted(used) if m in SEC]
