@@ -281,7 +281,7 @@ IV 的组合执行是 `HccEarly.egrun`。`JointCorr.JR` 是两边状态的对应
 | DELTA-O1 | HAProxy 的桥接文件加载五个关于 nginx 解析器的理论文件。要去掉，须把几条引理移到中立的文件，会动到 IV 正在使用的模块 |
 | DELTA-O2 | `HapProxy.so_far` 为空时不区分“不在域内”与“被 HAProxy 拒绝” |
 | DELTA-O3 | HP6（原 D7）在规范上的归类：需要模型记录 HAProxy 何时读到关闭声明、那个响应是否表明不愿接收正文，以及之后写的是旧请求的余下部分还是新请求 |
-| DELTA-O4 | HAProxy 的响应随到随转发、分块与以关闭定界的响应、多条上游连接、重试 |
+| DELTA-O4 | HAProxy 的响应随到随转发、分块与以关闭定界的响应、多条上游连接、重试。后两项已由 [DELTA-D3-A](delta-d3-a.md) 建模 |
 | DELTA-O5 | 204、304 已由 [`delta-iii-a.md`](delta-iii-a.md#delta49) 覆盖。余下：nginx 源站的分块与以关闭定界的响应；`Content-Length` 的 `off_t` 范围已写进源站角色（DELTA-O13-D） |
 | DELTA-O6 | nginx 代理：没有状态行的回答、101 与隧道、多个上游服务器、缓存与子请求（分块的请求正文已由 [`delta-iii-c.md`](delta-iii-c.md) 加入） |
 | DELTA-O7 | nginx 代理：空闲连接的事件处理没有时间次序，模型比程序宽（NP11）。接 nginx 源站时不影响结论：空闲连接上不会有多余的字节（[`delta-ii-b.md`](delta-ii-b.md#delta26)） |

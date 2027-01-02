@@ -179,11 +179,11 @@ SD 2.3 自 2027-01-02 起是当前正式版本，**新的协议安全结论与�
 | SK-Q1 | `BL-HAP-TOM/1` | `ATTR-2.1` | OPEN | 同 `BL-NGX-TOM/1` 的 `TomcatSource.tomcat_right`；408 候选同上一行 | COV-18 | DELTA |
 | SK-Q2 | `BL-NGX-NGX/1` | `END-2.1` | OPEN | [DELTA-III-D](delta-iii-d.md)：单个客户端发送任意字节，**第一条**上游连接上请求边界一致（`NgxAnyClient.same_ends`）。第一条以外的连接、重试与任意字节的客户端已有共同执行与逐次尝试的历史（[DELTA-D2-B](delta-d2-b.md)），还没有边界裁决 | DELTA-O73 | DELTA |
 | SK-Q3 | `BL-NGX-NGX/1` | `XATTR-2.1` | OPEN | [DELTA-V-C](delta-v.md#v-c)：对多客户端模型 `PoolWorld.phist_w` 的每个执行，两个客户端的请求不会用到同一份上游响应的内容（`PoolApart.pool_apart`），前提只有配置的上游名字与函数模型的契约；[SK-II-B](sk-ii-b.md) 的两项逐连接条件由此已证。[DELTA-V-B](delta-v.md)（#1091、#1097）与 DELTA-V-C 另给出没有失步与完整登记，见[下文](#shared)。`phist_w` 不是全部目标执行：客户端严格，不含拒绝请求与分块的上游请求。含拒绝请求与客户端分块请求的执行已有模型与来源事实（[DELTA-D1-A](delta-d1-a.md)、[DELTA-D1-B](delta-d1-b.md)），客户端可以发送任意字节（[DELTA-D2-A](delta-d2-a.md)），同一请求的多次尝试与响应来源已可提取（[DELTA-D2-B](delta-d2-b.md)），源站的提前回答、部分读取与挂起也已区分（[DELTA-D2-C1](delta-d2-c1.md)），还没有安全结论 | DELTA-O52 | DELTA |
-| SK-Q3 | `BL-HAP-NGX/1` | `XATTR-2.1` | OPEN | 没有 HAProxy 连接池的模型。[IV-XXII](iv-xxii.md) 的一般条件可用，尚未对 HAProxy 证明 | COV-29 | DELTA |
+| SK-Q3 | `BL-HAP-NGX/1` | `XATTR-2.1` | OPEN | [DELTA-D3-A](delta-d3-a.md)（待评审）：HAProxy 已有多客户端与共享连接池的角色模型，HAProxy 自己的跨客户端配对已证（`HapPoolFacts.pool_paired`）。还没有与源站的联合执行，[IV-XXII](iv-xxii.md) 的一般条件尚未对 HAProxy 证明 | DELTA-O94 | DELTA |
 | SK-Q3 | `BL-NGX-NODE/1` | `XATTR-2.1` | OPEN | [IV-XXII](iv-xxii.md)：单条连接上的归属错误在共享时会跨客户端。它的 Node.js 实例用抽象代理，不是 nginx | DELTA-O53 | DELTA |
 | SK-Q3 | `BL-NGX-TOM/1` | `XATTR-2.1` | OPEN | 同上的一般条件；单连接证据同 SK-Q1 | DELTA-O48 | DELTA |
-| SK-Q3 | `BL-HAP-NODE/1` | `XATTR-2.1` | OPEN | 同 `BL-HAP-NGX/1` | COV-29 | DELTA |
-| SK-Q3 | `BL-HAP-TOM/1` | `XATTR-2.1` | OPEN | 同 `BL-HAP-NGX/1` | COV-29 | DELTA |
+| SK-Q3 | `BL-HAP-NODE/1` | `XATTR-2.1` | OPEN | 同 `BL-HAP-NGX/1`，只有 HAProxy 一侧的模型 | DELTA-O55 | DELTA |
+| SK-Q3 | `BL-HAP-TOM/1` | `XATTR-2.1` | OPEN | 同 `BL-HAP-NGX/1`，只有 HAProxy 一侧的模型 | DELTA-O55 | DELTA |
 | SK-Q4 | `BL-NGX-NGX/1` | `SD-2.1` | OPEN | [DELTA-IV-B4](delta-iv-b4.md)：单个严格客户端、定长正文、第一条上游连接，并且客户端连接满足 `Kept_down` 时，登记齐全且没有失步（`OneRegister.one_registers`）。多个严格客户端、不限第一条上游连接时，对客户端连接有同类前提的结论是 `PoolWide.wide_whole`（[DELTA-V-C](delta-v.md#v-c)）。SK-Q2、SK-Q3 同一基线的证据也计入本行 | DELTA-O52 | DELTA |
 | SK-Q5 | `BL-HAP-NGX/1` | `SD-2.1` | **NO** | [IV-F43](iv-xiv-d2c2.md#f43)：HAProxy 在流建立之前拒绝 `HEAD`，写出带正文的 400，客户端在头部之后结束响应，双方对响应边界看法不同（`HcWit.head_link`）。层次与依据见[下文](#q5) | 无，裁决已定 | SK |
 | SK-Q6 | `BL-H2/1` | `ATTR-2.1` | OPEN | [HS690](hs-vi-d-sum-v1.md)：两端内部的来源与使用满足列出的条件时归属正确（`TRMade2.own_fine`）。没有证明合规蕴含这些条件 | SK-Q6-O1 | SK |
@@ -340,7 +340,7 @@ SK-Q6 的原问题、判据与裁决不变，HS690 按 K3 归档。它的合规�
 | DELTA-O66-B | 所有多客户端拒绝执行满足完整的 `Registers22` 对应，以及 SD 2.2 其余各接口的一般对应。要证明的是整体的 `FSManyNine.ManyRegisters`；分别证明各客户端的 `Registers22` 不能代替它（[单向性](fs-s12.md#oneway)）。缺少它，拒绝执行没有 SD 2.2 的裁决。P1 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 依赖已解除（[FS-S12](fs-s12.md)），保留，未排期 |
 | DELTA-O67 | 源站拒绝之后，代理从不把这条连接放回连接池。目前只有实例（`RefuseTwo.refused_by_origin`），没有一般定理 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 未排期 |
 | DELTA-O68 | HTTP/0.9 形式的请求在多客户端联合执行中是否可达。**可达**，客户端须发送没有版本号的请求行（`OuterTwo.outside_beside` 的客户端 7）；它只能是一条连接上的最后一个请求（`OuterFacts.nine_last`）。严格客户端不会触发，证明仍属 DELTA-O65。见 [DELTA-D2-A](delta-d2-a.md#witness) | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 已关闭（2027-01-01，用户评审） |
-| DELTA-O69 | 接口适用性检查：不同协议版本的客户端共享上游连接时，SD 2.2 的多客户端组合是否适用。[FS-S12](fs-s12.md) 要求所有客户端使用同一版本。对 nginx 的 HTTP/1.1 基线没有直接阻碍；HAProxy 的不同协议入口共享上游连接时须核对。不要求 FS 现在扩展 | SK-Q3、SK-Q4：HAProxy 各条基线 | DELTA | 随 D3 核对 |
+| DELTA-O69 | 接口适用性检查：不同协议版本的客户端共享上游连接时，SD 2.2 的多客户端组合是否适用。[FS-S12](fs-s12.md) 要求所有客户端使用同一版本。对 nginx 的 HTTP/1.1 基线没有直接阻碍；HAProxy 的不同协议入口共享上游连接时须核对。[DELTA-D3-A](delta-d3-a.md) 的客户端全部使用 HTTP/1.1，不触及这个问题；它与 HTTP/2 客户端（COV-32）一起核对。不要求 FS 现在扩展 | SK-Q3、SK-Q4：HAProxy 各条基线 | DELTA | 随 COV-32 核对 |
 | DELTA-O70 | `ChunkWorld.phist_c` 的每个执行满足 SD 2.2 各接口的一般对应，包含分块读取规则的 `Solid`，并由此得到裁决。缺少它，含分块请求的多客户端执行没有安全结论。要证明的是整体的 `FSManyNine.ManyRegisters`（[FS-S12](fs-s12.md#oneway)）。P1 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 未排期 |
 | DELTA-O71-A | 联合执行中，代理因正文过大拒绝正在读取的分块正文（`CutLarge`，413）。**可达**：比较的是声明的块长度，内容不必到达（`OuterTwo.outside_beside` 的客户端 4），见 [DELTA-D2-A](delta-d2-a.md#o71)。P0 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 已关闭（2027-01-01，用户评审） |
 | DELTA-O71-B | 联合执行中，代理因编码开销过大拒绝正在读取的分块正文（`CutFrames`，400）。**可达**（同一执行的客户端 5）。P0 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 已关闭（2027-01-01，用户评审） |
@@ -372,7 +372,7 @@ SK-Q6 的原问题、判据与裁决不变，HS690 按 K3 归档。它的合规�
 | DELTA-O54 | HAProxy 写出的分块请求，包括尾部字段，llhttp 是否都接受 | SK-Q1、SK-Q3：`BL-HAP-NODE/1` | DELTA | 按用户裁决暂缓 |
 | DELTA-O55 | 代理与 Node.js、Tomcat 的字节级联合执行。现有定理假设双方边界一致，也没有共同历史 | SK-Q1、SK-Q3：四个 Node.js、Tomcat 基线 | DELTA | 按用户裁决暂缓 |
 | COV-18 | HAProxy 的超时响应与关闭没有步骤。首请求空闲的 408 若可达，就是归属错误的执行 | SK-Q1：`BL-HAP-NODE/1`、`BL-HAP-TOM/1` | DELTA | 未排期 |
-| COV-29 | HAProxy 没有连接池模型，不能表达不同客户端先后使用一条上游连接 | SK-Q3：三个 HAProxy 基线 | DELTA | 未排期 |
+| COV-29 | HAProxy 没有连接池模型，不能表达不同客户端先后使用一条上游连接。[DELTA-D3-A](delta-d3-a.md) 已给出：默认 `http-reuse safe` 的取用、归还、关闭、专用连接与重试，任意多个客户端（`HapPool.mstep`；实例 `HapPoolTwo.two_clients`）。规则是源码的人工转写，[近似](delta-d3-a.md#rules)使执行多于程序。没有安全结论；超时、HTTP/2 与异常生命周期仍归 COV-18、COV-32、COV-44 | SK-Q3：三个 HAProxy 基线 | DELTA | 当前模型完成，待评审（2027-01-02） |
 | COV-32 | 客户端用 HTTP/2 访问 HAProxy，以及到 HTTP/1.1 的转换，没有模型 | SK-Q1：`BL-HAP-NODE/1`、`BL-HAP-TOM/1`；SK-Q3：三个 HAProxy 基线 | DELTA | 未排期 |
 | COV-44 | 程序重载、退出与内存分配失败时的行为。它们可能在任意时刻截断请求或响应、关闭或更换连接，现有的无失步与归属证明没有说到这些执行。编号最初只为 HAProxy 接 nginx 登记，这里用于全部部署基线；nginx 一侧，**当前模型完成**（用户评审，2027-01-02；[DELTA-D2-C2-B](delta-d2-c2-b.md)，作代理与作源站都包括，没有安全结论；时间与次数上限归 DELTA-O93）；HAProxy 一侧仍为 OPEN | SK-Q1 至 SK-Q4：全部部署基线。不影响 SK-Q5 的 NO | DELTA | nginx 一侧当前模型完成；HAProxy 一侧 OPEN |
 | SK-Q7-O1 | HTTP/1.1 的消息关联规则能否推出响应为哪个请求生成（`TRMade1.Made_in_turn`）、客户端把它用于哪个请求（`TRMade1.Used_as_filed`），以及两端计数一致。推不出时，须给出可以独立核对的端点责任 | SK-Q7：`BL-H1/1` | SK | 完成（2027-01-01 评审，[SK-Q7-T4](sk-q7-t4.md)）：次序与归档已由合规推出；计数一致除 S₀ 且客户端仅达到 MUST 级外由合规推出；其余给出四项条件：两项端点接口契约、一项来源解释假设、一项生成时机策略 |
