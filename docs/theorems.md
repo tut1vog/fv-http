@@ -5652,6 +5652,10 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 完整的动态授权：`SKCacheGrant.Grant` 是三种使用理由的统一关系，`SKCacheGrant.grant_authorized` 说明它与 `SKReuse.AuthorizedReuse` 只差候选的次序。`SKCacheGrant.own_check` 与 `SKCacheGrant.read_after_write` 给出等待期间的内容与写后内容，`SKCacheGrant.no_evidence` 是限定模型中的必要性下界；写后保证只适用于客户端发起的交换。
 
 部分响应：`SKPart.one_body` 与 `SKPart.merged_whole` 是合并定理，`SKPartEx.mixed_weak`、`SKPartEx.mixed_targets` 与 `SKPartEx.guessed_length` 说明条件不能去掉。`SKPartRun.grant_answers`、`SKPartRun.fill_while_waiting` 与 `SKPartRun.pread_after_write` 把它放进缓存历史，`SKPartLink.linked_answers`、`SKPartLink.linked_fill` 与 `SKPartLink.linked_after_write` 接到三个版本的连接。`SKPartThreeEx.short_as_whole` 说明 HTTP/3 的响应必须读到流的末尾。见[适用范围](sk-q7-e3-c.md)。
+
+中断的响应：`SKCut.verdict_apart` 说明四种接收状态互不重叠，`SKCutLink.cut_own` 给出三个版本中已收到内容的归属，`SKCutLink.grant_ended` 说明 HTTP/3 的流末尾先于使用。`SKCutLink.cut_answers`、`SKCutLink.cut_fill` 与 `SKCutLink.cut_after_write` 是缓存历史中的结论，`SKPartOneEx.merged1` 是同一连接上合并两个 206 的实例，`SKCutOneEx.cut_unturned` 说明 HTTP/1.1 的归属条件不能由没有失步代替，它不是错误交付的实例。`SKPartMany.many_true` 与 `SKPartMany.cut_whole` 处理中断的多部分响应，`SKPartDate.dates_agree` 与 `SKPartDate.dated_whole` 处理日期验证器，`SKPartDateEx.other_variant` 说明日期不区分同一资源的不同表示。
+
+推送的写后保证：`SKCutLink.push_after_write`、`SKCutLink.asked_after_write` 与 `SKPartDate.making_after` 是三项充分条件，`SKPushWriteEx.no_telling` 说明在指定的观察中，连接事件、取用与时刻不足以判断。见[适用范围](sk-q7-e3-c2.md)。
 ### `theories/HSH3Why.v`
 
 `HSH3Why.answers_same_stream`、`HSH3Why.answers_request_first`、`HSH3Why.asked_by_needs_one_unit`、`HSH3Why.answers_from_any_request`、`HSH3Why.asked_by_without_done`、`HSH3Why.stray_from_any_unread`、`HSH3Why.fit_answers`、`HSH3Why.part_answers`、`HSH3Why.mix_answers_zero`、`HSH3Why.mix_answers_four`、`HSH3Why.cut_no_answer_zero`、`HSH3Why.cut_answers_four`。
