@@ -365,6 +365,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - [`delta-o84.md`](delta-o84.md)：nginx 源站怎样为文件请求选择响应。先读第三节与第五节。代码先读 `NgxFile.v` 的 `conds`、`ranges` 与 `reply`，再读 `NgxFileRun.v` 的 `fstep`，最后读 `NgxFileRfc.v` 的 `verdicts`。
 - [`delta-o94-a.md`](delta-o94-a.md)：怎样把静态文件源站作为独立组件放进一个系统。先读第二节的接口与第六节的限制。代码先读 `Service.v` 的 `svc_step` 与 `Hosted`，再读 `NgxFileRole.v` 的 `why` 与 `tells`。
 - [`delta-d3-a.md`](delta-d3-a.md)：HAProxy 怎样在多个客户端之间共用上游连接。先读第三节的规则与第七节的限制。代码先读 `HapPool.v` 的 `turn` 与 `mstep`，再读 `HapPoolLine.v` 末尾的定理与 `HapPoolFacts.v` 的 `m_says`。
+- [`delta-d3-b.md`](delta-d3-b.md)：两个程序怎样放进同一个执行，以及源站的请求怎样对回客户端。先读第二节的七项回答与第六节的 SD 2.3 清单。代码先读 `HapFileWorld.v` 的 `Hap_law` 与 `Srv_law`，再读 `HapFileFacts.v` 的文件头与 `HapFileTwo.v` 的 `Shared`。
 
 24. [`hs-iv-k-v1.md`](hs-iv-k-v1.md)：HS-IV-K 报告。第 2 节是区间里的 `Wrote` 见证，第 3 节是解析与消费偏移，**第 4 节是「存在一条运行原样记下」及其三条「要说准」**，第 6 节是解析确定性与 `SentAs` 的差距，**第 7 节是 HS-O48 的分项判定表（含 HS-O48b 的语义一致／字面相等两项）与剩余条件**，第 9 节是 OPEN。第 3 节另有消费终点的四种强度表。
 
