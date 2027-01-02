@@ -26,8 +26,8 @@
 
     So three things are told apart: octets have come ([Arrived]); they are
     read as a response or the beginning of one ([Readable]); they are put
-    down for use ([Put_]).  Each has the one before it ([put_read],
-    [put_arrived]), and the source has to be right at the third.
+    down for use ([Put_]).  What is put down can be read and has come
+    ([put_read]), and only there the source has to be right.
 
     No axiom, and no definition of SD is changed. *)
 From Stdlib Require Import List Bool Arith Lia.

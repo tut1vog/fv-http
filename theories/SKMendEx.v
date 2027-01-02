@@ -125,4 +125,15 @@ Proof.
   split; [exact Ru|]. split; [exact Ba|]. split; [exact Ck|]. split; [exact Tb|]. split; [exact mend_strong|]. split; [exact mend_ranged|]. split; [intros sec; apply mend_dated|].
   split; [now apply P|]. split; [intros ex H; apply (N0 ex); now apply P|]. split; [now apply P|]. split; [exact R|]. split; [exact Gr|]. split; [exact Bg|]. split; [exact Wh|]. apply mend_then; [lia|reflexivity].
 Qed.
+(** So [SKHistLink.all_at_once] has something to say of it, and its verdict
+    is the one seen here: the answer is one content that the resource had
+    at a moment after the request that waited, as far as [By] counts. *)
+Theorem mended_fits Sel strict obs By : Mended Sel strict obs -> Counts cc sc pl Co ver scheme tr par By ->
+  exists z ez m s, In (z, ez) (exchanges (mend_group u x0 x1 strict)) /\ m <= 17 /\ (11 <= x_sent ez -> By z -> 11 <= m) /\ mend_world m (ask_all u) = Some s /\ sh_body s = B "abcd".
+Proof.
+  intros (Ru & Ba & Ck & Tb & St & Ra & Da & _ & _ & _ & R & Gr & Bg & Wh & _) Cb.
+  destruct (all_at_once cc sc pl Co ver scheme tr clk par mend_world 2027 (fun t => t) Ru Ba Ck Tb (fun _ _ => False) rl SKReuseEx.sure no_extensions strict cap_ Sel St (Da _) (fun q t a _ S => False_ind _ (Bool.diff_false_true S)) (fun a b H => H)
+    By _ 17 17 _ _ obs _ _ On_fill Cb Ra R (Nat.le_refl _) Gr Bg) as (_ & b & _ & Hw & _ & _ & W & _).
+  destruct (W (or_introl eq_refl)) as (z & ez & m & I & L & T & s & E & Bo). exists z, ez, m, s. split; [exact I|]. split; [exact L|]. split; [exact T|]. split; [exact E|]. rewrite Bo. symmetry. now apply Hw.
+Qed.
 End Conns.
