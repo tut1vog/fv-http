@@ -354,6 +354,11 @@ SK-Q6 的原问题、判据与裁决不变，HS690 按 K3 归档。它的合规�
 | FS-S13-O1 | SD 2.3 的多客户端组合接口：`Registers23_`、`Covered` 与 `Sd23_safe` 的多客户端形式，以及单客户端时与现有版本一致。SD 2.3 的组合只有一条客户端连接，[FS-S12](fs-s12.md) 是 SD 2.2 的结论。缺少它，多客户端执行没有 SD 2.3 的正式裁决。由 [DELTA-23-A](delta-23-a.md#many) 登记，不阻塞 DELTA 的建模与事实提取 | SK-Q3、SK-Q4：全部部署基线 | FS | OPEN，按需恢复定向维护 |
 | FS-S13-O2 | HTTP/1.1 客户端使用没有读完的响应。SD 2.3 的 HTTP/1.1 连接不登记这种使用，所以登记中没有失步不能覆盖它；实例 `Fact23.part_facts23`（[DELTA-23-A](delta-23-a.md#partial)）。SD 2.1 有正式扩展 `TRPart1`，没有迁移。实例中的使用是正确的，没有发现错误的使用 | SK-Q1、SK-Q3、SK-Q4、SK-Q5：全部部署基线 | FS | OPEN，按需恢复定向维护 |
 | FS-S13-O3 | SD 2.3 的正式入口怎样引用不符合严格文法的 HTTP/1.1 连接：任意发送的客户端（`OuterSeenWit.never_strict`），以及代理写出的非严格请求（`PoolWideWit.odd_strict`）。组合结构能够接受这类连接（[DELTA-O72-A](delta-o72-a.md)），缺的是正式入口。由 [DELTA-23-A](delta-23-a.md#handed) 登记 | SK-Q2、SK-Q3、SK-Q4：全部部署基线 | FS | OPEN，按需恢复定向维护 |
+| DELTA-O98-A | 公共客户端语义之一：**客户端自己声明的请求边界与身份**。nginx 的任意客户端已有 `OuterClient.claims`；HAProxy 的联合执行只有客户端的字节与代理的解析，不能用代理的解析代替。**只建一套客户端模型，供 nginx 与 HAProxy 两组执行复用**，不分别建立。**P0**（2027-01-02，用户在 [PR 1159](https://github.com/tut1vog/fv-http/pull/1159) 的评审中裁决）；本阶段只登记，没有建模 | SK-Q3、SK-Q4：全部部署基线 | DELTA | OPEN，尚未启动 |
+| DELTA-O98-B | 公共客户端语义之二：**客户端怎样读取响应**，包括部分接收、读到中止，以及把字节用于自己的哪个请求。nginx 一侧已有 `OuterClient.uses`；HAProxy 一侧只有写给客户端的字节。与 O98-A 同属一套模型。没有读完的响应在 SD 2.3 中另缺正式登记（FS-S13-O2）。**P0**（同上）；只登记，没有建模 | SK-Q3、SK-Q4：全部部署基线 | DELTA | OPEN，尚未启动 |
+| DELTA-O99-A | 提取 `r_soon` 所需的事件次序：代理取用上游字节时，那个上游请求是否已经开始。两侧都是 `TRLinks.engine1` 时不会发生（`Fact23.never_soon`）；HAProxy 联合执行的各时刻状态里有这些次序，没有提取成事实。在 O99-A 完成以前不能用 `never_soon` 代替核对，因为 HAProxy 还没有登记到这两条连接上。由 [DELTA-23-A](delta-23-a.md#gaps) 登记（2027-01-02，用户在 [PR 1159](https://github.com/tut1vog/fv-http/pull/1159) 的评审中裁决） | SK-Q3、SK-Q4：三个 HAProxy 基线 | DELTA | OPEN，未排期 |
+| DELTA-O99-B | 提取 `r_open` 所需的解析状态：哪些响应边界尚未确定。HAProxy 联合执行两侧的解析状态里有信息，没有对应的定义。由 [DELTA-23-A](delta-23-a.md#gaps) 登记（同上） | SK-Q3、SK-Q4：三个 HAProxy 基线 | DELTA | OPEN，未排期 |
+| DELTA-O100 | `Texts` 是否对 HAProxy 的每个已建模执行成立：它是 HAProxy 写出语义的实现不变量，“源站整个请求的字节都来自同一个客户端请求”依赖它。**P1**，当前不要求专门启动证明（2027-01-02，用户在 [PR 1159](https://github.com/tut1vog/fv-http/pull/1159) 的评审中裁决） | SK-Q1、SK-Q3：三个 HAProxy 基线 | DELTA | OPEN，未排期 |
 | DELTA-O74 | 源站提前生成及写出响应：请求还没有读完时，源站已经开始回答。[基线](#baselines)允许这种行为。**P0**。**当前 nginx 处理模型完成**（用户评审）：默认配置的 nginx 源站可以这样做，源站的步骤本来就允许，[DELTA-D2-C1](delta-d2-c1.md) 补上了两种 nginx 配置的规则（`NgxServe.Serving`）、读取位置与回答的分离（`NgxServe.apart`）和联合实例（`ServeTwo.serve_beside`）。没有安全裁决 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 当前 nginx 模型完成（2027-01-01） |
 | DELTA-O75 | 源站不读取、只读取一部分、或放弃请求正文，以及这时连接的去向。**P0**。**当前 nginx 处理模型完成**（用户评审）：每个时刻都能读出读到哪里、读取结束没有（`NgxServe.reading_of`、`NgxEnds`）；部分读取后继续与永远读不完都可达（`ServeTwo.serve_beside`、`ServeTwo.may_end`）；两种 nginx 配置都不使用正文内容（`NgxServe.never_processed`），但仍读取、解析并丢弃它。见 [DELTA-D2-C1](delta-d2-c1.md#three) | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 当前 nginx 模型完成（2027-01-01） |
 | DELTA-O76 | 源站挂起、延迟处理，以及一直没有完成的执行。**P0**。**无时钟部分完成**（用户评审），定时器、超时触发及其与关闭的关系由 [DELTA-D2-C2-A](delta-d2-c2-a.md#timer) 建模，**事件层完成**（用户评审；`TcpFail.timed_note`、`TcpTwo.timer_race`），时长由 DELTA-O90 补上，时间与次数上限归 DELTA-O93。无时钟部分：源站可以停在任何位置，任意多步以后恢复或不恢复（`ServeJoint.may_wait`、`ServeJoint.may_hang`）；代理放弃尝试并关闭连接以后，源站仍独立演进（`ServeJoint.goes_on_alone`）。O74 至 O76 都区分了 nginx 最小 `return 200`、nginx 静态文件与通用应用三种源站，见 [DELTA-D2-C1](delta-d2-c1.md#rules)；通用应用归 DELTA-O83 与 O48 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 事件层完成（2027-01-01） |
@@ -638,8 +643,10 @@ flowchart LR
 | 任务 | 内容 | 优先级与次序 |
 | --- | --- | --- |
 | [DELTA-23-A](delta-23-a.md) | SD 2.3 接口适配与历史义务整理 | P0，已交付，待评审 |
-| DELTA-D3-B | HAProxy 与 nginx 静态文件源站的联合执行，含 DELTA-O94-B | P0，已提交，待评审（[PR 1159](https://github.com/tut1vog/fv-http/pull/1159)） |
-| DELTA-O96 | nginx 源站响应生成与写出的语义覆盖 | P0，D3-B 之后、D3-FINAL 之前 |
+| DELTA-D3-B | HAProxy 与 nginx 静态文件源站的联合执行，含 DELTA-O94-B | P0，评审 A−，整改后通过，尚未合入（[PR 1159](https://github.com/tut1vog/fv-http/pull/1159)） |
+| DELTA-O96 | nginx 源站响应生成与写出的语义覆盖 | P0，进入处理阶段，D3-FINAL 之前 |
+| DELTA-O97 | HAProxy 边收边发的响应，含写出正文的逐字节来源；不要求证明安全性质 | P0，正式立项，D3-FINAL 之前 |
+| DELTA-O98 | 公共客户端语义，一套模型供两种代理复用 | P0，尚未启动 |
 | DELTA-D3-FINAL | HAProxy 首批差分语义的覆盖审查 | P0 |
 | DELTA-D4 | Node.js 26.15.1 源站 | P0，尚未启动，可与 D5 并行 |
 | DELTA-D5 | Tomcat 11.0.30 源站 | P0，尚未启动，可与 D4 并行 |
@@ -675,7 +682,8 @@ flowchart LR
 | DELTA-O41、O42 | 按实现语义的准确性与事实提取的需要处理 |
 | DELTA-O83 | 纳入 D4 与 D5 |
 | DELTA-O94-B | 纳入 D3-B |
-| DELTA-O96 | P0，D3-B 之后处理 |
+| DELTA-O96 | P0，进入处理阶段 |
+| DELTA-O97 | P0，D3-FINAL 之前处理 |
 | DELTA-O69 | 纳入后续跨版本扩域 D7 |
 | SD 2.3 的多客户端接口 | 移交 FS，登记为 FS-S13-O1 |
 
