@@ -71,7 +71,8 @@ Definition e1 : out_ev := OutEv 0 true wdown Whole.
 Definition kept_or (k : life) (G : list oct_ev) : st := N None (Some uk1) [] false ur1 wdown false c0 [k] [e1] G.
 Record Kept_one (w : oworld) (k : life) (G : list oct_ev) : Prop := mkKept {
   ko_cs : m_cs (o_px w) = [first_]; ko_or : forall c, o_or w c = match c with 0 => kept_or k G | _ => s0 end; ko_lost : lost G = 0%Z;
-  ko_ev : o_ev w 0 = T2.xhead; ko_tx : q_tx (m_cl (o_px w) 0) = None; ko_ctl : s_ctl (side_o w 0) = c0; ko_fresh : forall j, j <> 0 -> Fresh w j }.
+  ko_ev : o_ev w 0 = T2.xhead; ko_tx : q_tx (m_cl (o_px w) 0) = None; ko_ctl : s_ctl (side_o w 0) = c0; ko_fresh : forall j, j <> 0 -> Fresh w j;
+  ko_who : forall c, m_who (o_px w) c = match c with 0 => [0] | _ => [] end; ko_one : exists l, s_lives (side_o w 0) = [l] /\ X.body_chunked (ReqAgree.life_obj l) = false }.
 Lemma kept_one : exists h M k G, hist h M /\ Kept_one (h M) k G.
 Proof.
   pose proof (lets_rfc cc) as Le. set (wi := OWorld (fun _ => []) m0 (fun _ => s0)).
@@ -118,7 +119,7 @@ Proof.
   cbn [X.p_n X.p_cs X.p_tx X.p_src] in G13.
   destruct (T2.go_old rfc w 0 T0 _ _ _ _ _ _ _ _ _ G13 (X.PKeep cdp zsb nw [first_] [(0, Some (0, 0))] 0 up1 0 _ eq_refl eq_refl)) as (w14 & S14 & G14); [exact Ww|exact cnw|lines; exact Gc|]. cbn [X.p_n X.p_cs X.p_tx X.p_src] in G14.
   set (nz := N None (Some ck1) [] false cr1 wdown false c0 [l1] [e1] (F1 ++ [Kept 0])).
-  destruct (T2.go_sides rfc w 0 T0 _ _ _ nz _ _ _ _ _ G14 (finish ck1 ck2 s1 m1 ck1 b1 cr1 None cr1 [] wdown [l1] [e1] F1 _ _ _ _ _ _ _ _ C1 (or_introl eq_refl) ltac:(discriminate))) as (w15 & S15 & [D1 D2 D3 D4 _ D6]); [apply cover_flat; [vm_compute; reflexivity|cbn [nz s_octs]; rewrite lost_app, L1; reflexivity]|lines; exact Gc|].
+  destruct (T2.go_sides rfc w 0 T0 _ _ _ nz _ _ _ _ _ G14 (finish ck1 ck2 s1 m1 ck1 b1 cr1 None cr1 [] wdown [l1] [e1] F1 _ _ _ _ _ _ _ _ C1 (or_introl eq_refl) ltac:(discriminate))) as (w15 & S15 & [D1 D2 D3 D4 D5 D6]); [apply cover_flat; [vm_compute; reflexivity|cbn [nz s_octs]; rewrite lost_app, L1; reflexivity]|lines; exact Gc|].
   pose proof (star_app _ _ _ _ S2 (star_app _ _ _ _ S6 (star_app _ _ _ _ S8 (star_app _ _ _ _ S9 (star_app _ _ _ _ S10 (star_app _ _ _ _ S11 (star_app _ _ _ _ S12 (star_app _ _ _ _ S13 (star_app _ _ _ _ S14 S15))))))))) as All.
   destruct (hist_on_o _ _ _ _ _ _ _ H1 All) as (h & M & H & _ & _ & Ee). exists h, M, k1, (G1 ++ [Kept 0]). split; [exact H|]. rewrite Ee. split.
   - exact D3.
@@ -128,6 +129,8 @@ Proof.
   - rewrite D2. reflexivity.
   - unfold side_o. rewrite D2. reflexivity.
   - intros j N. destruct (D6 j N) as (X1 & X2). destruct (Ofr j N) as (Y1 & Y2). split; congruence.
+  - intros c. rewrite D5. destruct c as [|[|c]]; reflexivity.
+  - exists l1. unfold side_o. rewrite D2. split; [reflexivity|]. unfold X.body_chunked, ReqAgree.life_obj. cbn [o_c l1 l_end]. rewrite (proj2 (r1_cl _ _ _ _ _ _ _ _ _ _ _ C1)). reflexivity.
 Qed.
 
 (** ** Client 1 has asked, and nginx holds connection 0 for it *)
@@ -160,7 +163,7 @@ Lemma calm_by w : (forall j, seen (o_ev w j) = EOpen) -> (forall j, k_gone (s_ct
 Proof. intros A B C D. split; [exact A| |exact D]. intros [j|c] [Q|Q]; cbn [back] in Q; [destruct (B j)|destruct (B j)|destruct (C c)|destruct (C c)]; congruence. Qed.
 Lemma held n ev up m : Side1 n ev up m -> Forall Speaks ev -> seen ev = EOpen -> exists h M k G, hist h M /\ Held (h M) ev n up k G.
 Proof.
-  intros [Cv Wn Me Sd Ct Op Rs Wi Li (o & Cu & H1 & H2 & H3 & H4 & Tx) _] Sp Se. destruct kept_one as (h0 & M0 & k & G & H0 & [K1 K2 K3 K4 K5 K6 K7]). pose proof (lets_rfc cc) as Le.
+  intros [Cv Wn Me Sd Ct Op Rs Wi Li (o & Cu & H1 & H2 & H3 & H4 & Tx) _] Sp Se. destruct kept_one as (h0 & M0 & k & G & H0 & [K1 K2 K3 K4 K5 K6 K7 _ _]). pose proof (lets_rfc cc) as Le.
   destruct (O2.add_side rfc cdp cdr hostb Le h0 M0 ev 1 n H0 (K7 1 ltac:(discriminate)) Sp Sd Cv) as (h1 & M1 & (H1' & _) & Ev1 & Cl1 & A1). set (w := h1 M1) in *.
   assert (T0 : forall j, j <> 1 -> q_tx (m_cl (o_px w) j) = None) by (intros j N; rewrite (ap_cl _ _ _ A1 j N); destruct (Nat.eq_dec j 0) as [->|N0]; [exact K5|rewrite (proj2 (K7 j N0)); reflexivity]).
   assert (G0 : T2.Stage w 1 w ev (Cl n None []) [first_] (fun c => match c with 0 => kept_or k G | _ => s0 end) (m_who (o_px w))).

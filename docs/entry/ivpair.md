@@ -41,6 +41,7 @@
 - DELTA-D2-B（后续上游连接、多次尝试与重试，支撑工作）：同一个请求的各次尝试有各自的身份、次序与结束方式（完成、失败、放弃、取消，或仍未完成：`TryBook.one_end`），各在不同的上游连接上（`TryBook.other_conn`），除最后一次以外都被 nginx 放弃（`TryBook.all_but_last`）。默认配置与单个源站地址下，重试当且仅当缓存连接以 ERROR 失败，并且请求还没有开始发送或方法不是 `POST`、`LOCK`、`PATCH`（`TryRule.default_again`）。这条规则按 nginx 1.31.10 源码人工转写；这个模型有两处已知的过近似，由 D2-C2-A 增加的一层消除（DELTA-O77）。来自上游的响应只取自没有被放弃的那次尝试（`TryFacts.source_attempt`）。源站可以在 nginx 放弃并关闭连接之后才读完那次请求，同一个 `HEAD` 因此被源站读完两次（`TryTwo.retry_beside`）；`POST`、`LOCK`、`PATCH` 至多一次（`TryFacts.once_read_once`，前提是 `Sendable`）。没有证明这些执行无失步。见 [`delta-d2-b.md`](delta-d2-b.md)。
 - DELTA-D2-C1（源站处理与请求生命周期，支撑工作）：同一联合执行中，源站读到哪里、读取结束没有、回答了没有分开表达；回答不改变读取位置（`NgxServe.apart`），读取位置只增不减（`NgxServe.reading_up`）。nginx 的 `return 200` 与静态文件两种源站配置都丢弃正文，不把它交给处理程序（`NgxServe.never_processed`；规则是 1.31.10 源码的人工转写）。源站可以停在任何位置，以后恢复或不恢复（`ServeJoint.may_wait`、`ServeJoint.may_hang`）；代理放弃尝试并关闭连接以后，源站仍能继续原来的步骤（`ServeJoint.goes_on_alone`），模型不把它迟到的回答登记为客户端响应的转发来源（`ServeJoint.late_unused`；实际取材属 DELTA-O70）。任何响应产生时，它所回答的请求都已开始到达（`ServeJoint.made_for`、`ServeJoint.never_before`，前提是 `Sendable`）。一个默认配置的实例包含提前回答、部分读取、连接复用、放弃后继续读与迟到回答（`ServeTwo.serve_beside`）。没有证明这些执行无失步。见 [`delta-d2-c1.md`](delta-d2-c1.md)。
 - DELTA-D2-C2-A（传输、重试与关闭，支撑工作）：在同一联合执行旁边记录传输与观察，程序的步骤不变（`TcpWorld.lay_under`）。每个方向上读取不超过到达，到达不超过写出（`TcpFacts.lines`）。一端关闭的那一步不改变另一端的任何状态（`TcpFacts.end_is_local`），nginx 只能在客户端的关闭到达之后才察觉它（`TcpFacts.found_later`）。重试当且仅当四项都成立：用的是缓存连接；失败原因是连接的结束；nginx 还没有察觉客户端离开；还没有调用写出，或方法不是 `POST`、`LOCK`、`PATCH`（`TcpFail.again_iff`）。旧模型多出的重试恰好被去掉（`TcpFail.retry_gate`、`TcpTwo.two_rules`）。每次尝试的结束都有记录（`TcpFail.log_book`）；记录的原因只满足模型规定的条件，不等于精确恢复了程序的具体原因；超时不引起重试（`TcpFail.timed_note`）。客户端发完请求后只关闭发送方向时，nginx 可以放弃而不回答，源站仍读完整个请求并回答（`TcpTwo.half_closed`，函数模型中的存在性见证，不是部署安全裁决）。规则是 nginx 1.31.10 源码的人工转写，没有时钟。没有证明这些执行无失步。见 [`delta-d2-c2-a.md`](delta-d2-c2-a.md)。
+- DELTA-O91（旧实例与新传输模型的对应，支撑工作）：D2-B 与 D2-C1 的两个实例在上面这一层中都存在，没有放宽任何规则（`TcpOld.retry_there`、`TcpOld.serve_there`）。对每个不少于已读取、不多于已写出的到达时刻表，都有一个状态与次序相同的执行（`TcpWhen.lift_at`）。旧结论保留，解释收紧：两个实例中失败的原因只能是路径失败，不能是源站关闭了缓存连接（`TcpWhen.must_cut`）。没有时钟，不说明这些次序在默认时长内能否实现（DELTA-O90）。见 [`delta-o91.md`](delta-o91.md)。
 
 <!-- entry results-proved 1491 -->
 - DELTA-O72-A（任意发送客户端与 SD 2.2 接口，支撑工作）：现有接口够用，不修改定义。没有文法的客户端连接满足 SD 2.2 的全部要求（`OuterConn.outer_lawful`），可以与严格客户端在同一个执行中裁决，整体失步恰好是各类来源之和（`OuterMany.mixed_is`）。去掉客户端的自述，只改变它与代理的请求边界（`OuterConn.unmark_side`）；归属未知登记为未定，不算安全也不算失步。联合执行的每个客户端在每个时刻都可以读成这样的连接（`OuterSeen.seen_run`）；有一个发送不合法、响应方向没有失步的执行（`OuterSeenWit.seen_beside`）。客户端数错消息并因此错误使用响应时，代理没有错误也有归属违反（`OuterWit.misled_wrong`）。没有证明一般执行无失步。见 [`delta-o72-a.md`](delta-o72-a.md)。
@@ -82,7 +83,8 @@
 | 任意发送客户端的接口适用性 DELTA-O72-A | 评审 A（2027-01-01），已关闭。现有 SD 2.2 接口够用，不修改定义；只有客户端与代理的请求边界需要合法发送；任意发送的客户端与严格客户端可以在同一个执行中裁决；从联合执行的每个时刻读出连接；发送不合法而响应方向没有失步的实例。DELTA-O80 已裁决：按实际使用判定违反，责任归因另行报告。余下 DELTA-O72-B | `implementations/models/attribution/`、`implementations/whole/`、[`delta-o72-a.md`](delta-o72-a.md) |
 | 后续上游连接、多次尝试与重试 DELTA-D2-B | 评审 A−，D2-B-F01 已整改（2027-01-01）。多条上游连接上的尝试、结束方式、读写历史与响应来源可从同一个执行提取；默认基线的重试规则按源码人工转写，不可达的种类已登记；DELTA-O9 的执行语义部分关闭。余下 DELTA-O73、O70，以及 P0 的 DELTA-O74 至 O76（源站提前响应、不读完正文、挂起）与 O77（重试状态的过近似，已由 D2-C2-A 在当前模型内关闭） | `implementations/pair/`、[`delta-d2-b.md`](delta-d2-b.md) |
 | 源站处理与请求生命周期 DELTA-D2-C1 | 评审 A（2027-01-01），已闭合。两种 nginx 源站配置的规则已核对；提前回答、部分读取、放弃与挂起可以从同一个执行逐时刻提取；DELTA-O74、O75 在当前 nginx 处理模型中完成，O76 的无时钟部分完成，超时转 D2-C2。DELTA-O77 由下一行关闭。余下 P0 的 DELTA-O84（静态文件源站）与后续批次的 O83，以及 P1 的 DELTA-O73、O70。nginx 默认配置的 P0 语义尚未宣布完成 | `implementations/models/nginx/`、`implementations/pair/`、[`delta-d2-c1.md`](delta-d2-c1.md) |
-| 传输、重试与关闭 DELTA-D2-C2-A | 评审 A−，D2-C2-A-F01、F02 已整改（2027-01-01）。写出、到达与读取分开，关闭、到达与察觉分开，两端互不提前影响；DELTA-O77 在当前模型内关闭，O76 事件层完成。余下均为 P0，依次为 DELTA-O91（旧实例在新的一层中的对应）、D2-C2-B（异常生命周期与 COV-44）、DELTA-O90（计时器的时长）、DELTA-O84（静态文件源站），最后是 D2-FINAL（nginx 差分语义完整性复核）。nginx 默认配置的 P0 语义尚未宣布完成 | `implementations/pair/`、[`delta-d2-c2-a.md`](delta-d2-c2-a.md) |
+| 传输、重试与关闭 DELTA-D2-C2-A | 评审 A−，D2-C2-A-F01、F02 已整改（2027-01-01）。写出、到达与读取分开，关闭、到达与察觉分开，两端互不提前影响；DELTA-O77 在当前模型内关闭，O76 事件层完成。余下均为 P0，依次为 DELTA-O91（见下一行）、D2-C2-B（异常生命周期与 COV-44）、DELTA-O90（计时器的时长）、DELTA-O84（静态文件源站），最后是 D2-FINAL（nginx 差分语义完整性复核）。nginx 默认配置的 P0 语义尚未宣布完成 | `implementations/pair/`、[`delta-d2-c2-a.md`](delta-d2-c2-a.md) |
+| 旧实例与新传输模型的对应 DELTA-O91 | 评审 A（2027-01-02），已关闭。两个旧实例都在新的一层中，旧结论保留，失败原因收紧为路径失败。其余旧实例没有逐个核对（DELTA-O92，P0，在 D2-FINAL 之前） | `implementations/pair/`、[`delta-o91.md`](delta-o91.md) |
 
 <!-- entry limitations-scope 3506 -->
 | 客户端、nginx、nginx 没有失步（IV-XV） | 只在函数模型上成立，执行域与 DELTA-II-B 相同。已删除两个连接总字节数前提。旧执行域包含于新执行域，尚未证明该包含关系为严格包含。只有一个客户端、一条客户端连接（IV-O601；多个客户端见 IV-XXII）。客户端按严格文法发请求，发送任意字节的客户端不在内（DELTA-O61）；代理到源站一侧已由 DELTA-III-D 去掉这个要求。代理与源站都没有正文计数的条件；响应正文的长度小于 $2^{63}$ 是源站角色自己的规则（DELTA-O13-D，见 [`delta-ii-a.md`](delta-ii-a.md#delta-o13)）。不含分块、以关闭定界的响应、拒绝之后的错误响应（另见 IV-XVII 与 IV-XIX）与 HTTP/0.9 形式的请求。响应的来源是模型在写出时记下的，它与 C 程序实际生成过程的对应是前提（IV-O606，见 [`iv-xvi.md`](iv-xvi.md)）；以冻结的 SD 2.0 为基线。101 与隧道在模型之外，所以两个 nginx “没有离开 HTTP”是模型范围。清单见 [`iv-xv.md`](iv-xv.md) 第七节 |
@@ -108,7 +110,7 @@
 | 任意发送客户端的接口（DELTA-O72-A） | 只说明 SD 2.2 接口能够表达，没有证明任何执行满足 `Registers22`（DELTA-O72-B）。请求边界不适用不等于安全。读出的是一个时刻的连接，时刻之间的先后没有陈述。客户端自己数错消息并因此错误使用响应，也是归属违反；起点不对齐本身不是（DELTA-O80 的裁决）。见 [`delta-o72-a.md`](delta-o72-a.md) |
 | 后续上游连接、多次尝试与重试（DELTA-D2-B） | nginx 函数模型，单个源站地址，重试指令取默认值，源站是最小角色。只有执行模型与事实，没有“无失步”的结论（DELTA-O73、O70）。重试规则是源码的人工转写。这个模型的状态不记录失败的具体原因，并有两处已知的过近似：`POST` 等方法已开始写出但没有写成一个字节时，以及客户端连接已出错时，仍允许重试；因此它的执行的存在性不能直接证明程序执行可达。D2-C2-A 的一层消除了这两处（DELTA-O77，当前模型内关闭）。源站提前响应、不读完正文与挂起见下一行。“至多被源站读完一次”限于 `POST`、`LOCK`、`PATCH`，以 `Sendable` 为前提。多个地址或其他重试指令不适用。机制前提 `PoolView.Alone`。见 [`delta-d2-b.md`](delta-d2-b.md) |
 | 源站处理与请求生命周期（DELTA-D2-C1） | nginx 函数模型，源站是 `return 200` 或静态文件配置，单个源站地址。只有执行模型与事实，没有“无失步”的结论（DELTA-O73、O70）。处理程序不使用正文内容、没有异步挂起，依据是源码的人工阅读；Node.js、Tomcat 与其他应用不适用（DELTA-O83、O48）。模型没有时钟，源码中丢弃正文的时限没有表达，所以“可以停任意多步”不能直接搬到程序上。静态文件怎样决定响应内容没有建模（DELTA-O84，P0）。源站产生响应时请求已开始到达，不能代替 SD 2.2 的 `Soon_at` 判断。对应尝试的定理以 `Sendable` 为前提。机制前提 `PoolView.Alone`。见 [`delta-d2-c1.md`](delta-d2-c1.md) |
-| 传输、重试与关闭（DELTA-D2-C2-A） | nginx 函数模型，单个源站地址，重试、客户端离开与计时器的指令取默认值。只有执行模型与事实，没有“无失步”的结论（DELTA-O73、O70）。重试判断、察觉客户端离开和计时器的设置位置是源码的人工转写。没有时钟：计时器设置以后随时可以触发，不能排除只因时长才不可能的次序（DELTA-O90）。路径失败包含拒绝连接与传输超时，不再细分；记录的失败原因只满足模型规定的条件：超时只要求计时器已设置，头部无效只要求有没用过的字节、没有证明它们确实无效，nginx 自己的问题没有条件。旧执行中只证明一类在新的一层中存在（`TcpLift.lift`），D2-B 与 D2-C1 的实例没有重新构造（DELTA-O91，P0），引用时须注明属于旧模型。机制前提 `PoolView.Alone`。见 [`delta-d2-c2-a.md`](delta-d2-c2-a.md) |
+| 传输、重试与关闭（DELTA-D2-C2-A） | nginx 函数模型，单个源站地址，重试、客户端离开与计时器的指令取默认值。只有执行模型与事实，没有“无失步”的结论（DELTA-O73、O70）。重试判断、察觉客户端离开和计时器的设置位置是源码的人工转写。没有时钟：计时器设置以后随时可以触发，不能排除只因时长才不可能的次序（DELTA-O90）。路径失败包含拒绝连接与传输超时，不再细分；记录的失败原因只满足模型规定的条件：超时只要求计时器已设置，头部无效只要求有没用过的字节、没有证明它们确实无效，nginx 自己的问题没有条件。旧执行中只证明一类在新的一层中存在（`TcpLift.lift`、`TcpWhen.lift_at`）。D2-B 与 D2-C1 的实例属于这一类，但其中失败的原因只能是路径失败，不代表源站关闭缓存连接的情形（[DELTA-O91](delta-o91.md)）；其余旧实例没有核对，引用时须注明属于旧模型（DELTA-O92）。机制前提 `PoolView.Alone`。见 [`delta-d2-c2-a.md`](delta-d2-c2-a.md) |
 
 <!-- entry limitations-scope 3512 -->
 | 多个客户端共享上游连接的执行语义（DELTA-V） | nginx 函数模型，HTTP/1.1，不含错误页（见上一行）、分块的上游请求与升级；HAProxy 没有做。`PoolView.Alone` 与 C 程序的对应来自源码阅读。客户端按严格文法发请求。没有失步与 `Registers` 的结论限于 `PoolWide.Fit_any`：客户端连接上的消息文本说明连接保持（没有从基线推出），SD 2.1 一侧的服务器等级取 `Must`；对代理写给源站的请求没有要求。跨客户端归属的结论（`PoolApart.pool_apart`）不需要这两项，但只说归属，不说边界一致，也不给出 `Registers`。实际取材是模型的取材，不是 C 程序内存中的取材；nginx 重写的头部字段允许取自头部的任何位置；只决定读多远的字节不算取材。单客户端的嵌入是单向的，连接建立之前源站的状态不要求相同。见 [`delta-v.md`](delta-v.md) 第四至第六节 |
@@ -152,7 +154,7 @@
 | 任意客户端的多客户端执行（DELTA-D2-A）→ SD 2.2 的客户端连接（DELTA-O72-A） | 每个客户端、每个时刻都能读出一条连接；请求的编号与使用归属和双方记录相同；函数模型 | `OuterSeen.seen_run`、`OuterSeen.asks_seen`、`OuterSeen.takes_seen`、`OuterSeen.vague_seen`；见证 `OuterSeenWit.seen_beside` | 只到一个时刻的客户端连接，没有证明 `Registers22`（DELTA-O72-B），见 [`delta-o72-a.md`](delta-o72-a.md) |
 | 任意客户端的多客户端执行（DELTA-D2-A）→ 每个请求的各次尝试（DELTA-D2-B） | 无前提，执行不变，只增加记录；函数模型 | `TryBook.run_trun`、`TryFacts.world_book`、`TryFacts.book_grows`；见证 `TryTwo.retry_beside` | 没有新的步骤；重试判断 `TryRule.again` 不使用模型；不接 SD，见 [`delta-d2-b.md`](delta-d2-b.md) |
 | 任意客户端的多客户端执行（DELTA-D2-A）→ 源站在每个时刻的读取与回答（DELTA-D2-C1） | 无前提，执行不变；与尝试的对应以 `Sendable` 为前提；函数模型 | `ServeJoint.one_moves`、`ServeJoint.handled`、`ServeJoint.made_for`；见证 `ServeTwo.serve_beside` | 没有新的步骤；`NgxServe.reading_of` 不使用代理与客户端；不接 SD，见 [`delta-d2-c1.md`](delta-d2-c1.md) |
-| 传输与观察的一层（DELTA-D2-C2-A）→ 任意客户端的多客户端执行（DELTA-D2-A） | 无前提，状态相同；反方向只对最后状态没有察觉过结束的执行成立；函数模型 | `TcpWorld.lay_under`、`TcpLift.lift`；见证 `TcpTwo.two_rules`、`TcpTwo.half_closed`、`TcpTwo.timer_race` | 程序没有新的步骤，只增加到达、路径失败、空的写出调用与察觉；重试判断 `TcpWorld.decide` 不使用模型的步骤；不接 SD，见 [`delta-d2-c2-a.md`](delta-d2-c2-a.md) |
+| 传输与观察的一层（DELTA-D2-C2-A）→ 任意客户端的多客户端执行（DELTA-D2-A） | 无前提，状态相同；反方向只对最后状态没有察觉过结束的执行成立；函数模型 | `TcpWorld.lay_under`、`TcpLift.lift`、`TcpWhen.lift_at`；见证 `TcpTwo.two_rules`、`TcpTwo.half_closed`、`TcpTwo.timer_race`、`TcpOld.retry_there`、`TcpOld.serve_there` | 程序没有新的步骤，只增加到达、路径失败、空的写出调用与察觉；重试判断 `TcpWorld.decide` 不使用模型的步骤；不接 SD，见 [`delta-d2-c2-a.md`](delta-d2-c2-a.md) |
 
 <!-- entry guide-concepts 6026 -->
 | 各自数出的归属 | [`iv-xv.md`](iv-xv.md) | 客户端只用自己的计数决定响应属于哪个请求，代理用自己的记录。两者相同是定理，不能由一方继承另一方的结果 |
@@ -532,3 +534,14 @@
 | `TcpTwo.two_rules` | 程序状态相同、传输或观察不同的状态，重试的裁决不同 | 模型的具体执行 |
 | `TcpTwo.half_closed` | 客户端半关闭，nginx 放弃而不回答，源站仍读完请求并回答 | 同上 |
 | `TcpTwo.timer_race` | 响应已到达而没有读取时，读取与读取计时器触发都可以是下一步 | 同上；没有时钟 |
+
+## 旧实例与新传输模型的对应 DELTA-O91
+
+见 [`delta-o91.md`](delta-o91.md)。执行模型与范围同上。没有无失步的结论。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TcpWhen.lift_at` | 旧执行在新的一层中存在，每个时刻的程序状态与次序相同，请求字节按给定的时刻表到达 | 最后状态没有察觉过结束；时刻表不少于已读取、不多于已写出、不减少 |
+| `TcpWhen.at_once`、`TcpWhen.as_read` | 写出即到达、读取时才到达，都是合法的时刻表 | 任意旧执行 |
+| `TcpWhen.must_cut` | 因连接的结束而失败的尝试，若源站至今没有结束发送，原因就是路径失败 | 新的一层中的任意执行 |
+| `TcpOld.retry_there`、`TcpOld.serve_there` | D2-B 与 D2-C1 的实例在新的一层中存在，附关键时刻的写出、读取与失败原因 | 模型的具体执行；没有时钟 |
