@@ -39,7 +39,8 @@
       answer was taken from where the registers say is DELTA-O70.
 
     That the response which nginx took is the one that the origin made for the
-    same number is not proved here for clients that send anything (DELTA-O73).
+    same number is not proved here: it is [UpOuter.responses_same] in
+    implementations/whole/ (DELTA-O73-A).
     No conclusion on desynchronisation.  No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia.
 From FvHttp Require Import Bytes Spec.

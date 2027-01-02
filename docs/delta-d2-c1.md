@@ -125,7 +125,7 @@
 | 已放弃的尝试得到的迟到响应有没有被使用 | 能，限于模型的转发登记：以重试（`FAgain`）或失败（`FOwn`）结束的尝试，以后任何时刻都没有相应的 `made_by … (Passed …)` 记录 | `ServeJoint.late_unused` |
 | 客户端得到的每个字节实际取自哪里，并与 `ManyRegisters` 对应 | **没有证明** | DELTA-O70 |
 | 源站后一个请求是否越过了没读完的前一个 | 能。不会 | `ServeJoint.later_waits` |
-| 代理收到的第 `m` 个响应就是源站为第 `m` 个请求产生的那一个 | **任意字节的客户端下还没有证明** | DELTA-O73 |
+| 代理收到的第 `m` 个响应就是源站为第 `m` 个请求产生的那一个 | 本阶段没有证明；后来由 [DELTA-O73-A](delta-o73-a.md) 证明，`UpOuter.responses_same` | DELTA-O73 |
 
 **提前回答与 `Soon_at`。** 下面是三个不同的命题：
 
