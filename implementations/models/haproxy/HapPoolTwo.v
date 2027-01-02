@@ -59,6 +59,7 @@ Record view := View { vc0 : Cs; vc1 : Cs; vu0 : uside; vu1 : uside; vl : list (n
 Definition thr0 (_ : nat) : nat := 0.
 Local Abbreviation Run := (mrun unit stg kfw 1024 thr0 3).
 Local Abbreviation Hstep := (hstep unit stg kfw 1024).
+Local Abbreviation Mstep := (mstep unit stg kfw 1024 thr0 3).
 Definition getc (d : view) (k : bool) : Cs := if k then vc1 d else vc0 d.
 Definition getu (d : view) (c : nat) : uside := match c with 0 => vu0 d | 1 => vu1 d | _ => us0 end.
 Definition no (k : bool) : nat := if k then 1 else 0.
@@ -68,29 +69,31 @@ Definition next (d : view) (k c : bool) (y : st unit) (l : list (nat * bool)) : 
   View (if k then vc0 d else x) (if k then x else vc1 d) (if c then vu0 d else u) (if c then u else vu1 d) l.
 Record Sees (m : mst unit) (d : view) : Prop := mkSees {
   se_run : Run m; se_cl : forall k, m_cl m (no k) = getc d k; se_up : forall c, m_up m c = getu d c; se_line : l_line (m_pool m) 0 = vl d;
-  se_sess : forall k, l_sess (m_pool m) k = []; se_priv : forall c, l_priv (m_pool m) c = None }.
+  se_sess : forall k, l_sess (m_pool m) k = []; se_priv : forall c, l_priv (m_pool m) c = None; se_gone : forall c, l_gone (m_pool m) c = None }.
 Definition held (d : view) (k : bool) : Prop := forall c a, u_own (getu d (no c)) = Some (no k, a) -> cs_heap (getc d k) a <> None.
 Lemma no_eq a c : (no a =? no c) = Bool.eqb a c. Proof. destruct a, c; reflexivity. Qed.
 Lemma see_step m d k c y L l : Sees m d -> Mine (getu d (no c)) (no k) -> Hstep (seen d k c) y -> turn unit thr0 m (no k) (no c) y L ->
-  l_line L 0 = l -> (forall j, l_sess L j = []) -> (forall e, l_priv L e = None) -> held (next d k c y l) k -> exists m', Sees m' (next d k c y l).
+  l_line L 0 = l -> (forall j, l_sess L j = []) -> (forall e, l_priv L e = None) -> (forall e, l_gone L e = None) -> held (next d k c y l) k -> exists m', Mstep m m' /\ Sees m' (next d k c y l).
 Proof.
-  intros [A B C D E F] M S T H1 H2 H3 Hl. set (m' := after unit m (no k) (no c) y L).
+  intros [A B C D E F _] M S T H1 H2 H3 H4 Hl. set (m' := after unit m (no k) (no c) y L).
   assert (Cl : forall j, m_cl m' (no j) = getc (next d k c y l) j) by (intros j; cbn; unfold put; rewrite no_eq; destruct j, k; cbn; first [reflexivity|exact (B true)|exact (B false)]).
   assert (Up : forall e, m_up m' e = getu (next d k c y l) e) by (intros e; cbn; unfold put; rewrite C; destruct c; destruct e as [|[|e]]; cbn; first [reflexivity|apply C]).
-  exists m'. split; auto. eapply MRS; [exact A|]. apply MRun.
+  assert (St : Mstep m m').
+  { apply MRun.
   - rewrite C. exact M.
   - unfold as_one. rewrite B, C. exact S.
   - exact T.
-  - fold m'. intros e a O. rewrite Up in O. rewrite Cl. destruct e as [|[|e]]; [exact (Hl false a O)|exact (Hl true a O)|discriminate O].
+  - fold m'. intros e a O. rewrite Up in O. rewrite Cl. destruct e as [|[|e]]; [exact (Hl false a O)|exact (Hl true a O)|discriminate O]. }
+  exists m'. split; [exact St|]. split; auto. exact (MRS _ _ _ _ _ _ _ _ A St).
 Qed.
 Lemma see_keep m d k c y : Sees m d -> Mine (getu d (no c)) (no k) -> Hstep (seen d k c) y -> Plain unit (getu d (no c)) (no k) y /\ (used (getu d (no c)) = false -> Still unit (getu d (no c)) y) ->
-  held (next d k c y (vl d)) k -> exists m', Sees m' (next d k c y (vl d)).
+  held (next d k c y (vl d)) k -> exists m', Mstep m m' /\ Sees m' (next d k c y (vl d)).
 Proof. intros V M S (P & Q) Hl. apply (see_step m d k c y (m_pool m)); try assumption; try apply V. apply TnKeep; rewrite (se_up _ _ V); assumption. Qed.
 Lemma see_read m d k c y : Sees m d -> Mine (getu d (no c)) (no k) -> Hstep (seen d k c) y -> forall a s r why, mine (getu d (no c)) (no k) = Some a -> u_res (getu d (no c)) = false -> p_res (h_p y) = true ->
-  p_heap (h_p y) a = Some s -> so_resp s = Some (r, why) -> must_bind r = false -> held (next d k c y (vl d)) k -> exists m', Sees m' (next d k c y (vl d)).
+  p_heap (h_p y) a = Some s -> so_resp s = Some (r, why) -> must_bind r = false -> held (next d k c y (vl d)) k -> exists m', Mstep m m' /\ Sees m' (next d k c y (vl d)).
 Proof. intros V M S a s r why X1 X2 X3 X4 X5 X6 Hl. apply (see_step m d k c y (m_pool m)); try assumption; try apply V. apply (TnRead _ _ _ _ _ _ a s r why); rewrite ?(se_up _ _ V); auto. now apply MkNot. Qed.
 Lemma see_back m d k c y : Sees m d -> Mine (getu d (no c)) (no k) -> Hstep (seen d k c) y -> forall n, free (u_back (getu d (no c))) = false -> free (p_back (h_p y)) = true -> length (u_for (getu d (no c))) = n ->
-  held (next d k c y (vl d ++ [(no c, 2 <=? n)])) k -> exists m', Sees m' (next d k c y (vl d ++ [(no c, 2 <=? n)])).
+  held (next d k c y (vl d ++ [(no c, 2 <=? n)])) k -> exists m', Mstep m m' /\ Sees m' (next d k c y (vl d ++ [(no c, 2 <=? n)])).
 Proof.
   intros V M S n X1 X2 <- Hl. eapply (see_step m d k c y (join 0 (no c) _ (m_pool m))); try eassumption; try apply V.
   - apply TnBack; rewrite ?(se_up _ _ V); auto. apply GvLine. apply V.
@@ -99,7 +102,7 @@ Qed.
 (** A connection is taken: a new one, or the first in the line, which is
     unsafe. *)
 Lemma see_take m d k c y : Sees m d -> Mine (getu d (no c)) (no k) -> Hstep (seen d k c) y -> forall a s, mine (getu d (no c)) (no k) = None -> p_bcur (h_p y) = Some a -> cs_heap (getc d k) a = Some s ->
-  used (getu d (no c)) = false \/ (so_no s <> 0 /\ exists l, vl d = (no c, false) :: l) -> held (next d k c y (lacks (no c) (vl d))) k -> exists m', Sees m' (next d k c y (lacks (no c) (vl d))).
+  used (getu d (no c)) = false \/ (so_no s <> 0 /\ exists l, vl d = (no c, false) :: l) -> held (next d k c y (lacks (no c) (vl d))) k -> exists m', Mstep m m' /\ Sees m' (next d k c y (lacks (no c) (vl d))).
 Proof.
   intros V M S a s X1 X2 X3 X4 Hl. apply (see_step m d k c y (leave (no c) (m_pool m))); try assumption.
   - apply (TnTake _ _ _ _ _ _ a s); rewrite ?(se_up _ _ V), ?(se_cl _ _ V); auto. destruct X4 as [X4|(X4 & l & E)]; [exact (TkNew _ _ _ _ _ _ X4)|].
@@ -107,17 +110,19 @@ Proof.
   - cbn. now rewrite (se_line _ _ V).
   - intros j. cbn. now rewrite (se_sess _ _ V).
   - apply V.
+  - apply V.
 Qed.
 
 (** ** The execution *)
 Definition view0 : view := Eval vm_compute in View (cl_of unit (start unit stg wreq)) (cl_of unit (start unit stg wreq)) us0 us0 [].
-Lemma see_start : exists m, Sees m view0.
+Lemma start_seen : Sees (mstart_of unit stg (fun _ => wreq)) view0.
 Proof.
-  exists (mstart_of unit stg (fun _ => wreq)). split; try reflexivity.
+  split; try reflexivity.
   - apply MR0. eexists. reflexivity.
   - intros []; vm_compute; reflexivity.
   - intros [|[|c]]; reflexivity.
 Qed.
+Lemma see_start : exists m, Sees m view0. Proof. exact (ex_intro _ _ start_seen). Qed.
 Local Ltac sees V := let m := fresh "m" in destruct V as (m & V).
 Local Ltac tidy V := match type of V with Sees ?m ?d => let d1 := eval vm_compute in d in let E := fresh in assert (E : d = d1) by (vm_compute; reflexivity); rewrite E in V; clear E end.
 Local Ltac own := intros ? ? ?X; vm_compute in X; first [discriminate X|injection X as <- _; reflexivity].
@@ -127,7 +132,7 @@ Local Ltac plain := split; [split; vm_compute; intros; first [reflexivity|discri
 Local Ltac step V k c t lem :=
   match type of V with Sees _ ?d => let p := eval vm_compute in (seen d k c) in let S := fresh "S" in let V2 := fresh "V" in
     eassert (S : Hstep p _) by t; pose proof (lem _ d k c _ V ltac:(own) S) as V2; clear S V; rename V2 into V end.
-Local Ltac done V := let m := fresh "m" in specialize (V ltac:(holds)); destruct V as (m & V); tidy V.
+Local Ltac done V := let m := fresh "m" in specialize (V ltac:(holds)); destruct V as (m & _ & V); tidy V.
 Local Ltac keep V k c t := step V k c t see_keep; specialize (V ltac:(plain)); done V.
 Local Ltac put V k c t := keep V k c ltac:(eapply HBack; [eapply BPut; [reflexivity|reflexivity|discriminate|cbn [s_p s_h s_c hx_eom]; t]|intros []|exact Logic.I]).
 Local Ltac take V k c a := step V k c ltac:(eapply HTake with (ph := phi0); [reflexivity|reflexivity|eapply BAttach; reflexivity]) see_take;

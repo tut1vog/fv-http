@@ -18,6 +18,9 @@
       needs the contract of keepalive ([KeptOk], [LateOk]): what the next
       request begins with is what was behind the last body.
 
+    - [first_life], [first_open]: the first octet of a request that was read, or
+      that its handler has, has come, and has a place on the line.
+
     Not here: that two requests have no octet in common.  In the joint system
     that follows from where each begins and ends ([ReqAgree.SameRequest]).
     No axiom. *)
@@ -33,16 +36,16 @@ Local Open Scope nat_scope.
 Local Abbreviation blen := PL.blen.
 
 (** ** The reader goes forward *)
-(** The reader is not before place [o]. *)
+(** The reader is not before place [o], and behind it once the line is read. *)
 Definition Past (o : Z) (s : cst) : Prop := match c_ph s with
-  | PLine c => CL.Inv o c | PHost c k => (0 <= CL.c_d c <= blen (CL.c_w c) /\ 0 <= k <= blen (CL.cbuf c) /\ o <= CL.c_d c + k)%Z
-  | PHead h => HI h /\ (o <= HSC.h_d h + HSC.h_pos h)%Z | PPrh h k | PClose h k => HI h /\ (0 <= k + 1 <= blen (HSC.hbuf h))%Z /\ (o <= HSC.h_d h + (k + 1))%Z | _ => True end.
-Lemma line_past c o k : CL.Inv o c -> RL.r_pos (line_call c) = Some k -> (0 <= k <= blen (CL.cbuf c) /\ o <= CL.c_d c + k)%Z.
+  | PLine c => CL.Inv o c | PHost c k => (0 <= CL.c_d c <= blen (CL.c_w c) /\ 0 <= k <= blen (CL.cbuf c) /\ o < CL.c_d c + k)%Z
+  | PHead h => HI h /\ (o < HSC.h_d h + HSC.h_pos h)%Z | PPrh h k | PClose h k => HI h /\ (0 <= k + 1 <= blen (HSC.hbuf h))%Z /\ (o < HSC.h_d h + (k + 1))%Z | PEnd (E09 w) => (o < blen w)%Z | _ => True end.
+Lemma line_past c o k : CL.Inv o c -> RL.r_rc (line_call c) = RL.NGX_OK -> RL.r_pos (line_call c) = Some k -> (0 <= k <= blen (CL.cbuf c) /\ o < CL.c_d c + k)%Z.
 Proof.
-  intros (D & R & (B & _)) E. apply CL.reach_bound in R as (R1 & R2). unfold line_call, RL.parse in E. pose proof (RL.run_pos (CL.cbuf c) (CL.c_pos c) (skipn (Z.to_nat (CL.c_pos c)) (CL.cbuf c)) (CL.c_m c)) as P. rewrite length_skipn in P. unfold PL.blen in *.
-  destruct (RL.run (CL.cbuf c) (CL.c_pos c) (skipn (Z.to_nat (CL.c_pos c)) (CL.cbuf c)) (CL.c_m c)) as [k' s|k' s|rc s]; cbn [RL.finish RL.r_pos] in E; [injection E as <-|injection E as <-|discriminate E]; lia.
+  intros (D & R & (B & _)) Rc E. apply CL.reach_bound in R as (R1 & R2). unfold line_call, RL.parse in Rc, E. pose proof (RL.run_pos (CL.cbuf c) (CL.c_pos c) (skipn (Z.to_nat (CL.c_pos c)) (CL.cbuf c)) (CL.c_m c)) as P. rewrite length_skipn in P. unfold PL.blen in *.
+  destruct (RL.run (CL.cbuf c) (CL.c_pos c) (skipn (Z.to_nat (CL.c_pos c)) (CL.cbuf c)) (CL.c_m c)) as [k' s|k' s|rc s]; cbn [RL.finish RL.r_pos RL.r_rc] in Rc, E; [discriminate Rc|injection E as <-|discriminate E]; lia.
 Qed.
-Lemma head_past h h' o : HI h -> HSC.HStep h h' -> (o <= HSC.h_d h + HSC.h_pos h)%Z -> (o <= HSC.h_d h' + HSC.h_pos h')%Z.
+Lemma head_past h h' o : HI h -> HSC.HStep h h' -> (o < HSC.h_d h + HSC.h_pos h)%Z -> (o < HSC.h_d h' + HSC.h_pos h')%Z.
 Proof.
   intros I S L. pose proof I as (D & P0 & Pb & T & M). destruct S as [c more|c m1 E|c E1 E2|c a E1 E2 E3|c k m1 E F]; cbn [HSC.h_d HSC.h_pos]; try lia.
   - change HSC.blen with PL.blen. lia.
@@ -60,7 +63,8 @@ Lemma past_step o s s' : Step s s' -> (forall h i, c_ph s <> PClose h i) -> Past
 Proof.
   intros S N P. unfold Past in *. destruct S; cbn [c_ph] in *; try exact I; try exact P; try contradiction.
   - exact (CL.inv_step _ _ _ P H).
-  - destruct (line_past _ _ _ P H0) as (A & B). destruct P as (D & _). auto.
+  - destruct (line_past _ _ _ P H H0) as (A & B). destruct P as (D & _). auto.
+  - destruct P as (D & K & L). unfold PL.blen, CL.cbuf in *. rewrite length_skipn in K. lia.
   - destruct P as (D & K & L). split; [exact (hi_start _ _ D K)|exact L].
   - destruct P as (P & L). split; [exact (proj1 (hi_step _ _ P H))|exact (head_past _ _ _ P H L)].
   - destruct P as (P & L). pose proof (HSC.HLine h k m H H0) as St. split; [exact (proj1 (hi_step _ _ P St))|exact (head_past _ _ _ P St L)].
@@ -74,43 +78,46 @@ Qed.
 Definition Fits (g tb : list Z) (bg c : cst) : Prop := (exists c0, c_ph bg = PLine c0 /\ CL.c_d c0 = 0%Z) /\ length (got (c_ph bg)) <= length (got (c_ph c)) /\ length K0 + length g + length (got (c_ph bg)) = length tb + length (got (c_ph c)).
 Record Extent (s : st) : Prop := mkExtent {
   ex_cur : forall o, s_cur s = Some o -> o_left o = true -> Fits (s_got s) (o_tb o) (o_beg o) (o_c o) /\ (o_hand o = false -> Past (starts_at (o_beg o)) (o_c o)) /\
-    (o_hand o = true -> exists at0, o_at o = Some at0 /\ (starts_at (o_beg o) <= stands at0)%Z);
+    (o_hand o = true -> exists at0, o_at o = Some at0 /\ (starts_at (o_beg o) < stands at0)%Z) /\ (o_hand o = true -> starts_at (o_beg o) < blen (got (c_ph (o_c o))))%Z;
   ex_life : forall l, In l (s_lives s) -> length K0 + length (s_got s) + length (got (c_ph (l_beg l))) >= length (l_tb l) + length (got (c_ph (l_end l))) /\
-    (whole (l_end l) -> (starts_at (l_beg l) <= stands (l_at l))%Z \/ l_at l = l_end l) }.
+    (whole (l_end l) -> (starts_at (l_beg l) < stands (l_at l))%Z \/ l_at l = l_end l) /\ (starts_at (l_beg l) < blen (got (c_ph (l_end l))))%Z }.
 Lemma fits_more g tb bg c c' d : got (c_ph c') = got (c_ph c) ++ d -> Fits g tb bg c -> Fits (g ++ d) tb bg c'.
 Proof. unfold Fits. intros -> (L & A & B). rewrite !length_app. split; [exact L|lia]. Qed.
 Lemma fits_same g tb bg c c' : got (c_ph c') = got (c_ph c) -> Fits g tb bg c -> Fits g tb bg c'.
 Proof. unfold Fits. intros ->. auto. Qed.
 Lemma extent0 : Extent s0. Proof. split; [discriminate|intros l []]. Qed.
 (** What is not changed: the requests, and the octets that came. *)
+Lemma close_in o s h k : c_ph s = PClose h k -> Past o s -> (o < stands s /\ o < blen (got (c_ph s)))%Z.
+Proof. unfold Past, stands. intros ->. intros (D & K & L). split; [exact L|]. destruct D as (D & _). cbn [got]. unfold HSC.hbuf in K. unfold PL.blen, HSC.blen in *. rewrite length_skipn in K. lia. Qed.
 Lemma extent_same s s' : s_got s' = s_got s -> s_lives s' = s_lives s ->
   (forall o', s_cur s' = Some o' -> o_left o' = true -> exists o, s_cur s = Some o /\ o_left o = true /\ got (c_ph (o_c o')) = got (c_ph (o_c o)) /\ o_beg o' = o_beg o /\ o_tb o' = o_tb o /\
     (o_hand o' = false -> o_hand o = false /\ (o_c o' = o_c o \/ Step (o_c o) (o_c o') /\ forall h i, c_ph (o_c o) <> PClose h i)) /\
     (o_hand o' = true -> o_hand o = true /\ o_at o' = o_at o \/ o_hand o = false /\ o_at o' = Some (o_c o) /\ exists h i, c_ph (o_c o) = PClose h i)) -> Extent s -> Extent s'.
 Proof.
-  intros Eg El C [A B]. split; [|rewrite El, Eg; exact B]. intros o' E' L'. destruct (C _ E' L') as (o & E & L & G & Bg & Tb & H0 & H1). destruct (A _ E L) as (F & P & Q). rewrite Eg, Bg, Tb. split; [exact (fits_same _ _ _ _ _ G F)|]. split.
+  intros Eg El C [A B]. split; [|rewrite El, Eg; exact B]. intros o' E' L'. destruct (C _ E' L') as (o & E & L & G & Bg & Tb & H0 & H1). destruct (A _ E L) as (F & P & Q & Q'). rewrite Eg, Bg, Tb. split; [exact (fits_same _ _ _ _ _ G F)|]. split; [|split].
   - intros Hh. destruct (H0 Hh) as (H & [->|(St & N)]); [exact (P H)|exact (past_step _ _ _ St N (P H))].
-  - intros Hh. destruct (H1 Hh) as [(H & ->)|(H & -> & h & i & Ph)]; [exact (Q H)|]. exists (o_c o). split; [reflexivity|]. specialize (P H). unfold Past in P. unfold stands. rewrite Ph in *. exact (proj2 (proj2 P)).
+  - intros Hh. destruct (H1 Hh) as [(H & ->)|(H & -> & h & i & Ph)]; [exact (Q H)|]. exists (o_c o). split; [reflexivity|]. exact (proj1 (close_in _ _ _ _ Ph (P H))).
+  - intros Hh. rewrite G. destruct (H1 Hh) as [(H & _)|(H & _ & h & i & Ph)]; [exact (Q' H)|exact (proj2 (close_in _ _ _ _ Ph (P H)))].
 Qed.
 Lemma extent_read c c' hd lf sn rs mo kp bg at0 tb nx out g w t k ls E F d w' E' F' : got (c_ph c') = got (c_ph c) ++ d -> (hd = false -> Step c c' /\ forall h i, c_ph c <> PClose h i) ->
   Extent (N (Some (Obj c hd lf sn rs mo kp bg at0 tb)) nx out false g w t k ls E F) -> lf = true -> Extent (N (Some (Obj c' hd lf sn rs mo kp bg at0 tb)) nx out false (g ++ d) w' t k ls E' F').
 Proof.
-  intros G S [A B] ->. destruct (A _ eq_refl eq_refl) as (Fi & P & Q). cbn [o_c o_beg o_tb o_hand o_at s_got s_lives] in *. split; cbn [s_cur s_got s_lives].
-  - intros o [= <-] _. cbn [o_c o_beg o_tb o_hand o_at]. split; [exact (fits_more _ _ _ _ _ _ G Fi)|]. split; [|exact Q]. intros ->. destruct (S eq_refl) as (St & N). exact (past_step _ _ _ St N (P eq_refl)).
+  intros G S [A B] ->. destruct (A _ eq_refl eq_refl) as (Fi & P & Q & Q'). cbn [o_c o_beg o_tb o_hand o_at s_got s_lives] in *. split; cbn [s_cur s_got s_lives].
+  - intros o [= <-] _. cbn [o_c o_beg o_tb o_hand o_at]. split; [exact (fits_more _ _ _ _ _ _ G Fi)|]. split; [intros ->; destruct (S eq_refl) as (St & N); exact (past_step _ _ _ St N (P eq_refl))|]. split; [exact Q|]. intros Hh. specialize (Q' Hh). rewrite G. unfold PL.blen in *. rewrite length_app. lia.
   - intros l I. destruct (B l I) as (X & Y). split; [rewrite length_app; lia|exact Y].
 Qed.
 Lemma extent_side s s' : side cd s s' -> Body s -> Extent s -> Extent s'.
 Proof.
   intros S Bo Ex. destruct S; try ((eapply extent_same; [| | |exact Ex]; [reflexivity|reflexivity|]); cbn [s_cur]; first [discriminate|intros o1 [= <-] L; eexists; split; [reflexivity|]; cbn [o_left o_c o_beg o_tb o_hand o_at] in *; repeat split; auto; fail]).
   - (* a new request *) destruct Ex as [_ B]. split; cbn [s_cur s_got s_lives] in *.
-    + intros o [= <-] _. cbn [o_c o_beg o_tb o_hand o_at]. split; [split; [destruct H; eexists; split; reflexivity|rewrite !length_app; lia]|]. split; [intros _|discriminate]. destruct H; apply past_start.
+    + intros o [= <-] _. cbn [o_c o_beg o_tb o_hand o_at]. split; [split; [destruct H; eexists; split; reflexivity|rewrite !length_app; lia]|]. split; [intros _|split; discriminate]. destruct H; apply past_start.
     + intros l I. destruct (B l I) as (X & Y). split; [rewrite length_app; lia|exact Y].
   - destruct (bo_early _ Bo _ eq_refl eq_refl) as (Lf & _). exact (extent_read _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ H1 (fun _ => conj H H0) Ex Lf).
   - (* the handler *) (eapply extent_same; [| | |exact Ex]; [reflexivity|reflexivity|]). cbn [s_cur]. intros o1 [= <-] L. eexists. split; [reflexivity|]. cbn [o_left o_c o_beg o_tb o_hand o_at] in *. split; [exact L|]. split; [subst s'; cbn; unfold body_of; destruct (_ =? 1)%Z; [reflexivity|]; destruct (_ <? 0)%Z; reflexivity|].
     split; [reflexivity|]. split; [reflexivity|]. split; [intros X; discriminate X|]. intros _. right. split; [reflexivity|]. split; [reflexivity|]. subst s. cbn. eauto.
   - (eapply extent_read; [exact H1| |exact Ex|reflexivity]); intros X; discriminate X.
-  - (* it was read to its end *) destruct Ex as [A B]. destruct (A _ eq_refl eq_refl) as (Fi & _ & Q). destruct (Q eq_refl) as (a & [= <-] & Le). split; cbn [s_cur s_got s_lives] in *; [intros o [= <-] X; discriminate X|].
-    intros l I. apply in_app_or in I as [I|[<-|[]]]; [exact (B l I)|]. cbn [l_beg l_tb l_end l_at o_c o_beg o_tb] in *. unfold Fits in Fi. split; [lia|]. intros _. left. exact Le.
+  - (* it was read to its end *) destruct Ex as [A B]. destruct (A _ eq_refl eq_refl) as (Fi & _ & Q & Q'). destruct (Q eq_refl) as (a & [= <-] & Le). specialize (Q' eq_refl). split; cbn [s_cur s_got s_lives] in *; [intros o [= <-] X; discriminate X|].
+    intros l I. apply in_app_or in I as [I|[<-|[]]]; [exact (B l I)|]. cbn [l_beg l_tb l_end l_at o_c o_beg o_tb] in *. unfold Fits in Fi. split; [lia|]. split; [intros _; left; exact Le|exact Q'].
   - (eapply extent_same; [| | |exact Ex]; [reflexivity|reflexivity|]). cbn [s_cur]. intros o1 E1 L. exists o1. repeat split; auto.
 Qed.
 Lemma extent_client s s' : Cl s s' -> Body s -> Extent s -> Extent s'.
@@ -125,8 +132,8 @@ Proof.
   - destruct S.
     + destruct (refuses_step _ _ _ _ _ _ H) as (St & G & N & _). (eapply extent_same; [| | |exact Ex]; [reflexivity|reflexivity|]). cbn [s_cur]. intros o1 [= <-] L. eexists. split; [reflexivity|]. cbn [o_left o_c o_beg o_tb o_hand o_at] in *. repeat split; auto; discriminate.
     + (eapply extent_same; [| | |exact Ex]; [reflexivity|reflexivity|]). cbn [s_cur]. intros o1 [= <-] L. eexists. split; [reflexivity|]. cbn [o_left o_c o_beg o_tb o_hand o_at] in *. repeat split; auto; discriminate.
-  - destruct Ex as [A B]. destruct (A _ eq_refl eq_refl) as (Fi & _). split; cbn [s_cur s_got s_lives] in *; [intros o [= <-] X; discriminate X|].
-    intros l I. apply in_app_or in I as [I|[<-|[]]]; [exact (B l I)|]. cbn [l_beg l_tb l_end l_at o_c o_beg o_tb] in *. unfold Fits in Fi. split; [lia|]. intros _. right. reflexivity.
+  - destruct Ex as [A B]. destruct (A _ eq_refl eq_refl) as (Fi & Pa & _). specialize (Pa eq_refl). split; cbn [s_cur s_got s_lives] in *; [intros o [= <-] X; discriminate X|].
+    intros l I. apply in_app_or in I as [I|[<-|[]]]; [exact (B l I)|]. cbn [l_beg l_tb l_end l_at o_c o_beg o_tb] in *. unfold Fits in Fi. split; [lia|]. split; [intros _; right; reflexivity|]. unfold Past in Pa. rewrite P in *. exact Pa.
 Qed.
 Theorem extent_run s : Run s -> Extent s.
 Proof. induction 1 as [|s s' R IH S]; [exact extent0|exact (extent_client _ _ S (body_forms _ _ R) IH)]. Qed.
@@ -179,7 +186,7 @@ Theorem body_on_line s l n z q : Run s -> nth_error (s_lives s) n = Some l -> wh
   (shift K0 (l_beg l) (l_tb l) + starts_at (l_beg l) <= Z.of_nat q < shift K0 (l_beg l) (l_tb l) + stands (l_end l))%Z /\ SideTaken s (Z.of_nat q) /\ ~ SideDropped s (Z.of_nat q).
 Proof.
   intros R E Wh L O. pose proof (nth_error_In _ _ E) as I. rewrite (place_whole _ Wh) in L. unfold OnLine in O. pose proof (body_forms _ _ R) as Bo. destruct (bo_lives _ Bo _ I) as (F & _). pose proof (proj1 (form_whole _ _ F Wh)) as Lw. rewrite (place_whole _ Wh) in Lw.
-  destruct (ex_life _ (extent_run _ R) _ I) as (_ & X). destruct (X Wh) as [Y|Y]; [|rewrite Y in L; lia]. split; [lia|]. apply (life_taken _ _ _ R I). lia.
+  destruct (ex_life _ (extent_run _ R) _ I) as (_ & X). destruct (proj1 X Wh) as [Y|Y]; [|rewrite Y in L; lia]. split; [lia|]. apply (life_taken _ _ _ R I). lia.
 Qed.
 
 (** ** The place is there *)
@@ -234,7 +241,7 @@ Lemma done_life s s1 bg at0 tb kp : Body s -> Extent s -> s_cur s = Some (Obj s1
   exists l, In l (s_lives s) /\ l_beg l = bg /\ l_tb l = tb /\ l_end l = s1 /\ l_at l = at0 /\ whole s1 /\ (0 <= stands at0 <= place s1 /\ place s1 <= blen (got (c_ph s1)))%Z /\ ((starts_at bg <= stands at0)%Z \/ at0 = s1).
 Proof.
   intros Bo Ex _ (l & I & L1 & L2 & L3 & L4 & L5) ->. cbn [o_beg o_tb o_c o_at o_keep] in *. injection L4 as L4. destruct L5 as [W|]; [|discriminate]. exists l. repeat (split; [auto; fail|]).
-  destruct (bo_lives _ Bo _ I) as (F & _). rewrite L3, <- L4 in F. split; [exact (form_low _ _ F (or_intror (whole_length _ W)))|]. destruct (ex_life _ Ex _ I) as (_ & X). rewrite L3, <- L4, L1 in X. exact (X W).
+  destruct (bo_lives _ Bo _ I) as (F & _). rewrite L3, <- L4 in F. split; [exact (form_low _ _ F (or_intror (whole_length _ W)))|]. destruct (ex_life _ Ex _ I) as (_ & X). rewrite L3, <- L4, L1 in X. destruct (proj1 X W) as [Y|Y]; [left; lia|right; exact Y].
 Qed.
 Lemma root_next x g : length (SH.hd_next (SE.kp_hand x)) <= length g -> forall q, Root (start_in (firstn (SH.hd_used (SE.kp_hand x)) (SH.hd_before (SE.kp_hand x))) (SH.hd_next (SE.kp_hand x)) q) (K0 ++ g ++ []).
 Proof. intros L q. unfold Root, shift. cbn [start_in c_ph got CL.c_w starts_at CL.c_pos]. rewrite !length_app. cbn [length]. lia. Qed.
@@ -289,10 +296,16 @@ Theorem on_line_there s l z : Run s -> In l (s_lives s) -> (starts_at (l_beg l) 
 Proof. intros R I L. pose proof (rt_life _ (rooted_run _ R) _ I) as X. unfold Root in X. exists (Z.to_nat (shift K0 (l_beg l) (l_tb l) + z)). unfold OnLine. lia. Qed.
 Theorem body_place_there s l z : Run s -> In l (s_lives s) -> whole (l_end l) -> (stands (l_at l) <= z < place (l_end l))%Z -> exists q, OnLine l z q.
 Proof.
-  intros R I W L. apply (on_line_there s l z R I). destruct (ex_life _ (extent_run _ R) _ I) as (_ & X). destruct (X W) as [Y|Y]; [lia|]. rewrite Y in L. rewrite (place_whole _ W) in L. lia.
+  intros R I W L. apply (on_line_there s l z R I). destruct (ex_life _ (extent_run _ R) _ I) as (_ & X). destruct (proj1 X W) as [Y|Y]; [lia|]. rewrite Y in L. rewrite (place_whole _ W) in L. lia.
 Qed.
 Theorem open_place_there s o at0 z : Run s -> s_cur s = Some o -> o_hand o = true -> o_left o = true -> o_at o = Some at0 -> (stands at0 <= z)%Z -> exists q, Z.of_nat q = (shift K0 (o_beg o) (o_tb o) + z)%Z.
 Proof.
-  intros R E Hh Hl Ea L. destruct (rt_cur _ (rooted_run _ R) _ E) as (X & _). destruct (ex_cur _ (extent_run _ R) _ E Hl) as (_ & _ & Q). destruct (Q Hh) as (a & Ea' & St). assert (a = at0) as -> by congruence. unfold Root in X. exists (Z.to_nat (shift K0 (o_beg o) (o_tb o) + z)). lia.
+  intros R E Hh Hl Ea L. destruct (rt_cur _ (rooted_run _ R) _ E) as (X & _). destruct (ex_cur _ (extent_run _ R) _ E Hl) as (_ & _ & Q). destruct (proj1 Q Hh) as (a & Ea' & St). assert (a = at0) as -> by congruence. unfold Root in X. exists (Z.to_nat (shift K0 (o_beg o) (o_tb o) + z)). lia.
 Qed.
+(** The first octet of a request that its handler has, or that was read, has a
+    place on the line, and it has come. *)
+Theorem first_life s l : Run s -> In l (s_lives s) -> (0 <= shift K0 (l_beg l) (l_tb l) + starts_at (l_beg l) < Z.of_nat (length (s_got s)))%Z.
+Proof. intros R I. pose proof (rt_life _ (rooted_run _ R) _ I) as X. destruct (ex_life _ (extent_run _ R) _ I) as (L & _ & B). unfold Root, shift, PL.blen in *. lia. Qed.
+Theorem first_open s o : Run s -> s_cur s = Some o -> o_hand o = true -> o_left o = true -> (0 <= shift K0 (o_beg o) (o_tb o) + starts_at (o_beg o) < Z.of_nat (length (s_got s)))%Z.
+Proof. intros R E Hh Hl. destruct (rt_cur _ (rooted_run _ R) _ E) as (X & _). destruct (ex_cur _ (extent_run _ R) _ E Hl) as ((_ & _ & F) & _ & _ & B). specialize (B Hh). unfold Root, shift, PL.blen in *. lia. Qed.
 End BYTES.

@@ -59,7 +59,7 @@
 | --- | --- |
 | 统一的单调逻辑时间 | `t_now`；每个 worker 的时钟不超过它（`LifeWorld.tidy_all`） |
 | 设置时刻与期限 | `e_set`、`e_due`；设置时刻是执行中的一个时刻（`LifeTime.set_before`） |
-| 刷新、取消与重新设置 | `LifeWorld.Reset`、`TsRefresh`；只有源码会重复设置的种类才能刷新 |
+| 刷新、取消与重新设置 | `NgxTimes.Reset`、`TsRefresh`；只有源码会重复设置的种类才能刷新 |
 | 期限前不能因超时触发 | `LifeTime.never_early`；每条超时记录都来自一个已过期限的计时器（`LifeTime.timed_by`） |
 | 到达、关闭、到期与处理分开 | 上表；实例 `LifeTwo.late_answer` |
 | 不同计时器的期限关系 | 见下文 |
@@ -71,7 +71,7 @@
 - **同一个 worker 内**：到期的计时器按期限从早到晚处理（`LifeTime.in_order`）。在全部处理或取消之前，它不会再次读取时钟（`LifeTime.blocks_clock`）。这是源码的机制，不是由期限推出的。
 - **不同的 worker 或程序之间**：没有这样的次序。不论期限先后，一个 worker 都可以先读取时钟、先处理（`LifeTime.other_first`）。一个 worker 的步骤不改变另一个的计时器（`LifeTime.others_keep`）。
 
-例如，空闲上游连接在代理一侧的期限是 60 秒，在源站一侧是 75 秒。源站仍可能先关闭它，但这时代理的时钟与系统时间之差，必须超过 15 秒加上源站比代理晚开始计时的时间（源站更早开始时，相应减少）（`LifeTime.idle_margin`，适用参数就是这里的 75 秒与 60 秒，自带配置文件的 65 秒不适用）。期限的差别限制了这种情形，没有排除它。
+例如，空闲上游连接在代理一侧的期限是 60 秒，在源站一侧是 75 秒。源站仍可能先关闭它，但这时代理的时钟与系统时间之差，必须超过 15 秒加上源站比代理晚开始计时的时间（源站更早开始时，相应减少）（`LifeTime.idle_margin_75`，适用参数是这里的 75 秒与 60 秒；自带配置文件的 65 秒得到 5 秒，见 `LifeTime.idle_margin_65`；一般形式 `LifeTime.idle_margin` 由 [DELTA-D3-B](delta-d3-b.md#timeout) 给出）。期限的差别限制了这种情形，没有排除它。
 
 ### 默认值
 

@@ -33,6 +33,7 @@ Local Abbreviation zs := ReqLineStep.zs.
 Local Abbreviation len := List.length.
 
 Section WORLD.
+Context {Tm : times}.
 Variables (ca : caps) (ph : nat) (rd : nat -> reading) (cd1 cd2 : D.code) (hostv : bytes).
 Hypotheses (One : 0 < cp_req ca) (Two : 0 < cu_req ca).
 Local Abbreviation Step := (pstep_o rd cd1 cd2 hostv).
@@ -74,7 +75,7 @@ Proof.
   destruct (owner (r_t c) i Back) as [W|] eqn:O; [|contradiction N; reflexivity]. destruct (fa_born _ _ _ F _ _ _ O) as (b & -> & _). apply Nat.leb_le. unfold clk_at, qowner. cbn [rs q_i q_s]. rewrite O. pose proof (td_clk _ (fa_tidy _ _ _ F) W). lia.
 Qed.
 Lemma ok_same c t' i o o' : D.s_cur (back (t_w (r_t c)) i) = Some o -> D.s_cur (back (t_w t') i) = Some o' -> ok_next ca c t' i = if D.o_hand o' then (if D.o_hand o then r_ok c i else young ca c i) else false.
-Proof. intros E E'. unfold ok_next. now rewrite E, E'. Qed.
+Proof. intros E E'. unfold ok_next, ok_after. now rewrite E, E'. Qed.
 (** The request that is there belongs to a connection that a worker has. *)
 Definition Had (t : tworld) : Prop := forall i, D.s_cur (back (t_w t) i) <> None -> owner t i Back <> None.
 
@@ -83,7 +84,7 @@ Theorem within_step c t' : Fact c -> Plain c -> Had (r_t c) -> Tstep (r_t c) t' 
 Proof.
   intros F (Pl & Pr) Hd S Fw N1 N2 Qt. pose proof (tidy_step _ _ _ _ _ _ S (fa_tidy _ _ _ F)) as T'.
   assert (Last0 : At0 (r_t c) /\ At0 t' -> forall i x, last_next ca ph c t' i = Some x -> x = sec ph 0 + c_drain ca).
-  { intros (Z & Z') i x E. unfold last_next in E. rewrite (clk0 _ _ Z') in E. destruct (throws (back (t_w t') i)) as [b|]; [|discriminate E]. destruct (throws (back (t_w (r_t c)) i)) as [b'|]; [|congruence]. destruct (Bool.eqb b b'); [exact (Pr _ _ E Z)|congruence]. }
+  { intros (Z & Z') i x E. unfold last_next, last_after in E. rewrite (clk0 _ _ Z') in E. destruct (throws (back (t_w t') i)) as [b|]; [|discriminate E]. destruct (throws (back (t_w (r_t c)) i)) as [b'|]; [|congruence]. destruct (Bool.eqb b b'); [exact (Pr _ _ E Z)|congruence]. }
   assert (Rok : forall i o o', D.s_cur (back (t_w (r_t c)) i) = Some o -> D.s_cur (back (t_w t') i) = Some o' -> D.o_hand o' = true -> ok_next ca c t' i = false -> cp_req ca <= Datatypes.S (kepts (back (t_w (r_t c)) i))).
   { intros i o o' E E' H' Q. rewrite (ok_same _ _ _ _ _ E E'), H' in Q. destruct (D.o_hand o) eqn:Ho; [exact (Pl i o E Ho Q)|]. destruct (young_is c i o F N1 E (Hd i ltac:(congruence))) as [Y|Y]; [congruence|exact Y]. }
   assert (Kq : forall i o o', D.s_cur (back (t_w (r_t c)) i) = Some o -> D.s_cur (back (t_w t') i) = Some o' -> kepts (back (t_w t') i) = kepts (back (t_w (r_t c)) i) /\ (D.o_hand o' = false -> D.o_keep o' = false)).
@@ -105,12 +106,12 @@ Proof.
       - apply (parks_in _ _ _ (fa_user _ _ _ F)) in I as (((u & Eu & Ou) & Nu) & Oe). split; [|exact (t_owner _ _ _ _ _ _ (Up e) Front W S Oe)]. assert (Ne : e <> d) by (intros ->; exact (Nu k Tk)). split; [exists u; split; [rewrite Ec by exact Ne; exact Eu|exact Ou]|]. intros j Tj. destruct (Nat.eq_dec j k) as [->|N]; [destruct En; congruence|]. rewrite Et in Tj by exact N. exact (Nu j Tj). }
     pose proof (NoDup_incl_length Nd Inc) as Z. cbn [List.length] in Z. pose proof (fw_room _ Fw W). lia.
   - intros i x E _. destruct Qt as [(Q & _)|(Z & _ & L)]; [pose proof (fa_last _ _ _ F i) as Fl; rewrite (Q i) in Fl; congruence|]. rewrite (Pr _ _ E Z), (clk0 _ _ Z). lia.
-  - intros i x e E Ee D. destruct Qt as [(_ & Q)|(Z & Z' & L)]; [unfold last_next in E; rewrite (Q i) in E; discriminate E|]. right. rewrite (Last0 (conj Z Z') _ _ E), (clk0 _ _ Z'). split; [lia|].
+  - intros i x e E Ee D. destruct Qt as [(_ & Q)|(Z & Z' & L)]; [unfold last_next, last_after in E; rewrite (Q i) in E; discriminate E|]. right. rewrite (Last0 (conj Z Z') _ _ E), (clk0 _ _ Z'). split; [lia|].
     assert (R : rest ph 0 (sec ph 0 + c_drain ca) = hi (e_kind e)) by (rewrite (drain_five _ D); unfold rest; change (hi KLinger) with (5 * 1000); lia). rewrite R. rewrite due0; [exact (proj2 (proj2 Z') _ _ Ee)|]. intros y Ey. exact (proj2 (proj2 Z) _ _ Ey).
   - intros i o E H Q. cbn [next r_t r_ok] in *. destruct (t_deed _ _ _ _ _ _ i S) as [Eb|D].
     + rewrite Eb in *. exact (Rok i o o E ltac:(rewrite Eb; exact E) H Q).
     + destruct D as [E1' E1 _|a E1 E1' Ha _ _ _|a a' E1 E1' Ha Kp K|a E1 _ _ E1' _ _]; try congruence. assert (a' = o) as -> by congruence. rewrite K. exact (Rok i a o E1 E H Q).
-  - intros i x E Z'. cbn [next r_t r_last] in *. destruct Qt as [(_ & Q)|(Z & _ & _)]; [unfold last_next in E; rewrite (Q i) in E; discriminate E|exact (Last0 (conj Z Z') _ _ E)].
+  - intros i x E Z'. cbn [next r_t r_last] in *. destruct Qt as [(_ & Q)|(Z & _ & _)]; [unfold last_next, last_after in E; rewrite (Q i) in E; discriminate E|exact (Last0 (conj Z Z') _ _ E)].
 Qed.
 
 (** ** One that is within the limits *)

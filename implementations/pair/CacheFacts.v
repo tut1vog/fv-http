@@ -57,6 +57,7 @@ Proof.
 Qed.
 
 Section WORLD.
+Context {Tm : times}.
 Variables (ca : caps) (ph : nat) (rd : nat -> reading) (cd1 cd2 : D.code) (hostv : bytes).
 Hypotheses (One : 0 < cp_req ca) (Two : 0 < cu_req ca).
 Local Abbreviation Tstep := (tstep rd cd1 cd2 hostv).
@@ -244,5 +245,5 @@ Qed.
 End WORLD.
 
 (** ** With the defaults *)
-Corollary room_32 ph rd cd1 cd2 hostv h M n W : qhist dcaps ph rd cd1 cd2 hostv h M -> n <= M -> len (z_ord (h n) W) <= 32.
+Corollary room_32 {Tm : times} ph rd cd1 cd2 hostv h M n W : qhist dcaps ph rd cd1 cd2 hostv h M -> n <= M -> len (z_ord (h n) W) <= 32.
 Proof. intros H L. exact (line_room _ _ _ _ _ _ one_d two_d _ _ _ W H L). Qed.

@@ -75,7 +75,7 @@ Theorem open_kept_octet o at0 z q : D.s_cur s = Some o -> BO.with_body o -> D.o_
   ((BO.ContentPresent s n z /\ (BO.RequestContentProcessed s n z \/ BO.RequestContentDiscarded s n z)) \/
    (Framing n z /\ ~ BO.RequestContentProcessed s n z /\ ~ BO.RequestContentDiscarded s n z /\ ~ BO.RequestContentPending s n z)).
 Proof.
-  intros Eo (Ho & Lo) Ea Ph L O n. destruct (NY.ex_cur _ _ (NY.extent_run _ _ R) _ Eo Lo) as (((c0 & Bg & B0) & F1 & F2) & _ & Q). destruct (Q Ho) as (a & Ea' & St). rewrite Ea in Ea'. injection Ea' as <-.
+  intros Eo (Ho & Lo) Ea Ph L O n. destruct (NY.ex_cur _ _ (NY.extent_run _ _ R) _ Eo Lo) as (((c0 & Bg & B0) & F1 & F2) & _ & Q). destruct (proj1 Q Ho) as (a & Ea' & St). rewrite Ea in Ea'. injection Ea' as <-.
   destruct (BO.bo_late _ (BO.body_forms _ _ R) _ Eo Ho) as (a & Ea' & Fo & _). rewrite Ea in Ea'. injection Ea' as <-. destruct (BO.form_low _ _ Fo Ph) as (Lo1 & Lo2).
   assert (Sc : scan (D.o_beg o) = Some (NgxFacts.starts_at (D.o_beg o)) /\ scan (D.o_c o) = Some (NC.place (D.o_c o))).
   { split; [unfold scan, NgxFacts.starts_at; rewrite Bg, B0; reflexivity|]. destruct Ph as [(c & P)|By]; [unfold scan, NC.place; rewrite P; reflexivity|]. rewrite (NC.place_length _ By). unfold D.by_length in By. unfold scan, D.stands. destruct (c_ph (D.o_c o)) as [| | | | | | |e]; try contradiction; [reflexivity|]. destruct e; try contradiction. reflexivity. }

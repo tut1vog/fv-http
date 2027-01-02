@@ -147,6 +147,7 @@ Qed.
 Lemma tight0 : Tight D.s0. Proof. left. reflexivity. Qed.
 
 Section WORLD.
+Context {Tm : times}.
 Variables (rd : nat -> reading) (cd1 cd2 : D.code) (hostv : bytes).
 Local Abbreviation Step := (pstep_o rd cd1 cd2 hostv).
 Local Abbreviation Hist_o := (phist_o rd cd1 cd2 hostv).

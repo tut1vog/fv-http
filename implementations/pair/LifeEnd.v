@@ -41,18 +41,6 @@ Local Abbreviation zs := ReqLineStep.zs.
 Local Abbreviation len := List.length.
 Module YW := DMNgxProxy.NgxProxyWide.
 
-(** ** A way to set the timers after a step *)
-Definition set_to (clk : nat) (e : option ent) (k : option tkind) : option ent := match k with
-  | None => None | Some k => match e with Some x => if tkind_eqb (e_kind x) k then Some x else Some (Ent k clk (put_due clk e k (hi k))) | None => Some (Ent k clk (put_due clk e k (hi k))) end end.
-Lemma lo_hi k : lo k <= hi k. Proof. apply Nat.leb_le. destruct k; vm_compute; reflexivity. Qed.
-Lemma set_to_reset clk e k : Reset clk e k (set_to clk e k).
-Proof.
-  unfold set_to. destruct k as [k|]; [|constructor]. destruct e as [x|]; [destruct (tkind_eqb (e_kind x) k) eqn:E|].
-  - apply tkind_is in E as <-. now constructor.
-  - constructor; [|apply lo_hi|lia]. intros y [= <-] Q. apply tkind_is in Q. congruence.
-  - constructor; [discriminate|apply lo_hi|lia].
-Qed.
-
 (** An end closed with octets of its own left is still only its own. *)
 Definition shut_now (n : D.st) : D.st := D.N (D.s_cur n) (D.s_next n) (D.s_out n) true (D.s_got n) (D.s_wire n) (D.s_test n) (D.s_ctl n) (D.s_lives n) (D.s_resp n) (D.s_octs n ++ [D.Closed]).
 Lemma shut_side cd n : D.s_shut n = false -> D.side cd n (shut_now n).
@@ -60,6 +48,7 @@ Proof. destruct n as [cur nx out sh g w t k ls E F]. cbn. intros ->. exact (D.NS
 Lemma shut_reads n : D.read_to (shut_now n) = D.read_to n. Proof. unfold D.read_to, shut_now. cbn [D.s_got D.s_octs]. rewrite NgxOctets.lost_app. cbn. lia. Qed.
 
 Section WORLD.
+Context {Tm : times}.
 Variables (rd : nat -> reading) (cd1 cd2 : D.code) (hostv : bytes).
 Local Abbreviation Step := (pstep_o rd cd1 cd2 hostv).
 Local Abbreviation Lstep := (lstep rd cd1 cd2 hostv).

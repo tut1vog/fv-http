@@ -22,7 +22,9 @@
     [keep_gap], [not_by_keep]: the other question of time in the older
     instances.  In those of [OldTwo] nginx closes the connection of client 0
     while the one to the origin stays idle; keepalive_timeout is not the
-    reason.
+    reason if it is longer than 60 s.  [keep_gap_75], [not_by_keep_75] are for
+    the default of 75 s, [keep_gap_65], [not_by_keep_65] for the 65 s of the
+    configuration that comes with nginx.
 
     The octets, the loss and the durations are chosen; the steps are those of
     the model, and no program was run.  No axiom. *)
@@ -56,22 +58,33 @@ Local Abbreviation returns := (fun c => In c (NV.codes_of NV.Returns)).
 Lemma conn_dec (i j : conn) : {i = j} + {i <> j}. Proof. decide equality; apply Nat.eq_dec. Qed.
 
 (** ** A close of nginx beside an idle connection to the origin *)
-(** keepalive_timeout is 75 s toward a client and 60 s toward an origin, and a
-    worker handles the earlier deadline first.  So if it is that timer which
-    closes the client's connection, each connection to the origin that is idle
-    then was idle for 15 s less at least.  In the instances of [OldTwo] the
-    connection to the origin is given back before the response of client 0 is
-    finished: there nginx closes for another reason. *)
-Theorem keep_gap t W i c e x : Tidy t -> First_due t W (Slot i Back false) e -> e_kind e = KKeep -> qowner t (Slot (Up c) Front false) = Some W -> t_ent t (Slot (Up c) Front false) = Some x -> e_kind x = KIdle -> e_set e + 15 * 1000 <= e_set x.
+(** keepalive_timeout is [keep_ms] toward a client and 60 s toward an origin,
+    and a worker handles the earlier deadline first.  So if it is that timer
+    which closes the client's connection, each connection to the origin that is
+    idle then was idle for [keep_ms] - 60 s less at least: 15 s with the default
+    of 75 s ([keep_gap_75]), 5 s with the 65 s of the configuration that comes
+    with nginx ([keep_gap_65]).  With 60 s or less it says nothing.  In the
+    instances of [OldTwo] the connection to the origin is given back before the
+    response of client 0 is finished: there nginx closes for another reason. *)
+Theorem keep_gap {Tm : times} t W i c e x : Tidy t -> First_due t W (Slot i Back false) e -> e_kind e = KKeep -> qowner t (Slot (Up c) Front false) = Some W -> t_ent t (Slot (Up c) Front false) = Some x -> e_kind x = KIdle ->
+  e_set e + keep_ms <= e_set x + 60 * 1000.
 Proof.
   intros T (O & E & _ & Fi) K Ow Ex Kx. pose proof (Fi _ _ Ow Ex) as L. pose proof (td_right _ T (Slot i Back false)) as R. pose proof (td_right _ T (Slot (Up c) Front false)) as R'. unfold Right in R, R'. rewrite E in R. rewrite Ex in R'.
-  destruct R as (_ & _ & _ & _ & R), R' as (_ & _ & _ & _ & R'). rewrite K in R. rewrite Kx in R'. specialize (R eq_refl). specialize (R' eq_refl). change (lo KKeep) with (75 * 1000) in R. change (lo KIdle) with (60 * 1000) in R'. lia.
+  destruct R as (_ & _ & _ & _ & R), R' as (_ & _ & _ & _ & R'). rewrite K in R. rewrite Kx in R'. specialize (R eq_refl). specialize (R' eq_refl). change (lo KKeep) with keep_ms in R. change (lo KIdle) with (60 * 1000) in R'. lia.
 Qed.
-Corollary not_by_keep t W i c e x : Tidy t -> e_kind e = KKeep -> qowner t (Slot (Up c) Front false) = Some W -> t_ent t (Slot (Up c) Front false) = Some x -> e_kind x = KIdle -> e_set x <= e_set e -> ~ First_due t W (Slot i Back false) e.
-Proof. intros T K Ow Ex Kx L F. pose proof (keep_gap _ _ _ _ _ _ T F K Ow Ex Kx). lia. Qed.
+Corollary not_by_keep {Tm : times} t W i c e x : 60 * 1000 < keep_ms -> Tidy t -> e_kind e = KKeep -> qowner t (Slot (Up c) Front false) = Some W -> t_ent t (Slot (Up c) Front false) = Some x -> e_kind x = KIdle -> e_set x <= e_set e -> ~ First_due t W (Slot i Back false) e.
+Proof. intros Lg T K Ow Ex Kx L F. pose proof (keep_gap _ _ _ _ _ _ T F K Ow Ex Kx). lia. Qed.
+Corollary keep_gap_75 t W i c e x : Tidy (Tm := keep75) t -> First_due t W (Slot i Back false) e -> e_kind e = KKeep -> qowner t (Slot (Up c) Front false) = Some W -> t_ent t (Slot (Up c) Front false) = Some x -> e_kind x = KIdle -> e_set e + 15 * 1000 <= e_set x.
+Proof. intros T F K Ow Ex Kx. pose proof (keep_gap (Tm := keep75) _ _ _ _ _ _ T F K Ow Ex Kx) as Q. change (@keep_ms keep75) with (75 * 1000) in Q. lia. Qed.
+Corollary keep_gap_65 t W i c e x : Tidy (Tm := keep65) t -> First_due t W (Slot i Back false) e -> e_kind e = KKeep -> qowner t (Slot (Up c) Front false) = Some W -> t_ent t (Slot (Up c) Front false) = Some x -> e_kind x = KIdle -> e_set e + 5 * 1000 <= e_set x.
+Proof. intros T F K Ow Ex Kx. pose proof (keep_gap (Tm := keep65) _ _ _ _ _ _ T F K Ow Ex Kx) as Q. change (@keep_ms keep65) with (65 * 1000) in Q. lia. Qed.
+Corollary not_by_keep_75 t W i c e x : Tidy (Tm := keep75) t -> e_kind e = KKeep -> qowner t (Slot (Up c) Front false) = Some W -> t_ent t (Slot (Up c) Front false) = Some x -> e_kind x = KIdle -> e_set x <= e_set e -> ~ First_due t W (Slot i Back false) e.
+Proof. intros T K Ow Ex Kx L F. pose proof (keep_gap_75 _ _ _ _ _ _ T F K Ow Ex Kx). lia. Qed.
+Corollary not_by_keep_65 t W i c e x : Tidy (Tm := keep65) t -> e_kind e = KKeep -> qowner t (Slot (Up c) Front false) = Some W -> t_ent t (Slot (Up c) Front false) = Some x -> e_kind x = KIdle -> e_set x <= e_set e -> ~ First_due t W (Slot i Back false) e.
+Proof. intros T K Ow Ex Kx L F. pose proof (keep_gap_65 _ _ _ _ _ _ T F K Ow Ex Kx). lia. Qed.
 
 (** ** Steps in which nothing is said, lent or read *)
-Lemma still_within ca ph c t' : CapWorld.Fact ca ph c -> (forall i, s_cur (back (t_w t') i) = s_cur (back (t_w (r_t c)) i)) -> (forall k d, ~ Ends (t_w (r_t c)) (t_w t') k d) -> (forall i, took (t_w t') i Back = took (t_w (r_t c)) i Back) ->
+Lemma still_within {Tm : times} ca ph c t' : CapWorld.Fact ca ph c -> (forall i, s_cur (back (t_w t') i) = s_cur (back (t_w (r_t c)) i)) -> (forall k d, ~ Ends (t_w (r_t c)) (t_w t') k d) -> (forall i, took (t_w t') i Back = took (t_w (r_t c)) i Back) ->
   (forall i x e, last_next ca ph c t' i = Some x -> t_ent t' (rs i) = Some e -> t_ent (r_t c) (rs i) = Some e) -> Within ca ph c t'.
 Proof.
   intros F Cu En Tk Te. split.
@@ -82,6 +95,7 @@ Proof.
 Qed.
 
 Section WIT.
+Context {Tm : times}.
 Variables (ro : rrole) (lv : level) (ph : nat).
 Local Abbreviation cc := (fun _ : nat => cw ro lv).
 Local Abbreviation rfc := (fun k : nat => by_rfc (cc k)).
@@ -168,7 +182,7 @@ Proof.
   (* the worker knows *)
   set (t2 := TW (t_l t) (5 * 1000) (set_w (Or 0) (5 * 1000) (t_clk t)) (t_ph t) (t_acc t) (t_own t) (t_ent t)).
   assert (T2 : Tstep t1 t2).
-  { apply (TsClock _ _ _ _ t1 (Or 0)); [cbn [t1 t_ph]; now rewrite Pr|]. intros q0 e _ E. cbn [t1 t_clk t_ph t_ent] in *. rewrite Z2, (Z3 _ _ E). split; [destruct (e_kind e); vm_compute; lia|congruence]. }
+  { apply (TsClock _ _ _ _ t1 (Or 0)); [cbn [t1 t_ph]; now rewrite Pr|]. intros q0 e _ E. cbn [t1 t_clk t_ph t_ent] in *. rewrite Z2, (Z3 _ _ E). split; [destruct (e_kind e); first [vm_compute; lia|pose proof keep_least; cbn [hi lo]; lia]|congruence]. }
   assert (C2 : Qstep z1 (zn z1 t2)) by (apply (QsStep dcaps ph rfc cdp cds hostb z1 t2); [exact T2| |apply quiet_turns; [exact (q_rank _ R1)|reflexivity|reflexivity]]; apply still_within; [exact F1|reflexivity|intros k d; apply ends_same|reflexivity|intros i x e _ E; exact E]).
   set (z2 := zn z1 t2) in *. set (c2 := next dcaps ph c1 t2) in *. pose proof (step_on _ _ R1 C2) as R2. pose proof (reached_fact _ (q_under _ R2)) as F2. change (z_c z2) with c2 in F2.
   (* and closes *)

@@ -45,6 +45,7 @@ Proof.
   unfold NgxFacts.texts in *. rewrite map_app, concat_app. rewrite T. cbn. apply app_eq_nil in Q as (-> & _). now rewrite app_nil_r.
 Qed.
 Section WORLD.
+Context {Tm : times}.
 Variables (rd : nat -> reading) (cd1 cd2 : D.code) (hostv : bytes).
 Local Abbreviation Step := (pstep_o rd cd1 cd2 hostv).
 Local Abbreviation Lhist := (lhist rd cd1 cd2 hostv).

@@ -41,6 +41,7 @@ Definition with_log (l : lworld) (L : list note) : lworld := LW (l_w l) (l_dir l
 Definition main (i : conn) : wid := match i with Dn _ => Px 0 | Up _ => Or 0 end.
 
 Section WORLD.
+Context {Tm : times}.
 Variables (rd : nat -> reading) (cd1 cd2 : D.code) (hostv : bytes).
 Local Abbreviation Step := (pstep_o rd cd1 cd2 hostv).
 Local Abbreviation Lstep := (lstep rd cd1 cd2 hostv).
