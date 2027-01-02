@@ -18,7 +18,9 @@
       connections;
     - [Prompted_], [push_after_write] (T140): for a pushed response, the
       request that carries its promise stands in for its own, if the server
-      makes pushed responses only after that request.
+      makes pushed responses only after that request.  [asked_after_write]:
+      without that, one later exchange that the client asked for is enough,
+      such as a 304.  [SKPushWriteEx] has that what the client sees is not.
 
     The origin says the truth of what it begins ([True_begun]): what has come
     is the beginning of something that is true.  No axiom. *)
@@ -149,6 +151,14 @@ Proof.
 Qed.
 
 (** ** Pushed responses after a write (T140) *)
+(** One exchange of the group that the client asked for after the write is
+    enough, such as the 304 to a validation of a pushed response: all rest on
+    one content. *)
+Theorem asked_after_write past t0 t c w obs G out g tw y ey : Run past t0 c -> t0 <= t -> Strong_checks past -> PGrant Window rl strict past t c w obs G out g -> Body_get G -> In (y, ey) (exchanges G) -> Asked_at y -> tw <= x_sent ey ->
+  exists m s, tw <= m <= t /\ W m (x_ask ey) = Some s /\ (forall d, Whole_of G d -> d = sh_body s) /\ forall i v, HFCacheRange.has_byte (pool_of G) i v -> nth_error (sh_body s) i = Some v.
+Proof.
+  intros R L St Gr B I A T. destruct (cut_answers _ _ _ _ _ _ _ _ _ R L St Gr B) as (b & Al & Wh & Oc). destruct (Al _ _ I) as (Lt & _ & m & Lm & As & s & E & <-). exists m, s. specialize (As A). split; [lia|]. split; [exact E|]. split; [exact Wh|exact Oc].
+Qed.
 (** The server makes what is not asked for by the client only after the
     request that stands for it. *)
 Definition Prompted_ : Prop := forall c e a b k n t0, tr c = a ++ b -> Mk (reads_at (scheme c) (ver c) e) a k n t0 -> ~ Asks_ (reads_at (scheme c) (ver c) true) n -> exists j, par c n j /\ Beg (reads_at (scheme c) (ver c) true) t0 j.
