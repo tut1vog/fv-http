@@ -169,9 +169,9 @@
 
 | 编号 | 缺口 | 依据 |
 | --- | --- | --- |
-| FS-S13-O1 | SD 2.3 的多客户端组合接口 | [第四节](#many) |
-| FS-S13-O2 | HTTP/1.1 客户端使用没有读完的响应 | `Fact23.part_facts23` |
-| FS-S13-O3 | 不符合严格文法的 HTTP/1.1 连接：任意发送的客户端，以及代理写出的非严格请求 | `OuterSeenWit.never_strict`、`PoolWideWit.odd_strict`、`FactOut.odd_out` |
+| FS-S16-O1 | SD 2.3 的多客户端组合接口 | [第四节](#many) |
+| FS-S16-O2 | HTTP/1.1 客户端使用没有读完的响应 | `Fact23.part_facts23` |
+| FS-S16-O3 | 不符合严格文法的 HTTP/1.1 连接：任意发送的客户端，以及代理写出的非严格请求 | `OuterSeenWit.never_strict`、`PoolWideWit.odd_strict`、`FactOut.odd_out` |
 
 O3 须准确理解：DELTA-O72-A 已说明 SD 的**组合结构**能够接受这类连接，不必修改核心。缺的是 SD 2.3 的正式入口只列出三个版本的标准连接，没有说明怎样引用其他连接上的结论。
 
@@ -197,8 +197,8 @@ O3 须准确理解：DELTA-O72-A 已说明 SD 的**组合结构**能够接受这
 | 提前转交所需的事件次序（`r_soon`） | DELTA-O99-A | DELTA | 已登记，未排期 |
 | 未定边界所需的解析状态（`r_open`） | DELTA-O99-B | DELTA | 已登记，未排期 |
 | `Texts`：HAProxy 写出语义的不变量 | DELTA-O100 | DELTA | P1，不专门启动 |
-| 多客户端的组合接口 | FS-S13-O1 | FS | 独立维护需求 |
-| 没有读完的响应，不符合严格文法的连接 | FS-S13-O2、O3 | FS | 按需恢复定向维护 |
+| 多客户端的组合接口 | FS-S16-O1 | FS | 独立维护需求 |
+| 没有读完的响应，不符合严格文法的连接 | FS-S16-O2、O3 | FS | 按需恢复定向维护 |
 | `PairsAsMade` 是否普遍成立 | 不另立 DELTA 义务 | SK | 按安全研究的需要 |
 
 **公共客户端语义只建一套，供 nginx 与 HAProxy 的执行复用。** 可以作为起点的是 `OuterClient`：它记录客户端自己的声明与使用，不依赖代理怎样解析。它能否直接接到 HAProxy 的执行上没有核对，属于 DELTA-O98。

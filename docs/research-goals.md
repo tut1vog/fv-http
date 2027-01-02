@@ -351,11 +351,11 @@ SK-Q6 的原问题、判据与裁决不变，HS690 按 K3 归档。它的合规�
 | DELTA-O72-A | 接口适用性核对，**P0**。任意发送的客户端能否用现有 SD 2.2 接口表达既定的保护要求。**能，不需要修改 FS**（[报告](delta-o72-a.md)）：SD 2.2 的组合结构不要求严格发送，只有 HTTP/1.1 客户端的实例要求；另写一种没有文法的客户端连接即可与严格客户端并存（`OuterMany.clients`）。只有客户端与代理的请求边界需要合法发送；未知的意图只使使用归属成为未定。用户裁决（2027-01-01）的原文见 [DELTA-D2-A](delta-d2-a.md#o72) | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | DELTA | 关闭（2027-01-01，评审为 A） |
 | DELTA-O72-B | 任意发送客户端的所有相关执行满足完整的对应关系，P1。缺少它，这些执行没有 `SD-2.2` 裁决。还须给出不同时刻读出的连接如何相接。起点对齐可以作为归属保证的显式充分条件之一，[三点限制](delta-o72-a.md#aligned)见 DELTA-O80 的裁决。**分工**（2027-01-02，用户裁决）：安全证明与裁决归 SK，以 SD 2.3 为基准；DELTA 保留任意客户端与任意执行前缀的事实提取 | SK-Q3、SK-Q4：`BL-NGX-NGX/1` | SK；事实提取归 DELTA | 安全证明未排期；事实提取随实现模型交付 |
 | DELTA-O73 | 第一条以外的上游连接与重试后的尝试上，两端边界一致的裁决。**O73-A（响应的事务对应）已关闭**（2027-01-02，评审 A−，F01、F02 已整改，[DELTA-O73-A](delta-o73-a.md)）：在 `phist_o` 的每个执行、每个时刻、每条上游连接上，代理读到的第 `i` 个响应就是源站为第 `i` 次尝试产生的第 `i` 个响应（`UpOuter.responses_same`、`UpOuter.transaction`）；现有模型事实足够，不需要新的模型事实。**余下 O73-B**：把两个方向写成每条连接的 `END-2.1` 裁决与 `SD-2.1` 执行，即把 `PoolBook.pool_conn_safe` 从 `phist_w` 扩展到 `phist_o`。缺少它，SK-Q2 的裁决仍只有第一条连接的结论。**用户裁决（2027-01-02）：停止 O73-B 的安全证明工作，取消 DELTA 排期，移交 SK**，由 SK 决定何时研究以及使用哪个判据。没有已完成的部分 | SK-Q2、SK-Q4：`BL-NGX-NGX/1` | O73-A：DELTA；O73-B：SK | O73-A 关闭；O73-B 移交 SK，未排期；整体保持 OPEN |
-| FS-S13-O1 | SD 2.3 的多客户端组合接口：`Registers23_`、`Covered` 与 `Sd23_safe` 的多客户端形式，以及单客户端时与现有版本一致。SD 2.3 的组合只有一条客户端连接，[FS-S12](fs-s12.md) 是 SD 2.2 的结论。缺少它，多客户端执行没有 SD 2.3 的正式裁决。由 [DELTA-23-A](delta-23-a.md#many) 登记，不阻塞 DELTA 的建模与事实提取 | SK-Q3、SK-Q4：全部部署基线 | FS | OPEN，按需恢复定向维护 |
-| FS-S13-O2 | HTTP/1.1 客户端使用没有读完的响应。SD 2.3 的 HTTP/1.1 连接不登记这种使用，所以登记中没有失步不能覆盖它；实例 `Fact23.part_facts23`（[DELTA-23-A](delta-23-a.md#partial)）。SD 2.1 有正式扩展 `TRPart1`，没有迁移。实例中的使用是正确的，没有发现错误的使用 | SK-Q1、SK-Q3、SK-Q4、SK-Q5：全部部署基线 | FS | OPEN，按需恢复定向维护 |
-| FS-S13-O3 | SD 2.3 的正式入口怎样引用不符合严格文法的 HTTP/1.1 连接：任意发送的客户端（`OuterSeenWit.never_strict`），以及代理写出的非严格请求（`PoolWideWit.odd_strict`）。组合结构能够接受这类连接（[DELTA-O72-A](delta-o72-a.md)），缺的是正式入口。由 [DELTA-23-A](delta-23-a.md#handed) 登记 | SK-Q2、SK-Q3、SK-Q4：全部部署基线 | FS | OPEN，按需恢复定向维护 |
+| FS-S16-O1 | SD 2.3 的多客户端组合接口：`Registers23_`、`Covered` 与 `Sd23_safe` 的多客户端形式，以及单客户端时与现有版本一致。SD 2.3 的组合只有一条客户端连接，[FS-S12](fs-s12.md) 是 SD 2.2 的结论。缺少它，多客户端执行没有 SD 2.3 的正式裁决。由 [DELTA-23-A](delta-23-a.md#many) 登记，不阻塞 DELTA 的建模与事实提取 | SK-Q3、SK-Q4：全部部署基线 | FS | OPEN，按需恢复定向维护 |
+| FS-S16-O2 | HTTP/1.1 客户端使用没有读完的响应。SD 2.3 的 HTTP/1.1 连接不登记这种使用，所以登记中没有失步不能覆盖它；实例 `Fact23.part_facts23`（[DELTA-23-A](delta-23-a.md#partial)）。SD 2.1 有正式扩展 `TRPart1`，没有迁移。实例中的使用是正确的，没有发现错误的使用 | SK-Q1、SK-Q3、SK-Q4、SK-Q5：全部部署基线 | FS | OPEN，按需恢复定向维护 |
+| FS-S16-O3 | SD 2.3 的正式入口怎样引用不符合严格文法的 HTTP/1.1 连接：任意发送的客户端（`OuterSeenWit.never_strict`），以及代理写出的非严格请求（`PoolWideWit.odd_strict`）。组合结构能够接受这类连接（[DELTA-O72-A](delta-o72-a.md)），缺的是正式入口。由 [DELTA-23-A](delta-23-a.md#handed) 登记 | SK-Q2、SK-Q3、SK-Q4：全部部署基线 | FS | OPEN，按需恢复定向维护 |
 | DELTA-O98-A | 公共客户端语义之一：**客户端自己声明的请求边界与身份**。nginx 的任意客户端已有 `OuterClient.claims`；HAProxy 的联合执行只有客户端的字节与代理的解析，不能用代理的解析代替。**只建一套客户端模型，供 nginx 与 HAProxy 两组执行复用**，不分别建立。**P0**（2027-01-02，用户在 [PR 1159](https://github.com/tut1vog/fv-http/pull/1159) 的评审中裁决）；本阶段只登记，没有建模 | SK-Q3、SK-Q4：全部部署基线 | DELTA | OPEN，尚未启动 |
-| DELTA-O98-B | 公共客户端语义之二：**客户端怎样读取响应**，包括部分接收、读到中止，以及把字节用于自己的哪个请求。nginx 一侧已有 `OuterClient.uses`；HAProxy 一侧只有写给客户端的字节。与 O98-A 同属一套模型。没有读完的响应在 SD 2.3 中另缺正式登记（FS-S13-O2）。**P0**（同上）；只登记，没有建模 | SK-Q3、SK-Q4：全部部署基线 | DELTA | OPEN，尚未启动 |
+| DELTA-O98-B | 公共客户端语义之二：**客户端怎样读取响应**，包括部分接收、读到中止，以及把字节用于自己的哪个请求。nginx 一侧已有 `OuterClient.uses`；HAProxy 一侧只有写给客户端的字节。与 O98-A 同属一套模型。没有读完的响应在 SD 2.3 中另缺正式登记（FS-S16-O2）。**P0**（同上）；只登记，没有建模 | SK-Q3、SK-Q4：全部部署基线 | DELTA | OPEN，尚未启动 |
 | DELTA-O99-A | 提取 `r_soon` 所需的事件次序：代理取用上游字节时，那个上游请求是否已经开始。两侧都是 `TRLinks.engine1` 时不会发生（`Fact23.never_soon`）；HAProxy 联合执行的各时刻状态里有这些次序，没有提取成事实。在 O99-A 完成以前不能用 `never_soon` 代替核对，因为 HAProxy 还没有登记到这两条连接上。由 [DELTA-23-A](delta-23-a.md#gaps) 登记（2027-01-02，用户在 [PR 1159](https://github.com/tut1vog/fv-http/pull/1159) 的评审中裁决） | SK-Q3、SK-Q4：三个 HAProxy 基线 | DELTA | OPEN，未排期 |
 | DELTA-O99-B | 提取 `r_open` 所需的解析状态：哪些响应边界尚未确定。HAProxy 联合执行两侧的解析状态里有信息，没有对应的定义。由 [DELTA-23-A](delta-23-a.md#gaps) 登记（同上） | SK-Q3、SK-Q4：三个 HAProxy 基线 | DELTA | OPEN，未排期 |
 | DELTA-O100 | `Texts` 是否对 HAProxy 的每个已建模执行成立：它是 HAProxy 写出语义的实现不变量，“源站整个请求的字节都来自同一个客户端请求”依赖它。**P1**，当前不要求专门启动证明（2027-01-02，用户在 [PR 1159](https://github.com/tut1vog/fv-http/pull/1159) 的评审中裁决） | SK-Q1、SK-Q3：三个 HAProxy 基线 | DELTA | OPEN，未排期 |
@@ -685,7 +685,7 @@ flowchart LR
 | DELTA-O96 | P0，进入处理阶段 |
 | DELTA-O97 | P0，D3-FINAL 之前处理 |
 | DELTA-O69 | 纳入后续跨版本扩域 D7 |
-| SD 2.3 的多客户端接口 | 移交 FS，登记为 FS-S13-O1 |
+| SD 2.3 的多客户端接口 | 移交 FS，登记为 FS-S16-O1 |
 
 <a id="delta-standard"></a>
 #### DELTA 的统一交付标准
@@ -713,7 +713,7 @@ flowchart LR
 - 客户端把每个字节用于哪个请求，包括没有读完的响应。
 - 请求没有到齐就回答时的先后次序。
 
-SD 2.3 还没有正式入口的部分（FS-S13），DELTA 照样保留事实，注明接口限制，不等待 FS，也不自行定义替代的判据。
+SD 2.3 还没有正式入口的部分（FS-S16），DELTA 照样保留事实，注明接口限制，不等待 FS，也不自行定义替代的判据。
 
 **进度指标**是实现覆盖的数量、语义覆盖的程度、联合执行的能力与事实提取的完整性，不是安全定理的数量。
 
@@ -732,7 +732,7 @@ SD 2.3 还没有正式入口的部分（FS-S13），DELTA 照样保留事实，�
 | SK-Q7 | 双方都遵守规范时，HTTP/1.1、HTTP/2、HTTP/3 各自能否保证不发生 SD 2.2 定义的失步？不能无条件保证时，还需要哪些独立的端点行为保证？**P0**，命题与量化层次见[上文](#q7) | HS 的协议判定，FS-I 至 FS-IV 的合规域；HTTP/2 与 HTTP/3 的归属部分与 SK-Q6 共用 SK-Q6-O1 |
 | DELTA-S1 | 支撑工作：增强实现对应的可信度。P2，暂停 | IV-O606 等 |
 | DELTA-23-A | 支撑工作：SD 2.3 接口适配与历史义务整理，服务于 SK-Q1 至 SK-Q5。见[报告](delta-23-a.md) | DA23-01 至 DA23-10 |
-| FS-S13 | 支撑工作：SD 2.3 正式入口的表达能力，三项义务见[义务表](#obligations)。未启动，由 DELTA-23-A 登记，服务于 SK-Q1 至 SK-Q5 | 无 |
+| FS-S16 | 支撑工作：SD 2.3 正式入口的表达能力，三项义务见[义务表](#obligations)。未启动，由 DELTA-23-A 登记，服务于 SK-Q1 至 SK-Q5 | 无 |
 | FS-S1 至 FS-S12 | 支撑工作：补全协议的多解释形式化语义，见[下表](#fs-work) | HS-F387、SK-Q6-O1 的规范部分、HSD-H3-C1、DELTA-O66-A，四项均已交付 |
 
 新问题选定后先在上表和[统一登记](#统一目标与总裁决)各加一行再使用。
