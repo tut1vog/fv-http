@@ -18,9 +18,10 @@
       one worker may read the clock, and handle what has passed, while the
       other has not read it;
     - [others_keep]: a step of one worker changes no timer of another;
-    - [idle_margin]: the origin closes a connection that it keeps (75 s) before
-      the proxy does (60 s) only if the worker of the proxy has not read its
-      clock for about 15 s.
+    - [idle_margin]: the origin closes a connection that it keeps ([keep_ms])
+      before the proxy does (60 s) only if the worker of the proxy has not read
+      its clock for about [keep_ms] - 60 s: 15 s with the default of 75 s
+      ([idle_margin_75]), 5 s with 65 s ([idle_margin_65]).
 
     No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia.

@@ -31,7 +31,7 @@ From DMNgxProxy Require NgxProxy NgxProxyWide NgxProxyChunk.
 From IVLife Require NgxJoint.
 From DMJoint Require Import PairRun PairTwo.
 From DMJoint Require ReqAgree ReqMade RespAgree ChunkRun ChunkPass.
-From IVPair Require Import PoolView PoolLoans PoolWorld WholeWit PoolTwo PoolRefuse RefuseWorld PoolChunk ChunkWorld ChunkFacts.
+From IVPair Require Import Near PoolView PoolLoans PoolWorld WholeWit PoolTwo PoolRefuse RefuseWorld PoolChunk ChunkWorld ChunkFacts.
 From IVPair Require ClientRun RefuseTwo.
 Import ListNotations.
 Local Open Scope list_scope.
@@ -162,7 +162,7 @@ Record Decoded (n : st) (l : life) : Prop := mkDecoded {
   de_lives : s_lives n = [l]; de_got : s_got n = cfull; de_form : chunked (l_at l) = true /\ stands (l_at l) = 54%Z;
   de_end : c_ph (l_end l) = cend cfull; de_took : s_octs n = cevents Processed }.
 Lemma whole_sent w0 w A o E0 C0 Q0 : RT.First w0 A o -> (forall k, k <> 1 -> q_tx (Q0 k) = None) -> RT.At 1 E0 C0 Q0 [0] w [] (X.P s0 [first_] None []) o ->
-  exists l na nb ob k1 k2, Decoded na l /\ Decoded nb l /\ s_lives ob = [k1; k2] /\ whole (l_end k2) /\ s_resp ob = both_given /\ s_resp na = [] /\ s_resp nb = [OutEv 0 true wtext Whole] /\
+  exists l na nb ob k1 k2, Decoded na l /\ Decoded nb l /\ s_lives ob = [k1; k2] /\ whole (l_end k2) /\ s_resp ob = both_given /\ s_resp na = [] /\ s_resp nb = [OutEv 0 true wtext Whole] /\ (Near nb /\ Near ob) /\
   exists v, star Step w v /\ RT.At 1 E0 C0 Q0 [0] v uq (written_ na) o /\ Gets 1 E0 C0 Q0 [0] v uB (X.P nb [both a2'] None [(0, Some (0, 1))]) ob.
 Proof.
   intros F T0 Nw. destruct (RT.fi_or _ _ _ F) as (_ & (k1 & G & Eo & LG)). clear F.
@@ -185,7 +185,7 @@ Proof.
   assert (Wh : forall n x, s_cur n = Some x -> o_c x = s2 -> CX.ReadWhole n) by (intros n x Ex Ec; exists x; split; [exact Ex|rewrite Ec; do 3 eexists; reflexivity]).
   assert (Ga : exists z, octz (s_wire o) = X.u_got first_ ++ z) by (exists []; rewrite Eo, app_nil_r; reflexivity).
   assert (Gb : exists z, octz (s_wire od) = octz (wdown ++ wtext) ++ z) by (exists []; rewrite app_nil_r; reflexivity).
-  exists l2, nc, nz, od, k1, k2. split; [split; try reflexivity; split; assumption|]. split; [split; try reflexivity; split; assumption|]. split; [reflexivity|]. split; [destruct (r1_end _ _ _ _ _ _ _ _ _ _ _ U2) as (ou & En); do 3 eexists; exact En|]. do 3 (split; [reflexivity|]).
+  exists l2, nc, nz, od, k1, k2. split; [split; try reflexivity; split; assumption|]. split; [split; try reflexivity; split; assumption|]. split; [reflexivity|]. split; [destruct (r1_end _ _ _ _ _ _ _ _ _ _ _ U2) as (ou & En); do 3 eexists; exact En|]. do 3 (split; [reflexivity|]). split; [split; near|].
   assert (P1 : Gets 1 E0 C0 Q0 [0] w uq (written_ nc) o).
   { eapply gets_on; [apply (client_c 1 _ _ _ _ _ _ _ _ (XcStart 0 crq ctext 0) Nw); [|eexists; reflexivity|reflexivity]|].
     { apply ks; [reflexivity|cbn; repeat split; auto using always; exact textk|cbn; repeat split; exact textk]. }
@@ -236,7 +236,7 @@ Lemma halted_at w m0 q lh tr : Start cpart m0 q lh tr -> w_ev w 2 = uh -> m_cl (
 Proof.
   intros S E Q. split; rewrite ?Q; [exact E| |exact (half_classes _ _ _ _ S)|repeat split]. exists m0. unfold In_body. rewrite Q. eexists. repeat split.
 Qed.
-Theorem chunks_beside : exists h n0 n1 n2 M L, hist h M /\ n0 <= n1 /\ n1 <= n2 /\ n2 <= M /\
+Theorem chunks_beside_near : exists h n0 n1 n2 M L, hist h M /\ n0 <= n1 /\ n1 <= n2 /\ n2 <= M /\
   (* client 0 has its response; its connection to the origin is open and free *)
   (w_ev (h n0) 0 = tA /\ m_cs (w_px (h n0)) = [first_] /\ w_ev (h n0) 2 = []) /\
   (* client 2 is in its body: no connection is used for it *)
@@ -247,7 +247,9 @@ Theorem chunks_beside : exists h n0 n1 n2 M L, hist h M /\ n0 <= n1 /\ n1 <= n2 
   (* client 1 has the response of the origin, and client 2 is where it was *)
   (w_ev (h M) 1 = uB /\ m_cs (w_px (h M)) = [both a2'] /\ m_who (w_px (h M)) 0 = [0; 1] /\ (exists l, Decoded (side_ (h M) 1) l) /\ len (s_lives (w_or (h M) 0)) = 2 /\ s_resp (w_or (h M) 0) = both_given /\
    made_by (h M) 1 0 (Passed 0 1 1) /\ Halted (h M)) /\
-  blrun cdp zsb (w_px (h M)) L /\ loans 0 L = [(0, 0); (1, 0)] /\ Sendable hostb (w_px (h M)) /\ forall k, 3 <= k -> w_ev (h M) k = [] /\ m_cl (w_px (h M)) k = Cl s0 None [].
+  blrun cdp zsb (w_px (h M)) L /\ loans 0 L = [(0, 0); (1, 0)] /\ Sendable hostb (w_px (h M)) /\ (forall k, 3 <= k -> w_ev (h M) k = [] /\ m_cl (w_px (h M)) k = Cl s0 None []) /\
+  (* for the latest model ([OldTwo]) *)
+  (forall k, Near (side_ (h M) k)) /\ Near (w_or (h M) 0) /\ forall k, In (w_ev (h M) k) [[]; tA; uB; uh].
 Proof.
   destruct (RT.first_done ro lv) as (h0 & n0 & A & o & H0 & F0). pose proof (phist_chunks _ _ _ _ _ _ H0) as Hc.
   destruct (half_sent _ _ _ F0) as (m0 & q & lh & tr & St0 & (a & Sa & Aa)). destruct (hist_on_c _ _ _ Hc Sa) as (h1 & n1' & H1 & L1 & E1 & E1').
@@ -263,7 +265,7 @@ Proof.
   { intros k N1. destruct (Nat.eq_dec k 2) as [->|N2]; [rewrite Qa; reflexivity|]. rewrite (proj2 (proj2 (Ra k N2))). destruct k as [|k]; [rewrite (RT.fi_px _ _ _ F0); exact (proj1 (proj2 (proj2 (RT.fi_side _ _ _ F0))))|]. rewrite (proj2 (proj2 (RT.fi_rest _ _ _ F0 (Datatypes.S k) ltac:(discriminate)))). reflexivity. }
   destruct (Ra 1 ltac:(discriminate)) as (X1 & X2 & X3). pose proof (RT.at_self a 1 [0] ltac:(rewrite X1, X2, R1, R2; reflexivity) ltac:(exists 0; exact Wa)) as A1. rewrite X1, R1, (RT.at_or _ _ _ _ _ _ _ _ _ Aa) in A1.
   replace (as_one (w_px a) 1) with (X.P s0 [first_] None []) in A1 by (unfold as_one; rewrite X3, R3, Ma; reflexivity).
-  destruct (whole_sent _ _ _ _ _ _ _ F0 T1 A1) as (l & na & nb & ob & k1 & k2 & Dn & Db & Lo & _ & Ro & Rn & _ & (b & Sb & Ab & (c & Sc & Ac))).
+  destruct (whole_sent _ _ _ _ _ _ _ F0 T1 A1) as (l & na & nb & ob & k1 & k2 & Dn & Db & Lo & _ & Ro & Rn & _ & (Nrb & Nro) & (b & Sb & Ab & (c & Sc & Ac))).
   rewrite <- E1' in Sb. destruct (hist_on_c _ _ _ H1 Sb) as (h2 & n2' & H2 & L2 & E2 & E2'). rewrite <- E2' in Sc. destruct (hist_on_c _ _ _ H2 Sc) as (h & M & H & L3 & E3 & E3').
   assert (Bc : Basic_c cdp cdr hostb c) by (rewrite <- E3'; exact (basic_chunks _ _ _ _ _ _ M H (le_n _))).
   pose proof (RT.at_px _ _ _ _ _ _ _ _ _ Ab) as Pb. pose proof (RT.at_px _ _ _ _ _ _ _ _ _ Ac) as Pc. assert (Mc : m_cs (w_px c) = [both a2']) by exact (f_equal X.p_cs Pc).
@@ -283,13 +285,35 @@ Proof.
   { split; [exact (RT.at_ev _ _ _ _ _ _ _ _ _ Ac)|]. split; [exact Mc|]. split; [exact Wc|]. split; [exists l; rewrite Nc; exact Db|]. rewrite (RT.at_or _ _ _ _ _ _ _ _ _ Ac). split; [rewrite Lo; reflexivity|]. split; [exact Ro|].
     split; [|apply Hl; exact (RT.at_rest _ _ _ _ _ _ _ _ _ Ac 2 ltac:(discriminate))]. cbn [made_by]. rewrite (f_equal X.p_src Pc : q_src (m_cl (w_px c) 1) = [(0, Some (0, 1))]), Mc. split; [left; reflexivity|]. eexists _, rd2. repeat split. }
   split; [exact RL|]. split; [rewrite (body_loans _ _ _ _ 0 RL), Wc; unfold nos; rewrite Mc; reflexivity|].
-  split; [|intros k Lk; destruct (RT.at_rest _ _ _ _ _ _ _ _ _ Ac k ltac:(lia)) as (Y1 & _ & Y3), (Ra k ltac:(lia)) as (Z1 & _ & Z3), (RT.fi_rest _ _ _ F0 k ltac:(lia)) as (V1 & _ & V3); split; congruence].
+  assert (Far : forall k, 3 <= k -> w_ev c k = [] /\ m_cl (w_px c) k = Cl s0 None []) by (intros k Lk; destruct (RT.at_rest _ _ _ _ _ _ _ _ _ Ac k ltac:(lia)) as (Y1 & _ & Y3), (Ra k ltac:(lia)) as (Z1 & _ & Z3), (RT.fi_rest _ _ _ F0 k ltac:(lia)) as (V1 & _ & V3); split; congruence).
+  split; [|split; [exact Far|split; [|split; [rewrite (RT.at_or _ _ _ _ _ _ _ _ _ Ac); exact Nro|]]]].
+  3: { intros [|[|[|k]]]; [|rewrite (RT.at_ev _ _ _ _ _ _ _ _ _ Ac); cbn; auto| |rewrite (proj1 (Far (Datatypes.S (Datatypes.S (Datatypes.S k))) ltac:(lia))); left; reflexivity].
+       - rewrite (proj1 (RT.at_rest _ _ _ _ _ _ _ _ _ Ac 0 ltac:(discriminate))), (proj1 (Ra 0 ltac:(discriminate))), (RT.fi_ev _ _ _ F0). cbn. auto.
+       - rewrite (proj1 (RT.at_rest _ _ _ _ _ _ _ _ _ Ac 2 ltac:(discriminate))), (RT.at_ev _ _ _ _ _ _ _ _ _ Aa). cbn. auto. }
+  2: { intros [|[|[|k]]]; [|rewrite Nc; exact Nrb| |unfold side_; rewrite (proj2 (Far (Datatypes.S (Datatypes.S (Datatypes.S k))) ltac:(lia))); exact near0]; unfold side_.
+       - rewrite (proj2 (proj2 (RT.at_rest _ _ _ _ _ _ _ _ _ Ac 0 ltac:(discriminate)))), (proj2 (proj2 (Ra 0 ltac:(discriminate)))), (RT.fi_px _ _ _ F0). exact (RT.fi_near _ _ _ F0).
+       - rewrite (proj2 (proj2 (RT.at_rest _ _ _ _ _ _ _ _ _ Ac 2 ltac:(discriminate)))), Qa. near. }
   (* what was sent can be passed on *)
   apply (sendable_told cdp cdr hostb cdp_contracts c host_ok Bc). intros k i x Ex. unfold Began in Ex.
   assert (Ev : w_ev c k = uB \/ w_ev c k = uh \/ w_ev c k = tA \/ w_ev c k = []).
   { destruct (Nat.eq_dec k 1) as [->|N1]; [left; exact (RT.at_ev _ _ _ _ _ _ _ _ _ Ac)|right]. rewrite (proj1 (RT.at_rest _ _ _ _ _ _ _ _ _ Ac k N1)). destruct (Nat.eq_dec k 2) as [->|N2]; [left; exact (RT.at_ev _ _ _ _ _ _ _ _ _ Aa)|right].
     rewrite (proj1 (Ra k N2)). destruct k as [|k]; [left; exact (RT.fi_ev _ _ _ F0)|right; exact (proj1 (RT.fi_rest _ _ _ F0 (Datatypes.S k) ltac:(discriminate)))]. }
   destruct Ev as [Ev|[Ev|[Ev|Ev]]]; rewrite Ev in Ex; destruct i as [|[|i]]; try discriminate Ex; injection Ex as <-; vm_compute; reflexivity.
+Qed.
+Theorem chunks_beside : exists h n0 n1 n2 M L, hist h M /\ n0 <= n1 /\ n1 <= n2 /\ n2 <= M /\
+  (* client 0 has its response; its connection to the origin is open and free *)
+  (w_ev (h n0) 0 = tA /\ m_cs (w_px (h n0)) = [first_] /\ w_ev (h n0) 2 = []) /\
+  (* client 2 is in its body: no connection is used for it *)
+  (Halted (h n1) /\ m_cs (w_px (h n1)) = [first_] /\ w_ev (h n1) 1 = []) /\
+  (* the body of client 1 is decoded, and its request written on the connection that client 0 had; the origin has read one request *)
+  (w_ev (h n2) 1 = uq /\ (exists l, Decoded (side_ (h n2) 1) l) /\ (exists u, m_cs (w_px (h n2)) = [u] /\ X.u_wire u = up1 ++ up2 /\ X.u_att u = [a1; a2']) /\
+   len (s_lives (w_or (h n2) 0)) = 1 /\ s_resp (side_ (h n2) 1) = [] /\ Halted (h n2)) /\
+  (* client 1 has the response of the origin, and client 2 is where it was *)
+  (w_ev (h M) 1 = uB /\ m_cs (w_px (h M)) = [both a2'] /\ m_who (w_px (h M)) 0 = [0; 1] /\ (exists l, Decoded (side_ (h M) 1) l) /\ len (s_lives (w_or (h M) 0)) = 2 /\ s_resp (w_or (h M) 0) = both_given /\
+   made_by (h M) 1 0 (Passed 0 1 1) /\ Halted (h M)) /\
+  blrun cdp zsb (w_px (h M)) L /\ loans 0 L = [(0, 0); (1, 0)] /\ Sendable hostb (w_px (h M)) /\ forall k, 3 <= k -> w_ev (h M) k = [] /\ m_cl (w_px (h M)) k = Cl s0 None [].
+Proof.
+  destruct chunks_beside_near as (h & n0 & n1 & n2 & M & L & A1 & A2 & A3 & A4 & A5 & A6 & A7 & A8 & A9 & A10 & A11 & A12 & _). exists h, n0, n1, n2, M, L. auto 12.
 Qed.
 
 (** What the general theorems say of its last moment.  Request 1 that the
