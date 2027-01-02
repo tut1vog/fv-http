@@ -28,9 +28,9 @@ Local Open Scope list_scope.
 Local Open Scope nat_scope.
 
 (** ** Reading the request, twice *)
-Definition g_up : list Z := Eval vm_compute in SW.line "GET / HTTP/1.1" ++ SW.field "host" "a" ++ [13; 10]%Z.
+Definition g_up : list Z := Eval vm_compute in SW.line "GET / HTTP/1.1" ++ SW.field "host" " a" ++ [13; 10]%Z.
 (** The buffer as the parsers leave it. *)
-Definition g_mem : list Z := Eval vm_compute in SW.line "GET / HTTP/1.1" ++ SW.field_nul "host" "a" ++ [13; 10]%Z.
+Definition g_mem : list Z := Eval vm_compute in SW.line "GET / HTTP/1.1" ++ SW.field_nul "host" " a" ++ [13; 10]%Z.
 Definition kept_of (m : list Z) : SE.kept := SE.mkKept m (List.length m) (-1) (SH.mkHand m (List.length m) [] SI.new_request).
 Definition kept_a : SE.kept := kept_of g_mem.
 Definition kept_b : SE.kept := kept_of (g_mem ++ g_mem).

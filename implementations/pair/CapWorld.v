@@ -254,8 +254,8 @@ Proof.
   { unfold last_next, last_after. rewrite Eb. destruct (throws (back (t_w (r_t c)) i)) as [b'|]; [|eauto]. destruct (Bool.eqb b b'); [|eauto]. destruct Fl as (x & E & _). eauto. }
   destruct Ex as (x & Ex). exists x. split; [exact Ex|]. intros e E D. destruct (Wt x e Ex E D) as [Same|(Lt & Du)].
   - pose proof (drain_flavour _ i e (td_right _ T' _) E D) as A. pose proof (drain_flavour _ i e (td_right _ (fa_tidy _ F) _) Same D) as B. unfold last_next, last_after in Ex. rewrite A, B, eqb_reflx in Ex. rewrite B in Fl. destruct Fl as (y & Ey & Fe). assert (y = x) as -> by congruence. exact (Fe e Same D).
-  - set (k := clk_at t' (rs i)) in *. assert (Du1 : k + rest k x + ph < 1000 * (x + 1)). { pose proof (sec_up k). unfold rest. assert (Z : (x - sec k) * 1000 + 1000 * sec k = 1000 * x) by lia. lia. }
-    rewrite Du. destruct (put_in rd k (t_ent (r_t c) (rs i)) (e_kind e) (rest k x)) as [->|(y & _ & -> & _ & Y & _)]; lia.
+  - set (k := clk_at t' (rs i)) in *. assert (Du1 : k + rest k x + ph < 1000 * (x + 1)). { pose proof (sec_up ph k). unfold NgxCaps.rest. assert (Z : (x - sec k) * 1000 + 1000 * sec k = 1000 * x) by lia. lia. }
+    rewrite Du. destruct (put_in k (t_ent (r_t c) (rs i)) (e_kind e) (rest k x)) as [->|(y & _ & -> & _ & Y & _)]; lia.
 Qed.
 Theorem fact_step c c' : cstep c c' -> Fact c -> Fact c'.
 Proof.

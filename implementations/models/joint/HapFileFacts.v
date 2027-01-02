@@ -159,7 +159,7 @@ Proof.
   assert (St : f (S n) = S (f n)) by (pose proof (Sl n L); pose proof (Mo n (S n) ltac:(lia) L); destruct (Nat.eq_dec (f (S n)) (f n)) as [X|X]; [|lia]; pose proof (A (S n) L) as Y; rewrite X, (A n ltac:(lia)) in Y; congruence).
   assert (Ln : f n < N0) by (rewrite <- Fm; pose proof (Mo (S n) M L (le_n M)); lia). rewrite <- (A n ltac:(lia)) in N. rewrite <- (A (S n) L), St in E.
   destruct (NF.keep_closes ca ph cd date page etag One g N0 (f n) c G Ln N E) as (m & W & Lm & A1 & A2 & _ & _ & T1 & T2). destruct (On m ltac:(lia)) as (m' & Lm' & <-). rewrite (A m' Lm') in *. rewrite (A n ltac:(lia)) in *.
-  exists m', W. split; [destruct (Nat.le_gt_cases n m') as [Q|Q]; [pose proof (Mo n m' Q Lm'); lia|exact Q]|]. do 2 (split; [assumption|]). lia.
+  exists m', W. split; [destruct (Nat.le_gt_cases n m') as [Q|Q]; [pose proof (Mo n m' Q Lm'); lia|exact Q]|]. do 2 (split; [assumption|]). rewrite (A n ltac:(lia)) in T2. rewrite (A n ltac:(lia)) in T1. exact (Nat.le_trans _ _ _ T1 T2).
 Qed.
 
 (** ** If HAProxy writes whole requests *)

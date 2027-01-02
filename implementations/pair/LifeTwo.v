@@ -51,6 +51,9 @@ Module NB := DMNginx.NgxChunk.
 
 Section WIT.
 Context {Tm : times}.
+(** The time of a connection that waits for a request is not the shorter one:
+    so it is with 75 s and with 65 s. *)
+Hypothesis Long : 60 * 1000 <= keep_ms.
 Variables (ro : rrole) (lv : level).
 Local Abbreviation cc := (fun _ : nat => cw ro lv).
 Local Abbreviation rfc := (fun k : nat => by_rfc (cc k)).
@@ -287,7 +290,7 @@ Proof.
   { destruct (Nat.eq_dec j 1) as [->|N]; [|rewrite (wt_kept _ _ _ _ W j N); split; reflexivity]. unfold side_o. rewrite (wt_cl _ _ _ _ W). cbn [q_n]. rewrite (s1_ctl _ _ _ _ (wt_side _ _ _ _ W)). split; reflexivity. }
   destruct Ct as (C1 & C2). apply Nat.leb_le. destruct wr; [unfold side_write in E|unfold side_read in E; rewrite C1, C2 in E]; destruct (s_shut _); try discriminate E.
   - destruct (s_out _); [discriminate E|]. injection E as <-. reflexivity.
-  - destruct (k_read _); [injection E as <-; reflexivity|]. destruct (s_cur _) as [o|]; [destruct (o_hand o || o_sent o); [discriminate E|injection E as <-; reflexivity]|]. destruct (s_next _); injection E as <-; reflexivity.
+  - destruct (k_read _); [injection E as <-; reflexivity|]. destruct (s_cur _) as [o|]; [destruct (o_hand o || o_sent o); [discriminate E|injection E as <-; reflexivity]|]. destruct (s_next _); injection E as <-; [apply Nat.leb_le; exact Long|reflexivity].
 Qed.
 Lemma reply_kind l n : Last_user (l_w l) -> m_cl (o_px (l_w l)) 1 = Cl n (Some x1) [] -> quit (l_w l) (Up 0) Front = false -> kind_of l q0 = Some KReply.
 Proof.

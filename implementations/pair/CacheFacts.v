@@ -245,5 +245,5 @@ Qed.
 End WORLD.
 
 (** ** With the defaults *)
-Corollary room_32 ph rd cd1 cd2 hostv h M n W : qhist dcaps ph rd cd1 cd2 hostv h M -> n <= M -> len (z_ord (h n) W) <= 32.
+Corollary room_32 {Tm : times} ph rd cd1 cd2 hostv h M n W : qhist dcaps ph rd cd1 cd2 hostv h M -> n <= M -> len (z_ord (h n) W) <= 32.
 Proof. intros H L. exact (line_room _ _ _ _ _ _ one_d two_d _ _ _ W H L). Qed.

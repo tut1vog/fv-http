@@ -176,7 +176,7 @@ End WORLD.
     the time of the origin is more than that of the cache. *)
 Corollary idle_margin_75 t c W e x V : Tidy (Tm := keep75) t -> qowner t (Slot (Up c) Front false) = Some W -> t_ent t (Slot (Up c) Front false) = Some e -> e_kind e = KIdle -> t_clk t W < e_due e ->
   First_due t V (Slot (Up c) Back false) x -> e_kind x = KKeep -> e_set x + 15 * 1000 < e_set e + (t_now t - t_clk t W).
-Proof. intros T O E K L F Kx. pose proof (idle_margin (Tm := keep75) _ _ _ _ _ _ T O E K L F Kx) as Q. change (@keep_ms keep75) with (75 * 1000) in Q. lia. Qed.
+Proof. intros T O E K L F Kx. assert (Q : e_set x + @keep_ms keep75 < e_set e + 60 * 1000 + (t_now t - t_clk t W)) by (exact (idle_margin (Tm := keep75) (fun _ => OuterClient.anyhow) _ _ _ _ _ _ T O E K L F Kx)). change (@keep_ms keep75) with (75 * 1000) in Q. lia. Qed.
 Corollary idle_margin_65 t c W e x V : Tidy (Tm := keep65) t -> qowner t (Slot (Up c) Front false) = Some W -> t_ent t (Slot (Up c) Front false) = Some e -> e_kind e = KIdle -> t_clk t W < e_due e ->
   First_due t V (Slot (Up c) Back false) x -> e_kind x = KKeep -> e_set x + 5 * 1000 < e_set e + (t_now t - t_clk t W).
-Proof. intros T O E K L F Kx. pose proof (idle_margin (Tm := keep65) _ _ _ _ _ _ T O E K L F Kx) as Q. change (@keep_ms keep65) with (65 * 1000) in Q. lia. Qed.
+Proof. intros T O E K L F Kx. assert (Q : e_set x + @keep_ms keep65 < e_set e + 60 * 1000 + (t_now t - t_clk t W)) by (exact (idle_margin (Tm := keep65) (fun _ => OuterClient.anyhow) _ _ _ _ _ _ T O E K L F Kx)). change (@keep_ms keep65) with (65 * 1000) in Q. lia. Qed.
