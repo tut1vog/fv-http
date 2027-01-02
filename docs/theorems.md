@@ -3250,6 +3250,19 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `ServeJoint.late_unused`、`ServeJoint.later_waits` | 已放弃的尝试得到的响应，没有登记为任何客户端响应的转发来源；源站不越过没有读完的请求 | 联合执行 |
 | `ServeTwo.serve_beside`、`ServeTwo.may_end` | 正文没有到齐就回答，连接被另一个客户端复用并失败，源站此后读完两个请求并迟到地回答；也可以直接关闭，永远读不完 | 模型的具体执行，`return 200` 配置 |
 
+## 上游响应的事务对应 DELTA-O73-A
+
+见 [`delta-o73-a.md`](delta-o73-a.md)。`OuterWorld.phist_o` 的每个执行与每个有限前缀；nginx 代理与 nginx 源站的函数模型；客户端可以发送任意字节；机制前提 `PoolView.Alone`。前提统一为函数合同、上游名字合法与 `Sendable`（由 `Of_sent … Small_chunks` 得到）。只说位置与归属，没有无失步的结论。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `UpTurn.turn_all`、`UpOuter.responses_same` | 代理在一条连接上读到的第 `i` 个响应，就是源站为第 `i` 次尝试产生的第 `i` 个响应；起点相同，读完时终点相同，没读完时不越过终点 | `Sendable` |
+| `UpOuter.transaction`、`UpOuter.octet_from` | 客户端的一个转发响应、其中的一个字节，恰好对应一个源站响应、一次尝试与一个客户端请求 | `Sendable` |
+| `UpOuter.responses_apart`、`UpOuter.outer_agree` | 一份源站响应的字节不会出现在两个客户端或两个请求的响应中；`SKPool.UpAgree` 成立 | `Sendable` |
+| `UpOuter.idle_even`、`UpOuter.failed_never` | 空闲的开放连接上没有遗留的响应字节；被放弃或失败的尝试得到的响应，以后任何时刻都不会被使用 | `Sendable` |
+| `UpOuter.old_filled` | `PoolApart.pool_apart` 所说的取用都是这里所说的取用；只有这一个方向 | `PoolWorld.phist_w` |
+| `UpOuter.late_unread` | 提前响应、放弃后重试与没有被读取的迟到响应在同一个执行中 | 模型的具体执行 |
+
 ## nginx 静态文件源站 DELTA-O84
 
 见 [`delta-o84.md`](delta-o84.md)。nginx 1.31.10 与自带的 `conf/nginx.conf`，源站单独的函数模型，规则是源码的人工转写。没有无失步的结论。
@@ -3280,6 +3293,20 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `NgxFileRole.reads_up`、`NgxFileRole.answers_apart`、`NgxFileRole.wire_front` | 读取位置只增不减，最终响应不改变它；响应文本在字节中的位置 | 同上 |
 | `NgxFileRole.hosted_tells`、`NgxFileRole.done_stays`、`NgxFileRole.silent_stays` | 事实一直成立；`Done` 以后没有新的响应；`Silent` 以后不再写出 | 满足接口的任意系统 |
 | `NgxFileRoleTwo.three_at_once`、`NgxFileRoleTwo.page_made` | 三条连接同时得到 412、206 与中断的 200；先选定错误页的 405 | 模型的具体执行 |
+
+## HAProxy 的独立角色与共享连接池 DELTA-D3-A
+
+见 [`delta-d3-a.md`](delta-d3-a.md)。执行模型 `HapPool.mrun`；HAProxy 3.5.0 默认配置的函数模型；客户端与源站可以写出任意字节。没有无失步的结论。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HapPoolLine.line_all` | 一条上游连接上出现下一个请求时，上一个请求已写完，最终响应已读完 | 任意执行；“读完”按 HAProxy 的解析 |
+| `HapPoolLine.pool_all` | 池中的连接没有请求在使用，到达的字节都已读过，并且只在一处 | 任意执行 |
+| `HapPoolLine.first_new`、`HapPoolLine.bound_to` | 第一个请求总是得到新连接；专用连接只有一个客户端使用 | 同上；`http-reuse safe` |
+| `HapPoolFacts.pool_paired`、`HapPoolFacts.m_paired`、`HapPoolFacts.one_maker` | 取自上游的响应，取自 HAProxy 认为在回答这个客户端这个请求的消息；一条上游消息只由一个请求生成 | 同上；HAProxy 自己的配对 |
+| `HapPoolFacts.m_grows`、`HapPoolFacts.port_adds`、`HapPoolFacts.port_fit` | 事实一直成立；各端口只增加字节，满足组合接口对“送到”的要求 | 第一项：任意执行 |
+| `HapPoolTwo.alone_run` | 只与对方往来的客户端与连接，其执行就是单连接模型的执行 | `HapPoolTwo.alone` |
+| `HapPoolTwo.two_clients` | 客户端 1 的第二个请求使用客户端 0 用过的连接 | 模型的具体执行 |
 
 ## 传输、重试与关闭 DELTA-D2-C2-A
 
@@ -5638,6 +5665,10 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 完整的动态授权：`SKCacheGrant.Grant` 是三种使用理由的统一关系，`SKCacheGrant.grant_authorized` 说明它与 `SKReuse.AuthorizedReuse` 只差候选的次序。`SKCacheGrant.own_check` 与 `SKCacheGrant.read_after_write` 给出等待期间的内容与写后内容，`SKCacheGrant.no_evidence` 是限定模型中的必要性下界；写后保证只适用于客户端发起的交换。
 
 部分响应：`SKPart.one_body` 与 `SKPart.merged_whole` 是合并定理，`SKPartEx.mixed_weak`、`SKPartEx.mixed_targets` 与 `SKPartEx.guessed_length` 说明条件不能去掉。`SKPartRun.grant_answers`、`SKPartRun.fill_while_waiting` 与 `SKPartRun.pread_after_write` 把它放进缓存历史，`SKPartLink.linked_answers`、`SKPartLink.linked_fill` 与 `SKPartLink.linked_after_write` 接到三个版本的连接。`SKPartThreeEx.short_as_whole` 说明 HTTP/3 的响应必须读到流的末尾。见[适用范围](sk-q7-e3-c.md)。
+
+中断的响应：`SKCut.verdict_apart` 说明四种接收状态互不重叠，`SKCutLink.cut_own` 给出三个版本中已收到内容的归属，`SKCutLink.grant_ended` 说明 HTTP/3 的流末尾先于使用。`SKCutLink.cut_answers`、`SKCutLink.cut_fill` 与 `SKCutLink.cut_after_write` 是缓存历史中的结论，`SKPartOneEx.merged1` 是同一连接上合并两个 206 的实例，`SKCutOneEx.cut_unturned` 说明 HTTP/1.1 的归属条件不能由没有失步代替，它不是错误交付的实例。`SKPartMany.many_true` 与 `SKPartMany.cut_whole` 处理中断的多部分响应，`SKPartDate.dates_agree` 与 `SKPartDate.dated_whole` 处理日期验证器，`SKPartDateEx.other_variant` 说明日期不区分同一资源的不同表示。
+
+推送的写后保证：`SKCutLink.push_after_write`、`SKCutLink.asked_after_write` 与 `SKPartDate.making_after` 是三项充分条件，`SKPushWriteEx.no_telling` 说明在指定的观察中，连接事件、取用与时刻不足以判断。见[适用范围](sk-q7-e3-c2.md)。
 ### `theories/HSH3Why.v`
 
 `HSH3Why.answers_same_stream`、`HSH3Why.answers_request_first`、`HSH3Why.asked_by_needs_one_unit`、`HSH3Why.answers_from_any_request`、`HSH3Why.asked_by_without_done`、`HSH3Why.stray_from_any_unread`、`HSH3Why.fit_answers`、`HSH3Why.part_answers`、`HSH3Why.mix_answers_zero`、`HSH3Why.mix_answers_four`、`HSH3Why.cut_no_answer_zero`、`HSH3Why.cut_answers_four`。
