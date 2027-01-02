@@ -16,6 +16,9 @@
 # - a client that may send anything (DELTA-O72-A, docs/delta-o72-a.md): the
 #   connection that it has in SD 2.2 uses no grammar of requests, and reading
 #   it off an execution asks no rule of its sending or receiving;
+# - the responses on the shared connections (DELTA-O73-A, docs/delta-o73-a.md)
+#   are matched with nothing of HAProxy, no grammar of what a client sends, no
+#   rule of its receiving, and without the facts that were hypotheses before;
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -107,5 +110,16 @@ if grep -E "^([A-Za-z_0-9']+\.)*(Grammar|Spec|HF[A-Z][A-Za-z0-9]*)\.[A-Za-z_0-9'
   echo "error: the connection of a client that may send anything asks for a rule of sending or receiving" >&2; exit 1
 fi
 echo "ok: the connection of a client that may send anything asks no rule of its sending"
+
+{
+  echo "From IVWhole Require UpOuter."
+  for c in responses_same transaction responses_apart octet_from outer_agree idle_even failed_never; do echo "Print All Dependencies IVWhole.UpOuter.$c."; done
+} > "$tmp/UpOuter.v"
+rocq compile "${args[@]}" "$tmp/UpOuter.v" > "$tmp/UpOuter.out"
+grep -q 'phist_o :' "$tmp/UpOuter.out" && grep -q 'tn_stand :' "$tmp/UpOuter.out" || { echo "error: no dependencies read for the responses on shared connections" >&2; exit 1; }
+if grep -E "^([A-Za-z_0-9']+\.)*($hap)\.[A-Za-z_0-9'.]+ :|^([A-Za-z_0-9']+\.)*(by_rfc|Writes|Fit|Fit_any|Kept_b|Kept_down|DownAgree) :" "$tmp/UpOuter.out"; then
+  echo "error: the responses on shared connections are matched with a rule of the client, a hypothesis of an older result, or HAProxy" >&2; exit 1
+fi
+echo "ok: the responses on shared connections are matched for clients that may send anything"
 
 finish_checks

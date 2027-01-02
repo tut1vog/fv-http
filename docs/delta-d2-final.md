@@ -199,7 +199,7 @@ HAProxy 自己的语义不在本次审查之内（COV-18、COV-29、COV-32、COV
 | 代理每次作答是自产、转发还是没有来源 | 能 | `RefuseWorld.made_one`、`RefuseWorld.not_both` | 无 |
 | 转发的字节取自哪条上游连接的哪一段 | 能 | `RefuseFacts.each_octet`、`TryFacts.source_attempt` | 与登记接口的对应见下 |
 | 客户端把字节用于哪个请求 | 能，取自客户端自己的记录；任意接收的客户端没有使用记录 | `OuterSeen.takes_seen`、`OuterSeen.vague_seen` | 无 |
-| **代理收到的第 `m` 个响应就是源站为第 `m` 个请求产生的那一个** | **没有证明**（含任意字节客户端、重试或拒绝的执行） | — | DELTA-O73 |
+| **代理收到的第 `m` 个响应就是源站为第 `m` 个请求产生的那一个** | 本阶段**没有证明**（含任意字节客户端、重试或拒绝的执行）；后来由 [DELTA-O73-A](delta-o73-a.md) 证明 | — | DELTA-O73 |
 | **整个执行满足 `FSManyNine.ManyRegisters`** | **没有证明** | — | DELTA-O66-B、O70、O72-B |
 | 读取规则满足 `Solid`，没有 `Method_open`，没有格式错误的响应 | 没有证明 | 规则本身见 `RefuseRun.refusing_solid` | 同上 |
 | 代理转发一个字节时，那个响应对应的请求已经开始（`Soon_at` 不成立） | 没有证明 | 源站产生时的一半已有 | 先要有响应方向的对应 |
