@@ -345,6 +345,7 @@ flowchart TD
 | 有 worker 与时钟的一层（DELTA-D2-C2-B）→ 传输与观察的一层（DELTA-D2-C2-A） | 无前提，状态相同；反方向对每个执行成立，但时间停在 0，超时记录改写为 nginx 自己的问题，不保留原始超时原因；函数模型 | `LifeWorld.life_under`、`LifeOld.timeless`、`LifeOld.timeless_same`；见证 `LifeTwo.late_answer`、`LifeTwo.part_answer`、`LifeTwo.reload_beside`、`LifeTwo.killed_beside` | 程序没有新的步骤；计时器的设置规则 `LifeWorld.Reset` 不使用模型的步骤；不接 SD，见 [`delta-d2-c2-b.md`](delta-d2-c2-b.md) |
 | 静态文件源站的执行（DELTA-O84）→ nginx 源站对任意处理程序的执行（DELTA-D2-C1） | 无前提：每个执行都满足客户端一侧的规则；没有走到“先选定错误页、再发现正文格式错误”的执行，也是 D2-C1 的执行；函数模型 | `NgxFileRun.file_client`、`NgxFileRun.plain_old`；见证 `NgxFileTwo.page_405` | 反方向不成立，见 [`delta-o84.md`](delta-o84.md) |
 | 任何使用静态文件源站的系统 → 源站自己的执行（DELTA-O94-A） | 系统满足 `Service.Hosted`：投影的初态是源站的初态；每一步或者只延伸输入，或者是源站按自己的规则在一条连接上走一步，只读取已送到的部分，其他连接不变；函数模型 | `Service.host_hist`、`NgxFileRole.hosted_record`；见证 `NgxFileRoleTwo.three_at_once` | 反方向：源站的任意若干执行可以同时出现（`Service.family`），但不说明某个具体代理会这样使用它，见 [`delta-o94-a.md`](delta-o94-a.md) |
+| HAProxy 的多客户端执行（DELTA-D3-A）→ 单连接的 HAProxy（DELTA-I） | 每个程序步骤都是单连接模型在一个客户端与一条上游连接上的一步。一个客户端与一条连接只与对方往来时，两者的执行就是单连接模型的执行，不论旁边发生什么；函数模型 | `HapPoolTwo.alone_run`；见证 `HapPoolTwo.two_clients` | 反方向不成立：单连接模型允许空闲时收到过字节的连接继续使用，见 [`delta-d3-a.md`](delta-d3-a.md) |
 
 | `HFMulti.conn_log_split` 的 `l ++ o` 分解 ⇄ `HFMulti.Steady` 的那个界（HS274 的第一步） | 已证：界只有在服务器**回答了**连接级记录时才被破坏，条件弱化为 `HSFree.IdleUnanswered`（`HSFree.jrun_steady_idle_unanswered`） | `theories/HSFree.v` | HS274 本身的判定 |
 

@@ -3281,6 +3281,20 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `NgxFileRole.hosted_tells`、`NgxFileRole.done_stays`、`NgxFileRole.silent_stays` | 事实一直成立；`Done` 以后没有新的响应；`Silent` 以后不再写出 | 满足接口的任意系统 |
 | `NgxFileRoleTwo.three_at_once`、`NgxFileRoleTwo.page_made` | 三条连接同时得到 412、206 与中断的 200；先选定错误页的 405 | 模型的具体执行 |
 
+## HAProxy 的独立角色与共享连接池 DELTA-D3-A
+
+见 [`delta-d3-a.md`](delta-d3-a.md)。执行模型 `HapPool.mrun`；HAProxy 3.5.0 默认配置的函数模型；客户端与源站可以写出任意字节。没有无失步的结论。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HapPoolLine.line_all` | 一条上游连接上出现下一个请求时，上一个请求已写完，最终响应已读完 | 任意执行；“读完”按 HAProxy 的解析 |
+| `HapPoolLine.pool_all` | 池中的连接没有请求在使用，到达的字节都已读过，并且只在一处 | 任意执行 |
+| `HapPoolLine.first_new`、`HapPoolLine.bound_to` | 第一个请求总是得到新连接；专用连接只有一个客户端使用 | 同上；`http-reuse safe` |
+| `HapPoolFacts.pool_paired`、`HapPoolFacts.m_paired`、`HapPoolFacts.one_maker` | 取自上游的响应，取自 HAProxy 认为在回答这个客户端这个请求的消息；一条上游消息只由一个请求生成 | 同上；HAProxy 自己的配对 |
+| `HapPoolFacts.m_grows`、`HapPoolFacts.port_adds`、`HapPoolFacts.port_fit` | 事实一直成立；各端口只增加字节，满足组合接口对“送到”的要求 | 第一项：任意执行 |
+| `HapPoolTwo.alone_run` | 只与对方往来的客户端与连接，其执行就是单连接模型的执行 | `HapPoolTwo.alone` |
+| `HapPoolTwo.two_clients` | 客户端 1 的第二个请求使用客户端 0 用过的连接 | 模型的具体执行 |
+
 ## 传输、重试与关闭 DELTA-D2-C2-A
 
 见 [`delta-d2-c2-a.md`](delta-d2-c2-a.md)。执行模型 `TcpWorld.lhist`；nginx 代理与 nginx 源站的函数模型；客户端可以发送任意字节；机制前提 `PoolView.Alone`。没有无失步的结论。
