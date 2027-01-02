@@ -19,7 +19,7 @@ From FvHttp Require Import Bytes.
 From DMCommon Require Import Facts Compose Service.
 From DMCommon Require Hist.
 From DMNginx Require NgxChunk.
-From IVPair Require Import PoolView PoolWorld PoolChunk ChunkWorld.
+From IVPair Require Import ClientRun PoolView PoolWorld PoolChunk ChunkWorld.
 Import ListNotations.
 Local Open Scope list_scope.
 Set Default Goal Selector "!".
@@ -28,7 +28,7 @@ Section WORLD.
 Variables (cd1 cd2 : D.code) (hostv : bytes).
 Local Abbreviation con w c := (nth_error (m_cs (w_px w)) c).
 Definition brought (w : world) (c : nat) : bytes := match con w c with Some u => X.u_wire u | None => [] end.
-Definition any_view (w : world) : svc (NB.nginx_body cd2) nat := Svc (brought w) (w_or w).
+Definition any_view (w : world) : svc (NB.nginx_body cd2) nat := @Svc (NB.nginx_body cd2) nat (brought w) (w_or w).
 Theorem any_hosts : Hosted (NB.nginx_body cd2) nat any_view pstart_any (pstep_any cd1 cd2 hostv).
 Proof.
   split; [intros w (_ & E) c; exact (E c)|]. intros w w' S. destruct S as [ev cl _|k p' S _ _ _|c u o' E S (r & (z & Q) & C)].
