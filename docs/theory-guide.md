@@ -675,6 +675,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - 想知道多个客户端共享上游连接时 SD 2.2 怎样裁决：读 [`fs-s12.md`](fs-s12.md)，一般定理在 `theories/FSMany.v`，九种组合在 `theories/FSManyNine.v`，共享连接与跨客户端错配的执行在 `theories/FSManyEx.v`。
 - 想知道 HTTP/2 推送的响应属于哪个请求，以及 SD 2.2 为什么不够：读 [`fs-vi-a.md`](fs-vi-a.md)，合规域在 `theories/FSH2Push.v`，身份、登记时刻与判定在 `theories/FSPush23.v`，具体连接在 `theories/FSPush23Ex.v`。
 - 想知道 HTTP/3 推送乱序到达时怎样判断归属，以及 SD 2.3 怎样统一两个版本的设计：读 [`fs-vi-b.md`](fs-vi-b.md)，身份与事实在 `theories/FSH3Push.v`，时刻与判定在 `theories/FSH3Push23.v`，合规域在 `theories/FSH3PushConf.v` 与 `theories/FSH3PushMsg.v`，服务器在 `theories/FSH3PushServe.v`，具体连接在 `theories/FSH3Push23Ex.v`。
+- 想知道 SD 2.3 的正式候选怎样统一三个版本，以及身份冲突时哪些结论可信：读 [`fs-vi-c.md`](fs-vi-c.md)，入口在 `theories/FS23Nine.v`，HTTP/2 在 `theories/FS23H2.v`，编号冲突在 `theories/FS23Read.v`，承诺字段冲突在 `theories/FS23Fields.v`，可以引用的安全结论在 `theories/FS23Trust.v`，具体执行在 `theories/FS23Ex.v`。
 <!-- END entry guide-paths -->
 
 

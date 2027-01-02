@@ -135,7 +135,7 @@ Local Ltac flatc L := apply cover_flat; [vm_compute; reflexivity|exact L].
 
 (** ** The POST of client 1, answered early *)
 Theorem post_early : exists w l4 b oa, Star world0 w /\
-  TT.Stage world0 1 w xdone (Cl b None [(0, Some (0, 0))]) [kept0] (fun c => match c with 0 => oa | _ => s0 end) (fun c => match c with 0 => [1] | _ => [] end) /\ s_lives b = [l4] /\ X.body_chunked (ReqAgree.life_obj l4) = false /\
+  TT.Stage world0 1 w xdone (Cl b None [(0, Some (0, 0))]) [kept0] (fun c => match c with 0 => oa | _ => s0 end) (fun c => match c with 0 => [1] | _ => [] end) /\ s_lives b = [l4] /\ X.body_chunked (ReqAgree.life_obj l4) = false /\ TT.Open_ctl b /\
   exists m q lh tr, oa = part_state m q lh tr true wtext [ev0] Fpart /\ Left m kpart /\ got (c_ph m) = upart.
 Proof.
   assert (T0 : forall j, j <> 1 -> q_tx (m_cl (o_px world0) j) = None) by reflexivity.
@@ -187,17 +187,17 @@ Proof.
   exists w14, l4, nz, oa. split.
   { repeat first [eassumption|eapply star_app; [eassumption|]]. }
   split; [refine (TT.stage_who _ _ _ _ _ _ _ _ _ (TT.stage_or _ _ _ _ _ _ _ _ _ G14 _) _); intros [|[|c]]; reflexivity|]. split; [reflexivity|].
-  split; [unfold X.body_chunked, ReqAgree.life_obj; cbn [o_c l4 l_end]; rewrite (proj2 (r1_cl _ _ _ _ _ _ _ _ _ _ _ C2_)); reflexivity|]. exists m, q, lh, tr. auto.
+  split; [unfold X.body_chunked, ReqAgree.life_obj; cbn [o_c l4 l_end]; rewrite (proj2 (r1_cl _ _ _ _ _ _ _ _ _ _ _ C2_)); reflexivity|]. split; [repeat split|]. exists m, q, lh, tr. auto.
 Qed.
 
 (** ** The HEAD of client 2, tried twice; and the first origin goes on *)
 Theorem head_late w oa : o_ev w 2 = [] -> m_cl (o_px w) 2 = Cl s0 None [] -> (forall j, j <> 2 -> q_tx (m_cl (o_px w) j) = None) -> m_cs (o_px w) = [kept0] ->
   (forall c, o_or w c = match c with 0 => oa | _ => s0 end) -> (forall c, m_who (o_px w) c = match c with 0 => [1] | _ => [] end) ->
   (exists m q lh tr, oa = part_state m q lh tr true wtext [ev0] Fpart /\ Left m kpart /\ got (c_ph m) = upart) ->
-  exists v w' b l2 ob oc l0 l1 k1, Star w v /\ Star v w' /\ (nth_error (m_cs (o_px v)) 0 = Some conn0 /\ o_or v 0 = oa) /\
+  exists v w' b l2 ob oc l0 l1 k1, Star w v /\ Star v w' /\ (nth_error (m_cs (o_px v)) 0 = Some conn0 /\ o_or v 0 = oa /\ q_tx (m_cl (o_px v) 2) = Some (X.Tx 0 up1 0 (X.THead 1 false)) /\ m_who (o_px v) 0 = [1; 2]) /\
     TT.Stage w 2 w' xgot (Cl b None [(0, Some (1, 0))]) [conn0; first_] (fun c => match c with 0 => ob | 1 => oc | _ => s0 end) (fun c => match c with 0 => [1; 2] | 1 => [2] | _ => [] end) /\
-    (s_lives b = [l2] /\ X.body_chunked (ReqAgree.life_obj l2) = false) /\
-    (s_lives ob = [l0; l1] /\ s_resp ob = [ev0; OutEv 1 true wdown Whole] /\ s_got ob = octz (up2 ++ up1) /\ s_wire ob = wtext ++ wdown) /\ (s_lives oc = [k1] /\ s_got oc = octz up1).
+    (s_lives b = [l2] /\ X.body_chunked (ReqAgree.life_obj l2) = false /\ TT.Open_ctl b) /\
+    (s_lives ob = [l0; l1] /\ s_resp ob = [ev0; OutEv 1 true wdown Whole] /\ s_got ob = octz (up2 ++ up1) /\ s_wire ob = wtext ++ wdown /\ TT.Open_ctl ob) /\ (s_lives oc = [k1] /\ s_got oc = octz up1 /\ TT.Open_ctl oc).
 Proof.
   intros Ev Ecl T0 Ecs Eor Ewh (m & q & lh & tr & Eoa & Lf & Gm).
   destruct c_first as (m1 & s1 & C1). destruct (serve ck1 ck2 _ _ _ _ _ _ _ _ _ _ _ (start_in [] cr1 fresh0) cr1 None cr1 [] [] [] [] C1) as (F1 & P1). pose proof (zs2_app _ _ _ _ _ (begin_first ck1 ck2 cr1) P1) as P1'. clear P1. cbn [app] in P1'.
@@ -244,16 +244,18 @@ Proof.
   (* the first origin *)
   destruct (go_ors rfc w 2 _ _ _ _ _ _ 0 conn0 oa ob G16 eq_refl eq_refl O1 cob) as (x17 & S17 & G17).
   exists x8, x17, nz, l2, ob, oc, l0, l1, k1. split; [repeat first [eassumption|eapply star_app; [eassumption|]]|]. split; [repeat first [eassumption|eapply star_app; [eassumption|]]|].
-  split; [split; [rewrite (TT.sg_cs _ _ _ _ _ _ _ _ G8); reflexivity|exact (TT.sg_or _ _ _ _ _ _ _ _ G8 0)]|].
+  split; [split; [rewrite (TT.sg_cs _ _ _ _ _ _ _ _ G8); reflexivity|split; [exact (TT.sg_or _ _ _ _ _ _ _ _ G8 0)|split; [rewrite (TT.sg_cl _ _ _ _ _ _ _ _ G8); reflexivity|rewrite (TT.sg_who _ _ _ _ _ _ _ _ G8); reflexivity]]]|].
   split; [refine (TT.stage_who _ _ _ _ _ _ _ _ _ (TT.stage_or _ _ _ _ _ _ _ _ _ G17 _) _); intros [|[|[|c]]]; cbn; rewrite ?app_nil_r; try reflexivity; destruct c; reflexivity|].
-  split; [split; [reflexivity|unfold X.body_chunked, ReqAgree.life_obj; cbn [o_c l2 l_end]; rewrite (proj2 (r1_cl _ _ _ _ _ _ _ _ _ _ _ C1)); reflexivity]|]. split; [repeat split; vm_compute; reflexivity|split; [reflexivity|vm_compute; reflexivity]].
+  split; [split; [reflexivity|unfold X.body_chunked, ReqAgree.life_obj; cbn [o_c l2 l_end]; rewrite (proj2 (r1_cl _ _ _ _ _ _ _ _ _ _ _ C1)); split; [reflexivity|repeat split]]|]. split; [repeat split; vm_compute; reflexivity|split; [reflexivity|split; [vm_compute; reflexivity|repeat split]]].
 Qed.
 
 (** ** All of it *)
 Local Abbreviation Trun := (TB.trun cdp zsb).
 (** The origin of a connection with its request answered, and read in part. *)
 Definition Early (o : st) : Prop := s_resp o = [ev0] /\ s_wire o = wtext /\ NV.reading_of o 0 = NV.RPart /\ NV.Answered o 0 /\ NE.OriginRequestOpen o 0 /\ s_got o = upart.
-Theorem serve_beside : exists h m1 m2 M L T, hist h M /\ m1 <= m2 /\ m2 <= M /\ Trun (o_px (h M)) L T /\ let w := h M in let s := o_px w in
+(** What is said of it; [L] and [T] are the books of [TryBook] at the last
+    moment. *)
+Definition Late (h : nat -> oworld) (m1 m2 M : nat) (L : list deal) (T : list TB.entry) : Prop := let w := h M in let s := o_px w in
   (* each origin is at each moment in an execution of the configuration "return 200" *)
   (forall n c, n <= M -> NV.serve_run cds returns (o_or (h n) c)) /\
   (* at [m1] client 1 has its answer.  nginx wrote the request whole; the origin has all but the last octet, and read a part of the body *)
@@ -269,9 +271,19 @@ Theorem serve_beside : exists h m1 m2 M L T, hist h M /\ m1 <= m2 /\ m2 <= M /\ 
   (* nginx tried the POST once and the HEAD twice *)
   (forall c j k n, TB.Tried s c j k n -> (c = 0 /\ j = 0 /\ k = 1) \/ (c = 0 /\ j = 1 /\ k = 2) \/ (c = 1 /\ j = 0 /\ k = 2)) /\
   Sendable hostb s.
+(** And more of some moments, for the layer of [TcpWorld] (DELTA-O91): at [m2]
+    client 2 has its second connection; and no end was found by anyone, up to
+    the last moment. *)
+Record Moments (h : nat -> oworld) (m2 M : nat) : Prop := mkMoments {
+  mo_read : NgxSide.read_to (o_or (h m2) 0) = Z.of_nat (len upart);
+  mo_first : q_tx (m_cl (o_px (h m2)) 2) = Some (X.Tx 0 up1 0 (X.THead 1 false)) /\ m_who (o_px (h m2)) 0 = [1; 2];
+  mo_seen : forall k, seen (o_ev (h M) k) = EOpen;
+  mo_side : forall k, TT.Open_ctl (side_o (h M) k); mo_or : forall c, TT.Open_ctl (o_or (h M) c);
+  mo_cs : m_cs (o_px (h M)) = [conn0; first_] }.
+Theorem serve_told : exists h m1 m2 M, hist h M /\ m1 <= m2 /\ m2 <= M /\ (forall L T, Trun (o_px (h M)) L T -> Late h m1 m2 M L T) /\ Moments h m2 M.
 Proof.
-  destruct post_early as (w1 & l4 & b1 & oa & S1 & [A1 A2 A3 A4 A5 A6] & Li4 & Ch4 & Pa).
-  destruct (head_late w1 oa) as (v & w & b2 & l2 & ob & oc & l0 & l1 & k1 & S2 & S3 & (V1 & V2) & [B1 B2 B3 B4 B5 B6] & (Li2 & Ch2) & (Ob1 & Ob2 & Ob3 & Ob4) & (Oc1 & Oc2)).
+  destruct post_early as (w1 & l4 & b1 & oa & S1 & [A1 A2 A3 A4 A5 A6] & Li4 & Ch4 & Kb1 & Pa).
+  destruct (head_late w1 oa) as (v & w & b2 & l2 & ob & oc & l0 & l1 & k1 & S2 & S3 & (V1 & V2 & V3 & V4) & [B1 B2 B3 B4 B5 B6] & (Li2 & Ch2 & Kb2) & (Ob1 & Ob2 & Ob3 & Ob4 & Kob) & (Oc1 & Oc2 & Koc)).
   { exact (proj1 (A6 2 ltac:(discriminate))). } { exact (proj2 (A6 2 ltac:(discriminate))). }
   { intros j _. destruct (Nat.eq_dec j 1) as [->|N]; [rewrite A2; reflexivity|rewrite (proj2 (A6 j N)); reflexivity]. }
   { exact A3. } { exact A4. } { exact A5. } { exact Pa. }
@@ -282,8 +294,14 @@ Proof.
   { split; [|intros n Ln; exact (proj1 (H3 n Ln))]. rewrite Z3, Z2, Z1 by lia. split; reflexivity. }
   assert (Sv : forall n c, n <= M -> NV.serve_run cds returns (o_or (h n) c)).
   { intros n c. induction n as [|n IH]; intros Ln; [rewrite Z3, Z2, Z1 by lia; constructor|]. exact (proj2 (H3 n ltac:(lia)) c (IH ltac:(lia))). }
-  pose proof (outer_base _ _ _ _ _ _ M H (le_n _)) as Bw. destruct (TF.world_book _ _ _ _ Bw) as (L & T & RT_). cbn [shown w_px] in RT_.
-  exists h, m1, m2, M, L, T. split; [exact H|]. split; [exact Lm|]. split; [exact LM|]. split; [exact RT_|]. cbv zeta. rewrite E3, (Z3 m1 Lm), (Z2 m1 (le_n _)), E1, (Z3 m2 (le_n _)), E2. rewrite E3 in RT_, Bw.
+  pose proof (outer_base _ _ _ _ _ _ M H (le_n _)) as Bw.
+  exists h, m1, m2, M. split; [exact H|]. split; [exact Lm|]. split; [exact LM|]. split.
+  2: { rewrite <- E2, <- (Z3 m2 (le_n _)) in V3, V4. split; rewrite ?E3; auto.
+    - rewrite (Z3 m2 (le_n _)), E2, V2. destruct Pa as (m & q & lh & tr & -> & _). vm_compute. reflexivity.
+    - intros k. destruct (Nat.eq_dec k 2) as [->|N2]; [rewrite B1; reflexivity|]. rewrite (proj1 (B6 k N2)). destruct (Nat.eq_dec k 1) as [->|N1]; [rewrite A1; reflexivity|]. rewrite (proj1 (A6 k N1)). reflexivity.
+    - intros k. unfold side_o. destruct (Nat.eq_dec k 2) as [->|N2]; [rewrite B2; exact Kb2|]. rewrite (proj2 (B6 k N2)). destruct (Nat.eq_dec k 1) as [->|N1]; [rewrite A2; exact Kb1|]. rewrite (proj2 (A6 k N1)). repeat split.
+    - intros c. rewrite (B4 c). destruct c as [|[|c]]; [exact Kob|exact Koc|repeat split]. }
+  intros L T RT_. unfold Late. cbv zeta. rewrite E3, (Z3 m1 Lm), (Z2 m1 (le_n _)), E1, (Z3 m2 (le_n _)), E2. rewrite E3 in RT_, Bw.
   assert (Qw : m_who (o_px w) 0 = [1; 2] /\ m_who (o_px w) 1 = [2]) by (rewrite !B5; auto).
   assert (Tr : forall c j k n, TB.Tried (o_px w) c j k n -> (c = 0 /\ j = 0 /\ k = 1) \/ (c = 0 /\ j = 1 /\ k = 2) \/ (c = 1 /\ j = 0 /\ k = 2)).
   { intros c j k n (u & a & U & A & W & _). rewrite B3 in U. destruct Qw as (W0 & W1). destruct c as [|[|c]]; try (destruct c; discriminate U); injection U as <-; destruct j as [|[|j]]; try (destruct j; discriminate A); try discriminate A; rewrite ?W0, ?W1 in W; injection W as <-; auto 10. }
@@ -309,6 +327,26 @@ Proof.
     + rewrite Q1 in X. cbn [q_n a_post X.a_no] in X. rewrite Li4 in X. injection X as <-. intros Q. congruence.
     + rewrite B2 in X. cbn [q_n a_lost X.a_no] in X. rewrite Li2 in X. injection X as <-. intros Q. congruence.
     + rewrite B2 in X. cbn [q_n a1 X.a_no] in X. rewrite Li2 in X. injection X as <-. intros Q. congruence.
+Qed.
+Theorem serve_beside : exists h m1 m2 M L T, hist h M /\ m1 <= m2 /\ m2 <= M /\ Trun (o_px (h M)) L T /\ let w := h M in let s := o_px w in
+  (* each origin is at each moment in an execution of the configuration "return 200" *)
+  (forall n c, n <= M -> NV.serve_run cds returns (o_or (h n) c)) /\
+  (* at [m1] client 1 has its answer.  nginx wrote the request whole; the origin has all but the last octet, and read a part of the body *)
+  (o_ev (h m1) 1 = xdone /\ made_by (shown (h m1)) 1 0 (Passed 0 0 0) /\ nth_error (m_cs (o_px (h m1))) 0 = Some kept0 /\ TF.on_wire kept0 a_post = up2 /\ Early (o_or (h m1) 0)) /\
+  (* at [m2] the HEAD of client 2 was given up on connection 0: written whole, the connection closed.  The origin is as it was *)
+  (nth_error (m_cs (o_px (h m2))) 0 = Some conn0 /\ X.u_open conn0 = false /\ TF.on_wire conn0 a_lost = up1 /\ o_or (h m2) 0 = o_or (h m1) 0 /\ TF.at_origin (o_or (h m2) 0) a_lost = [] /\
+   In (TB.End 0 1 2 0 TB.FAgain) T /\ In (TB.End 1 0 2 0 TB.FDone) T) /\
+  (* later it read the POST to its end, and the HEAD too, and answered that one; nginx has nothing of this answer *)
+  (nth_error (m_cs s) 0 = Some conn0 /\ NV.reading_of (o_or w 0) 0 = NV.RWhole /\ NV.reading_of (o_or w 0) 1 = NV.RWhole /\ NV.Answered (o_or w 0) 1 /\ TF.at_origin (o_or w 0) a_lost = octz up1 /\
+   s_wire (o_or w 0) = wtext ++ wdown /\ X.u_got conn0 = octz wtext /\ forall k i x, ~ made_by (shown w) k i (Passed 0 x 1)) /\
+  (* client 2 has the answer of the other origin, which read the HEAD too *)
+  (o_ev w 2 = xgot /\ made_by (shown w) 2 0 (Passed 1 0 0) /\ NV.reading_of (o_or w 1) 0 = NV.RWhole /\ TF.at_origin (o_or w 1) a1 = octz up1) /\
+  (* nginx tried the POST once and the HEAD twice *)
+  (forall c j k n, TB.Tried s c j k n -> (c = 0 /\ j = 0 /\ k = 1) \/ (c = 0 /\ j = 1 /\ k = 2) \/ (c = 1 /\ j = 0 /\ k = 2)) /\
+  Sendable hostb s.
+Proof.
+  destruct serve_told as (h & m1 & m2 & M & H & L1 & L2 & B & _). destruct (TF.world_book _ _ _ _ (outer_base _ _ _ _ _ _ M H (le_n _))) as (L & T & R).
+  exists h, m1, m2, M, L, T. split; [exact H|]. split; [exact L1|]. split; [exact L2|]. split; [exact R|]. exact (B L T R).
 Qed.
 End WIT.
 
