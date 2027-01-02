@@ -3250,6 +3250,22 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `ServeJoint.late_unused`、`ServeJoint.later_waits` | 已放弃的尝试得到的响应，没有登记为任何客户端响应的转发来源；源站不越过没有读完的请求 | 联合执行 |
 | `ServeTwo.serve_beside`、`ServeTwo.may_end` | 正文没有到齐就回答，连接被另一个客户端复用并失败，源站此后读完两个请求并迟到地回答；也可以直接关闭，永远读不完 | 模型的具体执行，`return 200` 配置 |
 
+## nginx 静态文件源站 DELTA-O84
+
+见 [`delta-o84.md`](delta-o84.md)。nginx 1.31.10 与自带的 `conf/nginx.conf`，源站单独的函数模型，规则是源码的人工转写。没有无失步的结论。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `NgxFile.reply_len`、`NgxFile.parts_ok`、`NgxFile.single_exact` | 头部的长度等于计划发送的总长度；每个区间不空且在文件内；单段 206 的内容就是 `Content-Range` 指明的字节 | 文件长度非负；多段的边界为 20 个字节；`single_exact` 中文件内容不变 |
+| `NgxFile.reply_codes`、`NgxFile.range_codes`、`NgxFile.cond_codes`、`NgxFile.error_code` | 可能的状态码，以及各自需要什么条件 | 文件长度非负 |
+| `NgxFile.sent_right`、`NgxFile.still_file`、`NgxFile.short_is_less` | 发出的字节来自文件在某个时刻的同一位置；文件变短时停止，比声明的少 | 第二项：文件没有改变 |
+| `NgxFileRfc.verdicts`、`NgxFileRfc.all_four` | 条件判断与 `Conditional.eval_pre` 相同，当且仅当四种情形都不出现；四种都有实例 | `GET` 或 `HEAD`；`NgxFileRfc.Reads`；修改时间不早于 1970 年 |
+| `NgxFileRfc.asked_single`、`NgxFileRfc.head_range`、`NgxFileRfc.backward` | 起点在文件内的单段范围与参考语义相同；`HEAD` 也使用 `Range`；倒置的范围得 416 | 第一项：没有 `If-Range`，各数小于 $2^{63}$ |
+| `NgxFileRun.file_steps`、`NgxFileRun.file_client`、`NgxFileRun.plain_old`、`NgxFileRun.file_discards` | 与 D2-C1 执行规则的关系；正文不交给处理程序 | 源站的任意执行 |
+| `NgxFileRun.file_text`、`NgxFileRun.claimed` | 连接上的字节是各响应文本的前一部分；头部的长度等于计划的总长度 | 已建模的执行 |
+| `NgxFileRun.last_still`、`NgxFileRun.last_request`、`NgxFileRun.mute_short` | 412 或写出失败以后，不再有新的请求；写出失败以后响应永远不完整 | 同上 |
+| `NgxFileTwo.ends_412`、`NgxFileTwo.gives_206`、`NgxFileTwo.cut_short`、`NgxFileTwo.page_405` | 412 后关闭、单段 206、发送中断、正文格式错误而状态为 405 | 模型的具体执行 |
+
 ## 传输、重试与关闭 DELTA-D2-C2-A
 
 见 [`delta-d2-c2-a.md`](delta-d2-c2-a.md)。执行模型 `TcpWorld.lhist`；nginx 代理与 nginx 源站的函数模型；客户端可以发送任意字节；机制前提 `PoolView.Alone`。没有无失步的结论。
