@@ -166,7 +166,7 @@ Theorem part_then_whole : exists f1, later flow0 f1 /\
   (* the rest comes: it is read whole, the connection is in the pool, and the client still has one octet *)
   (exists f2, later f1 f2 /\ from_server unit (f_m f2) 0 = hd_part ++ b "hello" /\ f_rd f2 0 = None /\ l_line (m_pool (f_m f2)) 0 = [(0, false)] /\ out_at unit f2 0 = hd_down ++ b "h" /\
     exists f3, later f2 f3 /\ f_wr f3 0 = None /\ to_client unit (f_m f3) 0 = hd_down ++ b "hello" /\ cs_end (m_cl (f_m f3) 0) = false) /\
-  (* or HAProxy gives the connection up: the client gets what was read, and its connection ends *)
+  (* or HAProxy gives the connection up: what was read is still written to the client, and its connection ends *)
   exists f2, later f1 f2 /\ CutUp unit f2 0 (Rdg 0 0 h5 2) /\ CutDown unit f2 0 (one_wr (length hd_down + 2)) /\ out_at unit f2 0 = hd_down ++ b "he" /\ l_line (m_pool (f_m f2)) 0 = [] /\ cs_wr (m_cl (f_m f2) 0) = [].
 Proof.
   pose proof fl_start as V. unfold view0 in V. fl_asks V. fl_comes V (hd_part ++ b "hel"). fl_opened V. fl_reads V 2. fl_heads V h5_may. fl_writes V (length hd_down + 1).

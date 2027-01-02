@@ -5,7 +5,7 @@
       more than what arrived; [read_in_order]: the same for the reading alone;
       [last_can], [end_can]: once all of the content was read, or written, the
       step of the pool that ends it can be taken;
-    - Each octet: [every_octet]: an octet that a client has is of a response
+    - Each octet: [every_octet]: an octet written to a client is of a response
       under way, or of a message on the record.  For a response under way
       ([given_from]) and for one that was relayed whole ([told_from]) it is in
       the head that HAProxy made, or it is the octet of the content at the same
@@ -247,7 +247,7 @@ Proof.
   { unfold c. rewrite <- Tx, nth_error_firstn. destruct (Nat.ltb_spec (p - fst (wv_at w)) (length (head_out ka h) + n)); [|lia]. rewrite nth_error_skipn. replace (fst (wv_at w) + _) with p by lia. exact N. }
   destruct (full_at _ _ _ _ _ _ X) as (Lz & [Y|(i & Y1 & _ & Y3)]); [left; exact Y|right]. exists i. split; [exact Y1|]. split; [lia|]. rewrite nth_error_skipn in Y3. exact Y3.
 Qed.
-(** All that a client has: HAProxy's own text or an interim response, a
+(** All that was written to a client: HAProxy's own text or an interim response, a
     response that was relayed whole, or the one under way. *)
 Inductive Whence (f : flow K) (k p : nat) (b : byte) : Prop :=
 | WhMade w : In w (cs_wr (m_cl (f_m f) k)) -> fst (wv_at w) <= p < snd (wv_at w) -> wv_src w = None \/ wv_fin w = false -> Whence f k p b

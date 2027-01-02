@@ -7,9 +7,9 @@
     - a client sends a request; HAProxy opens a connection; a worker of nginx
       accepts it, reads the request and has made the whole response;
     - three of the five octets of the content have arrived, HAProxy has read
-      two, and the client has HAProxy's head and one: four different places on
+      two, and has written its head and one to the client: four different places on
       one line, in one state;
-    - the rest arrives, HAProxy reads it and writes it, the client has the whole
+    - the rest arrives, HAProxy reads it and writes it, the client is sent the whole
       file, and the connection is in the pool.
 
     So [HapFlowWorld] speaks of executions that exist, with parts.  The request

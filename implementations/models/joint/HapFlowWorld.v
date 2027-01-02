@@ -16,7 +16,7 @@
     The octets, from the client back to nginx:
     - [four_places]: of a response under way, written by HAProxy, read by
       HAProxy, arrived, and written by nginx, in this order;
-    - [given_made], [whole_made]: an octet of the content that a client has is
+    - [given_made], [whole_made]: an octet of the content written to a client is
       octet [z] of a response that nginx made on this connection, and this
       response has its number and its head on the record of nginx.
 
