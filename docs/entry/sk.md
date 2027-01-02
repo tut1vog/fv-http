@@ -199,14 +199,17 @@
 <!-- entry results-main 1907 -->
 - **[授权的缓存复用 SK-Q7](sk-q7-e3-a.md)**　为一个请求产生的响应，后来经缓存回答另一个请求：RFC 9111 的授权与连接没有失步合起来，保证内容与每个 304 都为登记的请求产生。在已形式化的规则下两个条件互不蕴含：授权可以与验证响应的事务错配同时成立。SD 2.3 不必扩展，复用应记为读取存储的表示，而不是再次使用线路字节。组合定理对三个版本成立
 - **[缓存历史上的内容保证 SK-Q7](sk-q7-e3-b.md)**　连接没有失步、缓存按实际状态选择响应、源站生成时如实，则经强标签 304 确认后复用的正文，与源站生成这个 304 时的表示一致，三个版本都成立。它不说明最终使用时内容仍是最新的。三项责任不能互相代替：源站如实、缓存守规时，交付错误的 304 仍会让从未对应当前资源的正文通过验证。失效之前发出的请求，其响应在失效之后到达时，可以把旧内容带回缓存
+- **[部分响应的安全合并 SK-Q7](sk-q7-e3-c.md)**　同一资源、同一强标签、如实的范围位置与明确给出的总长度，四项同时成立时，合并内容就是该资源的同一份内容；去掉强标签、同一资源或总长度中的任一项，都有各响应均如实而合并内容错误的反例。用带相同强标签的新部分补全旧内容，效力等同于一次 304 验证。只依据交换与时刻工作的缓存，要保证写后内容，必须有一次写入之后发出的交换
 <!-- entry roadmap-done 2712 -->
 | SK-Q7 授权的缓存复用（E3-A，整改后闭合） | 独立于 SD 的复用授权；与 SD 2.3 的组合保证；304、推送复用、错归的 304 与 `gap23` 的 HTTP/2 实例；不启动 SD 2.4 的裁决 | [证明与报告](sk-q7-e3-a.md) |
-| SK-Q7 缓存的动态状态与授权历史（E3-B，待评审） | 带时间的缓存历史；独立的资源状态；生成时真实性与归属分开；写后失效；三个版本的提取与实例；部分响应保留为 P0 义务 | [证明与报告](sk-q7-e3-b.md) |
+| SK-Q7 缓存的动态状态与授权历史（E3-B，整改后闭合） | 带时间的缓存历史；独立的资源状态；生成时真实性与归属分开；写后失效；三个版本的提取与实例；部分响应保留为 P0 义务 | [证明与报告](sk-q7-e3-b.md) |
+| SK-Q7 完整的动态授权与部分响应安全（E3-C，待评审） | 统一的授权与多候选选择；当前交付与后续复用；写后保证及其下界；部分响应的合并条件、反例与缓存历史；中断响应的连接提取保留为 P0 义务 | [证明与报告](sk-q7-e3-c.md) |
 <!-- entry limitations-scope 4209 -->
-- **[SK-Q7 的缓存复用](sk-q7-e3-b.md)**　SD 2.3 不会发现客户端从缓存里取错了内容，这由独立的授权关系检查。内容一致的结论只到 304 生成的时刻，要求源站如实、强实体标签与没有失步，不推出最终使用时内容仍是最新的；以新鲜度为理由的复用只有过去时刻的结论。写后保证另需两个次序条件，RFC 9111 §4.4 没有明文规定它们。时钟由实例选定，推送窗口是参数。部分响应与范围合并、弱标签与日期验证、共享缓存与代理，以及具体软件没有覆盖
+- **[SK-Q7 的缓存复用](sk-q7-e3-b.md)**　SD 2.3 不会发现客户端从缓存里取错了内容，这由独立的授权关系检查。内容一致的结论只到 304 生成的时刻，要求源站如实、强实体标签与没有失步，不推出最终使用时内容仍是最新的；以新鲜度为理由的复用只有过去时刻的结论。写后保证另需两个次序条件，RFC 9111 §4.4 没有明文规定它们。时钟由实例选定，推送窗口是参数。部分响应的合并结论见 [E3-C](sk-q7-e3-c.md)：中断的响应只在缓存层处理，没有从连接读出；中断的多部分响应与日期验证器没有覆盖，也没有连接上的合并实例。推送的响应没有写后保证。弱标签、共享缓存与代理，以及具体软件没有覆盖
 <!-- entry architecture-relations 7722 -->
 | SK-Q7 缓存复用与 SD 2.3 的组合 | HF 的 RFC 9111 规则给出复用授权，SD 2.3 给出每次交换的来源；经“已取用的交换”连接 | `theories/SKReuse.v`、`theories/SKReuseSD.v`、`theories/SKReuseEx.v` | 登记忠实；源站如实；执行中没有时钟 |
 | SK-Q7 缓存历史与 SD 2.3 的组合 | 缓存的状态转移作用于实际存储；每个版本从连接读出交换与生成时刻；资源状态独立于两者 | `theories/SKCacheRun.v`、`theories/SKCacheLink.v` | 登记忠实；源站生成时如实；时钟为参数；不含部分响应 |
+| SK-Q7 部分响应与缓存历史的组合 | 存储单元扩展为一组响应；HF 的范围语义给出字节位置；同一资源与强标签把各部分连到一份内容 | `theories/SKCacheGrant.v`、`theories/SKPart.v`、`theories/SKPartRun.v`、`theories/SKPartLink.v` | 与上一行相同；连接上只读出完整收到的响应 |
 <!-- entry guide-paths 9135 -->
 
 ### 授权的缓存复用 SK-Q7
@@ -214,10 +217,16 @@
 先读[报告](sk-q7-e3-a.md)第一节与第四节。证明从 SKReuse 的 AuthorizedReuse 开始，再看 SKReuseSD 的 two_uses 与 reuse_whole，最后对照 SKReuseEx 的 checked_reuse 与 crossed_304。
 
 缓存随时间变化的部分读[E3-B 报告](sk-q7-e3-b.md)第一节。证明从 SKCacheRun 的 step 与 checked_content 开始，再看 SKCacheLink 的 reads 与 history_checked，最后对照 SKCacheLinkEx 的两个实例。
+
+部分响应读[E3-C 报告](sk-q7-e3-c.md)第一节与第五节。证明从 SKPart 的 one_body 与 merged_whole 开始，再看 SKPartRun 的 grant_answers 与 fill_while_waiting，最后对照 SKPartEx 的三个反例。授权与写后保证从 SKCacheGrant 的 Grant 与 read_after_write 开始。
 <!-- entry theorems-lines 4404 -->
 
 ## 授权的缓存复用 SK-Q7
 
 `SKReuse.AuthorizedReuse` 只由 RFC 9111 规则定义复用授权，`SKReuse.kept_from` 说明内容始终来自最初的交换。`SKReuseSD.two_uses` 说明把复用记成线路字节的再次使用，在三个版本中都不可信任。`SKReuseSD.reuse_whole` 是授权与没有失步的组合保证，`SKReuseSD.reuse_current` 在归属正确的交换如实、强标签与 304 验证下，给出正文与那次条件请求所选的表示一致，`SKReuseSD.reuse_whole2` 是 HTTP/2 形式。`SKReuseEx.crossed_304` 与 `SKReuseEx.pushed_refused` 说明两个条件互不蕴含。
 
-缓存的历史：`SKCacheRun.real_permit` 说明历史中的使用满足上述授权关系，`SKCacheRunEx.not_this_cache` 说明反过来不成立。`SKCacheLink.all_own` 从没有失步得到归属，`SKCacheLink.history_checked` 是三个版本的主要结论，`SKCacheLink.history_content` 与 `SKCacheLink.history_after_write` 分别给出其他使用理由与写入之后的保证。`SKCacheLinkEx.confirmed_then_written`、`SKCacheOneEx.confirmed1` 与 `SKCacheThreeEx.confirmed3` 是三个版本的实例，`SKCacheThreeEx.pushed3` 是推送的复用，`SKCacheLinkEx.true_but_crossed` 说明源站如实不能代替归属。`SKCacheRunEx.stored_after_write` 与 `SKCacheRunEx.lifted_after_write` 说明写后保证的两个次序条件不能去掉。见[适用范围](sk-q7-e3-b.md)。
+缓存的历史：`SKCacheRun.real_permit` 说明历史中的使用都有上述授权关系中的许可（`SKReuse.Permit`），不含多候选选择，`SKCacheRunEx.not_this_cache` 说明反过来不成立。`SKCacheLink.all_own` 从没有失步得到归属，`SKCacheLink.history_checked` 是三个版本的主要结论，`SKCacheLink.history_content` 与 `SKCacheLink.history_after_write` 分别给出其他使用理由与写入之后的保证。`SKCacheLinkEx.confirmed_then_written`、`SKCacheOneEx.confirmed1` 与 `SKCacheThreeEx.confirmed3` 是三个版本的实例，`SKCacheThreeEx.pushed3` 是推送的复用，`SKCacheLinkEx.true_but_crossed` 说明源站如实不能代替归属。`SKCacheRunEx.stored_after_write` 与 `SKCacheRunEx.lifted_after_write` 说明写后保证的两个次序条件不能去掉。见[适用范围](sk-q7-e3-b.md)。
+
+完整的动态授权：`SKCacheGrant.Grant` 是三种使用理由的统一关系，`SKCacheGrant.grant_authorized` 说明它与 `SKReuse.AuthorizedReuse` 只差候选的次序。`SKCacheGrant.own_check` 与 `SKCacheGrant.read_after_write` 给出等待期间的内容与写后内容，`SKCacheGrant.no_evidence` 是必要性的下界。
+
+部分响应：`SKPart.one_body` 与 `SKPart.merged_whole` 是合并定理，`SKPartEx.mixed_weak`、`SKPartEx.mixed_targets` 与 `SKPartEx.guessed_length` 说明条件不能去掉。`SKPartRun.grant_answers`、`SKPartRun.fill_while_waiting` 与 `SKPartRun.pread_after_write` 把它放进缓存历史，`SKPartLink.linked_answers`、`SKPartLink.linked_fill` 与 `SKPartLink.linked_after_write` 接到三个版本的连接。`SKPartThreeEx.short_as_whole` 说明 HTTP/3 的响应必须读到流的末尾。见[适用范围](sk-q7-e3-c.md)。
