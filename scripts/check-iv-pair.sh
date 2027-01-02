@@ -66,6 +66,10 @@
 #   about another attempt names no step of the model (TcpWorld.decide);
 # - DELTA-O91 (docs/delta-o91.md): the executions of D2-B and D2-C1 are in that
 #   layer too (TcpWhen, TcpOld), and nothing of HAProxy is used for it;
+# - DELTA-D2-C2-B, DELTA-O90 (docs/delta-d2-c2-b.md): workers, clocks and timers
+#   beside that layer. They use no judgement either (LifeWorld), when a timer is
+#   set again and its deadline name no step of the model (LifeWorld.Reset), and
+#   nothing of HAProxy is used (LifeTime, LifePart, LifeEnd, LifeOld, LifeTwo);
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -91,7 +95,8 @@ own = {"ClientRun.v": ["wstep"], "ConnSide.v": ["Conn_facts", "Conn_deeds"], "On
        "PoolChunk.v": ["xbstep", "xbrun", "brun", "blrun", "goes_b"], "ChunkWorld.v": ["pstep_c", "Chunk_step", "pstep_any"],
        "OuterClient.v": ["xdo"], "OuterWorld.v": ["pstep_o", "same_deed"], "OuterFacts.v": ["told"], "OneEnd.v": ["Nginx_at"],
        "TryRule.v": ["why"], "TryBook.v": ["fate", "entry", "rst", "trun"],
-       "TcpLine.v": ["conn", "endp"], "TcpWorld.v": ["stop", "timer", "cause", "reason", "note", "Travels", "Why", "notes", "lstep"], "TcpFacts.v": ["aside"]}
+       "TcpLine.v": ["conn", "endp"], "TcpWorld.v": ["stop", "timer", "cause", "reason", "note", "Travels", "Why", "notes", "lstep"], "TcpFacts.v": ["aside"],
+       "LifeWorld.v": ["wid", "phase", "tkind", "Reset", "tstep"]}
 bad = []
 for f in sorted(glob.glob("implementations/pair/*.v")):
     s = open(f, encoding="utf-8").read()
@@ -231,5 +236,13 @@ uses TcpMany "$hap" 'OuterWorld\.phist_o' "From IVPair Require TcpFail TcpFacts 
   IVPair.TcpTwo.two_rules IVPair.TcpTwo.half_closed IVPair.TcpTwo.timer_race
 uses TcpOldMany "$hap" 'TcpWorld\.lhist' "From IVPair Require TcpWhen TcpOld." \
   IVPair.TcpWhen.lift_at IVPair.TcpWhen.must_cut IVPair.TcpOld.retry_there IVPair.TcpOld.serve_there
+REAL=1 uses LifeTimers "$roles|PoolView|PoolLoans|PoolChunk|TryBook|TryRule|OuterClient|OuterWorld" 'LifeWorld\.hi' "From IVPair Require LifeWorld." IVPair.LifeWorld.Reset
+REAL=1 uses LifeSteps "$hap|TRCommon|TRDesync|TRUnits|TRTwice|TRRelay|TRLink|TRMany|PoolRight|PoolRule|PoolNgx|PoolJoin|OuterFacts" 'PoolView\.Alone' "From IVPair Require LifeWorld." \
+  IVPair.LifeWorld.thist IVPair.LifeWorld.Tidy
+uses LifeMany "$hap" 'TcpWorld\.lhist' "From IVPair Require LifeTime LifePart LifeEnd LifeOld." \
+  IVPair.LifeWorld.life_under IVPair.LifeTime.never_early IVPair.LifeTime.timed_by IVPair.LifeTime.in_order IVPair.LifePart.ladder IVPair.LifePart.cut_marks \
+  IVPair.LifeEnd.release IVPair.LifeEnd.quit_never_again IVPair.LifeEnd.fault_not_again IVPair.LifeOld.timeless
+uses LifeReal "$hap" 'LifeWorld\.thist' "From IVPair Require LifeTwo." \
+  IVPair.LifeTwo.late_answer IVPair.LifeTwo.part_answer IVPair.LifeTwo.reload_beside IVPair.LifeTwo.killed_beside
 
 finish_checks

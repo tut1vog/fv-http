@@ -139,7 +139,8 @@ Qed.
 Record Held (w : oworld) (ev : list xdo) (n : st) (up : bytes) (k : life) (G : list oct_ev) : Prop := mkHeld {
   hd_ev : o_ev w 1 = ev; hd_cl : m_cl (o_px w) 1 = Cl n (Some (X.Tx 0 up 0 (X.THead 0 true))) []; hd_cs : m_cs (o_px w) = [X.asks first_ 0 up];
   hd_or : forall c, o_or w c = match c with 0 => kept_or k G | _ => s0 end; hd_lost : lost G = 0%Z; hd_tx : forall j, j <> 1 -> q_tx (m_cl (o_px w) j) = None;
-  hd_cov : covers_down n (sent ev); hd_whole : CX.ReadWhole n; hd_calm : Calm w }.
+  hd_cov : covers_down n (sent ev); hd_whole : CX.ReadWhole n; hd_calm : Calm w;
+  hd_kept : forall j, j <> 1 -> s_ctl (side_o w j) = c0 }.
 Record Side1 (n : st) (ev : list xdo) (up m : bytes) : Prop := mkSide1 {
   s1_cov : covers_down n (sent ev); s1_whole : CX.ReadWhole n; s1_meth : X.method_of n m; s1_sides : csides cdp s0 n; s1_ctl : s_ctl n = kback; s1_open : s_shut n = false; s1_none : s_resp n = []; s1_wire : s_wire n = []; s1_life : len (s_lives n) = 1;
   s1_ready : exists o, s_cur n = Some o /\ o_hand o = true /\ o_left o = false /\ o_sent o = false /\ o_keep o = true /\ X.up_text zsb o up;
@@ -182,6 +183,7 @@ Proof.
     + intros j. unfold side_o. destruct (Nat.eq_dec j 1) as [->|N]; [rewrite D2; cbn [q_n]; rewrite Ct; split; reflexivity|]. rewrite (proj2 (Od j N)). destruct (Nat.eq_dec j 0) as [->|N0]; [change (q_n (m_cl (o_px (h0 M0)) 0)) with (side_o (h0 M0) 0); rewrite K6; split; reflexivity|rewrite (proj2 (K7 j N0)); split; reflexivity].
     + intros c. rewrite D4. destruct c; split; reflexivity.
     + intros c u U (O & _). unfold con_o in U. rewrite D3 in U. destruct c as [|c]; [injection U as <-; discriminate O|destruct c; discriminate U].
+  - intros j N. unfold side_o. rewrite (proj2 (D6 j N)), (ap_cl _ _ _ A1 j N). destruct (Nat.eq_dec j 0) as [->|N0]; [exact K6|rewrite (proj2 (K7 j N0)); reflexivity].
 Qed.
 
 (** ** From a state to the next *)
@@ -273,7 +275,7 @@ Proof.
   - destruct (l_sent (g N) 1) eqn:Q; [|reflexivity]. pose proof (cl_sent _ C 1 (X.Tx 0 up 0 (X.THead 0 true))) as Z. rewrite E in Z. unfold tx_of in Z. rewrite (hd_cl _ _ _ _ _ _ Hd) in Z. specialize (Z eq_refl ltac:(discriminate) Q). cbn in Z. lia.
 Qed.
 Lemma held_holds w ev n up k G : Held w ev n up k G -> Holds w n up 0 (X.asks first_ 0 up).
-Proof. intros [A B C D E F Cv Wh Ca]. split; auto; [rewrite A; exact Cv|]. rewrite D. exists []. rewrite app_nil_r. reflexivity. Qed.
+Proof. intros [A B C D E F Cv Wh Ca _]. split; auto; [rewrite A; exact Cv|]. rewrite D. exists []. rewrite app_nil_r. reflexivity. Qed.
 Lemma client_holds w n up p u e : Holds w n up p u -> sent_ev e = [] -> Holds (by_cl1 w e) n up p u.
 Proof. intros [A B C D E F] Z. split; auto. cbn [by_cl1 o_ev]. rewrite put_at, sent_snoc, Z, app_nil_r. exact D. Qed.
 (** Nothing of the POST is written, and its connection has failed.  Four
