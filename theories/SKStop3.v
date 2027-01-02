@@ -18,10 +18,12 @@
       of the stream and its end is not seen; what the client had as the
       beginning of a response it still has;
     - [early_run], [early_same]: an execution in which octets come late has an
-      execution of [QRun] with all other events the same and in the same
-      order.  So the rule of HF that nothing comes after a reset leaves out
-      no reading of the client; only the place of [XArrive] is not the time of
-      coming ([early_cut], [early_whole]);
+      execution of [QRun] in which every octet comes as soon as it is written
+      ([early]).  The other events are the same and in the same order
+      ([early_all]), and the client reads the same ([early_cut],
+      [early_whole]).  What came, in how many parts and when is not kept: all
+      that was written has come there.  That it conforms, or is
+      [Trusted_of], when the first is, is not shown here;
     - [broke3_told], [verdict_told]: the verdict of [SKCut.Says], with "the
       client was told" for "the server has reset".  It goes by what the client
       does and is told alone.  [told_broke]: where it has [Given_up], so has
