@@ -659,7 +659,7 @@ flowchart LR
 | 任务 | 内容 | 优先级与次序 |
 | --- | --- | --- |
 | [DELTA-23-A](delta-23-a.md) | SD 2.3 接口适配与历史义务整理 | P0，已交付，待评审 |
-| DELTA-D3-B | HAProxy 与 nginx 静态文件源站的联合执行，含 DELTA-O94-B | P0，评审 A−，整改后通过，尚未合入（[PR 1159](https://github.com/tut1vog/fv-http/pull/1159)） |
+| [DELTA-D3-B](delta-d3-b.md) | HAProxy 与 nginx 静态文件源站的联合执行，含 DELTA-O94-B | P0，已完成（评审 A−，已合入） |
 | DELTA-O96 | nginx 源站响应生成与写出的语义覆盖 | P0，进入处理阶段，D3-FINAL 之前 |
 | DELTA-O97 | HAProxy 边收边发的响应，含写出正文的逐字节来源；不要求证明安全性质 | P0，正式立项，D3-FINAL 之前 |
 | DELTA-O98 | 公共客户端语义，一套模型供两种代理复用 | P0，尚未启动 |
@@ -697,7 +697,7 @@ flowchart LR
 | DELTA-O66-B、O70、O72-B | 安全证明归 SK，事实提取归 DELTA，见[义务表](#obligations) |
 | DELTA-O41、O42 | 按实现语义的准确性与事实提取的需要处理 |
 | DELTA-O83 | 纳入 D4 与 D5 |
-| DELTA-O94-B | 纳入 D3-B |
+| DELTA-O94-B | 纳入 D3-B，已关闭 |
 | DELTA-O96 | P0，进入处理阶段 |
 | DELTA-O97 | P0，D3-FINAL 之前处理 |
 | DELTA-O69 | 纳入后续跨版本扩域 D7 |
