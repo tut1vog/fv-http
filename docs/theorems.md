@@ -3277,7 +3277,28 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TcpWhen.lift_at` | 旧执行在新的一层中存在，每个时刻的程序状态与次序相同，请求字节按给定的时刻表到达 | 最后状态没有察觉过结束；时刻表不少于已读取、不多于已写出、不减少 |
 | `TcpWhen.at_once`、`TcpWhen.as_read` | 写出即到达、读取时才到达，都是合法的时刻表 | 任意旧执行 |
 | `TcpWhen.must_cut` | 因连接的结束而失败的尝试，若源站至今没有结束发送，原因就是路径失败 | 新的一层中的任意执行 |
-| `TcpOld.retry_there`、`TcpOld.serve_there` | D2-B 与 D2-C1 的实例在新的一层中存在，附关键时刻的写出、读取与失败原因 | 模型的具体执行；没有时钟 |
+| `TcpOld.retry_there`、`TcpOld.serve_there` | D2-B 与 D2-C1 的实例在新的一层中存在，附关键时刻的写出、读取与失败原因 | 模型的具体执行；没有时钟；`LifeOld.timeless` 给出带时钟的对应 |
+
+## 异常生命周期与计时器 DELTA-D2-C2-B、DELTA-O90
+
+见 [`delta-d2-c2-b.md`](delta-d2-c2-b.md)。执行模型 `LifeWorld.thist`；nginx 代理与 nginx 源站的函数模型，各有任意多个 worker；客户端可以发送任意字节；机制前提 `PoolView.Alone`。没有无失步的结论。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `LifeWorld.life_under`、`LifeOld.timeless`、`LifeOld.timeless_same` | 每个执行都是传输层的一个执行；反过来，传输层每个执行的程序状态与步骤都保留 | 反方向：时间停在 0，超时记录改写；没有超时记录时原样进入；不说明原始超时与时间次序可达 |
+| `LifeTime.never_early`、`LifeTime.set_before`、`LifeTime.timed_by`、`LifeTime.reply_waits` | 处理计时器时期限已过；刷新过的计时器最多早 300 毫秒；每条超时记录都来自一个已过期限的计时器 | 任意执行；默认值 |
+| `LifeTime.in_order`、`LifeTime.blocks_clock` | 同一个 worker 按期限次序处理，处理完以前不再读取时钟 | 源码机制的人工转写 |
+| `LifeTime.other_first`、`LifeTime.others_keep`、`LifeTime.idle_margin` | 不同 worker 之间没有次序，互不改变计时器；源站先关闭空闲连接，要求代理的时钟落后约 15 秒 | 任意执行；默认值 |
+| `LifePart.ladder`、`LifePart.end_fixed`、`LifePart.told_fixed` | 读取 ≤ 到达 ≤ 写出 ≤ 生成；结束发送以后写出的长度不变 | 任意执行 |
+| `LifePart.cut_marks`、`LifePart.one_hop` | 截断把响应标为不完整，不写出字节；两段连接的结束是两步 | 同上 |
+| `LifeEnd.life_silent`、`LifeEnd.worker_apart` | 进程与时钟的步骤不改变程序、连接与到达的内容；不同 worker 的客户端不共用上游连接 | 同上 |
+| `LifeEnd.quit_connects`、`LifeEnd.quit_never_again`、`LifeEnd.quit_says`、`LifeEnd.quit_closes`、`LifeEnd.exit_clean` | 退出中的 worker 以后的尝试总是新建上游连接，写明关闭，不保持连接；没有占用上游连接的请求此后不重试；自行退出时没有连接在等待 | 退出规则的人工转写；`quit_never_again` 要求那时没有占用上游连接 |
+| `LifeEnd.dead_still` | 被结束的 worker 不再读、写或回答 | 任意执行 |
+| `LifeEnd.fault_own`、`LifeEnd.fault_not_again`、`LifeEnd.fault_any` | 分配失败等 nginx 自己的问题可以随时发生，只引起自己回答或截断，不引起重试 | 同上 |
+| `LifeEnd.release`、`LifeEnd.close_idle`、`LifeEnd.close_up`、`LifeEnd.no_leak` | 任何状态下都存在释放占用的连接而不写出字节的执行；没有请求使用的上游连接总有计时器 | worker 启动过；存在性结论，没有活性保证；`no_leak` 要求它存活 |
+| `LifeTwo.late_answer` | 期限已过而响应刚到达时，回答 504 与读取响应都可以是下一步 | 模型的具体执行；带时钟 |
+| `LifeTwo.part_answer` | 源站写出一部分响应后被结束，nginx 重试，源站已处理过请求 | 同上 |
+| `LifeTwo.reload_beside`、`LifeTwo.killed_beside` | 重载时旧 worker 完成已有请求；worker 被结束时客户端什么也没有收到，而源站已写出整个响应 | 同上 |
 
 ## HTTP 标准安全性 HS-IV-F（HS171–HS180）
 
@@ -5554,11 +5575,15 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 
 服务器层：`SKH2PushServe.serves_step` 说明服务器的责任可以逐步核对，`SKH2PushServe.timing_exactly` 说明在较晚解释下协议保证承诺先于响应发送，证明无需限制推送响应的创建时机，只有客户端自己的请求还有时机条件。`SKH2PushServe.push_servers_safe` 与 `SKH2PushServe.push_conn_servers` 是独立服务器的条件保证，`SKH2PushServe.rserved` 是可达性。`SKH2PushServe.push_every_use` 为每条合规连接、任意一部分被使用的内容构造满足责任的登记，`SKH2PushServe.mixed_exactly` 逐字节给出混合执行的条件，`SKH2PushServe.old_again` 恢复没有推送时的结论。`SKH2PushServeEx.mixed_served`、`SKH2PushServeEx.late_ask` 与 `SKH2PushServeEx.misfiled` 是一个安全实例和两个去掉责任的实例。这些结论使用候选事实提取。见[服务器层](sk-q7-t62.md)。
 
+迁移到 SD 2.3：`SKH2Push23.full_trusted23` 说明在正式合规域上，三项端点责任使每个前缀都是 `Trusted_of`，`SKH2Push23.timing23_exactly` 与 `SKH2Push23.untimed23` 是失步的精确条件。`SKH2Push23.full_there`、`SKH2Push23.full_back` 与 `SKH2Push23.nums_keeps` 给出候选执行与正式执行的对应，`SKH2Push23.viol_same` 说明裁决逐前缀等价，`SKH2Push23.late_less` 与 `SKH2Push23Ex.gap23` 说明没有按流使用这个前提时，按“使用”的裁决只会更少，而且确实可以更少。`SKH2Push23.full_servers23`、`SKH2Push23.full_served23` 与 `SKH2Push23.full_every_use23` 是正式规则下的独立服务器与登记。`SKH2Push23Ex.full_push23` 是一条满足全部正式规则的实例。见[迁移报告](sk-q7-e1-c.md)。
+
 ## HTTP/3 服务器推送 SK-Q7
 
 `SKH3Push.tx` 以 Push ID 为推送事务的身份，`SKH3Push.tx_stream` 说明一个事务只有一个承载流，`SKH3Push.stands_blind` 说明判定与父请求无关。`SKH3Push.push_safe3` 在按流使用、按流登记、普通请求的创建时机与所选解释的推送责任下给出每个前缀满足 `~ QAstray`，`SKH3Push.qastray_stays` 说明失步不可撤销。`SKH3Push.timing_exactly3` 与 `SKH3Push.push_untimed3` 说明按“使用”判定时推送响应的创建时机不进入失步条件。`SKH3Push.old_same3` 说明没有推送时执行恢复、候选裁决恢复 `TRMade3.Astray`；它以 `Begun` 为普通请求的起点，SD 2.2 的正式判据 `FSJoinGap.Astray_open` 以 `Opened` 起算，所以这不是与 SD 2.2 完整裁决的等价，只有 `Astray_open` 推出 `Astray` 一个方向（`SKH3PushServe.open_old`）。`SKH3PushEx.data_first_late` 与 `SKH3PushEx.data_first_strict` 说明先发推送流、后发承诺在两类解释下的不同裁决。见[审计与证明](sk-q7-t72.md)。
 
 服务器层：`SKH3PushServe.astray_order` 与 `SKH3PushServe.use_weakest` 给出四种解释的偏序，`SKH3PushServeEx.made_early_split` 与 `SKH3PushServeEx.send_told_apart` 说明包含严格。`SKH3PushServe.serves3_step`、`serves3_act` 与 `serves3_iff` 说明服务器责任只看自己的历史、可以逐步核对，`SKH3PushServe.server_carries` 说明服务器先发承诺时客户端不必等待。`SKH3PushServe.known_first_told`、`SKH3PushServeEx.blocked_not_known` 与 `known_not_vetted` 区分读到、解码与核对。`SKH3PushServe.push_servers_safe3` 是独立服务器的条件保证，`old_again3` 在没有推送时给出 `~TRMade3.Astray`，`old_again_open` 由此给出 SD 2.2 的 `~Astray_open`。`SKH3PushServe.every_conn3` 是满足当前候选服务器责任的登记存在的精确条件，`SKH3PushServeEx.ahead_no_record` 是没有这种登记的合规连接（SD 2.2 下它仍安全，见 `SKH3Duty.ahead_split`），`SKH3PushServe.every_use3` 是客户端登记。`SKH3PushServeEx.mixed_safe` 与 `full3_all` 是混合执行与完整实例。见[服务器层](sk-q7-t82.md)。
+
+迁移到 SD 2.3：`SKH3Push23.astray_exact` 说明候选裁决只比正式裁决多判一种情形，即客户端打开了流但还没有写出消息帧时创建的响应，`SKH3Push23.cand_trusted` 说明候选接口下安全的都是 `Trusted_of`。`SKH3Push23Serve.comes_weakest` 说明“流上到达过字节”是独立服务器保证“创建时流已打开”的最弱局部要求。`SKH3Push23.conf_trusted` 与 `SKH3Push23.viol_when` 是条件保证与失步的精确条件，`SKH3Push23Serve.servers_trusted` 与 `SKH3Push23Serve.pulled_trusted` 是独立服务器的版本。`SKH3Push23Serve.every_conn23` 与 `SKH3Push23Serve.every_hist23` 给出登记存在性，使用保持原来的时刻；`SKH3Push23Serve.hist_exact` 是任意作答时刻下的精确条件，`SKH3Push23Ex.late_none` 是 G-流下一段没有安全登记的使用历史。`SKH3Push23Ex.gap_regression` 是提前作答的回归，`SKH3Push23Ex.full_formal` 与 `SKH3Push23Ex.usual_both` 是正式合规域中被实际使用的实例。见[迁移报告](sk-q7-e2-c.md)。
 ### `theories/HSH3Why.v`
 
 `HSH3Why.answers_same_stream`、`HSH3Why.answers_request_first`、`HSH3Why.asked_by_needs_one_unit`、`HSH3Why.answers_from_any_request`、`HSH3Why.asked_by_without_done`、`HSH3Why.stray_from_any_unread`、`HSH3Why.fit_answers`、`HSH3Why.part_answers`、`HSH3Why.mix_answers_zero`、`HSH3Why.mix_answers_four`、`HSH3Why.cut_no_answer_zero`、`HSH3Why.cut_answers_four`。
@@ -5904,7 +5929,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `FSH3PushOld.full_new`、`FSH3PushOld.full_old`、`FSH3Push23.split22` | 没有推送时与 SD 2.2 的正式域一致；归属错误恰好分为旧有的与推送的 | 见陈述 |
 | `FSH3PushServe.conn_servers`、`FSH3PushServe.full_servers`、`FSH3PushServe.server_safe` | 对始终合规的独立服务器量化，分连接层与完整消息层；服务器责任加客户端责任推出安全 | 消息层要求 `qr <> SentR`；`Read_out` 是外加的共同执行条件；安全结论另需 `By_lane`，以及客户端等待承诺或服务器先发承诺 |
 | `FSPush23Use.same_use2`、`FSPush23Use.verdict_use2`、`FSPush23Use.same_use3` | HTTP/2 上使用时与发送时两种读法相同；HTTP/3 上服务器先发承诺时也相同。这是对照结果，HTTP/2 的正式切换见 FS-VI-C | 合规，客户端按流使用 |
-## SD 2.3 正式候选（FS-VI-C）
+## SD 2.3 正式版本（FS-VI-C）
 
 | 定理 | 内容 | 前提 |
 | --- | --- | --- |
@@ -5918,7 +5943,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `FS23Fields.split3`、`FS23Fields.two_lanes`、`FS23Fields.later3` | 承诺字段冲突的三种情形；重复推送流不影响各自的来源；使用之后的承诺不影响已有的使用 | HTTP/3 登记执行 |
 | `FS23Trust.trusted_means3`、`FS23Trust.conf_trusted3`、`FS23Trust.old_trusted` | 可以引用的安全结论：使用时承诺存在，字段已登记，并且与响应对应同一组请求字段；合规连接上，没有失步、没有未定即可；SD 2.2 的执行自动满足身份条件 | 见陈述 |
 | `FS23Fields.known_is`、`FS23Ex.missing_case` | 字段证据恰好需要什么；字段缺失时原始判定不变，但不能引用为安全 | HTTP/3；前者要求编号已被承诺 |
-| `FS23Take.reg23_formal`、`FS23Take.kind_needed` | `Registers22` 可用于正式候选；有推送时，程序须另外记录事务的类型 | 前者要求登记满足 `Covered` |
+| `FS23Take.reg23_formal`、`FS23Take.kind_needed` | `Registers22` 可用于 SD 2.3；有推送时，程序须另外记录事务的类型 | 前者要求登记满足 `Covered` |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
