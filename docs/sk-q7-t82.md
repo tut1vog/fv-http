@@ -2,7 +2,7 @@
 
 **状态：有条件通过（2027-01-02 评审），本版完成 SK-Q7-F27 至 F30 整改，见第十二节。** 属于 [SK-Q7](research-goals.md#q7)，是 [SK-Q7-E2](research-goals.md#q7e) 的第二部分（E2-B），接续 [SK-Q7-T72](sk-q7-t72.md)（E2-A，已评审、已合入），做法对照 HTTP/2 的 [SK-Q7-T62](sk-q7-t62.md)（E1-B）。证明在 `theories/SKH3PushServe.v` 与 `theories/SKH3PushServeEx.v`，不依赖公理，没有未完成的证明。HF、HF-X、FS 与 SD 2.2 的冻结定义没有改动。
 
-**所用判据。** 与 E2-A 相同，全部结论使用 SK 的候选接口（`SKH3Push.tx`、`QRun`、`QAstray`），不是 SD 2.2 的正式裁决，也不引用 [FS-VI-B](fs-vi-b.md) 的正式定义，FS 定义一处未改。主解释按评审裁决取 `RUse`，FS-VI-B 评审已正式认可它为 SD 2.3 候选主解释（[D13](fs-i-a.md#d13)）。承诺与推送流的发送顺序维持 Unresolved（F-H3-5，[D14](fs-i-a.md#d14)），本文按 D14 的引用规则标明：对任意顺序成立的结论直接适用于 PromiseFirst，只在 PromiseFirst 下成立的结论带上条件，只在任意顺序下出现的失步不作为 RFC 允许失步的证据。向正式定义的迁移留给 E2-C，核对项见第十节。
+**所用判据。** 与 E2-A 相同，全部结论使用 SK 的候选接口（`SKH3Push.tx`、`QRun`、`QAstray`），不是 SD 2.2 的正式裁决，也不引用 [FS-VI-B](fs-vi-b.md) 的正式定义，FS 定义一处未改。主解释按评审裁决取 `RUse`，FS-VI-B 评审已正式认可它为 SD 2.3 候选主解释（[D13](fs-i-a.md#d13)）。承诺与推送流的发送顺序维持 Unresolved（F-H3-5，[D14](fs-i-a.md#d14)），本文按 D14 的引用规则标明：对任意顺序成立的结论直接适用于 PromiseFirst，只在 PromiseFirst 下成立的结论带上条件，只在任意顺序下出现的失步不作为 RFC 允许失步的证据。向正式定义的迁移留给 E2-C，核对项见第十节。结论已迁移到 SD 2.3 的正式接口，见 [SK-Q7-E2-C](sk-q7-e2-c.md)。
 
 ## 一、结论
 
@@ -218,5 +218,7 @@ PR 1140 评审有条件通过（T82、T83 为 A，T87 的数学成果为 A，T90
 | SK-Q7-F30 | 修正时刻解释关系的文字 | 四种解释改称偏序：`V_RUse ⊊ V_RSend ⊊ V_RMake`，`V_RUse ⊊ V_RTold`，`RSend` 与 `RTold` 不可比较 |
 
 **FS 需求裁决（评审第五节）：** F-H3-6 批准，P0；F-H3-8 改为审查 `Opened` 下最弱的可用服务器责任，不加强 RFC 合规；F-H3-9 批准，E2-C 主责；SD 2.3 暂不需要直接修改抽象核心；D14 保持 Unresolved，PromiseFirst 与 AnyOrder 两个域分别核对。已写入第十节的表。
+
+**后续（2027-01-02）：** F-H3-6、F-H3-8、F-H3-9 已由 [SK-Q7-E2-C](sk-q7-e2-c.md) 关闭；其中实际 QPACK 阻塞与恢复的行为归 E4，解码后的使用资格归 E3。
 
 **登记给 E2-C 的差距：** 独立服务器 `QKept` 量化的是始终履行 `Serves3` 的服务器，与正式协议合规服务器的量化域如何结合待核对；`every_use3` 把使用事件集中追加在连接历史末尾，且要求客户端仍在连接中，尚未证明任意逐步发生的使用历史能按原时刻登记、客户端关闭前的使用能在扩展历史中原样保留，也没有证明真实客户端的使用都满足 `Elig`。普通请求起点 `Begun` 与 `Opened` 的差异、弱于 `TimelyReq` 的服务器责任与正式判据下的登记存在性，是 E2-C 的 T96 至 T98。

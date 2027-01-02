@@ -2,7 +2,7 @@
 
 **状态：有条件通过（2027-01-01 评审），本版完成 SK-Q7-F24 至 F26 整改后 E2-A 闭合；第六节按 PR 1140 评审的 SK-Q7-F27 更正了与 SD 2.2 关系的陈述；E2-B（T82–T91）见 [SK-Q7-T82](sk-q7-t82.md)。** 属于 [SK-Q7](research-goals.md#q7)，是 [SK-Q7-E2](research-goals.md#q7e) 的第一部分（E2-A），接续 HTTP/2 推送的 [SK-Q7-T52](sk-q7-t52.md) 与 [SK-Q7-T62](sk-q7-t62.md)。证明在 `theories/SKH3Push.v` 与 `theories/SKH3PushEx.v`，不依赖公理，没有未完成的证明。HF、HF-X、FS 与 SD 2.2 的冻结定义没有改动，传输仍是冻结的 `HFXH3End.CRun`。
 
-**所用判据。** 本文关于推送的结论都使用 **SK 的候选接口**（事务身份 `tx`、登记执行 `QRun`、候选裁决 `QAstray`），不是 SD 2.2 的正式裁决，也不是 FS 的正式合规域。候选接口的名字与 FS-VI-B 对齐：FS 的正式定义（`theories/FSH3Push.v`、`theories/FSH3Push23.v`）沿用这里的 `tx`、`QMake`、`QPut`、`QConn`、`QTake` 与四种时刻解释，正式定义可用后由迁移阶段（E2-C）核对，核对项同 F23（见第九节）。
+**所用判据。** 本文关于推送的结论都使用 **SK 的候选接口**（事务身份 `tx`、登记执行 `QRun`、候选裁决 `QAstray`），不是 SD 2.2 的正式裁决，也不是 FS 的正式合规域。候选接口的名字与 FS-VI-B 对齐：FS 的正式定义（`theories/FSH3Push.v`、`theories/FSH3Push23.v`）沿用这里的 `tx`、`QMake`、`QPut`、`QConn`、`QTake` 与四种时刻解释，正式定义可用后由迁移阶段（E2-C）核对，核对项同 F23（见第九节）。结论已迁移到 SD 2.3 的正式接口，见 [SK-Q7-E2-C](sk-q7-e2-c.md)。
 
 ## 一、结论
 
