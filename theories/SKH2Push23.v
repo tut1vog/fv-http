@@ -5,8 +5,8 @@
     counts from when the octet is sent.  Here they are of the executions of
     SD 2.3 ([FS23H2.HRun]), where a request of the client and a promised one
     are of two kinds and a promise counts from when the octet is used
-    (RUse), and the conclusion is [FS23Trust.Trusted_of].  SD 2.3 is a
-    candidate.
+    (RUse), and the conclusion is [FS23Trust.Trusted_of].
+    SD 2.3 is as released in be305b9.
 
     The conditions.  [lane i] is the request that stream [i] carries:
     - [By_lane2], the client: what came on stream [i] is used for [lane i];

@@ -2,7 +2,7 @@
 
 **状态：待评审（2027-01-02）。** 属于 [SK-Q7](research-goals.md#q7)，是 [SK-Q7-E1](research-goals.md#q7e) 的第三部分，接续 [SK-Q7-T52](sk-q7-t52.md) 与 [SK-Q7-T62](sk-q7-t62.md)，基线 `BL-H2/1`。证明在 `theories/SKH2Push23.v` 与 `theories/SKH2Push23Ex.v`，不依赖公理，没有未完成的证明。HF、FS 与 SD 的定义没有改动。
 
-**所用判据。** SD 2.3 的接口，以提交 `0e52e793` 为准（[FS-VI-C](fs-vi-c.md)，用户已于 2027-01-02 批准发布，合入 main 之前本文仍按候选版本引用）。直连的安全结论一律写成 `FS23Trust.Trusted_of`。HTTP/3 的迁移见 SK-Q7-E2-C，不在本文范围。
+**所用判据。** 正式版本 SD 2.3，发布提交 `be305b9`（2027-01-02，见 [FS-VI-C](fs-vi-c.md)）。本文的证明建立在与它逐字相同的定义与定理上。直连的安全结论一律写成 `FS23Trust.Trusted_of`。HTTP/3 的迁移见 SK-Q7-E2-C，不在本文范围。
 
 ## 一、结论
 
