@@ -59,6 +59,13 @@
 #   of a client they use only the field of the octets that it sent (c_out).  A module
 #   that is only another name (ClientRun.X is NgxProxy) is read as the module that
 #   it names, so neither a name hides a use nor looks like one;
+# - DELTA-D2-C2-A (docs/delta-d2-c2-a.md): what is on the way between the two
+#   ends of a connection, who has found what of its end, and why an attempt
+#   ended: no judgement is used for these either (TcpWorld, TcpFacts), what a
+#   step needs of the line is said of octets and ends alone, and the decision
+#   about another attempt names no step of the model (TcpWorld.decide);
+# - DELTA-O91 (docs/delta-o91.md): the executions of D2-B and D2-C1 are in that
+#   layer too (TcpWhen, TcpOld), and nothing of HAProxy is used for it;
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -83,7 +90,8 @@ own = {"ClientRun.v": ["wstep"], "ConnSide.v": ["Conn_facts", "Conn_deeds"], "On
        "RefuseWorld.v": ["pstep_r", "New_step", "maker"], "RefuseFacts.v": ["gives"],
        "PoolChunk.v": ["xbstep", "xbrun", "brun", "blrun", "goes_b"], "ChunkWorld.v": ["pstep_c", "Chunk_step", "pstep_any"],
        "OuterClient.v": ["xdo"], "OuterWorld.v": ["pstep_o", "same_deed"], "OuterFacts.v": ["told"], "OneEnd.v": ["Nginx_at"],
-       "TryRule.v": ["why"], "TryBook.v": ["fate", "entry", "rst", "trun"]}
+       "TryRule.v": ["why"], "TryBook.v": ["fate", "entry", "rst", "trun"],
+       "TcpLine.v": ["conn", "endp"], "TcpWorld.v": ["stop", "timer", "cause", "reason", "note", "Travels", "Why", "notes", "lstep"], "TcpFacts.v": ["aside"]}
 bad = []
 for f in sorted(glob.glob("implementations/pair/*.v")):
     s = open(f, encoding="utf-8").read()
@@ -215,5 +223,13 @@ REAL=1 uses ServeAlone "NgxProxy|NgxProxyFacts|NgxProxyChunk|PoolView|PoolLoans|
 REAL=1 BUT='HFClientConn\.c_out' uses ServeFacts "$hap|$client" 'ChunkWorld\.phist_any' "From IVPair Require ServeJoint." \
   IVPair.ServeJoint.may_wait IVPair.ServeJoint.goes_on_alone IVPair.ServeJoint.handled IVPair.ServeJoint.refused IVPair.ServeJoint.made_once IVPair.ServeJoint.never_before
 uses ServeMany "$hap" 'OuterWorld\.phist_o' "From IVPair Require ServeTwo." IVPair.ServeTwo.serve_beside IVPair.ServeTwo.may_end
+REAL=1 uses TcpDecides "$roles|PoolView|PoolLoans|PoolChunk|TryBook|OuterClient|OuterWorld" 'TryRule\.again' "From IVPair Require TcpWorld." IVPair.TcpWorld.decide
+REAL=1 uses TcpSteps "$hap|TRCommon|TRDesync|TRUnits|TRTwice|TRRelay|TRLink|TRMany|PoolRight|PoolRule|PoolNgx|PoolJoin|OuterFacts" 'PoolView\.Alone' "From IVPair Require TcpFacts." \
+  IVPair.TcpWorld.lhist IVPair.TcpWorld.Fit IVPair.TcpWorld.Later IVPair.TcpFacts.half IVPair.TcpFacts.aside
+uses TcpMany "$hap" 'OuterWorld\.phist_o' "From IVPair Require TcpFail TcpFacts TcpTwo." \
+  IVPair.TcpFail.retry_gate IVPair.TcpFail.log_book IVPair.TcpFail.log_true IVPair.TcpFacts.other_then_pool IVPair.TcpFacts.pool_then_other \
+  IVPair.TcpTwo.two_rules IVPair.TcpTwo.half_closed IVPair.TcpTwo.timer_race
+uses TcpOldMany "$hap" 'TcpWorld\.lhist' "From IVPair Require TcpWhen TcpOld." \
+  IVPair.TcpWhen.lift_at IVPair.TcpWhen.must_cut IVPair.TcpOld.retry_there IVPair.TcpOld.serve_there
 
 finish_checks

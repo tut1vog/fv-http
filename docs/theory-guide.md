@@ -644,6 +644,8 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 ### HTTP/3 服务器推送 SK-Q7
 
 先看[条文审计](sk-q7-t72.md)中“承诺先于推送流”没有 MUST 的发现，再读 SKH3Push 的 tx、Stands3 与四种解释。然后对照 push_safe3 与 timing_exactly3，最后用 SKH3PushEx 的 data_first_late 与 data_first_strict 看两类解释的分界。
+
+服务器层先读 [SK-Q7-T82](sk-q7-t82.md) 第一节的结论与第四节的三层知情，再看 every_conn3 与 ahead_no_record 的对照，并与 SKH3Duty.ahead_split 一起读：前两者刻画当前候选服务器责任，后者说明同一连接在 SD 2.2 下安全。
 - 想知道「HTTP/3 的响应到底凭什么算作某个请求的响应」：读 `theories/HSH3Why.v` 的 `answers_same_stream`（同一流号）、`answers_request_first`（响应开始时请求已读到一个单元）与 `answers_from_any_request`（**这就是全部前提，所以它不是生成关系**），归属与「请求已读完」的界线看 `asked_by_needs_one_unit` 与 `asked_by_without_done`，四条执行的具体事实看 `fit_answers` 一组与 `cut_no_answer_zero`，再看 [`hs-vi-c-h3why-v1.md`](hs-vi-c-h3why-v1.md) 第三节与第五节（缺口的范围与规范审查）。
 - 想知道「读方提前宣告消息完整算不算失步」：读 `theories/HSH3Early.v` 的 `part_early_desync3`（算，YES）与 `part_early_not_core`（核心不成立，NO），一般形式看 `declare_short_desync`，判定点看 `part_early_put` 与 `part_early_got`（12 个八位组对 9 个），为什么不需要等价式看 `part_early_full_frames` 一段，再看 [`hs-vi-c-h3early-v1.md`](hs-vi-c-h3early-v1.md) 第一节到第三节——**它是 SD 2.0 定义下的失步判定，不是规范违反判定**。
 - 想知道「冻结的归属提取到底能不能看出响应是为谁生成的」：读 `theories/HSH3Made.v` 的 `read_then_answers` 与 `unread_then_stray`（三种来源、同一条投影、同一个事实），未读取那一侧的执行怎么造的看 `ahead_events` 与 `ahead_is_a_run`，写出时间与生成时间的区别看 `grounded_not_from_wire`，再看 [`hs-vi-c-h3made-v1.md`](hs-vi-c-h3made-v1.md) 第四节——**哪些已证、哪些未证、为什么不改冻结定义**。
@@ -675,6 +677,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 - 想知道多个客户端共享上游连接时 SD 2.2 怎样裁决：读 [`fs-s12.md`](fs-s12.md)，一般定理在 `theories/FSMany.v`，九种组合在 `theories/FSManyNine.v`，共享连接与跨客户端错配的执行在 `theories/FSManyEx.v`。
 - 想知道 HTTP/2 推送的响应属于哪个请求，以及 SD 2.2 为什么不够：读 [`fs-vi-a.md`](fs-vi-a.md)，合规域在 `theories/FSH2Push.v`，身份、登记时刻与判定在 `theories/FSPush23.v`，具体连接在 `theories/FSPush23Ex.v`。
 - 想知道 HTTP/3 推送乱序到达时怎样判断归属，以及 SD 2.3 怎样统一两个版本的设计：读 [`fs-vi-b.md`](fs-vi-b.md)，身份与事实在 `theories/FSH3Push.v`，时刻与判定在 `theories/FSH3Push23.v`，合规域在 `theories/FSH3PushConf.v` 与 `theories/FSH3PushMsg.v`，服务器在 `theories/FSH3PushServe.v`，具体连接在 `theories/FSH3Push23Ex.v`。
+- 想知道 SD 2.3 的正式候选怎样统一三个版本，以及身份冲突时哪些结论可信：读 [`fs-vi-c.md`](fs-vi-c.md)，入口在 `theories/FS23Nine.v`，HTTP/2 在 `theories/FS23H2.v`，编号冲突在 `theories/FS23Read.v`，承诺字段冲突在 `theories/FS23Fields.v`，可以引用的安全结论在 `theories/FS23Trust.v`，具体执行在 `theories/FS23Ex.v`。
 <!-- END entry guide-paths -->
 
 
