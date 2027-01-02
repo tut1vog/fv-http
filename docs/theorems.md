@@ -3277,7 +3277,28 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TcpWhen.lift_at` | 旧执行在新的一层中存在，每个时刻的程序状态与次序相同，请求字节按给定的时刻表到达 | 最后状态没有察觉过结束；时刻表不少于已读取、不多于已写出、不减少 |
 | `TcpWhen.at_once`、`TcpWhen.as_read` | 写出即到达、读取时才到达，都是合法的时刻表 | 任意旧执行 |
 | `TcpWhen.must_cut` | 因连接的结束而失败的尝试，若源站至今没有结束发送，原因就是路径失败 | 新的一层中的任意执行 |
-| `TcpOld.retry_there`、`TcpOld.serve_there` | D2-B 与 D2-C1 的实例在新的一层中存在，附关键时刻的写出、读取与失败原因 | 模型的具体执行；没有时钟 |
+| `TcpOld.retry_there`、`TcpOld.serve_there` | D2-B 与 D2-C1 的实例在新的一层中存在，附关键时刻的写出、读取与失败原因 | 模型的具体执行；没有时钟；`LifeOld.timeless` 给出带时钟的对应 |
+
+## 异常生命周期与计时器 DELTA-D2-C2-B、DELTA-O90
+
+见 [`delta-d2-c2-b.md`](delta-d2-c2-b.md)。执行模型 `LifeWorld.thist`；nginx 代理与 nginx 源站的函数模型，各有任意多个 worker；客户端可以发送任意字节；机制前提 `PoolView.Alone`。没有无失步的结论。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `LifeWorld.life_under`、`LifeOld.timeless`、`LifeOld.timeless_same` | 每个执行都是传输层的一个执行；反过来，传输层每个执行的程序状态与步骤都保留 | 反方向：时间停在 0，超时记录改写；没有超时记录时原样进入；不说明原始超时与时间次序可达 |
+| `LifeTime.never_early`、`LifeTime.set_before`、`LifeTime.timed_by`、`LifeTime.reply_waits` | 处理计时器时期限已过；刷新过的计时器最多早 300 毫秒；每条超时记录都来自一个已过期限的计时器 | 任意执行；默认值 |
+| `LifeTime.in_order`、`LifeTime.blocks_clock` | 同一个 worker 按期限次序处理，处理完以前不再读取时钟 | 源码机制的人工转写 |
+| `LifeTime.other_first`、`LifeTime.others_keep`、`LifeTime.idle_margin` | 不同 worker 之间没有次序，互不改变计时器；源站先关闭空闲连接，要求代理的时钟落后约 15 秒 | 任意执行；默认值 |
+| `LifePart.ladder`、`LifePart.end_fixed`、`LifePart.told_fixed` | 读取 ≤ 到达 ≤ 写出 ≤ 生成；结束发送以后写出的长度不变 | 任意执行 |
+| `LifePart.cut_marks`、`LifePart.one_hop` | 截断把响应标为不完整，不写出字节；两段连接的结束是两步 | 同上 |
+| `LifeEnd.life_silent`、`LifeEnd.worker_apart` | 进程与时钟的步骤不改变程序、连接与到达的内容；不同 worker 的客户端不共用上游连接 | 同上 |
+| `LifeEnd.quit_connects`、`LifeEnd.quit_never_again`、`LifeEnd.quit_says`、`LifeEnd.quit_closes`、`LifeEnd.exit_clean` | 退出中的 worker 以后的尝试总是新建上游连接，写明关闭，不保持连接；没有占用上游连接的请求此后不重试；自行退出时没有连接在等待 | 退出规则的人工转写；`quit_never_again` 要求那时没有占用上游连接 |
+| `LifeEnd.dead_still` | 被结束的 worker 不再读、写或回答 | 任意执行 |
+| `LifeEnd.fault_own`、`LifeEnd.fault_not_again`、`LifeEnd.fault_any` | 分配失败等 nginx 自己的问题可以随时发生，只引起自己回答或截断，不引起重试 | 同上 |
+| `LifeEnd.release`、`LifeEnd.close_idle`、`LifeEnd.close_up`、`LifeEnd.no_leak` | 任何状态下都存在释放占用的连接而不写出字节的执行；没有请求使用的上游连接总有计时器 | worker 启动过；存在性结论，没有活性保证；`no_leak` 要求它存活 |
+| `LifeTwo.late_answer` | 期限已过而响应刚到达时，回答 504 与读取响应都可以是下一步 | 模型的具体执行；带时钟 |
+| `LifeTwo.part_answer` | 源站写出一部分响应后被结束，nginx 重试，源站已处理过请求 | 同上 |
+| `LifeTwo.reload_beside`、`LifeTwo.killed_beside` | 重载时旧 worker 完成已有请求；worker 被结束时客户端什么也没有收到，而源站已写出整个响应 | 同上 |
 
 ## HTTP 标准安全性 HS-IV-F（HS171–HS180）
 
