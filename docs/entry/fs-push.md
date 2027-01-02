@@ -1,6 +1,6 @@
 <!-- entry results-main 2080 -->
 
-- **HTTP/2 推送需要 SD 的新版本，但安全核心不必改变（FS-VI-A）。** 被推送的响应属于 `PUSH_PROMISE` 中的请求，它有独立的身份，不会与客户端的请求混淆（`FSPush23.one_identity`、`FSPush23.pushed_answers`）。`FSH2Push.PushConf21` 把推送纳入正式的合规域，没有推送时与原来等价（`FSH2Push.pushconf_old`）。响应字节发出之后，归属是否正确就固定了，之后补发承诺不能消除违反（`FSPush23.fixed_at_sending`）。SD 2.2 的登记只认客户端发出的请求，略去推送的使用会让安全与失步的执行变得相同（`FSPush23Ex.told_apart`）。已获批的 SD 2.3 候选只扩展登记与事实提取，在原正式合规域上保持全部裁决（`FSPush23.unpromised_same`、`FSPush23.distinct_same`）；合规域之外，同一条流有两种身份时裁决可能改变（`FSPush23Ex.clash_there`）。SD 2.3 还没有发布，见 [`fs-vi-a.md`](fs-vi-a.md)。
+- **HTTP/2 推送需要 SD 的新版本，但安全核心不必改变（FS-VI-A）。** 被推送的响应属于 `PUSH_PROMISE` 中的请求，它有独立的身份，不会与客户端的请求混淆（`FSPush23.one_identity`、`FSPush23.pushed_answers`）。`FSH2Push.PushConf21` 把推送纳入正式的合规域，没有推送时与原来等价（`FSH2Push.pushconf_old`）。响应字节发出之后，归属是否正确就固定了，之后补发承诺不能消除违反（`FSPush23.fixed_at_sending`）。SD 2.2 的登记只认客户端发出的请求，略去推送的使用会让安全与失步的执行变得相同（`FSPush23Ex.told_apart`）。已获批的 SD 2.3 候选只扩展登记与事实提取，在原正式合规域上保持全部裁决（`FSPush23.unpromised_same`、`FSPush23.distinct_same`）；合规域之外，同一条流有两种身份时，这一版候选的裁决可能改变（`FSPush23Ex.clash_there`），FS-VI-C 的正式候选已修正。SD 2.3 已于 2027-01-02 发布，见 [`sd2-3.md`](sd2-3.md) 与 [`fs-vi-a.md`](fs-vi-a.md)。
 
 <!-- entry theorems-lines 4580 -->
 ## HTTP/2 推送与 SD 2.3 候选（FS-VI-A）
@@ -19,13 +19,13 @@
 | `FSPush23Ex.told_apart` | 两条合规执行，略去推送的使用之后相同，候选一条判失步、一条判安全 | 具体执行 |
 
 <!-- entry limitations-scope 4260 -->
-- **HTTP/2 推送与 SD 2.3 候选（FS-VI-A）**：推送的安全判定使用候选事实提取，不是正式版本的裁决。本条只覆盖 HTTP/2，HTTP/3 见 FS-VI-B。不含推送内容的存储、匹配与复用，也不含代理怎样处理承诺。“客户端须重置不合规的承诺”只表达为不使用其内容。GOAWAY 之后“打开新的流”保留两种解释（D12），不影响判定；两者不可比的见证只到 `SKH2Push.PConf`。身份冲突的域外裁决没有解决（SD23-O1）。来源登记是否如实，仍是对应假设。
+- **HTTP/2 推送与 SD 2.3 候选（FS-VI-A）**：本阶段的安全判定使用当时的候选事实提取，正式的定义见 [SD 2.3](sd2-3.md)。本条只覆盖 HTTP/2，HTTP/3 见 FS-VI-B。不含推送内容的存储、匹配与复用，也不含代理怎样处理承诺。“客户端须重置不合规的承诺”只表达为不使用其内容。GOAWAY 之后“打开新的流”保留两种解释（D12），不影响判定；两者不可比的见证只到 `SKH2Push.PConf`。这一版候选在身份冲突时可能消去已有的违反，处理见 FS-VI-C（SD23-O1，已闭合）。来源登记是否如实，仍是对应假设。
 
 <!-- entry roadmap-done 2860 -->
 | FS-VI-A：HTTP/2 推送与 SD 2.3 候选 | 推送的合规执行域与消息语义；请求身份；两种登记时刻的精确差别；候选事实提取与 SD 2.2 的对应；方案 B 获批为 SD 2.3 候选设计；已闭合 | [报告](fs-vi-a.md) |
 
 <!-- entry architecture-relations 7895 -->
-| SD 2.2 的 HTTP/2 判定 ↔ SD 2.3 的推送候选（FS-VI-A） | 已证：两者的差别恰好是同一条流既由客户端请求又被承诺的执行；合规连接上三种状态相同 | `theories/FSPush23.v`、`theories/FSPush23Ex.v` | 身份冲突的域外裁决（SD23-O1） |
+| SD 2.2 的 HTTP/2 判定 ↔ SD 2.3 的推送候选（FS-VI-A） | 已证：两者的差别恰好是同一条流既由客户端请求又被承诺的执行；合规连接上三种状态相同 | `theories/FSPush23.v`、`theories/FSPush23Ex.v` | 身份冲突的域外裁决见 FS-VI-C（SD23-O1，已闭合） |
 
 <!-- entry guide-paths 9310 -->
 - 想知道 HTTP/2 推送的响应属于哪个请求，以及 SD 2.2 为什么不够：读 [`fs-vi-a.md`](fs-vi-a.md)，合规域在 `theories/FSH2Push.v`，身份、登记时刻与判定在 `theories/FSPush23.v`，具体连接在 `theories/FSPush23Ex.v`。

@@ -380,7 +380,7 @@ Theorem stands_blind r n (a b c a' b' c' : list cev) :
 Proof. intros A Pa Pb Pc Tc. destruct n; [apply A|]. destruct r; cbn; auto. Qed.
 
 (** ** Without pushes (T78) *)
-(** An execution of SD 2.2 ([TRMade3.WRun]) is one here. *)
+(** A registered HTTP/3 execution ([TRMade3.WRun]) is one here. *)
 Definition emb_src (src : option nat) : option tx := option_map TReq src.
 Definition emb1 (e : wev) : qev := match e with WOf (MMake src) => QMake (emb_src src) | WOf (MPut k e) => QPut k e | WOf (MConn e) => QConn e | WTake i p n => QTake i p (TReq n) end.
 Definition emb (t : list wev) : list qev := map emb1 t.
@@ -436,7 +436,10 @@ Proof.
   intros (m3 & E & L). destruct (inner_split _ _ _ _ E) as (t1 & t2 & -> & <-). exists (emb t1). split; [|apply qunder_emb].
   exists (emb t2). rewrite emb_app. split; [reflexivity|]. rewrite qmakes_emb, length_map. exact L.
 Qed.
-(** Without pushes the verdict is that of SD 2.2, under every reading. *)
+(** Without pushes the verdict is [TRMade3.Astray], under every reading.
+    That one starts a request at [Begun]; the verdict of SD 2.2 is
+    [FSJoinGap.Astray_open], which starts it at [Opened], so this is not
+    the whole verdict of SD 2.2 (SK-Q7-F27, docs/sk-q7-t72.md). *)
 Theorem old_verdict3 r t : QAstray r (emb t) <-> Astray t.
 Proof.
   split.
