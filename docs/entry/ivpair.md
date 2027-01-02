@@ -94,7 +94,7 @@
 | 旧实例与新传输模型的对应 DELTA-O91 | 评审 A（2027-01-02），已关闭。两个旧实例都在新的一层中，旧结论保留，失败原因收紧为路径失败。其余旧实例见 DELTA-O92 一行 | `implementations/pair/`、[`delta-o91.md`](delta-o91.md) |
 | 异常生命周期与计时器 DELTA-D2-C2-B、DELTA-O90 | 评审 A−，D2-C2-B-F01、F02 已整改（2027-01-02）。响应的部分交付、重载与退出、分配失败与释放、计时器的期限与处理次序都在同一个执行中；DELTA-O90 在当前计时器范围内关闭；COV-44 的 nginx 部分登记为当前模型完成，HAProxy 部分仍为 OPEN。余下 P0 的 DELTA-O94；DELTA-O93 见下一行 | `implementations/pair/`、[`delta-d2-c2-b.md`](delta-d2-c2-b.md) |
 | 连接的时间与次数上限 DELTA-O93 | 评审 A−，O93-F01、F02 已整改（2027-01-02），在当前范围内关闭。延迟关闭的总时间、客户端连接与上游缓存连接的年龄和次数、缓存大小、达到上限以后的复用资格，以及与退出、重载的关系都在同一个执行中；上限是参数，默认值是推论。旧执行进入的充分条件已给出，供 DELTA-O92 使用。DELTA-O95（缓存连接的淘汰与选择）见下一行 | `implementations/pair/`、[`delta-o93.md`](delta-o93.md) |
-| 缓存连接的淘汰与选择 DELTA-O95 | 已完成，待评审。每个 worker 的缓存有次序，取用最近归还的一条，缓存为空时才新建，已满时关闭最久未用的一条；与年龄、次数上限和 worker 退出的共同作用在同一个执行中；有默认容量 32 处的可达实例。旧执行进入的充分条件已给出，供 DELTA-O92 使用 | `implementations/pair/`、[`delta-o95.md`](delta-o95.md) |
+| 缓存连接的淘汰与选择 DELTA-O95 | 评审 A−，O95-F01 已整改（2027-01-02），在当前范围内关闭；模型的三项近似须在 D2-FINAL 汇总。每个 worker 的缓存有次序，取用最近归还的一条，缓存为空时才新建，已满时关闭最久未用的一条；与年龄、次数上限和 worker 退出的共同作用在同一个执行中；有默认容量 32 处的可达实例。旧执行进入的充分条件已给出，供 DELTA-O92 使用 | `implementations/pair/`、[`delta-o95.md`](delta-o95.md) |
 | 其余旧实例在最新模型中的核对 DELTA-O92 | 已完成，待评审（2027-01-02）。九个旧实例都在含 O93 与 O95 的模型中，旧陈述不变；`ServeTwo.may_end` 补上了 5 秒计时器到期的执行；撤回 `refused_by_origin` 中源站先关闭的次序立即可达的解释 | `implementations/pair/`、[`delta-o92.md`](delta-o92.md) |
 
 <!-- entry roadmap-done 2088 -->
