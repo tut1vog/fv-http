@@ -110,6 +110,15 @@ Proof.
   intros S P. unfold to_server. destruct (m_back _ _ c S) as [->|[_ E _ _ _ _ _|v S1 N _ _|p h n S1 _ _]]; [reflexivity|exact E|..]; inversion S1; subst; cbn; congruence || reflexivity.
 Qed.
 
+(** No octet is sent that was not put there before. *)
+Theorem sent_put m c : Mrun m -> len (to_server K m c) <= len (b_put (u_back (m_up m c))).
+Proof.
+  intros R. enough (Q : len (b_sent (u_back (m_up m c))) + len (b_buf (u_back (m_up m c))) <= len (b_put (u_back (m_up m c)))) by (unfold to_server; lia).
+  induction R as [m (B & ->)|m m' _ IH S]; [cbn; lia|]. destruct (m_back _ _ c S) as [->|[E1 E2 E3 _ _ _ _|v S1 _ _ _|p h n S1 _ _]]; [exact IH|rewrite E1, E2, E3; exact IH|..].
+  - destruct S1; cbn [b_sent b_buf b_put] in *; try match goal with Q : b_buf _ = _ ++ _ |- _ => rewrite Q in IH end; rewrite ?length_app in *; cbn [List.length] in *; lia.
+  - inversion S1; subst; exact IH.
+Qed.
+
 (** ** The owner of an octet *)
 (** It is in message [i] on connection [c], which HAProxy made from request [q]
     of client [k]. *)

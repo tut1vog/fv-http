@@ -49,17 +49,23 @@ Module NF := DMNginx.NgxServerFacts.
 
 (** ** A history seen from one side *)
 Lemma squeeze {S T : Type} (v : S -> T) (start : T -> Prop) (st : T -> T -> Prop) (h : nat -> S) M : start (v (h 0)) -> (forall n, n < M -> v (h (Datatypes.S n)) = v (h n) \/ st (v (h n)) (v (h (Datatypes.S n)))) ->
-  exists g N f, Hist start st g N /\ f M = N /\ (forall i j, i <= j -> j <= M -> f i <= f j) /\ forall n, n <= M -> g (f n) = v (h n).
+  exists g N f, Hist start st g N /\ f M = N /\ (forall i j, i <= j -> j <= M -> f i <= f j) /\ (forall n, n <= M -> g (f n) = v (h n)) /\
+    (forall n, n < M -> f (Datatypes.S n) <= Datatypes.S (f n)) /\ forall i, i <= N -> exists n, n <= M /\ f n = i.
 Proof.
   intros I. induction M as [|M IH]; intros St.
-  - exists (fun _ => v (h 0)), 0, (fun _ => 0). split; [split; [exact I|intros k K; lia]|]. split; [reflexivity|]. split; [auto|]. intros n L. now replace n with 0 by lia.
-  - destruct (IH (fun n L => St n (Nat.lt_lt_succ_r _ _ L))) as (g & N & f & G & Fm & Mo & A). assert (Gn : g N = v (h M)) by (rewrite <- Fm; apply A; lia). destruct (St M (Nat.lt_succ_diag_r M)) as [E|E].
-    + exists g, N, (fun n => if n <=? M then f n else N). split; [exact G|]. split; [destruct (Nat.leb_spec (Datatypes.S M) M); [lia|reflexivity]|]. split.
+  - exists (fun _ => v (h 0)), 0, (fun _ => 0). split; [split; [exact I|intros k K; lia]|]. split; [reflexivity|]. split; [auto|]. split; [intros n L; now replace n with 0 by lia|]. split; [intros n L; lia|]. intros i L. exists 0. lia.
+  - destruct (IH (fun n L => St n (Nat.lt_lt_succ_r _ _ L))) as (g & N & f & G & Fm & Mo & A & Sl & On). assert (Gn : g N = v (h M)) by (rewrite <- Fm; apply A; lia). destruct (St M (Nat.lt_succ_diag_r M)) as [E|E].
+    + exists g, N, (fun n => if n <=? M then f n else N). split; [exact G|]. split; [destruct (Nat.leb_spec (Datatypes.S M) M); [lia|reflexivity]|]. split; [|split; [|split]].
       * intros i j L J. destruct (Nat.leb_spec i M), (Nat.leb_spec j M); try lia; [apply Mo; lia|]. pose proof (Mo i M ltac:(lia) (le_n M)). lia.
       * intros n L. destruct (Nat.leb_spec n M) as [Q|Q]; [exact (A n Q)|]. replace n with (Datatypes.S M) by lia. congruence.
-    + exists (goes_on g N (v (h (Datatypes.S M)))), (Datatypes.S N), (fun n => if n <=? M then f n else Datatypes.S N). split; [apply hist_on; [exact G|rewrite Gn; exact E]|]. split; [destruct (Nat.leb_spec (Datatypes.S M) M); [lia|reflexivity]|]. split.
+      * intros n L. destruct (Nat.leb_spec n M), (Nat.leb_spec (Datatypes.S n) M); try lia; [apply Sl; lia|]. replace n with M by lia. lia.
+      * intros i L. destruct (On i L) as (n & Ln & Q). exists n. split; [lia|]. destruct (Nat.leb_spec n M); [exact Q|lia].
+    + exists (goes_on g N (v (h (Datatypes.S M)))), (Datatypes.S N), (fun n => if n <=? M then f n else Datatypes.S N). split; [apply hist_on; [exact G|rewrite Gn; exact E]|]. split; [destruct (Nat.leb_spec (Datatypes.S M) M); [lia|reflexivity]|]. split; [|split; [|split]].
       * intros i j L J. destruct (Nat.leb_spec i M), (Nat.leb_spec j M); try lia; [apply Mo; lia|]. pose proof (Mo i M ltac:(lia) (le_n M)). lia.
       * intros n L. destruct (Nat.leb_spec n M) as [Q|Q]; [|replace n with (Datatypes.S M) by lia; apply goes_last]. rewrite <- (A n Q). symmetry. apply goes_same. rewrite <- Fm. apply Mo; lia.
+      * intros n L. destruct (Nat.leb_spec n M), (Nat.leb_spec (Datatypes.S n) M); try lia; [apply Sl; lia|]. replace n with M by lia. lia.
+      * intros i L. destruct (Nat.eq_dec i (Datatypes.S N)) as [->|D]; [exists (Datatypes.S M); split; [lia|]; destruct (Nat.leb_spec (Datatypes.S M) M); [lia|reflexivity]|].
+        destruct (On i ltac:(lia)) as (n & Ln & Q). exists n. split; [lia|]. destruct (Nat.leb_spec n M); [exact Q|lia].
 Qed.
 
 Section WORLD.
@@ -95,12 +101,14 @@ Record jstart (j : joint) : Prop := mkJstart { jt_hap : minit K Sg (j_hap j); jt
 Definition jhist : (nat -> joint) -> nat -> Prop := Hist jstart jstep.
 
 (** ** From each side *)
-Theorem joint_hap h M : jhist h M -> exists g N f, Mhist g N /\ f M = N /\ (forall i j, i <= j -> j <= M -> f i <= f j) /\ forall n, n <= M -> g (f n) = j_hap (h n).
+Theorem joint_hap h M : jhist h M -> exists g N f, Mhist g N /\ f M = N /\ (forall i j, i <= j -> j <= M -> f i <= f j) /\ (forall n, n <= M -> g (f n) = j_hap (h n)) /\
+  (forall n, n < M -> f (S n) <= S (f n)) /\ forall i, i <= N -> exists n, n <= M /\ f n = i.
 Proof. intros [I St]. apply squeeze; [exact (jt_hap _ I)|]. intros n L. destruct (St n L); cbn; auto. Qed.
-Theorem joint_srv h M : jhist h M -> exists g N f, Shist g N /\ f M = N /\ (forall i j, i <= j -> j <= M -> f i <= f j) /\ forall n, n <= M -> g (f n) = j_srv (h n).
+Theorem joint_srv h M : jhist h M -> exists g N f, Shist g N /\ f M = N /\ (forall i j, i <= j -> j <= M -> f i <= f j) /\ (forall n, n <= M -> g (f n) = j_srv (h n)) /\
+  (forall n, n < M -> f (S n) <= S (f n)) /\ forall i, i <= N -> exists n, n <= M /\ f n = i.
 Proof. intros [I St]. apply squeeze; [exact (jt_srv _ I)|]. intros n L. destruct (St n L); cbn; auto. Qed.
 Corollary hap_run h M n : jhist h M -> n <= M -> Mrun (j_hap (h n)).
-Proof. intros H L. destruct (joint_hap _ _ H) as (g & N & f & G & Fm & Mo & A). rewrite <- (A n L). apply (hist_run _ _ _ _ _ _ g N); [exact G|]. rewrite <- Fm. apply Mo; lia. Qed.
+Proof. intros H L. destruct (joint_hap _ _ H) as (g & N & f & G & Fm & Mo & A & _). rewrite <- (A n L). apply (hist_run _ _ _ _ _ _ g N); [exact G|]. rewrite <- Fm. apply Mo; lia. Qed.
 Definition view_of (j : joint) : svc role nat := view cd date page etag (j_srv j).
 Theorem joint_hosts : Hosted role nat view_of jstart jstep.
 Proof.
@@ -110,7 +118,7 @@ Qed.
 (** ** What holds on each line *)
 Hypothesis One : 0 < cp_req ca.
 Corollary srv_good h M n : jhist h M -> n <= M -> Good ca ph cd date page etag (j_srv (h n)).
-Proof. intros H L. destruct (joint_srv _ _ H) as (g & N & f & G & Fm & Mo & A). rewrite <- (A n L). apply (good_all _ _ _ _ _ _ One g N); [exact G|]. rewrite <- Fm. apply Mo; lia. Qed.
+Proof. intros H L. destruct (joint_srv _ _ H) as (g & N & f & G & Fm & Mo & A & _). rewrite <- (A n L). apply (good_all _ _ _ _ _ _ One g N); [exact G|]. rewrite <- Fm. apply Mo; lia. Qed.
 Record Fit (j : joint) : Prop := mkFit {
   ft_read : forall c, starts (from_server K (j_hap j) c) (here (line_at j c));
   ft_in : forall c, starts (a_in (line_at j c)) (to_server K (j_hap j) c);
