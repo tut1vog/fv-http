@@ -1,4 +1,4 @@
-(** * DELTA-O92 (file OldKept): which older executions are in the latest model
+(** * DELTA-O92 (file OldKept): older executions in which nginx lingers
 
     [TcpLift.lift] brings an execution of [OuterWorld.phist_o] into
     [TcpWorld.lhist] if no program of nginx lingers in it.  nginx lingers after
@@ -11,13 +11,10 @@
       end no client has seen an end and nginx has found no client gone; and a
       body that went on to the end of its connection ended behind the close of
       the origin, with all octets read;
-    - [old_kept]: such an execution, with its counts within the limits at the
-      end, is one of [CapWorld.chist] ([Kept_in]): the same states, in the same
-      order, all at time 0, and no note names a timer.
+    - [mild_lift]: such an execution is one of [lhist]: the same states, in the
+      same order, and no note names a timer ([Bare]).
 
-    What [Kept_in] does not say: that the execution is there when time passes
-    between its steps, and why nginx closed a connection; the notes of a close
-    have [ReOther].  [OldEnd] looks at both where the instances need it.  No axiom. *)
+    [OldOne] goes on from there to the latest model.  No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia.
 From FvHttp Require Import Bytes HFServerRead.
 From FvNgxBridge Require ReqLineStep.
@@ -233,7 +230,7 @@ Proof.
   - intros k c. exact (St n k c L).
 Qed.
 
-(** ** In the latest model *)
+(** ** With what is on the way *)
 Definition Bare (L : list note) : Prop := Forall (fun x => timed x = false) L.
 Theorem mild_lift h M : Hist_o h M -> Untroubled (h M) -> Settled h M -> exists g N f, Lhist g N /\ f M = N /\ (forall i j, i <= j -> j <= M -> f i <= f j) /\ forall n, n <= M -> l_w (g (f n)) = h n /\ (forall k, l_saw (g (f n)) k = false) /\ Bare (l_log (g (f n))) /\ Clean (g (f n)).
 Proof.
@@ -249,23 +246,5 @@ Proof.
     + intros k Sk. rewrite Sa in Sk. discriminate Sk.
     + exists l'. split; [exact St|]. split; [exact E'|]. split; [exact Cl'|]. split; [intros k; now rewrite Sa'|]. rewrite Lg. apply Forall_app. split; [exact Nf|]. revert Un. apply Forall_impl. intros [c j k0 m x [[y|t| |]|]|i [|t| |]]; cbn; tauto.
   - exists g, N, f. split; [split; [rewrite G0; exact I0|exact G]|]. split; [exact Fm|]. split; [exact Mo|]. intros n L. destruct (A n L) as (Q1 & Q4 & Q2 & Q3). auto.
-Qed.
-
-(** [h] is in the latest model, with the limits [ca]: moment by moment the same
-    states, no time passes, and no timer is named. *)
-Definition Kept_in (ca : caps) (ph : nat) (h : nat -> oworld) (M : nat) : Prop := exists g N f, Chist ca ph g N /\ f M = N /\ (forall i j, i <= j -> j <= M -> f i <= f j) /\
-  forall n, n <= M -> t_w (r_t (g (f n))) = h n /\ At0 (r_t (g (f n))) /\ Bare (l_log (t_l (r_t (g (f n))))).
-Theorem old_kept ca ph h M : Hist_o h M -> Untroubled (h M) -> Settled h M -> Ends_few ca (h M) -> 0 < cp_req ca -> 0 < cu_req ca -> 5 <= c_drain ca -> Kept_in ca ph h M.
-Proof.
-  intros H U Se [F1 F2 F3] One Two L5. destruct (mild_lift h M H U Se) as (g & N & f & G & Fm & Mo & A). destruct (A M (le_n M)) as (EM & _). rewrite Fm in EM.
-  destruct (old_enters ca ph rd cd1 cd2 hostv One Two g N G) as (c & K & f' & Cc & Fk & Mk & B); rewrite ?EM; try assumption.
-  exists c, K, (fun n => f' (f n)). split; [exact Cc|]. split; [now rewrite Fm|]. split.
-  { intros i j Lij Lj. apply Mk; [exact (Mo _ _ Lij Lj)|rewrite <- Fm; exact (Mo _ _ Lj (le_n M))]. }
-  intros n L. destruct (A n L) as (En & _ & Bn & _). destruct (B (f n) ltac:(rewrite <- Fm; exact (Mo _ _ L (le_n M)))) as (Et & _ & Z). split; [unfold t_w; rewrite Et; exact En|]. split; [exact Z|]. rewrite Et. cbn [with_log l_log]. apply Forall_map. revert Bn. apply Forall_impl. intros x _. apply plain_untimed.
-Qed.
-(** With the defaults: at most 999 requests on each connection. *)
-Corollary kept_default ph h M : Hist_o h M -> Untroubled (h M) -> Settled h M -> (forall i, len (D.s_lives (back (h M) i)) < 999) -> (forall d, asks (h M) d < 1000) -> len (m_cs (o_px (h M))) <= 32 -> Kept_in dcaps ph h M.
-Proof.
-  intros H U Se F1 F2 F3. apply old_kept; try assumption; try (cbn [dcaps cp_req cu_req c_drain]; lia). split; [|intros d; left; exact (F2 d)|exact F3]. intros i. left. pose proof (lived_any h M M i H (le_n M)). specialize (F1 i). cbn [dcaps cp_req]. lia.
 Qed.
 End WORLD.

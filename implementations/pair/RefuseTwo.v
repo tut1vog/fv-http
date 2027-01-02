@@ -333,7 +333,7 @@ Proof.
   unfold read_to. rewrite G, octz_up, octz_len, <- some_up, !length_app. lia.
 Qed.
 (** The body of the page is under way, for client 1 alone; its length is known. *)
-Definition At_page (w : world) : Prop := (exists x cl, q_tx (m_cl (w_px w) 1) = Some x /\ X.t_ph x = X.TBody 0 (X.FLen 2) X.Plain cl) /\ forall j, j <> 1 -> q_tx (m_cl (w_px w) j) = None.
+Definition At_page (w : world) : Prop := (exists x, q_tx (m_cl (w_px w) 1) = Some x /\ X.t_ph x = X.TBody 0 (X.FLen 2) X.Plain true) /\ forall j, j <> 1 -> q_tx (m_cl (w_px w) j) = None.
 Lemma refused_second A w o : First w A o -> exists a b c d, star Step w a /\ Step a b /\ star Step b c /\ star Step c d /\
   (* before *)
   (w_ev a 1 = OF.u1 /\ q_src (m_cl (w_px a) 1) = [] /\ q_tx (m_cl (w_px a) 1) = Some (X.Tx 0 up (len up) (X.THead 0 true)) /\ m_cs (w_px a) = [ucL (octz wdown) n1 [rd1] true] /\ s_resp (w_or a 0) = [e1]) /\
@@ -458,10 +458,10 @@ Proof.
   pose proof (at_or _ _ _ _ _ _ _ _ _ Aa) as Oa. pose proof (at_or _ _ _ _ _ _ _ _ _ Ab) as Ob. pose proof (at_or _ _ _ _ _ _ _ _ _ Ac) as Oc. pose proof (at_or _ _ _ _ _ _ _ _ _ Ad) as Od.
   split; [split; [exact (at_ev _ _ _ _ _ _ _ _ _ Aa)|split; [exact (f_equal X.p_src Pa)|split; [exact (f_equal X.p_tx Pa)|split; [exact (f_equal X.p_cs Pa)|rewrite Oa; reflexivity]]]]|].
   split; [split; [rewrite Oa, Ob; exact La|split; [exact Eb|rewrite Ob; reflexivity]]|].
-  split; [split; [exact (at_ev _ _ _ _ _ _ _ _ _ Ac)|split; [exact (f_equal X.p_src Pc)|split; [exact (f_equal X.p_cs Pc)|split; [exact (f_equal (fun p => s_resp (X.p_n p)) Pc)|rewrite Oc; reflexivity]]]]|]. split; [split; [do 2 eexists; split; [exact (f_equal X.p_tx Pc)|reflexivity]|intros j Nj; rewrite (proj2 (proj2 (at_rest _ _ _ _ _ _ _ _ _ Ac j Nj))); exact (T0 j Nj)]|].
+  split; [split; [exact (at_ev _ _ _ _ _ _ _ _ _ Ac)|split; [exact (f_equal X.p_src Pc)|split; [exact (f_equal X.p_cs Pc)|split; [exact (f_equal (fun p => s_resp (X.p_n p)) Pc)|rewrite Oc; reflexivity]]]]|]. split; [split; [eexists; split; [exact (f_equal X.p_tx Pc)|reflexivity]|intros j Nj; rewrite (proj2 (proj2 (at_rest _ _ _ _ _ _ _ _ _ Ac j Nj))); exact (T0 j Nj)]|].
   split.
   2: { pose proof (at_px _ _ _ _ _ _ _ _ _ Ay) as Py. pose proof (at_px _ _ _ _ _ _ _ _ _ Az) as Pz. pose proof (at_or _ _ _ _ _ _ _ _ _ Az) as Oz_. exists y, z. split; [exact (star_app _ _ _ _ Sx Sy)|]. split; [exact Sz|].
-    split; [split; [do 2 eexists; split; [exact (f_equal X.p_tx Py)|reflexivity]|intros j Nj; rewrite (proj2 (proj2 (at_rest _ _ _ _ _ _ _ _ _ Ay j Nj))); exact (T0 j Nj)]|]. split; [exact (f_equal X.p_cs Py)|].
+    split; [split; [eexists; split; [exact (f_equal X.p_tx Py)|reflexivity]|intros j Nj; rewrite (proj2 (proj2 (at_rest _ _ _ _ _ _ _ _ _ Ay j Nj))); exact (T0 j Nj)]|]. split; [exact (f_equal X.p_cs Py)|].
     split; [exact (at_ev _ _ _ _ _ _ _ _ _ Az)|]. split; [exact (f_equal X.p_src Pz)|]. split; [exact (f_equal X.p_cs Pz)|]. split; [rewrite <- D2; exact (f_equal (fun p => s_resp (X.p_n p)) Pz)|]. rewrite Oz_. do 4 (split; [reflexivity|]). split; [exact (at_who _ _ _ _ _ _ _ _ _ Az)|].
     split; [rewrite (proj2 (proj2 (at_rest _ _ _ _ _ _ _ _ _ Az 0 ltac:(discriminate)))); exact F3|]. split; [rewrite (proj1 (at_rest _ _ _ _ _ _ _ _ _ Az 0 ltac:(discriminate))); exact F1|].
     split; [change (Near (X.p_n (as_one (w_px z) 1))); rewrite Pz; near|]. split; [near|]. intros k Lk. destruct (at_rest _ _ _ _ _ _ _ _ _ Az k ltac:(lia)) as (Y1 & _ & Y3), (F11 k ltac:(lia)) as (Z1 & _ & Z3). split; congruence. }

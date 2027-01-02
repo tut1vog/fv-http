@@ -3,7 +3,7 @@
     Each instance of D1 and D2 that stands for a mechanism, with the limits and
     the time limits of nginx at their defaults.  A theorem has the statement of
     the instance as it was, and says besides that its execution, moment by
-    moment, is one of [CapWorld.chist] ([OldKept.Kept_in]): the same states of
+    moment, is one of [CacheWorld.qhist] ([OldOne.Kept_in]): the same states of
     the clients, the proxy and the origins, in the same order.
 
     - [two_clients_kept] ([PoolTwo.two_clients]);
@@ -33,7 +33,7 @@ From IVLife Require NgxJoint.
 From DMJoint Require Import PairRun PairTwo.
 From DMJoint Require ReqAgree ReqMade ChunkRun ChunkPass LooseRun WidePass.
 From IVPair Require Import Near PoolView PoolLoans PoolWorld WholeWit PoolRefuse RefuseWorld PoolChunk ChunkWorld ChunkFacts OuterClient OuterWorld OuterFacts OuterSides.
-From IVPair Require Import TryRule TryConn TryBook TcpLine TcpWorld TcpFail TcpLift LifeWorld LifeOld CapWorld CapTime CapOld OldKept.
+From IVPair Require Import TryRule TryConn TryBook TcpLine TcpWorld TcpFail TcpLift LifeWorld LifeOld CapWorld CapTime CapOld CacheWorld CacheOld OldKept OldOne.
 From IVPair Require ClientRun PoolTwo RefuseTwo ChunkTwo OuterTwo.
 Import ListNotations.
 Local Open Scope list_scope.
@@ -70,18 +70,17 @@ Proof.
   intros H S. destruct i as [k|[|c]]; cbn [back]; [exact (sl_near _ S k)|exact (sl_or _ S)|]. pose proof (outer_base _ _ _ _ _ _ M H (le_n M)) as B.
   assert (E : o_or (h M) (Datatypes.S c) = s0); [|rewrite E; exact near0]. refine (bo_none _ _ _ _ B (Datatypes.S c) _). apply nth_error_None. cbn. pose proof (sl_one _ S). lia.
 Qed.
-Theorem slim_kept h M : Hist_o h M -> Slim (h M) -> Settled h M -> Kept_in rd cd1 cd2 hostv dcaps ph h M.
+Theorem slim_kept h M : Hist_o h M -> Slim (h M) -> Settled h M -> Well_shut h M -> Kept_in rd cd1 cd2 hostv dcaps ph h M.
 Proof.
-  intros H S Se. apply kept_default; [exact H| |exact Se| | |].
+  intros H S Se Ws. apply one_kept; [exact H| |exact Se|exact Ws|exact (sl_one _ S)| |].
   - split; [exact (sl_seen _ S)|]. intros i. exact (near_gone _ (slim_back _ _ i H S) (tight_all _ _ _ _ h M M i H (le_n M))).
   - intros i. pose proof (proj2 (slim_back _ _ i H S)). lia.
   - intros d. unfold CapWorld.asks, PoolView.asked_on. destruct (nth_error (m_cs (o_px (h M))) d) as [u|] eqn:E; [|lia]. pose proof (sl_att _ S u (nth_error_In _ _ E)). lia.
-  - pose proof (sl_one _ S). lia.
 Qed.
 (** The connection is still open at the end. *)
 Corollary near_kept h M : Hist_o h M -> OuterTwo.All_near (h M) -> Kept_in rd cd1 cd2 hostv dcaps ph h M.
 Proof.
-  intros H (A & B & C & D). apply slim_kept; [exact H| |].
+  intros H (A & B & C & D). apply slim_kept; [exact H| | |left; intros u E; exact (proj1 (D u (nth_error_In _ _ E)))].
   - split; [intros k; exact (proj1 (A k))|intros k; exact (proj2 (A k))|exact B|exact C|intros u I; exact (proj2 (D u I))].
   - apply (none_settled _ _ _ _ _ _ H). intros c u E (O & _). rewrite (proj1 (D u (nth_error_In _ _ E))) in O. discriminate O.
 Qed.
@@ -200,9 +199,9 @@ Theorem refused_by_origin_kept : exists h n0 n1 n2 M L, phist_r cc cdp cdr hostb
   (* in the latest model *)
   Kept h M.
 Proof.
-  destruct (refused_by_origin_near ro lv) as (h & n0 & n1 & n2 & M & L & H & L1 & L2 & L3 & A0 & A1 & A2 & A3 & A4 & Lr & Ln & (Cs & (x & cl & Tx & Ph) & Oth) & Nk & No & Ev).
+  destruct (refused_by_origin_near ro lv) as (h & n0 & n1 & n2 & M & L & H & L1 & L2 & L3 & A0 & A1 & A2 & A3 & A4 & Lr & Ln & (Cs & (x & Tx & Ph) & Oth) & Nk & No & Ev).
   exists h, n0, n1, n2, M, L. repeat (split; [assumption|]). destruct (strict_outer _ _ _ _ _ _ (phist_chunks _ _ _ _ _ _ H)) as (Ho & _). assert (Cm : m_cs (w_px (h M)) = [shutL]) by apply A4.
-  apply slim_kept; [exact Ho| |].
+  apply slim_kept; [exact Ho| | |right; exists n2, 1; split; [exact L3|]; split; [cbn [quit]; unfold con_o; cbn [OuterWorld.lift o_px]; rewrite Cs; reflexivity|right; exists x; split; [exact Tx|rewrite Ph; exact Logic.I]]].
   - split; [|exact Nk|exact No|cbn [OuterWorld.lift o_px]; rewrite Cm; cbn; lia|cbn [OuterWorld.lift o_px]; rewrite Cm; intros u [<-|[]]; cbn; lia]. intros k. cbn [OuterWorld.lift o_ev]. destruct (Ev k) as [<-|[<-|[<-|[]]]]; vm_compute; reflexivity.
   - assert (C0 : con_o (OuterWorld.lift (h n2)) 0 = Some (ucL (octz (wdown ++ eb)) (PairTwo.n1 + X.uh_len RR.ehead) [rd1; rdL None] true)) by (unfold con_o; cbn [OuterWorld.lift o_px]; rewrite Cs; reflexivity).
     apply (one_settled _ _ _ _ _ M n2 1 Ho L3); cbv beta.
@@ -249,11 +248,11 @@ Theorem refused_closed_kept : exists h n0 n1 n2 M, phist_r cc cdp cdr hostb h M 
   (w_ev (h M) 1 = OF.u2 /\ made_by (h M) 1 0 (Passed 0 1 1) /\ made_by (h M) 0 0 (Passed 0 0 0) /\ s_resp (side_ (h M) 1) = [OutEv 0 true RR.ptext Whole] /\ m_cs (w_px (h M)) = [shutL] /\ X.u_open shutL = false /\
    m_who (w_px (h M)) 0 = [0; 1] /\ s_resp (w_or (h M) 0) = [e1; eO] /\ k_ling (s_ctl (w_or (h M) 0)) = true /\ s_shut (w_or (h M) 0) = false) /\
   (* in the latest model: all of it, and then the close of the origin *)
-  exists g N f, CapWorld.chist dcaps ph rfc cdp cdr hostb g N /\ (forall i j, i <= j -> j <= M -> f i <= f j) /\ f M <= N /\ (forall n, n <= M -> t_w (r_t (g (f n))) = OuterWorld.lift (h n)) /\
-    let d := r_t (g N) in o_px (t_w d) = w_px (h M) /\ (forall k, o_ev (t_w d) k = outer (w_ev (h M) k)) /\ s_shut (o_or (t_w d) 0) = true /\ s_resp (o_or (t_w d) 0) = [e1; eO] /\ told (t_l d) (Up 0) Front = Some Fin /\
+  exists g N f, CacheWorld.qhist dcaps ph rfc cdp cdr hostb g N /\ (forall i j, i <= j -> j <= M -> f i <= f j) /\ f M <= N /\ (forall n, n <= M -> z_w (g (f n)) = OuterWorld.lift (h n)) /\
+    let d := z_t (g N) in o_px (t_w d) = w_px (h M) /\ (forall k, o_ev (t_w d) k = outer (w_ev (h M) k)) /\ s_shut (o_or (t_w d) 0) = true /\ s_resp (o_or (t_w d) 0) = [e1; eO] /\ told (t_l d) (Up 0) Front = Some Fin /\
     exists L, l_log (t_l d) = L ++ [NtShut (Up 0) RePeer] /\ Bare L.
 Proof.
-  destruct (refused_then_closed ro lv) as (h & n0 & n1 & n2 & M & L & H & L1 & L2 & L3 & A0 & A1 & A2 & (Cs & (x & cl & Tx & Ph) & Oth) & (B1 & B2 & B3 & B4 & Cm & Wh & Rs & Sh & Lg & Ou) & _ & _ & Nk & No & Ev).
+  destruct (refused_then_closed ro lv) as (h & n0 & n1 & n2 & M & L & H & L1 & L2 & L3 & A0 & A1 & A2 & (Cs & (x & Tx & Ph) & Oth) & (B1 & B2 & B3 & B4 & Cm & Wh & Rs & Sh & Lg & Ou) & _ & _ & Nk & No & Ev).
   exists h, n0, n1, n2, M. repeat (split; [assumption|]). split; [repeat (split; [first [assumption|reflexivity]|]); assumption|].
   destruct (strict_outer _ _ _ _ _ _ (phist_chunks _ _ _ _ _ _ H)) as (Ho & _). pose (hl := fun n => OuterWorld.lift (h n)). change (phist_o rfc cdp cdr hostb hl M) in Ho.
   assert (Sl : Slim (hl M)).
@@ -299,15 +298,16 @@ Proof.
   assert (Kp : forall i, CapWorld.kepts (back w' i) <= 2).
   { intros i. assert (Q : CapWorld.kepts (back w' i) = CapWorld.kepts (back (hl M) i)) by (destruct i as [k|[|e]]; cbn [back w' o_or]; [reflexivity|rewrite put_at, Co; unfold CapWorld.kepts; cbn [s_octs]; change (o_or (hl M) 0) with o; rewrite filter_app, length_app; cbn; lia|now rewrite put_off by discriminate]).
     rewrite Q. pose proof (lived_any _ _ _ _ hl M M i Ho (le_n M)). pose proof (proj2 (slim_back _ _ _ _ _ _ i Ho Sl)). lia. }
-  destruct (old_enters dcaps ph rfc cdp cdr hostb ltac:(cbn; lia) ltac:(cbn; lia) g2 N2 G2_) as (d & K & f' & D & Fk & Mk & B); rewrite ?E2; cbn [lc l_w].
-  { intros i. left. pose proof (Kp i). cbn [dcaps CapWorld.cp_req]. lia. }
-  { intros e. left. unfold CapWorld.asks, PoolView.asked_on. cbn [w' o_px hl OuterWorld.lift]. rewrite Cm. destruct e as [|[|e]]; cbn; lia. }
-  { cbn [w' o_px hl OuterWorld.lift]. rewrite Cm. cbn. lia. }
-  { cbn. lia. }
-  exists d, K, (fun n => f' (f n)). split; [exact D|]. split; [intros i j Lij Lj; apply Mk; [exact (Mo i j Lij Lj)|pose proof (Mo j M Lj (le_n M)); lia]|]. split; [rewrite <- Fk; apply Mk; [rewrite Fm; exact LN|lia]|].
+  assert (Sh2 : Never_idle_shut g2 N2).
+  { assert (Lp : f n2 <= N) by (rewrite <- Fm; exact (Mo n2 M L3 (le_n M))). assert (E2_ : l_w (g2 (f n2)) = hl n2) by (rewrite (Ag _ Lp); exact (proj1 (A n2 L3))).
+    apply (shut_held _ _ _ _ g2 N2 G2_ (f n2) 1); [lia| |]; cbv beta; rewrite E2_; [cbn [quit]; unfold con_o; cbn [hl OuterWorld.lift o_px]; rewrite Cs; reflexivity|right; exists x; split; [exact Tx|rewrite Ph; exact Logic.I]]. }
+  destruct (one_enters rfc cdp cdr hostb dcaps ph g2 N2) as (d & K & f' & D & Fk & Mk & B); try (cbn [dcaps cp_req cu_req c_drain cu_room]; lia); rewrite ?E2; cbn [lc l_w]; [exact G2_|cbn [w' o_px hl OuterWorld.lift]; rewrite Cm; cbn; lia|exact Sh2| | |].
+  { intros i. pose proof (Kp i). cbn [dcaps CapWorld.cp_req]. lia. }
+  { intros e. unfold CapWorld.asks, PoolView.asked_on. cbn [w' o_px hl OuterWorld.lift]. rewrite Cm. destruct e as [|[|e]]; cbn; lia. }
+  exists d, K, (fun n => f' (f n)). split; [exact (go_hist _ _ _ _ _ _ _ _ D)|]. split; [intros i j Lij Lj; apply Mk; [exact (Mo i j Lij Lj)|pose proof (Mo j M Lj (le_n M)); lia]|]. split; [rewrite <- Fk; apply Mk; [rewrite Fm; exact LN|lia]|].
   split.
-  { intros n Ln. assert (Lf : f n <= N) by (rewrite <- Fm; exact (Mo n M Ln (le_n M))). destruct (B (f n) ltac:(lia)) as (Et & _). unfold t_w. rewrite Et. cbn [with_log l_w]. rewrite (Ag _ Lf). exact (proj1 (A n Ln)). }
-  destruct (B N2 (le_n N2)) as (Et & _). rewrite Fk, E2 in Et. cbv zeta. assert (Wd : t_w (r_t (d K)) = w') by (unfold t_w; rewrite Et; reflexivity). rewrite Wd. split; [reflexivity|]. split; [reflexivity|]. cbn [w' o_or]. rewrite put_at, Co. cbn [s_shut s_resp]. split; [reflexivity|]. split; [exact Rs|].
+  { intros n Ln. assert (Lf : f n <= N) by (rewrite <- Fm; exact (Mo n M Ln (le_n M))). destruct (B (f n) ltac:(lia)) as (_ & Et & _). unfold z_w, t_w. rewrite Et. cbn [with_log l_w]. rewrite (Ag _ Lf). exact (proj1 (A n Ln)). }
+  destruct (B N2 (le_n N2)) as (_ & Et & _). rewrite Fk, E2 in Et. cbv zeta. assert (Wd : t_w (z_t (d K)) = w') by (unfold t_w; rewrite Et; reflexivity). rewrite Wd. split; [reflexivity|]. split; [reflexivity|]. cbn [w' o_or]. rewrite put_at, Co. cbn [s_shut s_resp]. split; [reflexivity|]. split; [exact Rs|].
   split; [rewrite Et; exact Tb|]. rewrite Et. cbn [with_log lc l_log]. rewrite map_app. exists (map plain (l_log lb)). split; [reflexivity|]. apply Forall_map, Forall_forall. intros y _. apply plain_untimed.
 Qed.
 

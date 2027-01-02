@@ -6,7 +6,7 @@
     not come: lingering_timeout, 5 s, and lingering_time, 30 s.  That takes
     time, so an execution in which no time passes does not show it.
 
-    [end_by_timer] is one execution of [CapWorld.chist] with the defaults, from
+    [end_by_timer] is one execution of [CacheWorld.qhist] with the defaults, from
     the start:
     - client 1 sends a POST; of the request that nginx writes, the last octet of
       the body does not arrive at the origin.  The origin answers, and client 1
@@ -39,7 +39,7 @@ From DMNgxProxy Require NgxProxy NgxProxyLife NgxProxyWide NgxProxyChunk.
 From DMJoint Require Import PairRun PairTwo ServeRun.
 From DMJoint Require ReqAgree ReqMade ChunkRun.
 From IVPair Require Import PoolView PoolLoans PoolWorld WholeWit PoolTwo PoolRefuse RefuseWorld PoolChunk ChunkWorld ChunkFacts OuterClient OuterWorld OuterFacts OuterSides.
-From IVPair Require Import TryBook TcpLine TcpWorld TcpFail TcpFacts TcpLift TcpWhen LifeWorld LifeTime LifeEnd LifeOld CapWorld CapTime CapOld TcpOld OldKept Near.
+From IVPair Require Import TryBook TcpLine TcpWorld TcpFail TcpFacts TcpLift TcpWhen LifeWorld LifeTime LifeEnd LifeOld CapWorld CapTime CapOld CacheWorld CacheFacts CacheOld TcpOld OldKept OldOne Near.
 From IVPair Require ChunkTwo TryRule TryConn TryFacts TryTwo ServeTwo TcpTwo.
 Import ListNotations.
 Local Open Scope list_scope.
@@ -93,16 +93,32 @@ Lemma one_dec : 0 < cp_req dcaps /\ 0 < cu_req dcaps. Proof. cbn. lia. Qed.
 Lemma reached_fact c : Reached c -> CapWorld.Fact dcaps ph c.
 Proof. intros (h & M & H & <-). exact (fact_all _ _ _ _ _ _ (proj1 one_dec) (proj2 one_dec) h M M H (le_n M)). Qed.
 
-Lemma step_on c c' : Reached c -> Cstep c c' -> Reached c'. Proof. intros A B. eapply creach_one; first [eassumption|exact (proj1 one_dec)|exact (proj2 one_dec)]. Qed.
+(** With the queue *)
+Local Abbreviation Qstep := (qstep dcaps ph rfc cdp cds hostb).
+Definition QReach (q : qworld) : Prop := exists h N, qhist dcaps ph rfc cdp cds hostb h N /\ h N = q.
+Lemma q_under q : QReach q -> Reached (z_c q).
+Proof. intros (h & N & H & <-). exists (fun n => z_c (h n)), N. split; [exact (cache_under _ _ _ _ _ _ _ _ H)|reflexivity]. Qed.
+Lemma q_rank q : QReach q -> Rank dcaps ph q.
+Proof. intros (h & N & H & <-). exact (ranks dcaps ph rfc cdp cds hostb (proj1 one_dec) (proj2 one_dec) h N N H (le_n N)). Qed.
+Lemma step_on q q' : QReach q -> Qstep q q' -> QReach q'.
+Proof. intros (h & N & H & <-) S. exists (Hist.goes_on h N q'), (Datatypes.S N). split; [exact (Hist.hist_on _ _ _ _ _ H S)|apply Hist.goes_last]. Qed.
+(** nginx does nothing as a proxy: the queues stay, and no room is made. *)
+Lemma quiet_turns q t' : Rank dcaps ph q -> o_px (t_w t') = o_px (z_w q) -> (forall W, z_out q W = None) -> Turns dcaps q t' (fun _ => None).
+Proof.
+  intros R E O. split.
+  - intros W k d _ (T & T'). unfold tx_of in *. rewrite E in T'. congruence.
+  - intros W c I Q. apply (ra_in _ _ _ R) in I as (F & _). assert (Q' : quit (z_w q) (Up c) Front = true) by (cbn [quit] in *; unfold con_o in *; rewrite <- E; exact Q). rewrite (CapWorld.open_quit _ _ (proj1 F)) in Q'. discriminate Q'.
+  - intros W. apply OuNone, O.
+Qed.
 
 (** ** The moment at which client 1 has its answer *)
 Definition q_end : slot := rs (Up 0).
-Record Early_at (c : cworld) (m : cst) (q : Q.req) (lh : list S.line) (tr : list call) : Prop := mkEarlyAt {
-  ea_reach : Reached c; ea_steady : Steady (r_t c); ea_zero : At0 (r_t c);
-  ea_ev : o_ev (t_w (r_t c)) 1 = S2.xdone; ea_made : made_by (shown (t_w (r_t c))) 1 0 (Passed 0 0 0); ea_cs : m_cs (o_px (t_w (r_t c))) = [S2.kept0];
-  ea_or : o_or (t_w (r_t c)) 0 = S2.part_done m q lh tr; ea_run : NV.serve_run cds returns (o_or (t_w (r_t c)) 0);
-  ea_there : arrived (t_l (r_t c)) (Up 0) Front = len upart; ea_none : forall i s, told (t_l (r_t c)) i s = None; ea_saw : forall k, l_saw (t_l (r_t c)) k = false;
-  ea_tx : forall k, q_tx (m_cl (o_px (t_w (r_t c))) k) = None; ea_bare : Forall (fun x => timed x = false) (l_log (t_l (r_t c))) }.
+Record Early_at (z : qworld) (m : cst) (q : Q.req) (lh : list S.line) (tr : list call) : Prop := mkEarlyAt {
+  ea_reach : QReach z; ea_out : forall W, z_out z W = None; ea_steady : Steady (r_t (z_c z)); ea_zero : At0 (r_t (z_c z));
+  ea_ev : o_ev (t_w (r_t (z_c z))) 1 = S2.xdone; ea_made : made_by (shown (t_w (r_t (z_c z)))) 1 0 (Passed 0 0 0); ea_cs : m_cs (o_px (t_w (r_t (z_c z)))) = [S2.kept0];
+  ea_or : o_or (t_w (r_t (z_c z))) 0 = S2.part_done m q lh tr; ea_run : NV.serve_run cds returns (o_or (t_w (r_t (z_c z))) 0);
+  ea_there : arrived (t_l (r_t (z_c z))) (Up 0) Front = len upart; ea_none : forall i s, told (t_l (r_t (z_c z))) i s = None; ea_saw : forall k, l_saw (t_l (r_t (z_c z))) k = false;
+  ea_tx : forall k, q_tx (m_cl (o_px (t_w (r_t (z_c z)))) k) = None; ea_bare : Forall (fun x => timed x = false) (l_log (t_l (r_t (z_c z)))) }.
 Theorem early_at : exists c m q lh tr, Early_at c m q lh tr.
 Proof.
   destruct (S2.early_there ro lv) as (h & M & m & q & lh & tr & H & Sv & E1 & Mb & Cs & Eo & Se & Cl & Co & Tx).
@@ -110,14 +126,15 @@ Proof.
   assert (Ca : Calm (h M)) by (apply calm_of; [exact Se|intros k; destruct (Cl k) as ((A & B & _) & _); auto|intros e; exact (proj1 (Co e))|exact Ov]).
   destruct (lift_at _ _ _ _ h M _ H Ca (as_read _ _ _ _ h M H)) as (g & N & f & G & Al). pose proof (al_end _ _ _ _ _ _ Al) as Fm.
   pose proof (al_same _ _ _ _ _ _ Al M (le_n M)) as Ew. pose proof (al_when _ _ _ _ _ _ Al M 0 (le_n M)) as Aw. cbv beta in Aw. pose proof (fun k => al_saw _ _ _ _ _ _ Al M k (le_n M)) as As. pose proof (fun i s => al_told _ _ _ _ _ _ Al M i s (le_n M)) as At_. rewrite Fm in *.
-  destruct (old_enters dcaps ph rfc cdp cds hostb (proj1 one_dec) (proj2 one_dec) g N G) as (d & K & f' & D & Fk & _ & A); rewrite ?Ew.
-  { intros i. left. pose proof (lived_any _ _ _ _ h M M i H (le_n M)) as L. destruct i as [k|e]; cbn [back] in *; [pose proof (proj2 (Cl k))|pose proof (proj2 (Co e))]; cbn [dcaps cp_req]; lia. }
-  { intros d0. left. unfold CapWorld.asks, PoolView.asked_on. rewrite Cs. destruct d0 as [|[|d0]]; cbn; lia. }
+  destruct (one_enters rfc cdp cds hostb dcaps ph g N) as (d & K & f' & D & Fk & _ & A); try (cbn [dcaps cp_req cu_req c_drain cu_room]; lia); rewrite ?Ew.
+  { exact G. }
   { rewrite Cs. cbn. lia. }
-  { cbn. lia. }
-  destruct (A N (le_n N)) as (El & Sy & Z). rewrite Fk in *. assert (Wl : t_w (r_t (d K)) = h M) by (unfold t_w; rewrite El; exact Ew).
+  { apply (shut_open _ _ _ _ g N G). rewrite Ew. unfold con_o. rewrite Cs. intros u E. injection E as <-. reflexivity. }
+  { intros i. pose proof (lived_any _ _ _ _ h M M i H (le_n M)) as L. destruct i as [k|e]; cbn [back] in *; [pose proof (proj2 (Cl k))|pose proof (proj2 (Co e))]; cbn [dcaps cp_req]; lia. }
+  { intros d0. unfold CapWorld.asks, PoolView.asked_on. rewrite Cs. destruct d0 as [|[|d0]]; cbn; lia. }
+  destruct (A N (le_n N)) as (_ & El & Sy & Z & Ou). rewrite Fk in *. unfold z_t in *. assert (Wl : t_w (r_t (z_c (d K))) = h M) by (unfold t_w; rewrite El; exact Ew).
   exists (d K), m, q, lh, tr. split; rewrite ?Wl; auto.
-  - exists d, K. auto.
+  - exists d, K. split; [exact (go_hist _ _ _ _ _ _ _ _ D)|reflexivity].
   - unfold arrived in *. rewrite El. cbn [with_log l_dir]. rewrite Aw. cbn [took]. rewrite Eo. vm_compute. reflexivity.
   - intros i s. unfold told in *. rewrite El. cbn [with_log l_dir]. destruct (d_told (l_dir (g N) i s)) eqn:T; [|reflexivity]. destruct (At_ i s ltac:(rewrite T; discriminate)) as (_ & e & _ & _ & Q). cbn [quit] in Q. unfold con_o in Q. rewrite Cs in Q. destruct e as [|[|e]]; discriminate Q.
   - intros k. rewrite El. exact (As k).
@@ -131,9 +148,9 @@ Record Ended (c d : cworld) : Prop := mkEnded {
   en_same : o_ev (t_w (r_t d)) = o_ev (t_w (r_t c)) /\ o_px (t_w (r_t d)) = o_px (t_w (r_t c)) /\ forall e, e <> 0 -> o_or (t_w (r_t d)) e = o_or (t_w (r_t c)) e;
   en_line : l_dir (t_l (r_t d)) = l_dir (t_l (r_t c));
   en_or : let o := o_or (t_w (r_t c)) 0 in let o' := o_or (t_w (r_t d)) 0 in NV.serves cds returns o o' /\ s_shut o' = true /\ NV.Answered o' 0 /\ NE.OriginRequestAbandoned o' 0 /\ NV.reading_of o' 0 = NV.RPart /\ s_got o' = s_got o }.
-Theorem waits_out c m q lh tr : Early_at c m q lh tr -> exists d, star Cstep c d /\ Ended c d.
+Theorem waits_out z m q lh tr : Early_at z m q lh tr -> exists z', star Qstep z z' /\ Ended (z_c z) (z_c z').
 Proof.
-  intros [Rc Sy (Z1 & Z2 & Z3) Ev Mb Cs Eo Sv Ar No Sa Tx _]. pose proof (reached_fact _ Rc) as Fc. set (t := r_t c) in *. pose proof (sy_tidy _ Sy) as Td.
+  intros [Rz Ou Sy (Z1 & Z2 & Z3) Ev Mb Cs Eo Sv Ar No Sa Tx _]. pose proof (q_under _ Rz) as Rc. pose proof (reached_fact _ Rc) as Fc. set (c := z_c z) in *. set (t := r_t c) in *. pose proof (sy_tidy _ Sy) as Td.
   assert (U : Under cdp cds hostb (t_l t)) by (destruct Rc as (h & M & H & Eh); unfold t; rewrite <- Eh; exact (life_base _ _ _ _ _ _ M (cap_under _ _ _ _ _ _ _ _ H) (le_n M))).
   assert (Ac : t_acc t (Up 0) = Some (Or 0)).
   { destruct (sy_acc _ Sy (Up 0)) as [Q|Q]; [|exact Q]. exfalso. destruct Rc as (h & M & H & Eh). assert (B : back (t_w t) (Up 0) = s0) by (unfold t; rewrite <- Eh; apply (unaccepted _ _ _ _ _ _ M (Up 0) (cap_under _ _ _ _ _ _ _ _ H) (le_n M)); rewrite Eh; exact Q). cbn [back] in B. rewrite Eo in B. discriminate B. }
@@ -145,14 +162,15 @@ Proof.
   destruct Ee as (s0_ & Ee).
   (* the time passes *)
   set (t1 := TW (t_l t) (5 * 1000) (t_clk t) (t_ph t) (t_acc t) (t_own t) (t_ent t)). assert (T1 : Tstep t t1) by (apply TsTick; rewrite Z1; lia).
-  assert (C1 : Cstep c (next dcaps ph c t1)) by (apply CsStep; [exact T1|apply still_within; [exact Fc|reflexivity|intros k d; apply ends_same|reflexivity|intros i x e _ E; exact E]]).
-  set (c1 := next dcaps ph c t1) in *. pose proof (reached_fact _ (step_on _ _ Rc C1)) as F1.
+  set (zn := fun (z0 : qworld) t' => QW (next dcaps ph (z_c z0) t') (ord_next z0 t') (fun _ => None)).
+  assert (C1 : Qstep z (zn z t1)) by (apply QsStep; [exact T1| |apply quiet_turns; [exact (q_rank _ Rz)|reflexivity|exact Ou]]; apply still_within; [exact Fc|reflexivity|intros k d; apply ends_same|reflexivity|intros i x e _ E; exact E]).
+  set (z1 := zn z t1) in *. set (c1 := next dcaps ph c t1) in *. pose proof (step_on _ _ Rz C1) as R1. pose proof (reached_fact _ (q_under _ R1)) as F1. change (z_c z1) with c1 in F1.
   (* the worker knows *)
   set (t2 := TW (t_l t) (5 * 1000) (set_w (Or 0) (5 * 1000) (t_clk t)) (t_ph t) (t_acc t) (t_own t) (t_ent t)).
   assert (T2 : Tstep t1 t2).
   { apply (TsClock _ _ _ _ t1 (Or 0)); [cbn [t1 t_ph]; now rewrite Pr|]. intros q0 e _ E. cbn [t1 t_clk t_ph t_ent] in *. rewrite Z2, (Z3 _ _ E). split; [destruct (e_kind e); vm_compute; lia|congruence]. }
-  assert (C2 : Cstep c1 (next dcaps ph c1 t2)) by (apply (CsStep dcaps ph rfc cdp cds hostb c1 t2); [exact T2|apply still_within; [exact F1|reflexivity|intros k d; apply ends_same|reflexivity|intros i x e _ E; exact E]]).
-  set (c2 := next dcaps ph c1 t2) in *. pose proof (step_on _ _ (step_on _ _ Rc C1) C2) as R2. pose proof (reached_fact _ R2) as F2.
+  assert (C2 : Qstep z1 (zn z1 t2)) by (apply (QsStep dcaps ph rfc cdp cds hostb z1 t2); [exact T2| |apply quiet_turns; [exact (q_rank _ R1)|reflexivity|reflexivity]]; apply still_within; [exact F1|reflexivity|intros k d; apply ends_same|reflexivity|intros i x e _ E; exact E]).
+  set (z2 := zn z1 t2) in *. set (c2 := next dcaps ph c1 t2) in *. pose proof (step_on _ _ R1 C2) as R2. pose proof (reached_fact _ (q_under _ R2)) as F2. change (z_c z2) with c2 in F2.
   (* and closes *)
   set (w := t_w t) in *. destruct (S2.may_end_so _ (S2.done_early m q lh tr) eq_refl) as (Ms & Ma & Mn & Mr & Mg). set (oa := S2.part_done m q lh tr) in *. set (oz := closes oa) in *.
   set (w' := OWorld (o_ev w) (o_px w) (put 0 oz (o_or w))). set (l' := LW w' (l_dir (t_l t)) (l_cut (t_l t)) (sent_next (t_l t) w') (l_saw (t_l t)) (l_log (t_l t) ++ [NtShut (Up 0) (ReTimer TmDrain)])).
@@ -192,8 +210,8 @@ Proof.
       { unfold has, qowner, owner. cbn [rs q_i q_s]. replace (at_end (t_acc (t0 (t_ent t))) (t_own (t0 (t_ent t))) i Back) with (at_end (t_acc t) (t_own t) i Back) by (destruct i; reflexivity). destruct (at_end (t_acc t) (t_own t) i Back) as [W|]; [|reflexivity]. change (t_ph (t0 (t_ent t)) W) with (t_ph t W). destruct (alive (t_ph t W)); [|reflexivity].
         assert (Q : forall l, kind_of l (Slot i Back false) = side_read (back (l_w l) i)) by (intros l; destruct i; reflexivity). rewrite !Q. change (l_w (t_l (t0 (t_ent t)))) with w'. now rewrite (Bk i N). }
       rewrite Hs in Ex. pose proof (td_right _ Td (rs i)) as R. unfold Right in R. destruct (t_ent t (rs i)) as [y|]; [destruct R as (R & _)|]; rewrite R in Ex; cbn [set_to] in Ex; [|discriminate Ex]. rewrite (proj2 (tkind_is _ _) eq_refl) in Ex. exact Ex. }
-  pose proof (CsStep dcaps ph rfc cdp cds hostb c2 (t0 E3) T3 W3) as C3. exists (next dcaps ph c2 (t0 E3)). split; [exact (star_app _ _ _ _ (star_app _ _ _ _ (star_one _ _ _ C1) (star_one _ _ _ C2)) (star_one _ _ _ C3))|].
-  split; cbn [next r_t].
+  pose proof (QsStep dcaps ph rfc cdp cds hostb z2 (t0 E3) (fun _ => None) T3 W3 (quiet_turns z2 (t0 E3) (q_rank _ R2) eq_refl (fun _ => eq_refl))) as C3. exists (zn z2 (t0 E3)). split; [exact (star_app _ _ _ _ (star_app _ _ _ _ (star_one _ _ _ C1) (star_one _ _ _ C2)) (star_one _ _ _ C3))|].
+  change (z_c (zn z2 (t0 E3))) with (next dcaps ph c2 (t0 E3)). split; cbn [next r_t].
   - split; [reflexivity|cbn [t0 t2 t_clk]; apply set_w_at].
   - reflexivity.
   - do 2 (split; [reflexivity|]). intros e N. exact (put_off _ _ _ _ N).
@@ -202,9 +220,9 @@ Proof.
 Qed.
 
 (** All of it, from the start. *)
-Theorem end_by_timer : exists c d m q lh tr, Early_at c m q lh tr /\ S2.Early (o_or (t_w (r_t c)) 0) /\ wrote (t_w (r_t c)) (Up 0) Front = Datatypes.S (arrived (t_l (r_t c)) (Up 0) Front) /\ star Cstep c d /\ Reached d /\ Ended c d.
+Theorem end_by_timer : exists z z' m q lh tr, Early_at z m q lh tr /\ let c := z_c z in let d := z_c z' in S2.Early (o_or (t_w (r_t c)) 0) /\ wrote (t_w (r_t c)) (Up 0) Front = Datatypes.S (arrived (t_l (r_t c)) (Up 0) Front) /\ star Qstep z z' /\ QReach z' /\ Ended c d.
 Proof.
-  destruct early_at as (c & m & q & lh & tr & A). destruct (waits_out _ _ _ _ _ A) as (d & S & B). exists c, d, m, q, lh, tr. split; [exact A|]. split; [rewrite (ea_or _ _ _ _ _ A); apply S2.done_early|].
+  destruct early_at as (c & m & q & lh & tr & A). destruct (waits_out _ _ _ _ _ A) as (d & S & B). exists c, d, m, q, lh, tr. split; [exact A|]. cbv zeta. split; [rewrite (ea_or _ _ _ _ _ A); apply S2.done_early|].
   split; [rewrite (ea_there _ _ _ _ _ A); cbn [wrote]; unfold con_o; rewrite (ea_cs _ _ _ _ _ A); vm_compute; reflexivity|]. split; [exact S|]. split; [|exact B].
   clear B. pose proof (ea_reach _ _ _ _ _ A) as R. clear A. induction S as [|x y Sx _ IH]; [exact R|]. exact (step_on _ _ IH Sx).
 Qed.
