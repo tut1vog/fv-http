@@ -17,22 +17,24 @@
     - [never_certain]: no record of this kind shows by itself that they are
       not.
 
-    HTTP/3: [Said3].  [split3]: each use is wrong by the identifier, and
-    stays so; or its fields are clear; or they are not.  [conf_fields3]:
-    they are where both ends conform.  [later3]: a promise that comes after
+    HTTP/3: [Said3], [Known3]: there is a promise, its fields are on record,
+    and all have the same ([known_is]).  [split3]: each use is wrong by the
+    identifier, and stays so; or its fields are known; or some are missing or
+    differ.  [conf_known3]: they are known where both ends conform.  [later3]: a promise that comes after
     the use does not change that.
     - [two_lanes]: two push streams for one Push ID break the protocol.  The
       source of an octet is that of its own response, whatever the other
       stream is for: a wrong one is found, a right one stays right;
     - [lanes_apart]: a request and a promise never have one identifier.
-    HTTP/2: [Said2], [unclear2], [conf_fields2].
+    HTTP/2: [Said2], [unclear2], [conf_fields2].  There the fields
+    are part of the promise itself and cannot be missing ([given_said2]).
 
     Nothing is left out of the executions, and no execution is called a
     desync for the conflict alone.  No axiom. *)
 From Stdlib Require Import List Bool Arith Lia.
 From Stdlib Require Strings.Byte.
 From FvHttp Require Import Bytes Spec HFH3ControlWire HFH3Control HFXH3End HFXBackH3 TRConn3 HFH2Control HFXH2Unit HFXH2Free HFXH3Free HFXH3Units HFXH3End FSH3Push FSH3Push23 FSH3PushConf.
-From FvHttp Require HFH2Frames SKH2Push FSPush23 TRMade2 FS23H2 FS23H2Old.
+From FvHttp Require HFH2Frames SKH2Push SKH2PushDuty FSPush23 TRMade2 FS23H2 FS23H2Old.
 Import ListNotations.
 Local Open Scope nat_scope.
 Set Default Goal Selector "!".
@@ -75,22 +77,49 @@ Theorem right_said r t s a i p k q : QRun t s -> r = RUse \/ r = RTold -> Use3 t
 Proof.
   intros R Er (b & E & O) (t0 & M & Kn & N). apply said3_promised. destruct (promised_dec q (conn a)) as [P|P]; [exact P|]. destruct N. destruct Er as [-> | ->]; exists a, (QTake i p (TPush q)), b; (split; [exact E|]; split; [eauto|]); cbn; tauto.
 Qed.
+(** What the record has to show of the promises of [q] (FS-F39): there is one,
+    its fields are on record, and every other has the same.  [None] is a
+    promise whose fields are not on record.  Nothing in an execution excludes
+    it, and two of them are no evidence of one request.  [Alike] alone would
+    accept them. *)
+Definition Known3 (c : list cev) (q : nat) : Prop := exists F, Said3 c q (Some F) /\ forall f, Said3 c q f -> f = Some F.
+(** The fields of a request that a promise on record can stand for: its own,
+    and any at all if they are not there.  [m]: of the response, and of the
+    use. *)
+Definition Fits (f : option (list field)) (F : list field) : Prop := f = Some F \/ f = None.
+Definition Real3 (c : list cev) (q : nat) (m : list field * list field) : Prop := exists f f', Said3 c q f /\ Said3 c q f' /\ Fits f (fst m) /\ Fits f' (snd m).
+Theorem known_alike c q : Known3 c q -> Alike (Said3 c) q.
+Proof. intros (F & _ & A) f f' X Y. now rewrite (A _ X), (A _ Y). Qed.
+(** It is just what is needed for the response and the use to be for the same
+    fields, whatever the promises stand for. *)
+Theorem known_is c q : Promised q c -> (Known3 c q <-> forall m, Real3 c q m -> fst m = snd m).
+Proof.
+  intros P. split.
+  - intros (F & _ & A) m (f & f' & X & Y & [Ef|Ef] & [Eg|Eg]); rewrite (A _ X) in Ef; rewrite (A _ Y) in Eg; congruence.
+  - intros H. assert (No : ~ Said3 c q None).
+    { intros X. specialize (H ([], [([], [])]) (ex_intro _ None (ex_intro _ None (conj X (conj X (conj (or_intror eq_refl) (or_intror eq_refl))))))). discriminate H. }
+    apply said3_promised in P as ([F|] & X); [|destruct (No X)]. exists F. split; [exact X|]. intros [F'|] Y; [|destruct (No Y)].
+    specialize (H (F', F) (ex_intro _ _ (ex_intro _ _ (conj Y (conj X (conj (or_introl eq_refl) (or_introl eq_refl))))))). cbn in H. now rewrite H.
+Qed.
+(** Each use is wrong by the identifier, and stays so; or the fields are
+    known; or the record does not say: fields are missing, or there are two. *)
 Theorem split3 t s a i p k q : QRun t s -> Use3 t a i p k q -> (~ RightQ RUse t i p k (TPush q) /\ AstrayQ RUse t) \/
-  RightQ RUse t i p k (TPush q) /\ ((forall m, Meant (Said3 (conn a)) q m -> fst m = snd m) \/ ~ Alike (Said3 (conn a)) q).
+  RightQ RUse t i p k (TPush q) /\ (Known3 (conn a) q \/ Said3 (conn a) q None \/ exists F F', Said3 (conn a) q (Some F) /\ Said3 (conn a) q (Some F') /\ F <> F').
 Proof.
   intros R U. pose proof U as (b & E & O). assert (T : Takes t i p (TPush q)) by (unfold Takes; rewrite E; apply in_elt).
   destruct (right_dec RUse t s i p k (TPush q) R O) as [Y|N]; [right|left; split; [exact N|now exists i, p, (TPush q), k]]. split; [exact Y|].
-  assert (D : forall f f' : option (list field), {f = f'} + {f <> f'}) by (intros f f'; apply fields_dec).
-  assert (X : Alike (Said3 (conn a)) q \/ ~ Alike (Said3 (conn a)) q); [|destruct X as [X|X]; [left; exact (alike_apart _ _ X)|now right]].
+  destruct (right_said RUse _ _ _ _ _ _ _ R (or_introl eq_refl) U Y) as (f0 & H0).
   assert (L : exists l, forall fs, In fs l <-> Said3 (conn a) q fs).
   { exists (flat_map (fun e => match e with CX (XSay AtServer _ _ (UFrame (FPromise q' _)) fs) => if q' =? q then [fs] else [] | _ => [] end) (conn a)). intros fs. rewrite in_flat_map. split.
     - intros (e & I & J). destruct e as [[[] i' txt [|f| |] fs'| | | | | | | |]| |]; try contradiction J. destruct f; try contradiction J. destruct (Nat.eqb_spec id q) as [->|]; [|contradiction J]. destruct J as [<-|[]]. eexists _, _, _. exact I.
     - intros (i' & txt & blk & I). eexists. split; [exact I|]. cbn. rewrite Nat.eqb_refl. now left. }
-  destruct L as (l & L). assert (Y' : (forall f f', In f l -> In f' l -> f = f') \/ exists f f', In f l /\ In f' l /\ f <> f').
-  { clear L. induction l as [|f l IH]; [left; intros f f' []|]. destruct IH as [IH|(g & g' & I & I' & Ne)]; [|right; exists g, g'; cbn; auto]. destruct l as [|g l]; [left; now intros f1 f2 [<-|[]] [<-|[]]|]. destruct (D f g) as [->|Ne]; [left|right; exists f, g; cbn; auto].
-    intros f1 f2 [<-|I1] [<-|I2]; auto; apply IH; cbn; auto. }
-  destruct Y' as [Y'|(f & f' & I & I' & Ne)]; [left; intros f f' H H'; apply Y'; now apply L|right; intros A; apply Ne, A; now apply L].
+  destruct L as (l & L). destruct (in_dec fields_dec None l) as [I|No]; [right; left; now apply L|]. destruct f0 as [F|]; [|destruct No; now apply L].
+  destruct (Forall_Exists_dec (fun f => f = Some F) (fun f => fields_dec f (Some F)) l) as [A|X].
+  - left. exists F. split; [exact H0|]. intros f H. apply L in H. exact (proj1 (Forall_forall _ _) A _ H).
+  - right; right. apply Exists_exists in X as (f & I & Ne). destruct f as [F'|]; [|destruct (No I)]. exists F', F. split; [now apply L|]. split; [exact H0|congruence].
 Qed.
+Theorem known_out c q : Known3 c q -> ~ Said3 c q None /\ ~ exists F F', Said3 c q (Some F) /\ Said3 c q (Some F') /\ F <> F'.
+Proof. intros (F & _ & A). split; [intros X; discriminate (A _ X)|intros (G & G' & X & Y & N); apply A in X, Y; congruence]. Qed.
 (** Of the third kind the record does not say: [unlike_both]. *)
 Theorem unclear3 c q : Unlike (Said3 c) q -> (exists m, Meant (Said3 c) q m /\ fst m = snd m) /\ exists m, Meant (Said3 c) q m /\ fst m <> snd m.
 Proof. apply unlike_both. Qed.
@@ -98,9 +127,19 @@ Theorem conf_fields3 P o v r cfg c q : PushConf P o v r cfg c -> Alike (Said3 c)
 Proof.
   intros (_ & C) f f' (i & txt & blk & I) (i' & txt' & blk' & I'). destruct (push_parts _ _ _ _ _ _ _ (C AtServer)) as (_ & _ & U & _). apply (U q i txt blk _ i' txt' blk'); apply filter_In; (split; [assumption|reflexivity]).
 Qed.
+Theorem conf_known3 P o v r cfg c q : PushConf P o v r cfg c -> Promised q c -> Known3 c q.
+Proof.
+  intros C Pr. apply said3_promised in Pr as (f & X). assert (N : f <> None).
+  { destruct X as (i & txt & blk & I). apply in_split in I as (a & b & E). rewrite E in C. exact (proj2 (proj2 (proj2 (proj2 (promise_rules _ _ _ _ _ _ _ _ _ _ _ _ C))))). }
+  destruct f as [F|]; [|destruct (N eq_refl)]. exists F. split; [exact X|]. intros f' Y. exact (conf_fields3 _ _ _ _ _ _ _ C _ _ Y X).
+Qed.
 (** What is promised after the use does not count. *)
 Theorem later3 c c' q : Alike (Said3 (c ++ c')) q -> Alike (Said3 c) q.
 Proof. intros A f f' H H'. apply A; now apply said3_more. Qed.
+Theorem known_later c c' q : Known3 (c ++ c') q -> Promised q c -> Known3 c q.
+Proof.
+  intros (F & _ & A) P. apply said3_promised in P as (f & X). pose proof (A _ (said3_more _ _ _ _ X)) as E. subst f. exists F. split; [exact X|]. intros f Y. apply A. now apply said3_more.
+Qed.
 (** Two push streams of one Push ID. *)
 Theorem two_lanes r t s i j p p' k k' q t0 t0' : QRun t s -> i <> j -> Push_lane (conn t) i q -> Push_lane (conn t) j q ->
   Takes t i p (TPush q) -> Octet t i p k -> Made t k (Some (TPush q)) t0 -> Ready r t i p (TPush q) t0 -> forall src, Takes t j p' (TPush q) -> Octet t j p' k' -> Made t k' src t0' ->
@@ -127,3 +166,8 @@ Proof.
 Qed.
 Theorem unclear2 c q : Unlike (Said2 c) q -> (exists m, Meant (Said2 c) q m /\ fst m = snd m) /\ exists m, Meant (Said2 c) q m /\ fst m <> snd m.
 Proof. apply unlike_both. Qed.
+Theorem given_said2 c q : FSPush23.Given c q -> exists fs, Said2 c q fs.
+Proof.
+  intros (i & a & z & I). apply SKH2PushDuty.prows_in in I as (l1 & txt & fs & l2 & E & _). exists fs, i, txt. assert (J : In (txt, Some (i, Promise_ q fs)) (isaid Server c)) by (rewrite E; apply in_elt).
+  unfold isaid in J. apply in_flat_map in J as (e & Ie & J). destruct e; cbn in J; try contradiction J. destruct who; cbn in J; [destruct J|]. destruct J as [J|[]]. injection J as -> ->. exact Ie.
+Qed.

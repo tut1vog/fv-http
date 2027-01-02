@@ -17,13 +17,15 @@
     - [fields_case], [forked_case]: HTTP/3, one Push ID promised for two
       requests, and one on two push streams;
     - [trust_case]: of the two, which may be relied on ([FS23Trust]);
+    - [missing_case]: one promise, and two, with the fields on record and
+      without: the same verdict, and only the first may be relied on;
     - [outside]: an intermediary with a pushed response to its client and no
       desync: it has a verdict as an execution, and is not [Sd23_safe].
 
     No axiom. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Spec HFH3ControlWire HFH3Control HFXH3Free HFXH3Units HFXH3End HFXBackH3 TRConn3 TRDesyncPair HFServerConn HFClientConn HFConn HFMultiEx HFExpectConnEx HFXRun HFXInst HFXPairEx QARead QABound HFH2Control HFXH2Unit HFXH2Free TRHop TRCommon TROrigin TRGate TRDesync TRUnits TRSpots TRRelay TRSides TRTalk TRLink TRLinks TRLinkEx TRLinkNine FSEnd FSEnd21 FSCandSide FSCandState FSJoin FSJoinState FSJoinEx FSJoinGap FSJoinGap FSH3Side FSFinal FSFinalNine FSFinalEx FSFinalHist FSH3Push FSH3Push23 FSH3PushOld FS23H2 FS23H2Old FS23Read FS23Narrow FS23Kept FS23Nine FS23Fields FS23Trust.
-From FvHttp Require TRMade1 TRMade2 TRMade3 HSH3Core FSPush23 FSPush23Ex SKH2PushEx TRMade2Ex FSPush23Use SKH2PushDuty FSH3PushConf FSH3PushMsg FSH3PushCheck FSH3Push23Ex FSH3Local FSH3Conf HFXH2PairEx TRVia3Ex.
+From FvHttp Require TRMade1 TRMade2 TRMade3 HSH3Core FSPush23 FSPush23Ex SKH2PushEx TRMade2Ex FSPush23Use SKH2PushDuty FSH3PushConf FSH3PushMsg FSH3PushCheck FSH3Push23Ex FSH3Local FSH3Conf HFXH2PairEx TRVia3Ex HFQpackDecode HFH3Transport FSH3Done FSThree22.
 Import ListNotations.
 Local Open Scope nat_scope.
 Set Default Goal Selector "!".
@@ -219,14 +221,76 @@ Qed.
 (** So the first has no wrong source and may not be relied on; the second may. *)
 Theorem trust_case : ~ Clear3 mixed_ /\ Clear3 between_.
 Proof.
-  destruct fields_case as (U & (f & f' & X & Y & D) & _ & _ & A & _). split; [intros C; exact (D (C _ _ _ _ _ U f f' X Y))|].
+  assert (B : Said3 (FSH3Push.conn once_) 0 (Some (fields2 qb))) by (exists 0, (vow_t Byte.x00), blk_b; vm_compute; auto 60). destruct fields_case as (U & (f & f' & X & Y & D) & _ & _ & A & _). split; [intros C; exact (D (known_alike _ _ (C _ _ _ _ _ U) f f' X Y))|].
   intros a i p k q (b & E & _). assert (H : a = once_ /\ q = 0).
   { assert (N : forall i p x, ~ In (QTake i p x) once_) by (intros i0 p0 x I; vm_compute in I; repeat (destruct I as [I|I]; [discriminate I|]); destruct I).
     unfold between_ in E. revert N E. generalize once_ as w. induction a as [|e a IH]; intros w N E.
     - destruct w as [|e w]; [injection E as _ _ <- _; auto|]. injection E as -> _. destruct (N i p (TPush q)). now left.
     - destruct w as [|e' w]; [injection E as _ E; symmetry in E; destruct a as [|? a]; [discriminate E|injection E as _ E; destruct a; discriminate E]|].
       injection E as -> E. destruct (IH w ltac:(intros i0 p0 x I; apply (N i0 p0 x); now right) E) as [-> ->]. auto. }
-  destruct H as [-> ->]. exact A.
+  destruct H as [-> ->]. exists (fields2 qb). split; [exact B|]. intros g Z. exact (A _ _ Z B).
+Qed.
+(** *** Promises whose fields are not on record (FS-F39) *)
+(** [dim t]: [t], with no fields on record for any promise.  The octets, the
+    frames, the sources and the uses are the same.  It is an execution too, so
+    nothing in an execution excludes it. *)
+Definition dimc (e : cev) : cev := match e with CX (XSay w i txt (UFrame (FPromise q blk)) _) => CX (XSay w i txt (UFrame (FPromise q blk)) None) | e => e end.
+Definition dim1 (e : qev) : qev := match e with QPut k e => QPut k (dimc e) | QConn e => QConn (dimc e) | e => e end.
+Definition dim (t : list qev) : list qev := map dim1 t.
+Lemma dim_wc t : wc (dim t) = map dimc (wc t).
+Proof.
+  unfold dim. induction t as [|e t IH]; [reflexivity|]. change (e :: t) with ([e] ++ t). rewrite map_app, !wc_app, map_app, IH. f_equal. clear. destruct e as [src|k e|e|j op|i p n]; try reflexivity;
+    (destruct e as [[w i txt u fs| | | | | | | |]| |]; try reflexivity; destruct u as [|f| |]; try reflexivity; destruct f; reflexivity).
+Qed.
+Lemma dim_sound w c : TRConn3.Sound3 w (xs c) -> TRConn3.Sound3 w (xs (map dimc c)).
+Proof.
+  assert (S : forall w i c, said w i (xs (map dimc c)) = said w i (xs c)).
+  { intros w0 i c0. induction c0 as [|e l IH]; [reflexivity|]. change (map dimc (e :: l)) with ([dimc e] ++ map dimc l). change (e :: l) with ([e] ++ l). rewrite !xs_app, !said_app, IH. f_equal. destruct e as [[w1 j txt u fs| | | | | | | |]| |]; try reflexivity. destruct u as [|f| |]; try reflexivity. destruct f; reflexivity. }
+  assert (H : forall w i c, heard w i (xs (map dimc c)) = heard w i (xs c)).
+  { intros w0 i c0. induction c0 as [|e l IH]; [reflexivity|]. change (map dimc (e :: l)) with ([dimc e] ++ map dimc l). change (e :: l) with ([e] ++ l). rewrite !xs_app, !heard_app, IH. f_equal. destruct e as [[w1 j txt u fs| | | | | | | |]| |]; try reflexivity. destruct u as [|f| |]; try reflexivity. destruct f; reflexivity. }
+  assert (N : forall w i c k txt blk fs, nth_error (sayings w i (xs c)) k = Some (txt, UFrame (FHeaders blk), fs) -> nth_error (sayings w i (xs (map dimc c))) k = Some (txt, UFrame (FHeaders blk), fs)).
+  { intros w0 i c0. induction c0 as [|e l IH]; intros k txt blk fs E; [exact E|]. destruct e as [[w1 j txt1 u fs1| | | | | | | |]| |]; try (exact (IH _ _ _ _ E)).
+    assert (Q : exists fs2, xs (map dimc (CX (XSay w1 j txt1 u fs1) :: l)) = XSay w1 j txt1 u fs2 :: xs (map dimc l) /\ forall b, u = UFrame (FHeaders b) -> fs2 = fs1) by (destruct u as [|f| |]; [eexists; split; [reflexivity|reflexivity]| |eexists; split; [reflexivity|reflexivity]|eexists; split; [reflexivity|reflexivity]]; destruct f; (eexists; split; [reflexivity|]; intros b X; first [discriminate X|reflexivity])).
+    destruct Q as (fs2 & -> & Q). change (nth_error ((if same_side w1 w0 && (j =? i) then [(txt1, u, fs1)] else []) ++ sayings w0 i (xs l)) k = Some (txt, UFrame (FHeaders blk), fs)) in E. change (nth_error ((if same_side w1 w0 && (j =? i) then [(txt1, u, fs2)] else []) ++ sayings w0 i (xs (map dimc l))) k = Some (txt, UFrame (FHeaders blk), fs)). destruct (same_side w1 w0 && (j =? i)); [|exact (IH _ _ _ _ E)]. destruct k as [|k]; [|exact (IH _ _ _ _ E)]. cbn in E |- *. injection E as -> -> ->. now rewrite (Q _ eq_refl). }
+  assert (D : forall c w0 op j, In (XDec w0 op j) (xs (map dimc c)) -> In (XDec w0 op j) (xs c)).
+  { intros c0 w0 op j. induction c0 as [|e l IH]; intros I; [exact I|]. change (map dimc (e :: l)) with ([dimc e] ++ map dimc l) in I. change (e :: l) with ([e] ++ l). rewrite xs_app in I |- *. apply in_or_app. apply in_app_or in I as [I|I]; [left|right; exact (IH I)]. destruct e as [[w1 j1 txt1 u fs1| | | | | | | |]| |]; try exact I. destruct u as [|f| |]; try exact I. destruct f; try exact I. destruct I as [I|[]]. discriminate I. }
+  intros [[A B] C]. split; [split|].
+  - intros i. rewrite S, H. apply A.
+  - intros t1 t2 s fs f j E. assert (I : In (XDec (HFH3Transport.opposite w) (HFQpackDecode.Deliver s fs f) j) (xs c)) by (apply D; rewrite E; apply in_elt). apply in_split in I as (a & b & I). destruct (B _ _ _ _ _ _ I) as (txt & blk & X). exists txt, blk. now apply N.
+  - intros i x I. rewrite S in I. exact (C i x I).
+Qed.
+(** Of a conforming execution the verdict stays what it was. *)
+Local Abbreviation v0 := (fun _ : HFH3Control.side => FSH3Local.LMust).
+Lemma dim_safe t : In t these -> goes_q (dim t) = true -> astrayb RUse (dim t) = false -> forallb (fun x => match x with CDone _ _ => false | _ => true end) (FSH3Push.conn (dim t)) = true -> g_good engine3p (dim t) /\ Safe23 (dim t).
+Proof.
+  intros I G A N. pose proof (these_linked FSH3PushConf.AnyOrder v0 FSH3Local.ByteG t I) as L. destruct L as ((s & R) & C & Lb & _). apply goes_qrun in G as (s' & R'). apply no_done3 in N.
+  assert (Sd : forall w, TRConn3.Sound3 w (xs (wc (dim t)))) by (intros w; rewrite dim_wc; apply dim_sound; exact (FSH3PushMsg.wc_sound _ _ _ _ _ _ _ R C Lb w)).
+  pose proof (proj2 (FSH3PushMsg.read_out_wc (dim t)) N) as O. destruct (lw_run _ _ R') as (s1 & W & _ & Rc & _). pose proof (FSThree22.out_good _ _ Rc Sd O) as Gd. split; [exact Gd|]. split.
+  - intros D. destruct (proj1 (FSH3Done.unmet_exact _ _ Rc Sd) (FSH3Done.out_unmet _ _ Rc Sd O)) as (Nm & Ns & _). apply (proj1 (sound23 RUse _ _ R' Gd Sd Nm Ns)) in D. exact (astray_not _ _ A D).
+  - apply (FSThree22.out_closed _ _ W); rewrite lw_conn; assumption.
+Qed.
+Local Abbreviation Trust_ := (Trusted_of (QARead.std px) cl2 px Http3).
+(** One promise, and two of one Push ID: with the same fields on record the
+    verdict may be relied on.  With none it is the same verdict, and may not:
+    once missing, or twice. *)
+Theorem missing_case : forall t, In t [blind_; twice_] -> (exists s, QRun t s) /\ (exists s, QRun (dim t) s) /\ Safe23 t /\ Safe23 (dim t) /\ Trust_ t /\ ~ Trust_ (dim t) /\
+  exists a i p k, Use3 (dim t) a i p k 0 /\ Alike (Said3 (FSH3Push.conn a)) 0 /\ ~ Known3 (FSH3Push.conn a) 0.
+Proof.
+  assert (Un : forall a t, t = a ++ [QTake 7 9 (TPush 0)] -> owner t 7 9 = Some 0 -> Use3 t a 7 9 0 0) by (intros a t E O; exists []; split; [exact E|now apply owner_is]).
+  assert (Go : forall t a, In t [blind_; twice_] -> t = a ++ [QTake 7 9 (TPush 0)] -> owner (dim t) 7 9 = Some 0 -> goes_q t = true -> goes_q (dim t) = true -> astrayb RUse t = false -> astrayb RUse (dim t) = false ->
+    forallb (fun x => match x with CDone _ _ => false | _ => true end) (FSH3Push.conn (dim t)) = true -> (exists txt blk i, In (CX (XSay AtServer i txt (UFrame (FPromise 0 blk)) None)) (FSH3Push.conn (dim a))) ->
+    (exists s, QRun t s) /\ (exists s, QRun (dim t) s) /\ Safe23 t /\ Safe23 (dim t) /\ Trust_ t /\ ~ Trust_ (dim t) /\ exists a i p k, Use3 (dim t) a i p k 0 /\ Alike (Said3 (FSH3Push.conn a)) 0 /\ ~ Known3 (FSH3Push.conn a) 0).
+  { intros t a I E O G G' A A' N (txt & blk & i & X). assert (J : In t these) by (destruct I as [<-|[<-|[]]]; cbn [these In]; auto 20).
+    pose proof (these_linked FSH3PushConf.AnyOrder v0 FSH3Local.ByteG t J) as L. pose proof (verdict_by _ _ _ _ L) as V. rewrite A in V. destruct (dim_safe t J G' A' N) as [_ V']. destruct L as (R & C & _).
+    assert (U : Use3 (dim t) (dim a) 7 9 0 0) by (apply Un; [rewrite E; unfold dim; now rewrite map_app|exact O]).
+    assert (K : ~ Known3 (FSH3Push.conn (dim a)) 0) by (intros (F & _ & H); discriminate (H None (ex_intro _ i (ex_intro _ txt (ex_intro _ blk X))))).
+    split; [exact R|]. split; [now apply goes_qrun|]. split; [exact V|]. split; [exact V'|].
+    split; [split; [exact V|]; destruct R as (s & R); exact (conf_clear3 _ _ _ _ _ _ _ R C (astray_not _ _ A))|]. split; [intros [_ H]; exact (K (H _ _ _ _ _ U))|].
+    exists (dim a), 7, 9, 0. split; [exact U|]. split; [|exact K]. assert (Nn : forall f, Said3 (FSH3Push.conn (dim a)) 0 f -> f = None).
+    { clear. intros f (i & txt & blk & I). unfold dim in I. induction a as [|e a IH]; [destruct I|]. change (e :: a) with ([e] ++ a) in I. rewrite map_app, FSH3Push.conn_app in I. apply in_app_or in I as [I|I]; [|exact (IH I)].
+      destruct e as [src|k e|e|j op|i0 p n]; cbn in I; try (destruct I as [I|[]]; discriminate I); try contradiction I; (destruct I as [I|[]]; destruct e as [[w i1 txt1 u fs| | | | | | | |]| |]; try discriminate I; destruct u as [|f1| |]; try discriminate I; destruct f1; try discriminate I; cbn in I; now injection I). }
+    intros f f' Y Y'. now rewrite (Nn _ Y), (Nn _ Y'). }
+  intros t I. apply (Go t (removelast t) I); destruct I as [<-|[<-|[]]]; try (vm_compute; reflexivity); do 3 eexists; vm_compute; eauto 60.
 Qed.
 (** Two streams for one Push ID break the protocol.  It is a desync if one of
     them has the response to something else, and only then. *)

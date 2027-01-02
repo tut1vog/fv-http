@@ -178,6 +178,10 @@ Qed.
     makes one of its own is not covered, whatever its execution comes to. *)
 Definition Covered (t : list (jev A B)) : Prop := Plain_of rd cd sd vd (dn A B t) /\ forall c, Plain_of ru cu su vu (ups A B c t).
 Definition Sd23_safe (t : list (jev A B)) : Prop := Covered t /\ Sd23_quiet t.
+(** The states of an old execution are kept ([sd23_kept]).  That it may be
+    called safe formally asks that it is covered besides. *)
+Corollary sd23_formal_kept t : JRun A0 B0 t -> Keeps t -> Goods A0 B0 t -> (Sd23_safe (lift23 t) <-> Covered (lift23 t) /\ Final_safe rd ru cd sd cu su vd vu t).
+Proof. intros R K G. destruct (sd23_kept t R K G) as (_ & _ & _ & Q). unfold Sd23_safe. now rewrite Q. Qed.
 Definition drop23 : list (jev A B) -> list (jev A0 B0) := move A B A0 B0 _ _ _ _ _ _ Na Nb.
 Theorem drop_dn t : dn A0 B0 (drop23 t) = outof rd cd sd vd (dn A B t).
 Proof. apply move_dn. Qed.
