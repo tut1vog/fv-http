@@ -3250,6 +3250,19 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `ServeJoint.late_unused`、`ServeJoint.later_waits` | 已放弃的尝试得到的响应，没有登记为任何客户端响应的转发来源；源站不越过没有读完的请求 | 联合执行 |
 | `ServeTwo.serve_beside`、`ServeTwo.may_end` | 正文没有到齐就回答，连接被另一个客户端复用并失败，源站此后读完两个请求并迟到地回答；也可以直接关闭，永远读不完 | 模型的具体执行，`return 200` 配置 |
 
+## 上游响应的事务对应 DELTA-O73-A
+
+见 [`delta-o73-a.md`](delta-o73-a.md)。`OuterWorld.phist_o` 的每个执行与每个有限前缀；nginx 代理与 nginx 源站的函数模型；客户端可以发送任意字节；机制前提 `PoolView.Alone`。前提统一为函数合同、上游名字合法与 `Sendable`（由 `Of_sent … Small_chunks` 得到）。只说位置与归属，没有无失步的结论。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `UpTurn.turn_all`、`UpOuter.responses_same` | 代理在一条连接上读到的第 `i` 个响应，就是源站为第 `i` 次尝试产生的第 `i` 个响应；起点相同，读完时终点相同，没读完时不越过终点 | `Sendable` |
+| `UpOuter.transaction`、`UpOuter.octet_from` | 客户端的一个转发响应、其中的一个字节，恰好对应一个源站响应、一次尝试与一个客户端请求 | `Sendable` |
+| `UpOuter.responses_apart`、`UpOuter.outer_agree` | 一份源站响应的字节不会出现在两个客户端或两个请求的响应中；`SKPool.UpAgree` 成立 | `Sendable` |
+| `UpOuter.idle_even`、`UpOuter.failed_never` | 空闲的开放连接上没有遗留的响应字节；被放弃或失败的尝试得到的响应，以后任何时刻都不会被使用 | `Sendable` |
+| `UpOuter.old_filled` | `PoolApart.pool_apart` 所说的取用都是这里所说的取用；只有这一个方向 | `PoolWorld.phist_w` |
+| `UpOuter.late_unread` | 提前响应、放弃后重试与没有被读取的迟到响应在同一个执行中 | 模型的具体执行 |
+
 ## nginx 静态文件源站 DELTA-O84
 
 见 [`delta-o84.md`](delta-o84.md)。nginx 1.31.10 与自带的 `conf/nginx.conf`，源站单独的函数模型，规则是源码的人工转写。没有无失步的结论。
