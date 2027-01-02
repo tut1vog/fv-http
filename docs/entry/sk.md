@@ -196,3 +196,21 @@
 服务器层先读 [SK-Q7-T82](sk-q7-t82.md) 第一节的结论与第四节的三层知情，再看 every_conn3 与 ahead_no_record 的对照，并与 SKH3Duty.ahead_split 一起读：前两者刻画当前候选服务器责任，后者说明同一连接在 SD 2.2 下安全。
 
 最后读 [SK-Q7-E2-C](sk-q7-e2-c.md) 第一节，它回答这项限制从何而来。证明从 SKH3Push23 的 astray_exact 开始，再看 SKH3Push23Serve 的 comes_weakest 与 every_hist23，最后对照 SKH3Push23Ex 的 gap_regression 与 late_none。
+<!-- entry results-main 1907 -->
+- **[授权的缓存复用 SK-Q7](sk-q7-e3-a.md)**　为一个请求产生的响应，后来经缓存回答另一个请求：RFC 9111 的授权与连接没有失步合起来，保证内容与每个 304 都为登记的请求产生。两个条件互不蕴含：304 归错请求时，缓存规则全部满足，内容仍可以过时。SD 2.3 不必扩展，复用应记为读取存储的表示，而不是再次使用线路字节。组合定理对三个版本成立，实例只有 HTTP/2。待评审
+<!-- entry roadmap-done 2712 -->
+| SK-Q7 授权的缓存复用（E3-A，待评审） | 独立于 SD 的复用授权；与 SD 2.3 的组合保证；304、推送复用、错归的 304 与 `gap23` 的 HTTP/2 实例；不启动 SD 2.4 的裁决 | [证明与报告](sk-q7-e3-a.md) |
+<!-- entry limitations-scope 4209 -->
+- **[SK-Q7 的缓存复用](sk-q7-e3-a.md)**　SD 2.3 不会发现客户端从缓存里取错了内容，这由独立的授权关系检查。内容仍然有效的结论要求源站如实、强实体标签与 304 验证；以新鲜度为理由的复用没有这个结论。HTTP/1.1 与 HTTP/3 的实例、不安全请求之后的失效义务、部分响应与具体软件没有覆盖
+<!-- entry architecture-relations 7722 -->
+| SK-Q7 缓存复用与 SD 2.3 的组合 | HF 的 RFC 9111 规则给出复用授权，SD 2.3 给出每次交换的来源；经“已取用的交换”连接 | `theories/SKReuse.v`、`theories/SKReuseSD.v`、`theories/SKReuseEx.v` | 登记忠实；源站如实；执行中没有时钟 |
+<!-- entry guide-paths 9135 -->
+
+### 授权的缓存复用 SK-Q7
+
+先读[报告](sk-q7-e3-a.md)第一节与第四节。证明从 SKReuse 的 AuthorizedReuse 开始，再看 SKReuseSD 的 two_uses 与 reuse_whole，最后对照 SKReuseEx 的 checked_reuse 与 crossed_304。
+<!-- entry theorems-lines 4404 -->
+
+## 授权的缓存复用 SK-Q7
+
+`SKReuse.AuthorizedReuse` 只由 RFC 9111 规则定义复用授权，`SKReuse.kept_from` 说明内容始终来自最初的交换。`SKReuseSD.two_uses` 说明把复用记成线路字节的再次使用，在三个版本中都不可信任。`SKReuseSD.reuse_whole` 是授权与没有失步的组合保证，`SKReuseSD.reuse_current` 在源站如实、强标签与 304 验证下给出内容仍然有效，`SKReuseSD.reuse_whole2` 是 HTTP/2 形式。`SKReuseEx.crossed_304` 与 `SKReuseEx.pushed_refused` 说明两个条件互不蕴含。
