@@ -72,6 +72,9 @@
 #   nothing of HAProxy is used (LifeTime, LifePart, LifeEnd, LifeOld, LifeTwo);
 # - DELTA-O93 (docs/delta-o93.md): the limits beside that layer. They use no
 #   judgement (CapWorld), and nothing of HAProxy is used (CapTime, CapOld, CapTwo);
+# - DELTA-O92 (docs/delta-o92.md): the other executions of the older layers are in
+#   the layer with the limits (OldKept, OldTwo, OldEnd), and nothing of HAProxy is
+#   used for it;
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -98,6 +101,7 @@ own = {"ClientRun.v": ["wstep"], "ConnSide.v": ["Conn_facts", "Conn_deeds"], "On
        "OuterClient.v": ["xdo"], "OuterWorld.v": ["pstep_o", "same_deed"], "OuterFacts.v": ["told"], "OneEnd.v": ["Nginx_at"],
        "TryRule.v": ["why"], "TryBook.v": ["fate", "entry", "rst", "trun"],
        "TcpLine.v": ["conn", "endp"], "TcpWorld.v": ["stop", "timer", "cause", "reason", "note", "Travels", "Why", "notes", "lstep"], "TcpFacts.v": ["aside"],
+       "OldKept.v": ["goes"],
        "LifeWorld.v": ["wid", "phase", "tkind", "Reset", "tstep"], "CapWorld.v": ["deed", "lent_step", "cstep"]}
 bad = []
 for f in sorted(glob.glob("implementations/pair/*.v")):
@@ -251,5 +255,10 @@ REAL=1 uses CapSteps "$hap|TRCommon|TRDesync|TRUnits|TRTwice|TRRelay|TRLink|TRMa
 uses CapMany "$hap" 'LifeWorld\.thist' "From IVPair Require CapTime CapOld CapTwo." \
   IVPair.CapWorld.cap_under IVPair.CapTime.count_dn IVPair.CapTime.old_dn IVPair.CapTime.old_up IVPair.CapTime.thirty IVPair.CapTime.quit_dn IVPair.CapTime.quit_up \
   IVPair.CapOld.old_enters IVPair.CapTwo.last_attempt IVPair.CapTwo.last_request
+uses OldMany "$hap" 'CapWorld\.chist' "From IVPair Require OldKept OldTwo OldEnd." \
+  IVPair.OldKept.old_kept IVPair.OldKept.kept_default IVPair.OldTwo.two_clients_kept IVPair.OldTwo.beside_a_refusal_kept \
+  IVPair.OldTwo.refused_by_origin_kept IVPair.OldTwo.chunks_beside_kept IVPair.OldTwo.outside_beside_kept IVPair.OldTwo.meant_else_kept \
+  IVPair.OldTwo.hundred_beside_kept IVPair.OldTwo.loose_through_kept IVPair.OldTwo.refused_closed_kept \
+  IVPair.OldEnd.end_by_timer IVPair.OldEnd.keep_gap IVPair.OldEnd.not_by_keep
 
 finish_checks

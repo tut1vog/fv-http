@@ -30,7 +30,7 @@ From DMCommon Require Import MsgText Facts Compose.
 From DMNginx Require Import NgxSide NgxFacts NgxOrigin NgxRefuse NgxContent NgxChunk NgxBodies NgxNormal NgxChunkNormal.
 From DMNgxProxy Require NgxProxy NgxProxyChunk NgxProxyWide.
 From DMJoint Require ReqAgree PairRun.
-From IVPair Require Import PoolChunk.
+From IVPair Require Import Near PoolChunk.
 Import ListNotations.
 Local Open Scope string_scope.
 Local Open Scope list_scope.
@@ -124,24 +124,24 @@ Proof.
 Qed.
 (** The reader refuses. *)
 Lemma cut_part w g m0 q lh tr c e z F : refuses_body Processed (stands m0) c e z -> let a := N (Some (Obj (St (PChunk c) q lh tr) true true false [] false true (start_in [] w fresh0) (Some m0) w)) None [] false g [] false (catch Processed) [] [] F in
-  exists b, chunk cd a b /\ Cuts a b z /\ s_got b = g /\ s_octs b = F /\ s_lives b = [] /\ s_resp b = [].
+  exists b, chunk cd a b /\ Cuts a b z /\ s_got b = g /\ s_octs b = F /\ s_lives b = [] /\ s_resp b = [] /\ Near b.
 Proof.
   intros Rf a. eexists. split; [exact (CRefuse cd c e z q lh tr false [] false true (start_in [] w fresh0) m0 w None [] g [] false (catch Processed) [] [] F Rf (work_in _))|].
-  split; [|repeat split]. do 5 eexists. split; [reflexivity|]. do 4 (split; [reflexivity|]). split; [exact Rf|]. repeat split.
+  split; [|do 4 (split; [reflexivity|]); near]. do 5 eexists. split; [reflexivity|]. do 4 (split; [reflexivity|]). split; [exact Rf|]. repeat split.
 Qed.
 
 (** What is said of a body that is refused in the middle: before, and after
     the last call.  Nothing of the line is left unread for it. *)
 Record Refused_at (a b : st) (z : nat) (c : BSC.kcfg) (w : list Z) : Prop := mkRefusedAt {
-  ra_cut : Cuts a b z; ra_at : exists o, s_cur a = Some o /\ c_ph (o_c o) = PChunk c; ra_got : s_got a = w /\ s_got b = w; ra_none : s_lives b = [] /\ s_resp b = []; ra_lost : lost (s_octs b) = 0%Z }.
+  ra_cut : Cuts a b z; ra_at : exists o, s_cur a = Some o /\ c_ph (o_c o) = PChunk c; ra_got : s_got a = w /\ s_got b = w; ra_none : s_lives b = [] /\ s_resp b = []; ra_lost : lost (s_octs b) = 0%Z; ra_near : Near b }.
 Definition klarge : BSC.kcfg := BSC.KC zlarge 0 54 CK.CStart 0 [].
 Lemma large_call : exists k q, BSC.kcall klarge = CK.OEnd CK.NGX_OK k q 2097152. Proof. do 2 eexists. vm_compute. reflexivity. Qed.
 (** 413, for the size that is announced: 2 MiB, and one octet came. *)
 Theorem large_side : exists a b, csides cd s0 a /\ chunk cd a b /\ Refused_at a b 413 klarge zlarge.
 Proof.
   destruct (to_body zlarge 54 cls Processed (head_two _ (or_intror (or_introl eq_refl)))) as (m0 & q & tr & _ & Sm & _ & _ & R). destruct large_call as (k & q1 & E).
-  destruct (cut_part zlarge zlarge m0 q cls tr klarge (EEarly zlarge CutAfter) 413 []) as (b & C & Cu & G & O & L & Rs); [exact (CutLarge _ _ klarge k q1 2097152 eq_refl E ltac:(vm_compute; reflexivity))|].
-  do 2 eexists. split; [exact R|]. split; [exact C|]. split; [exact Cu|eexists; split; reflexivity|split; [reflexivity|exact G]|split; assumption|rewrite O; reflexivity].
+  destruct (cut_part zlarge zlarge m0 q cls tr klarge (EEarly zlarge CutAfter) 413 []) as (b & C & Cu & G & O & L & Rs & Nr); [exact (CutLarge _ _ klarge k q1 2097152 eq_refl E ltac:(vm_compute; reflexivity))|].
+  do 2 eexists. split; [exact R|]. split; [exact C|]. split; [exact Cu|eexists; split; reflexivity|split; [reflexivity|exact G]|split; assumption|rewrite O; reflexivity|exact Nr].
 Qed.
 (** The extension is passed over octet by octet. *)
 Lemma ext_run n : forall k sz l, CK.run false k (repeat 97%Z n ++ l) CK.CExt sz = CK.run false (k + Z.of_nat n) l CK.CExt sz.
@@ -169,8 +169,8 @@ Proof.
   assert (Rf : refuses_body Processed (stands m0) (kframes n) (EEarly (chead ++ zext n) CutAfter) 400).
   { refine (CutFrames _ _ (kframes n) (58 + Z.of_nat n) eq_refl (or_introl _) _); [unfold stands_k, kframes; cbn [BSC.k_d BSC.k_p]; lia|]. rewrite Sm. unfold held_in, kframes. cbn [BSC.k_out length].
     assert (max_body + 1 <= (58 + Z.of_nat n - 54) / 8)%Z by (apply Z.div_le_lower_bound; lia). change (Z.of_nat (List.length (@nil Z))) with 0%Z. lia. }
-  destruct (cut_part chead (chead ++ zext n) m0 q cls tr (kframes n) _ 400 F2 Rf) as (b & C & Cu & G & O & L & Rs).
-  do 2 eexists. split; [exact (CsC _ _ _ _ (CsC _ _ _ _ R C1) C2)|]. split; [exact C|]. split; [exact Cu|eexists; split; reflexivity|split; [reflexivity|exact G]|split; assumption|rewrite O; exact L2].
+  destruct (cut_part chead (chead ++ zext n) m0 q cls tr (kframes n) _ 400 F2 Rf) as (b & C & Cu & G & O & L & Rs & Nr).
+  do 2 eexists. split; [exact (CsC _ _ _ _ (CsC _ _ _ _ R C1) C2)|]. split; [exact C|]. split; [exact Cu|eexists; split; reflexivity|split; [reflexivity|exact G]|split; assumption|rewrite O; exact L2|exact Nr].
 Qed.
 
 (** ** A field behind the last chunk *)
@@ -179,7 +179,7 @@ Definition ztend : Z := Eval vm_compute in Z.of_nat (List.length ztrail).
 Lemma trail_done : BSC.kcall (kt 59 0 chi) = CK.ODone (ztend - 1) 0. Proof. vm_compute. reflexivity. Qed.
 (** Read to its last octet, which is behind the field; the content is "hi",
     and no field of the trailer is in the request that nginx has. *)
-Theorem trailer_side : exists b l, csides cd s0 b /\ s_lives b = [l] /\ c_ph (l_end l) = PEnd (EAcc ztrail ztend chi) /\ l_beg l = start_in [] ztrail fresh0 /\ l_tb l = ztrail /\ chunked (l_at l) = true /\ c_ls (l_end l) = cls /\ s_got b = ztrail /\ lost (s_octs b) = 0%Z.
+Theorem trailer_side : exists b l, csides cd s0 b /\ s_lives b = [l] /\ c_ph (l_end l) = PEnd (EAcc ztrail ztend chi) /\ l_beg l = start_in [] ztrail fresh0 /\ l_tb l = ztrail /\ chunked (l_at l) = true /\ c_ls (l_end l) = cls /\ s_got b = ztrail /\ lost (s_octs b) = 0%Z /\ Near b.
 Proof.
   destruct (to_body ztrail 54 cls Processed (head_two _ (or_intror (or_intror eq_refl)))) as (m0 & q & tr & _ & Sm & Ch & _ & R).
   assert (S1 : BSC.KStep (kt 54 0 []) (kt 57 2 [])) by (refine (BSC.KData (kt 54 0 []) 57 CK.CData 2 _); vm_compute; reflexivity).
@@ -194,7 +194,7 @@ Proof.
   assert (L3 : lost F3 = 0%Z) by (unfold F3; rewrite !PR.lost_app, L2; apply lost_reads).
   eexists. eexists. split; [eapply CsS; [exact (CsC _ _ _ _ (CsC _ _ _ _ (CsC _ _ _ _ R C1) C2) C3)|]|].
   - refine (NBodyEnd cd (St (PEnd (EAcc ztrail (0 + (ztend - 1) + 1) chi)) q cls tr) false [] false true (start_in [] ztrail fresh0) m0 ztrail None [] ztrail [] false (catch Processed) [] [] F3 _ (work_in _)). do 3 eexists. reflexivity.
-  - split; [reflexivity|]. split; [reflexivity|]. do 2 (split; [reflexivity|]). split; [exact Ch|]. split; [reflexivity|]. split; [reflexivity|exact L3].
+  - split; [reflexivity|]. split; [reflexivity|]. do 2 (split; [reflexivity|]). split; [exact Ch|]. split; [reflexivity|]. split; [reflexivity|]. split; [exact L3|near].
 Qed.
 
 (** ** No version *)
@@ -215,12 +215,12 @@ End ANY.
 (** The head came and nothing of the body; nginx writes the interim response
     and goes on to wait for the body. *)
 Theorem hundred_side K L : let cd := codex K L asks in exists a b, csides cd s0 a /\ side cd a b /\ s_got b = zexpect /\ lost (s_octs b) = 0%Z /\
-  s_wire a = [] /\ s_wire b = s100 /\ s_resp b = [OutEv 0 false s100 Whole] /\ s_lives b = [] /\ s_shut b = false /\ exists o c, s_cur b = Some o /\ o_hand o = true /\ o_left o = true /\ c_ph (o_c o) = PChunk c.
+  s_wire a = [] /\ s_wire b = s100 /\ s_resp b = [OutEv 0 false s100 Whole] /\ s_lives b = [] /\ (s_shut b = false /\ Near b) /\ exists o c, s_cur b = Some o /\ o_hand o = true /\ o_left o = true /\ c_ph (o_c o) = PChunk c.
 Proof.
   intros cd. destruct (to_body K L zexpect _ lexpect Processed head_expect) as (m0 & q & tr & _ & _ & _ & R & _).
   do 2 eexists. split; [exact (csides_x K L asks _ _ R)|]. split; [apply (NHundred cd); [reflexivity|reflexivity|]|].
   - unfold cd, codex, asks. cbn. auto.
-  - do 7 (split; [reflexivity|]). do 2 eexists. repeat split.
+  - do 6 (split; [reflexivity|]). split; [split; [reflexivity|near]|]. do 2 eexists. repeat split.
 Qed.
 Lemma codex_contracts K L : (forall x, K x -> SE.kept_ok x) -> (forall x, K x -> SE.kept_in x) -> (forall x, L x -> SE.copied_ok x) -> DMJoint.ReqAgree.Contracts (codex K L asks).
 Proof.

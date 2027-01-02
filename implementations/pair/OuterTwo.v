@@ -42,7 +42,7 @@ From DMNgxProxy Require NgxProxy NgxProxyWide NgxProxyChunk.
 From IVLife Require NgxJoint.
 From DMJoint Require Import PairRun PairTwo.
 From DMJoint Require ReqAgree ReqMade ChunkRun ChunkPass LooseRun WidePass.
-From IVPair Require Import PoolView PoolLoans PoolWorld WholeWit PoolRefuse RefuseWorld PoolChunk ChunkWorld ChunkFacts OuterClient OuterWorld OuterFacts OuterSides.
+From IVPair Require Import Near PoolView PoolLoans PoolWorld WholeWit PoolRefuse RefuseWorld PoolChunk ChunkWorld ChunkFacts OuterClient OuterWorld OuterFacts OuterSides.
 From IVPair Require ClientRun ChunkTwo.
 Import ListNotations.
 Local Open Scope list_scope.
@@ -127,12 +127,15 @@ Proof. rewrite <- frames_octets. f_equal. unfold xframes, sent. cbn [flat_map se
 Definition At_main (l : life) : Prop := l_beg l = start_in [] cfull fresh0 /\ l_tb l = cfull /\ stands (l_end l) = 66%Z /\ whole (l_end l).
 Lemma main_place cd l : cd_mem cd = [] -> At_main l -> RQ.first_of cd l = 0 /\ RQ.end_of cd l = 66.
 Proof. intros E (B & T & S & _). unfold RQ.first_of, RQ.end_of, NgxFacts.shift. rewrite E, B, T, S. vm_compute. auto. Qed.
-Lemma main_side K L : exists b l, csides (coded K L) s0 b /\ s_lives b = [l] /\ At_main l /\ covers_down b cmain.
+Lemma main_side K L : exists b l, csides (coded K L) s0 b /\ s_lives b = [l] /\ At_main l /\ covers_down b cmain /\ Near b.
 Proof.
   destruct (to_end_any K L Processed) as (m0 & q & lh & tr & _ & R). cbv zeta in R. do 2 eexists. split; [exact R|]. split; [reflexivity|]. split.
   - split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|]. do 3 eexists. reflexivity.
-  - apply cover_flat; vm_compute; reflexivity.
+  - split; [apply cover_flat; vm_compute; reflexivity|near].
 Qed.
+(** For the latest model ([OldTwo]): no client has seen an end, and nginx has
+    found none gone. *)
+Definition All_near (w : oworld) : Prop := (forall k, seen (o_ev w k) = EOpen /\ Near (side_o w k)) /\ Near (o_or w 0) /\ len (m_cs (o_px w)) <= 1 /\ (forall u, In u (m_cs (o_px w)) -> X.u_open u = true /\ len (X.u_att u) <= 2).
 
 Section WIT.
 Variables (ro : rrole) (lv : level).
@@ -154,7 +157,7 @@ Lemma stays_refl k w : Stays k w w. Proof. split; reflexivity. Qed.
 
 (** *** A request line without a version *)
 Lemma add_nine h M k : hist h M -> Fresh (h M) k -> exists h' M' n, Later_ h M h' M' /\ o_ev (h' M') k = xnine /\ m_cl (o_px (h' M')) k = Cl n None [] /\ Apart k (h M) (h' M') /\
-  s_got n = znine /\ exists l v, s_lives n = [l] /\ c_ph (l_end l) = PEnd (E09 v).
+  s_got n = znine /\ Near n /\ exists l v, s_lives n = [l] /\ c_ph (l_end l) = PEnd (E09 v).
 Proof.
   intros H F. destruct (nine_side Kp Lp) as (s & v & Ph & _ & R & N). cbv zeta in R, N.
   match type of N with YW.nines _ ?a ?b => set (na := a) in *; set (nb := b) in * end.
@@ -165,13 +168,13 @@ Proof.
   - unfold as_one. rewrite Cl_. apply Y.YOld; [exact (YW.WNine _ _ _ _ _ _ N)|apply quiet_error; reflexivity].
   - rewrite Ev. exact Cb.
   - destruct (hist_on_o _ _ _ _ _ _ _ (proj1 La) (star_one _ _ _ S2)) as (h' & M' & H' & L & Ag & E'). exists h', M', nb. rewrite E', E2. split; [exact (later_trans _ _ _ _ _ _ _ _ _ _ La (conj H' (conj L Ag)))|].
-    split; [exact Ev|]. split; [exact C2_|]. split; [exact (apart_trans _ _ _ _ A A2)|]. split; [reflexivity|]. do 2 eexists. split; [reflexivity|exact Ph].
+    split; [exact Ev|]. split; [exact C2_|]. split; [exact (apart_trans _ _ _ _ A A2)|]. split; [reflexivity|]. split; [near|]. do 2 eexists. split; [reflexivity|exact Ph].
 Qed.
 
 (** *** All of them *)
 (** Request 0 of client [k] is the octets up to [z] of what it sent. *)
 Local Abbreviation Took0 := (fun w k z => Took cdp w k 0 0 z).
-Theorem outside_beside n : (8 * NB.max_body + 4 <= Z.of_nat n)%Z -> exists h M, hist h M /\ let w := h M in
+Theorem outside_beside_near n : (8 * NB.max_body + 4 <= Z.of_nat n)%Z -> exists h M, hist h M /\ let w := h M in
   (* the clients of before: client 1 has the answer of the origin, client 2 waits in its body *)
   (o_ev w 1 = outer C2.uB /\ made_by (shown w) 1 0 (Passed 0 1 1) /\ len (s_lives (o_or w 0)) = 2 /\ 
    o_ev w 2 = outer C2.uh /\ exists at0, In_body (shown w) 2 at0 (kh cpart)) /\
@@ -186,16 +189,16 @@ Theorem outside_beside n : (8 * NB.max_body + 4 <= Z.of_nat n)%Z -> exists h M, 
   (o_ev w 7 = xnine /\ exists l v, s_lives (side_o w 7) = [l] /\ c_ph (l_end l) = PEnd (E09 v)) /\
   (* the same octets, and three meanings *)
   (sent (o_ev w 8) = cmain /\ sent (o_ev w 9) = cmain /\ sent (o_ev w 10) = cmain /\ Took0 w 8 66 /\ Took0 w 9 66 /\ Took0 w 10 66 /\
-   what_meant (o_ev w 8) 0 66 = Fact 0 /\ what_meant (o_ev w 9) 0 66 = Nothing /\ what_meant (o_ev w 10) 0 66 = Unknown).
+   what_meant (o_ev w 8) 0 66 = Fact 0 /\ what_meant (o_ev w 9) 0 66 = Nothing /\ what_meant (o_ev w 10) 0 66 = Unknown) /\ All_near w.
 Proof.
-  intros Ln. destruct (C2.chunks_beside ro lv) as (h0 & _ & _ & _ & M0 & L0 & H0 & _ & _ & _ & _ & _ & _ & (E1 & _ & _ & _ & N2 & _ & Mb & Ha) & _ & _ & _ & Fr0).
+  intros Ln. destruct (C2.chunks_beside_near ro lv) as (h0 & _ & _ & _ & M0 & L0 & H0 & _ & _ & _ & _ & _ & _ & (E1 & E2_ & _ & _ & N2 & _ & Mb & Ha) & _ & _ & _ & Fr0 & Nr0 & No0 & Ev0). assert (Mc0 : m_cs (w_px (h0 M0)) = [IVPair.PoolTwo.both IVPair.PoolTwo.a2']) by exact E2_.
   destruct (strict_outer _ _ _ _ _ _ H0) as (H & _). set (g0 := fun n => lift (h0 n)) in *.
   assert (F0 : forall k, 3 <= k -> Fresh (g0 M0) k) by (intros k Lk; destruct (Fr0 k Lk) as (A & B); split; [unfold g0, lift; cbn [o_ev]; rewrite A; reflexivity|exact B]).
   (* 3, 4, 5 *)
   assert (Bad : exists a b c, csides cdp s0 a /\ NB.chunk cdp a b /\ Refused_at a b 400 c cbad).
   { destruct (to_bad Kp Lp) as (s1 & s2 & Z & C & q & lh & tr & m0 & Es & _). destruct (cut_step _ _ s2 _ (EBody cbad) C (f_equal s_cur Es) eq_refl eq_refl) as [(W & p & x & X0)|(z & Cu)]; [discriminate X0|].
     pose proof Cu as (o & o' & at0 & c & e & Eo & _ & _ & _ & Pc & Rf & Eo' & _ & _ & _ & Pe & _). rewrite Es in Eo'. injection Eo' as <-. cbn in Pe. injection Pe as <-. assert (z = 400) as -> by (inversion Rf; reflexivity).
-    exists s1, s2, c. split; [exact Z|]. split; [exact C|]. split; [exact Cu|exists o; auto| |rewrite Es; auto|rewrite Es; reflexivity]. split; [|rewrite Es; reflexivity].
+    exists s1, s2, c. split; [exact Z|]. split; [exact C|]. split; [exact Cu|exists o; auto| |rewrite Es; auto|rewrite Es; reflexivity|rewrite Es; near]. split; [|rewrite Es; reflexivity].
     assert (G : forall a b, NB.chunk cdp a b -> Cuts a b 400 -> s_got a = s_got b); [|rewrite (G _ _ C Cu), Es; reflexivity].
     intros a b Sc (o1 & o2 & a1 & c1 & e1 & Q1 & _ & _ & _ & Q2 & Rf1 & Q3 & _ & _ & _ & Q4 & _). destruct Sc as [| | |c2 e2 z2 q2 lh2 tr2 sn rs mo kp bg at2 tb nx out g w t k ls E F Rf2 Aw|]; try reflexivity.
     - cbn [s_cur] in Q1, Q3. injection Q1 as <-. injection Q3 as <-. cbn [o_c] in *. destruct H4 as [(c3 & X1)|(w3 & p3 & x3 & X1)]; rewrite X1 in Q4; [discriminate Q4|]. injection Q4 as <-. inversion Rf1. }
@@ -207,12 +210,12 @@ Proof.
   destruct (add_cut rfc cdp cdr hostb lets_ _ _ (xframes n) 5 a5 b5 400 _ _ (proj1 La4) (apart_fresh _ _ _ 5 A4 ltac:(discriminate) (apart_fresh _ _ _ 5 A3 ltac:(discriminate) (F0 5 ltac:(lia)))) ltac:(repeat constructor) Z5 C5 R5 (frames_sent n)) as (g5 & M5 & La5 & Ev5 & Cl5 & A5 & Rf5).
   assert (F5 : forall k, 6 <= k -> Fresh (g5 M5) k) by (intros k Lk; apply (apart_fresh _ _ _ k A5); [lia|]; apply (apart_fresh _ _ _ k A4); [lia|]; apply (apart_fresh _ _ _ k A3); [lia|]; apply F0; lia).
   (* 6, 7 *)
-  destruct (trailer_side Kp Lp) as (b6 & l6 & Z6 & Li6 & Ph6 & Bg6 & Tb6 & _ & _ & Gt6 & Lo6).
+  destruct (trailer_side Kp Lp) as (b6 & l6 & Z6 & Li6 & Ph6 & Bg6 & Tb6 & _ & _ & Gt6 & Lo6 & Nr6).
   destruct (add_side rfc cdp cdr hostb lets_ _ _ xtrail 6 b6 (proj1 La5) (F5 6 ltac:(lia)) ltac:(repeat constructor) Z6) as (g6 & M6 & La6 & Ev6 & Cl6 & A6); [apply cover_flat; [rewrite Gt6; vm_compute; reflexivity|exact Lo6]|].
-  destruct (add_nine _ _ 7 (proj1 La6) (apart_fresh _ _ _ 7 A6 ltac:(discriminate) (F5 7 ltac:(lia)))) as (g7 & M7 & b7 & La7 & Ev7 & Cl7 & A7 & _ & l7 & v7 & Li7 & Ph7).
+  destruct (add_nine _ _ 7 (proj1 La6) (apart_fresh _ _ _ 7 A6 ltac:(discriminate) (F5 7 ltac:(lia)))) as (g7 & M7 & b7 & La7 & Ev7 & Cl7 & A7 & _ & Nr7 & l7 & v7 & Li7 & Ph7).
   assert (F7 : forall k, 8 <= k -> Fresh (g7 M7) k) by (intros k Lk; apply (apart_fresh _ _ _ k A7); [lia|]; apply (apart_fresh _ _ _ k A6); [lia|]; apply F5; lia).
   (* 8, 9, 10 *)
-  destruct (main_side Kp Lp) as (b & l & Zb & Lb & Ma & Cb).
+  destruct (main_side Kp Lp) as (b & l & Zb & Lb & Ma & Cb & Nrb).
   destruct (add_side rfc cdp cdr hostb lets_ _ _ xsame 8 b (proj1 La7) (F7 8 ltac:(lia)) ltac:(repeat constructor) Zb Cb) as (g8 & M8 & La8 & Ev8 & Cl8 & A8).
   destruct (add_side rfc cdp cdr hostb lets_ _ _ xmore 9 b (proj1 La8) (apart_fresh _ _ _ 9 A8 ltac:(discriminate) (F7 9 ltac:(lia))) ltac:(repeat constructor) Zb Cb) as (g9 & M9 & La9 & Ev9 & Cl9 & A9).
   destruct (add_side rfc cdp cdr hostb lets_ _ _ xmute 10 b (proj1 La9) (apart_fresh _ _ _ 10 A9 ltac:(discriminate) (apart_fresh _ _ _ 10 A8 ltac:(discriminate) (F7 10 ltac:(lia)))) ltac:(repeat constructor) Zb Cb) as (h & M & La10 & Ev10 & Cl10 & A10).
@@ -231,7 +234,20 @@ Proof.
   pose proof (refuses_keep _ _ _ _ _ _ _ _ _ _ _ _ L3 Rf3) as Q3. pose proof (refuses_keep _ _ _ _ _ _ _ _ _ _ _ _ L4 Rf4) as Q4. pose proof (refuses_keep _ _ _ _ _ _ _ _ _ _ _ _ L5 Rf5) as Q5.
   assert (Tk : forall k, m_cl (o_px (h M)) k = Cl b None [] -> Took cdp (h M) k 0 0 66).
   { intros k E. exists l. unfold side_o. rewrite E. cbn [q_n]. rewrite Lb. split; [reflexivity|]. split; [exact (proj2 (proj2 (proj2 Ma)))|]. exact (main_place cdp l eq_refl Ma). }
-  exists h, M. split; [exact Hh|]. cbv zeta. split; [|split; [|split; [|split; [|split; [|split; [|split]]]]]].
+  assert (An : All_near (h M)).
+  { split; [|destruct (T0 0 ltac:(lia)) as [_ _ X3 X4]; split; [rewrite X4; exact No0|rewrite X3; change (len (m_cs (w_px (h0 M0))) <= 1 /\ forall u, In u (m_cs (w_px (h0 M0))) -> X.u_open u = true /\ len (X.u_att u) <= 2); rewrite Mc0; split; [cbn; lia|intros u [<-|[]]; split; [reflexivity|cbn; lia]]]].
+    intros k. unfold side_o. destruct (Nat.le_gt_cases 3 k) as [L3_|L3_].
+    2: { destruct (T0 k L3_) as [X1 X2 _ _]. rewrite X1, X2. split; [|exact (Nr0 k)]. change (seen (outer (w_ev (h0 M0) k)) = EOpen). destruct (Ev0 k) as [<-|[<-|[<-|[<-|[]]]]]; vm_compute; reflexivity. }
+    destruct (Nat.eq_dec k 3) as [->|]; [rewrite (st_ev _ _ _ (T3 3 ltac:(lia))), (st_cl _ _ _ (T3 3 ltac:(lia))), Ev3, Cl3; split; [reflexivity|exact (ra_near _ _ _ _ _ R3)]|].
+    destruct (Nat.eq_dec k 4) as [->|]; [rewrite (st_ev _ _ _ (T4 4 ltac:(lia))), (st_cl _ _ _ (T4 4 ltac:(lia))), Ev4, Cl4; split; [reflexivity|exact (ra_near _ _ _ _ _ R4)]|].
+    destruct (Nat.eq_dec k 5) as [->|]; [rewrite (st_ev _ _ _ (T5 5 ltac:(lia))), (st_cl _ _ _ (T5 5 ltac:(lia))), Ev5, Cl5; split; [reflexivity|exact (ra_near _ _ _ _ _ R5)]|].
+    destruct (Nat.eq_dec k 6) as [->|]; [rewrite (st_ev _ _ _ (T6 6 ltac:(lia))), (st_cl _ _ _ (T6 6 ltac:(lia))), Ev6, Cl6; split; [reflexivity|exact Nr6]|].
+    destruct (Nat.eq_dec k 7) as [->|]; [rewrite (st_ev _ _ _ (T7 7 ltac:(lia))), (st_cl _ _ _ (T7 7 ltac:(lia))), Ev7, Cl7; split; [reflexivity|exact Nr7]|].
+    destruct (Nat.eq_dec k 8) as [->|]; [rewrite (st_ev _ _ _ (T8 8 ltac:(lia))), (st_cl _ _ _ (T8 8 ltac:(lia))), Ev8, Cl8; split; [reflexivity|exact Nrb]|].
+    destruct (Nat.eq_dec k 9) as [->|]; [rewrite (st_ev _ _ _ (T9 9 ltac:(lia))), (st_cl _ _ _ (T9 9 ltac:(lia))), Ev9, Cl9; split; [reflexivity|exact Nrb]|].
+    destruct (Nat.eq_dec k 10) as [->|]; [rewrite Ev10, Cl10; split; [reflexivity|exact Nrb]|].
+    destruct (apart_fresh _ _ _ k A10 ltac:(lia) (apart_fresh _ _ _ k A9 ltac:(lia) (apart_fresh _ _ _ k A8 ltac:(lia) (F7 k ltac:(lia))))) as (Y1 & Y2). rewrite Y1, Y2. split; [reflexivity|exact near0]. }
+  exists h, M. split; [exact Hh|]. cbv zeta. split; [|split; [|split; [|split; [|split; [|split; [|split; [|split; [|exact An]]]]]]]].
   - destruct (T0 1 ltac:(lia)) as [X1 X2 X3 X4], (T0 2 ltac:(lia)) as [Y1 Y2 _ _]. split; [rewrite X1; unfold g0, lift; cbn [o_ev]; rewrite E1; reflexivity|]. split.
     + cbn [made_by] in *. cbn [shown w_px] in *. rewrite X2, X3. exact Mb.
     + split; [rewrite X4; exact N2|]. destruct Ha as [Eh (at0 & Ib) _ _]. split; [rewrite Y1; unfold g0, lift; cbn [o_ev]; rewrite Eh; reflexivity|]. exists at0. unfold In_body in *. cbn [shown w_px] in *. rewrite Y2. exact Ib.
@@ -243,6 +259,25 @@ Proof.
     unfold RQ.first_of, RQ.end_of, NgxFacts.shift, stands. rewrite Bg6, Tb6, Ph6. vm_compute. auto.
   - destruct (T7 7 ltac:(lia)) as [X1 X2 _ _]. rewrite X1. split; [exact Ev7|]. exists l7, v7. unfold side_o. rewrite X2, Cl7. auto.
   - destruct (T8 8 ltac:(lia)) as [X1 X2 _ _], (T9 9 ltac:(lia)) as [Y1 Y2 _ _]. rewrite X1, Y1, Ev8, Ev9, Ev10. do 3 (split; [reflexivity|]). split; [apply Tk; rewrite X2; exact Cl8|]. split; [apply Tk; rewrite Y2; exact Cl9|]. split; [exact (Tk 10 Cl10)|]. vm_compute. auto.
+Qed.
+Theorem outside_beside n : (8 * NB.max_body + 4 <= Z.of_nat n)%Z -> exists h M, hist h M /\ let w := h M in
+  (* the clients of before: client 1 has the answer of the origin, client 2 waits in its body *)
+  (o_ev w 1 = outer C2.uB /\ made_by (shown w) 1 0 (Passed 0 1 1) /\ len (s_lives (o_or w 0)) = 2 /\ 
+   o_ev w 2 = outer C2.uh /\ exists at0, In_body (shown w) 2 at0 (kh cpart)) /\
+  (* a body that is none; too large; too much framing *)
+  (o_ev w 3 = xbad /\ (exists c, Refuses cdp h M 3 400 c cbad)) /\
+  (o_ev w 4 = xlarge /\ Refuses cdp h M 4 413 klarge zlarge) /\
+  (o_ev w 5 = xframes n /\ Refuses cdp h M 5 400 (kframes n) (chead ++ zext n)) /\
+  (forall k, 3 <= k <= 5 -> s_lives (side_o w k) = [] /\ Unlent (o_px w) k 0) /\
+  (* a field behind the body *)
+  (o_ev w 6 = xtrail /\ Took0 w 6 (len btrail) /\ what_meant (o_ev w 6) 0 (len btrail) = Fact 0) /\
+  (* no version *)
+  (o_ev w 7 = xnine /\ exists l v, s_lives (side_o w 7) = [l] /\ c_ph (l_end l) = PEnd (E09 v)) /\
+  (* the same octets, and three meanings *)
+  (sent (o_ev w 8) = cmain /\ sent (o_ev w 9) = cmain /\ sent (o_ev w 10) = cmain /\ Took0 w 8 66 /\ Took0 w 9 66 /\ Took0 w 10 66 /\
+   what_meant (o_ev w 8) 0 66 = Fact 0 /\ what_meant (o_ev w 9) 0 66 = Nothing /\ what_meant (o_ev w 10) 0 66 = Unknown).
+Proof.
+  intros Ln. destruct (outside_beside_near n Ln) as (h & M & H & A1 & A2 & A3 & A4 & A5 & A6 & A7 & A8 & _). exists h, M. cbv zeta. auto 12.
 Qed.
 End WIT.
 
@@ -257,19 +292,19 @@ Lemma first_star w : star Step ow0 w -> exists h M, hist h M /\ h M = w.
 Proof. intros S. destruct (hist_on_o _ _ _ _ _ _ _ first_hist S) as (h & M & H & _ & _ & E). eauto. Qed.
 Lemma first_base : Basic_o cd1 cd2 hostv (shown ow0). Proof. exact (outer_base _ _ _ _ _ _ 0 first_hist (le_n _)). Qed.
 (** The client does one thing more. *)
-Lemma cl_go w k e : Can (s_wire (side_o w k)) (s_shut (side_o w k) = true) (o_ev w k) e -> rd k (o_ev w k) e -> exists w', Step w w' /\ o_ev w' k = o_ev w k ++ [e] /\ o_px w' = o_px w /\ o_or w' = o_or w.
+Lemma cl_go w k e : Can (s_wire (side_o w k)) (s_shut (side_o w k) = true) (o_ev w k) e -> rd k (o_ev w k) e -> exists w', Step w w' /\ o_ev w' k = o_ev w k ++ [e] /\ o_px w' = o_px w /\ o_or w' = o_or w /\ forall j, j <> k -> o_ev w' j = o_ev w j.
 Proof.
-  intros C R. exists (OWorld (put k (o_ev w k ++ [e]) (o_ev w)) (o_px w) (o_or w)). split; [|split; [apply put_at|auto]]. exact (OwClient rd cd1 cd2 hostv w k e _ C R (put_at _ _ _) (fun j N => put_off _ _ _ _ N)).
+  intros C R. exists (OWorld (put k (o_ev w k ++ [e]) (o_ev w)) (o_px w) (o_or w)). split; [|split; [apply put_at|split; [reflexivity|split; [reflexivity|intros j N; exact (put_off _ _ _ _ N)]]]]. exact (OwClient rd cd1 cd2 hostv w k e _ C R (put_at _ _ _) (fun j N => put_off _ _ _ _ N)).
 Qed.
 (** One step of the proxy for the one client that is there. *)
-Record Solo (w : oworld) (ev : list xdo) (p : X.pst) (o : st) : Prop := mkSolo { so_e : o_ev w 0 = ev; so_p : as_one (o_px w) 0 = p; so_o : o_or w 0 = o; so_r : forall k, k <> 0 -> q_tx (m_cl (o_px w) k) = None /\ s_lives (side_o w k) = [] }.
+Record Solo (w : oworld) (ev : list xdo) (p : X.pst) (o : st) : Prop := mkSolo { so_e : o_ev w 0 = ev; so_p : as_one (o_px w) 0 = p; so_o : o_or w 0 = o; so_r : forall k, k <> 0 -> o_ev w k = [] /\ m_cl (o_px w) k = Cl s0 None [] }.
 Lemma px_go w ev p o p' : Solo w ev p o -> Y.pbody cd1 (zs hostv) p p' -> covers_down (X.p_n p') (sent ev) -> match X.p_cs p' with [] => True | [u] => exists z, octz (s_wire o) = X.u_got u ++ z | _ => False end -> exists w', Step w w' /\ Solo w' ev p' o.
 Proof.
   intros [A B C R] S Cv U. exists (OWorld (o_ev w) (after (o_px w) 0 p') (o_or w)). split.
   - apply (OwPool rd cd1 cd2 hostv w 0 p'); [rewrite B; exact S| |rewrite A; exact Cv|].
-    + intros k c N T. rewrite (proj1 (R k N)) in T. discriminate T.
+    + intros k c N T. rewrite (proj2 (R k N)) in T. discriminate T.
     + intros c u E. destruct (X.p_cs p') as [|u0 [|u1 l]]; [destruct c; discriminate E| |destruct U]. destruct c as [|c]; [|destruct c; discriminate E]. injection E as <-. rewrite C. exact U.
-  - split; cbn [o_ev o_px o_or]; [exact A|unfold as_one; rewrite after_at; destruct p'; reflexivity|exact C|]. intros k N. unfold side_o. cbn [o_px]. rewrite after_off by exact N. exact (R k N).
+  - split; cbn [o_ev o_px o_or]; [exact A|unfold as_one; rewrite after_at; destruct p'; reflexivity|exact C|]. intros k N. rewrite after_off by exact N. exact (R k N).
 Qed.
 Lemma or_go w ev p o u b : Solo w ev p o -> X.p_cs p = [u] -> csides cd2 o b -> covers_down b (X.u_wire u) -> exists w', star Step w w' /\ Solo w' ev p b.
 Proof.
@@ -300,6 +335,33 @@ Local Abbreviation Lo_ := (fun _ : SE.copied => False).
 Definition cdh : code := codex No_ Lo_ asks.
 Definition xhead : list xdo := [ExMeans 0 (bexpect ++ brest) (Some emsg); ExSends bexpect].
 Definition xafter : list xdo := ((xhead ++ [ExGets s100]) ++ [ExUses (Some 0) (Some r100) 0 25 false MSend]) ++ [ExSends brest].
+Theorem hundred_beside_near (ro : rrole) (lv : level) : exists h M, phist_o (fun _ => by_rfc (cw ro lv)) cdh cdr hostb h M /\ let w := h M in
+  o_ev w 0 = xafter /\ rsp_status r100 = 100 /\ sent (o_ev w 0) = bexpect ++ brest /\ ReqOctets strict (sent (o_ev w 0)) emsg false /\
+  (* nginx wrote it, and is in the body still: it has read the head and no more *)
+  s_wire (side_o w 0) = s100 /\ s_resp (side_o w 0) = [OutEv 0 false s100 Whole] /\ s_got (side_o w 0) = octz bexpect /\ s_lives (side_o w 0) = [] /\
+  (exists o c, s_cur (side_o w 0) = Some o /\ o_left o = true /\ c_ph (o_c o) = PChunk c) /\
+  (* the client used it for its message 0, which waits still for its last answer *)
+  (forall p, p < 25 -> used_for (o_ev w 0) p = Fact 0) /\ waits (o_ev w 0) = [Some emsg] /\ All_near w.
+Proof.
+  set (rd := fun _ : nat => by_rfc (cw ro lv)). assert (Le : Lets rd) by exact (lets_rfc (fun _ => cw ro lv)).
+  destruct (hundred_side No_ Lo_) as (a & b & Za & Sb & Gb & Lb & _ & Wb & Rb & Li & (_ & Nr) & (o & c & Eo & _ & Lf & Ph)). fold cdh in Za, Sb.
+  destruct (beside rd cdh cdr hostb xhead ow0 0 b Le (first_base rd _ _ _) (conj eq_refl eq_refl) ltac:(repeat constructor) (CsS _ _ _ _ Za Sb)) as (w1 & S1 & E1 & C1 & A1); [apply cover_flat; [rewrite Gb; vm_compute; reflexivity|exact Lb]|].
+  assert (D1 : side_o w1 0 = b) by (unfold side_o; rewrite C1; reflexivity).
+  destruct (cl_go rd cdh cdr hostb w1 0 (ExGets s100)) as (w2 & S2 & E2 & P2 & O2 & V2); [rewrite E1, D1, Wb; split; [reflexivity|split; [reflexivity|exists []; reflexivity]]|exact Logic.I|]. rewrite E1 in E2.
+  destruct (cl_go rd cdh cdr hostb w2 0 (ExUses (Some 0) (Some r100) 0 25 false MSend)) as (w3 & S3 & E3 & P3 & O3 & V3).
+  { rewrite E2. vm_compute. lia. }
+  { rewrite E2. unfold rd. split; [left; reflexivity|]. split; [reflexivity|]. split; [reflexivity|]. exists emsg, [], CKeep. split; [reflexivity|]. split; [exact (reads100 _)|]. split; vm_compute; reflexivity. }
+  rewrite E2 in E3.
+  destruct (cl_go rd cdh cdr hostb w3 0 (ExSends brest)) as (w4 & S4 & E4 & P4 & O4 & V4); [rewrite E3; reflexivity|exact Logic.I|]. rewrite E3 in E4. change (o_ev w4 0 = xafter) in E4.
+  destruct (first_star rd cdh cdr hostb w4) as (h & M & H & E); [exact (star_app _ _ _ _ (star_app _ _ _ _ (star_app _ _ _ _ S1 (star_one _ _ _ S2)) (star_one _ _ _ S3)) (star_one _ _ _ S4))|].
+  exists h, M. split; [exact H|]. cbv zeta. rewrite E.
+  assert (An : All_near w4).
+  { assert (Px : o_px w4 = o_px w1) by congruence. split; [|split; [rewrite O4, O3, O2, (ap_or _ _ _ A1 0); exact near0|rewrite Px, (ap_cs _ _ _ A1); split; [cbn; lia|intros u []]]]. intros k. unfold side_o. rewrite Px. destruct (Nat.eq_dec k 0) as [->|N]; [rewrite E4; split; [reflexivity|]; change (Near (side_o w1 0)); rewrite D1; exact Nr|].
+    rewrite (ap_cl _ _ _ A1 k N). split; [|exact near0]. rewrite (V4 k N), (V3 k N), (V2 k N), (ap_ev _ _ _ A1 k N). reflexivity. }
+  assert (D4 : side_o w4 0 = b) by (rewrite <- D1; unfold side_o; rewrite P4, P3, P2; reflexivity). rewrite E4, D4.
+  split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|]. split; [exact (proj1 emsg_ok)|]. split; [exact Wb|]. split; [exact Rb|]. split; [rewrite Gb; vm_compute; reflexivity|]. split; [exact Li|]. split; [exists o, c; auto|]. split; [|split; [reflexivity|exact An]].
+  intros p L. do 25 (destruct p as [|p]; [reflexivity|]). lia.
+Qed.
 Theorem hundred_beside (ro : rrole) (lv : level) : exists h M, phist_o (fun _ => by_rfc (cw ro lv)) cdh cdr hostb h M /\ let w := h M in
   o_ev w 0 = xafter /\ rsp_status r100 = 100 /\ sent (o_ev w 0) = bexpect ++ brest /\ ReqOctets strict (sent (o_ev w 0)) emsg false /\
   (* nginx wrote it, and is in the body still: it has read the head and no more *)
@@ -308,32 +370,19 @@ Theorem hundred_beside (ro : rrole) (lv : level) : exists h M, phist_o (fun _ =>
   (* the client used it for its message 0, which waits still for its last answer *)
   (forall p, p < 25 -> used_for (o_ev w 0) p = Fact 0) /\ waits (o_ev w 0) = [Some emsg].
 Proof.
-  set (rd := fun _ : nat => by_rfc (cw ro lv)). assert (Le : Lets rd) by exact (lets_rfc (fun _ => cw ro lv)).
-  destruct (hundred_side No_ Lo_) as (a & b & Za & Sb & Gb & Lb & _ & Wb & Rb & Li & _ & (o & c & Eo & _ & Lf & Ph)). fold cdh in Za, Sb.
-  destruct (beside rd cdh cdr hostb xhead ow0 0 b Le (first_base rd _ _ _) (conj eq_refl eq_refl) ltac:(repeat constructor) (CsS _ _ _ _ Za Sb)) as (w1 & S1 & E1 & C1 & _); [apply cover_flat; [rewrite Gb; vm_compute; reflexivity|exact Lb]|].
-  assert (D1 : side_o w1 0 = b) by (unfold side_o; rewrite C1; reflexivity).
-  destruct (cl_go rd cdh cdr hostb w1 0 (ExGets s100)) as (w2 & S2 & E2 & P2 & _); [rewrite E1, D1, Wb; split; [reflexivity|split; [reflexivity|exists []; reflexivity]]|exact Logic.I|]. rewrite E1 in E2.
-  destruct (cl_go rd cdh cdr hostb w2 0 (ExUses (Some 0) (Some r100) 0 25 false MSend)) as (w3 & S3 & E3 & P3 & _).
-  { rewrite E2. vm_compute. lia. }
-  { rewrite E2. unfold rd. split; [left; reflexivity|]. split; [reflexivity|]. split; [reflexivity|]. exists emsg, [], CKeep. split; [reflexivity|]. split; [exact (reads100 _)|]. split; vm_compute; reflexivity. }
-  rewrite E2 in E3.
-  destruct (cl_go rd cdh cdr hostb w3 0 (ExSends brest)) as (w4 & S4 & E4 & P4 & _); [rewrite E3; reflexivity|exact Logic.I|]. rewrite E3 in E4. change (o_ev w4 0 = xafter) in E4.
-  destruct (first_star rd cdh cdr hostb w4) as (h & M & H & E); [exact (star_app _ _ _ _ (star_app _ _ _ _ (star_app _ _ _ _ S1 (star_one _ _ _ S2)) (star_one _ _ _ S3)) (star_one _ _ _ S4))|].
-  exists h, M. split; [exact H|]. cbv zeta. rewrite E. assert (D4 : side_o w4 0 = b) by (rewrite <- D1; unfold side_o; rewrite P4, P3, P2; reflexivity). rewrite E4, D4.
-  split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|]. split; [exact (proj1 emsg_ok)|]. split; [exact Wb|]. split; [exact Rb|]. split; [rewrite Gb; vm_compute; reflexivity|]. split; [exact Li|]. split; [exists o, c; auto|]. split; [|reflexivity].
-  intros p L. do 25 (destruct p as [|p]; [reflexivity|]). lia.
+  destruct (hundred_beside_near ro lv) as (h & M & H & A1 & A2 & A3 & A4 & A5 & A6 & A7 & A8 & A9 & A10 & A11 & _). exists h, M. cbv zeta. auto 14.
 Qed.
 
 (** ** A request that no strict sender writes, through to the origin *)
 Definition cloose : bytes := zoct LR.creq.
 Local Abbreviation Kw := (fun x => x = wkept).
-Theorem loose_through rd : Lets rd -> exists h M, phist_o rd cdw cdw hostb h M /\ let w := h M in
+Theorem loose_through_near rd : Lets rd -> exists h M, phist_o rd cdw cdw hostb h M /\ let w := h M in
   o_ev w 0 = [ExSends cloose] /\ (forall q c, ~ ReqOctets strict cloose q c) /\
   (* nginx took it for one request, and its client has said nothing of it *)
   Took cdw w 0 0 0 (len cloose) /\ what_meant (o_ev w 0) 0 (len cloose) = Unknown /\
   (* the attempt, and the origin has read it whole *)
   (exists a, Attempt (shown w) 0 0 a 0 /\ X.a_no a = 0 /\ X.a_text a = zoct LR.ureq) /\ Sendable hostb (o_px w) /\
-  exists lo, s_lives (o_or w 0) = [lo] /\ whole (l_end lo) /\ got (c_ph (l_end lo)) = LR.ureq /\ c_ls (l_end lo) = LR.lls (SW.codes "backend").
+  exists lo, s_lives (o_or w 0) = [lo] /\ whole (l_end lo) /\ got (c_ph (l_end lo)) = LR.ureq /\ c_ls (l_end lo) = LR.lls (SW.codes "backend") /\ All_near w.
 Proof.
   intros Le. destruct LR.client_read as (k0 & s1 & R & Wh & _ & _ & _ & Sd & Ut & Bc). destruct LR.origin_read as (k0' & s1' & R' & Wh' & _ & Ls' & Gt' & _ & _).
   set (b := start_in [] LR.creq fresh0) in *. set (o := Obj s1 true false false [] false true b (Some k0) LR.creq) in *. set (l := Life b k0 s1 LR.creq LR.creq) in *. set (n1 := N (Some o) None [] false LR.creq [] false kback [l] [] []) in *.
@@ -342,7 +391,7 @@ Proof.
   assert (Wn : CX.ReadWhole n1) by (exists o; split; [reflexivity|exact Wh]).
   destruct (beside rd cdw cdw hostb [ExSends cloose] ow0 0 n1 Le (first_base rd _ _ _) (conj eq_refl eq_refl) ltac:(repeat constructor) (sides_c _ _ _ R) C1) as (w1 & S1 & E1 & Q1 & A1).
   assert (So : Solo w1 [ExSends cloose] (X.P n1 [] None []) s0).
-  { split; [exact E1|unfold as_one; rewrite Q1, (ap_cs _ _ _ A1); reflexivity|exact (ap_or _ _ _ A1 0)|]. intros k N. unfold side_o. rewrite (ap_cl _ _ _ A1 k N). split; reflexivity. }
+  { split; [exact E1|unfold as_one; rewrite Q1, (ap_cs _ _ _ A1); reflexivity|exact (ap_or _ _ _ A1 0)|]. intros k N. rewrite (ap_ev _ _ _ A1 k N), (ap_cl _ _ _ A1 k N). split; reflexivity. }
   assert (Old : forall p p', X.pstep cdw zsb p p' -> X.p_n p = n1 -> Y.pbody cdw zsb p p') by (intros p p' S E; refine (CX.whole_old Kw Lo_ p p' S _); rewrite E; exact Wn).
   destruct (px_go rd cdw cdw hostb w1 _ _ _ (X.P n1 [] (Some (X.Tx 0 up 0 X.TWait)) []) So) as (w2 & S2 & So2); [apply Old; [eapply X.PStart; [reflexivity|reflexivity|reflexivity|reflexivity|reflexivity|reflexivity|exact Ut]|reflexivity]|exact C1|exact Logic.I|].
   destruct (px_go rd cdw cdw hostb w2 _ _ _ (X.P n1 [X.Uc [] 0 [] true [X.Att 0 0 up] []] (Some (X.Tx 0 up 0 (X.THead 0 false))) []) So2) as (w3 & S3 & So3); [apply Old; [eapply X.PConnect|reflexivity]|exact C1|exists []; reflexivity|].
@@ -352,25 +401,46 @@ Proof.
   destruct (first_star rd cdw cdw hostb w5) as (h & M & H & E); [exact (star_app _ _ _ _ (star_app _ _ _ _ (star_app _ _ _ _ (star_app _ _ _ _ S1 (star_one _ _ _ S2)) (star_one _ _ _ S3)) (star_one _ _ _ S4)) S5)|].
   pose proof (outer_base _ _ _ _ _ _ M H (le_n _)) as B. exists h, M. split; [exact H|]. cbv zeta. rewrite E in *. rewrite V1, V3.
   assert (D0 : side_o w5 0 = n1) by exact (f_equal X.p_n V2). assert (Cs : m_cs (o_px w5) = [uc]) by exact (f_equal X.p_cs V2).
+  assert (An : All_near w5).
+  { split; [|split; [rewrite V3; near|rewrite Cs; split; [cbn; lia|intros u [<-|[]]; split; [reflexivity|cbn; lia]]]]. intros k. destruct (Nat.eq_dec k 0) as [->|N]; [rewrite V1, D0; split; [reflexivity|near]|]. destruct (V4 k N) as (Y1 & Y2). unfold side_o. rewrite Y1, Y2. split; [reflexivity|exact near0]. }
   split; [reflexivity|]. split; [exact (proj1 LR.not_strict)|]. split; [|split; [vm_compute; reflexivity|split; [|split]]].
   - exists l. rewrite D0. split; [reflexivity|]. split; [exact Wh|]. unfold RQ.first_of, RQ.end_of, NgxFacts.shift. cbn [l l_end l_beg l_tb]. rewrite Sd. vm_compute. auto.
   - destruct (attempt_known cdw cdw hostb (shown w5) 0 uc 0 (X.Att 0 0 up) B (eq_trans (f_equal (fun x => nth_error x 0) Cs) eq_refl) eq_refl) as (k & At). exists (X.Att 0 0 up). split; [|split; reflexivity].
     destruct (Nat.eq_dec k 0) as [->|N]; [exact At|]. destruct At as (u & Eu & Ea & W). destruct (body_asked _ _ _ _ _ _ _ (bo_px _ _ _ _ B) Eu Ea) as (k' & W' & (l' & o' & El & _)). assert (k' = k) as -> by congruence.
-    exfalso. change (nth_error (s_lives (side_o w5 k)) 0 = Some l') in El. rewrite (proj2 (V4 k N)) in El. discriminate El.
+    exfalso. change (nth_error (s_lives (side_o w5 k)) 0 = Some l') in El. unfold side_o in El. rewrite (proj2 (V4 k N)) in El. discriminate El.
   - apply (sendable_sized cdw cdw hostb cdw_contracts (shown w5)); [apply NgxPassed.passed_b_ok; vm_compute; reflexivity|exact B|]. intros c u j a k l' _ _ _ El T. change (nth_error (s_lives (side_o w5 k)) (X.a_no a) = Some l') in El.
-    destruct (Nat.eq_dec k 0) as [->|N]; [|rewrite (proj2 (V4 k N)) in El; destruct (X.a_no a); discriminate El]. rewrite D0 in El. cbn [n1 s_lives] in El. destruct (X.a_no a) as [|[|x]]; try discriminate El. injection El as <-. change (X.body_chunked o = true) in T. congruence.
-  - eexists. split; [reflexivity|]. cbn [l_end]. auto.
+    destruct (Nat.eq_dec k 0) as [->|N]; [|unfold side_o in El; rewrite (proj2 (V4 k N)) in El; destruct (X.a_no a); discriminate El]. rewrite D0 in El. cbn [n1 s_lives] in El. destruct (X.a_no a) as [|[|x]]; try discriminate El. injection El as <-. change (X.body_chunked o = true) in T. congruence.
+  - eexists. split; [reflexivity|]. cbn [l_end]. auto 6.
+Qed.
+Theorem loose_through rd : Lets rd -> exists h M, phist_o rd cdw cdw hostb h M /\ let w := h M in
+  o_ev w 0 = [ExSends cloose] /\ (forall q c, ~ ReqOctets strict cloose q c) /\
+  (* nginx took it for one request, and its client has said nothing of it *)
+  Took cdw w 0 0 0 (len cloose) /\ what_meant (o_ev w 0) 0 (len cloose) = Unknown /\
+  (* the attempt, and the origin has read it whole *)
+  (exists a, Attempt (shown w) 0 0 a 0 /\ X.a_no a = 0 /\ X.a_text a = zoct LR.ureq) /\ Sendable hostb (o_px w) /\
+  exists lo, s_lives (o_or w 0) = [lo] /\ whole (l_end lo) /\ got (c_ph (l_end lo)) = LR.ureq /\ c_ls (l_end lo) = LR.lls (SW.codes "backend").
+Proof.
+  intros Le. destruct (loose_through_near rd Le) as (h & M & H & A1 & A2 & A3 & A4 & A5 & A6 & lo & B1 & B2 & B3 & B4 & _). exists h, M. cbv zeta. do 7 (split; [assumption|]). exists lo. auto.
 Qed.
 
 (** ** The exchange of client 1, if it had meant something else *)
 Definition other_words (k i : nat) (e : xdo) : xdo := match k, e with 1, ExMeans a u q => ExMeans a (u ++ u) None | _, _ => e end.
-Theorem meant_else (ro : rrole) (lv : level) : exists h M, phist_o (fun _ => anyhow) cdp cdr hostb h M /\ let w := h M in
-  sent (o_ev w 1) = CX.cclient /\ made_by (shown w) 1 0 (Passed 0 1 1) /\ len (s_lives (o_or w 0)) = 2 /\ (exists l, s_lives (side_o w 1) = [l] /\ whole (l_end l) /\ what_meant (o_ev w 1) (RQ.first_of cdp l) (RQ.end_of cdp l) = Nothing).
+Lemma and_assoc4 (A B C D E : Prop) : (A /\ B /\ C /\ D /\ E) <-> ((A /\ B /\ C /\ D) /\ E). Proof. tauto. Qed.
+Theorem meant_else_near (ro : rrole) (lv : level) : exists h M, phist_o (fun _ => anyhow) cdp cdr hostb h M /\ let w := h M in
+  sent (o_ev w 1) = CX.cclient /\ made_by (shown w) 1 0 (Passed 0 1 1) /\ len (s_lives (o_or w 0)) = 2 /\ (exists l, s_lives (side_o w 1) = [l] /\ whole (l_end l) /\ what_meant (o_ev w 1) (RQ.first_of cdp l) (RQ.end_of cdp l) = Nothing) /\ All_near w.
 Proof.
-  destruct (C2.chunks_beside ro lv) as (h0 & _ & _ & _ & M & _ & H0 & _ & _ & _ & _ & _ & _ & (E1 & _ & _ & (l & Dl) & N2 & _ & Mb & _) & _).
+  destruct (C2.chunks_beside_near ro lv) as (h0 & _ & _ & _ & M & _ & H0 & _ & _ & _ & _ & _ & _ & (E1 & E2_ & _ & (l & Dl) & N2 & _ & Mb & _) & _ & _ & _ & _ & Nr0 & No0 & Ev0).
   destruct (strict_outer _ _ _ _ _ _ H0) as (H & _). pose proof (words_apart cdp cdr hostb _ _ M other_words ltac:(intros [|[|k]] i e; [apply SdId|destruct e; try apply SdId; apply SdMeans|apply SdId]) H) as Hw.
-  eexists _, M. split; [exact Hw|]. cbv zeta. cbn [o_ev o_px o_or lift]. rewrite E1. split; [vm_compute; reflexivity|]. split; [exact Mb|]. split; [exact N2|]. exists l. split; [exact (C2.de_lives _ _ Dl)|].
+  eexists _, M. split; [exact Hw|]. cbv zeta. apply (proj2 (and_assoc4 _ _ _ _ _)). split.
+  2: { split; [|split; [exact No0|cbn [o_px lift]; rewrite E2_; split; [cbn; lia|intros u [<-|[]]; split; [reflexivity|cbn; lia]]]]. intros k. split; [|exact (Nr0 k)]. cbn [o_ev lift].
+       refine (eq_trans (proj1 (proj2 (proj2 (reword_same (other_words k) _ _)))) _); [destruct k as [|[|k]]; intros i e; [apply SdId|destruct e; try apply SdId; apply SdMeans|apply SdId]|]. destruct (Ev0 k) as [<-|[<-|[<-|[<-|[]]]]]; vm_compute; reflexivity. }
+  cbn [o_ev o_px o_or lift]. rewrite E1. split; [vm_compute; reflexivity|]. split; [exact Mb|]. split; [exact N2|]. exists l. split; [exact (C2.de_lives _ _ Dl)|].
   assert (Wl : whole (l_end l)) by (do 3 eexists; exact (C2.de_end _ _ Dl)). split; [exact Wl|].
   pose proof (strict_means _ _ _ _ _ M M 1 0 l cdp_contracts H0 (le_n _) ltac:(rewrite (C2.de_lives _ _ Dl); reflexivity)) as Sm. rewrite E1 in Sm. apply meant_fact in Sm as (u & q & C & Z). unfold Claim in C. cbn in C. injection C as Ca Cu _.
   rewrite <- Ca in *. rewrite <- Z, <- Cu. vm_compute. reflexivity.
+Qed.
+Theorem meant_else (ro : rrole) (lv : level) : exists h M, phist_o (fun _ => anyhow) cdp cdr hostb h M /\ let w := h M in
+  sent (o_ev w 1) = CX.cclient /\ made_by (shown w) 1 0 (Passed 0 1 1) /\ len (s_lives (o_or w 0)) = 2 /\ (exists l, s_lives (side_o w 1) = [l] /\ whole (l_end l) /\ what_meant (o_ev w 1) (RQ.first_of cdp l) (RQ.end_of cdp l) = Nothing).
+Proof.
+  destruct (meant_else_near ro lv) as (h & M & H & A1 & A2 & A3 & A4 & _). exists h, M. cbv zeta. auto.
 Qed.
