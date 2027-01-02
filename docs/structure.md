@@ -1319,6 +1319,7 @@
 | `docs/delta-d2-final.md` | DELTA-D2-FINAL：nginx 默认配置语义的覆盖审查。行为与模型的对照、模型多出的执行、SD 判定事实、缺口分级。只有文档 |
 | `implementations/whole/PoolBook.v`、`PoolWide.v`、`PoolApart.v`、`PoolWideWit.v`、`implementations/conn/PoolOwn.v`、`docs/delta-v.md` | DELTA-V-C：多个客户端共享上游连接，不要求代理写给源站的请求符合严格文法。`PoolOwn` 是源站从连接上读走了什么，`PoolBook` 是每条上游连接的历史，`PoolWide` 是联合执行与 `Registers`，`PoolApart` 是跨客户端归属，`PoolWideWit` 是见证 |
 | `implementations/whole/UpTurn.v`、`UpApart.v`、`UpOuter.v`、`docs/delta-o73-a.md` | DELTA-O73-A：上游响应的事务对应。`UpTurn` 是每条共享连接上代理的读取位置与源站响应的不变量，`UpApart` 是对应、归属与各种结束方式，`UpOuter` 是任意客户端的执行上的结论、与 `PoolApart` 的关系及实例。由 `scripts/check-iv-whole.sh` 检查 |
+| `implementations/whole/Fact23.v`、`docs/delta-23-a.md` | DELTA-23-A：SD 2.3 接口适配。`Fact23` 把 HTTP/1.1 上为 SD 2.1 证明的来源对应转为 SD 2.3 的来源对应，并给出 nginx 历史上的一般结果与两个实例。由 `scripts/check-iv-whole.sh` 检查 |
 | `implementations/hapconn/`、`docs/delta-iv-c.md`、`scripts/check-iv-hapconn.sh` | DELTA-IV-C：客户端、HAProxy 与 nginx 按 SD 2.1。`HcUnits`、`HcRow`、`HcLink` 不提任何实现：按长度表示消息、允许连续发送的客户端连接、两条连接合成一条链路；`HcHap`、`HcNgx`、`HcUp` 是 HAProxy 与 nginx 之间的连接，五项义务与可达性；`HcGot`、`HcCli`、`HcHop` 是客户端连接、整条链路与 IV-F43；`HcCut` 是符合语法的客户端，`HcWit` 是两个可达见证，`HcThere` 说明 nginx 读到的请求在客户端一侧确实有对应的一个 |
 | `implementations/models/source/TomcatSource.v`、`TwoSources.v`、`docs/delta-iv-d.md` | DELTA-IV-D：Tomcat 作为第二个源站，与 Node.js 用同一条组合定理；共同的历史、分岔与丢失请求的见证 |
 | `implementations/models/source/NodeCause.v`、`implementations/conn/NodeNgx.v`、`docs/delta-iv-q1.md` | DELTA-IV-Q1：默认配置的 Node.js 多给一次响应的准确原因；nginx 写出的请求排除了其中的解析错误 |

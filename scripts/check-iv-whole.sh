@@ -13,6 +13,8 @@
 #   (OverNgx.Writes), nor that they keep the connection open (PoolSeen.Fit);
 # - Fact*.v (FS-V-B, docs/fs-v-b.md) set the facts of this history next to those
 #   of any execution of HF with the same octets;
+# - Fact23.v (DELTA-23-A, docs/delta-23-a.md) reads the facts of SD 2.3 off the
+#   executions that were registered for SD 2.1;
 # - a client that may send anything (DELTA-O72-A, docs/delta-o72-a.md): the
 #   connection that it has in SD 2.2 uses no grammar of requests, and reading
 #   it off an execution asks no rule of its sending or receiving;
