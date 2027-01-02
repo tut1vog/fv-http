@@ -23,9 +23,10 @@
       later request, in any of the three ways, without an exchange that came,
       or was asked for, since;
     - T126, [read_after_write]: then the content is not older than the
-      write, if what was stored since was also asked for since.
+      write, if what was stored since was also asked for since, and the
+      client asked for all of it: this has nothing of a pushed response.
       [no_evidence]: and a cache that has no exchange which was asked for
-      since cannot know better: there is an origin which said the truth each
+      since cannot tell by these alone: there is an origin which said the truth each
       time and has other content by then.
 
     No axiom. *)
@@ -192,8 +193,10 @@ End Grant.
 (** The bound.  [l]: all that the cache has of a resource, and nothing of it
     was asked for since the write was answered.  If these can be true of a
     resource that never changes, they are also true of one that changed with
-    the write, and the content is not what it has since.  So no rule that
-    goes by exchanges and their times does without such an exchange. *)
+    the write, and the content is not what it has since.  So these exchanges
+    alone do not rule out that the content changed.  What else a cache may
+    trust, and exchanges that do not go with one fixed content, are not in
+    this. *)
 Definition changed_at (tw : nat) (r : shown) : world := fun t _ => Some (if t <? tw then r else Show (mkRep true None None false) (Byte.x00 :: sh_body r)).
 Theorem no_evidence {X} year (l : list (X * exch)) w ew tw r : x_got ew = tw -> x_sent ew <= tw -> status (x_ans ew) <> 304 -> req_method (x_ask ew) <> s_GET ->
   (forall z ez, In (z, ez) l -> x_sent ez < tw /\ x_sent ez <= x_got ez /\ True_at (fun _ _ => Some r) year (x_sent ez) (x_ask ez) (x_ans ez)) ->

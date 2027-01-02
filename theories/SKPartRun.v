@@ -26,8 +26,9 @@
       content, and the resource had it each time that a part was made or a
       304 confirmed it: the last time too, though most of the octets may be
       older;
-    - [fill_while_waiting]: so a part with the same strong tag is as good as a
-      304: the old octets too are of a time at which the request was waiting;
+    - [fill_while_waiting]: so for the content, and for no more than that, a part
+      with the same strong tag does what a 304 does: the old octets too are
+      of a time at which the request was waiting;
     - [pgrant_clean], [pread_after_write]: after a write.
 
     [Saw x ex ended]: what the client has of the exchange [x]; [ended] is

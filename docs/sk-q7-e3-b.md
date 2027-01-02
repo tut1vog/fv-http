@@ -120,7 +120,7 @@ E3-A 的 `SKReuseSD.Honest` 只约束归属正确的交换，错配的响应在�
 | HTTP/2 | 流，或承诺所在的流 | 流上解码后的消息 | `SKCacheLinkEx.confirmed_then_written` |
 | HTTP/3 | 请求流，或 Push ID | 流上的帧与 QPACK 的解码结果 | `SKCacheThreeEx.confirmed3`、`SKCacheThreeEx.pushed3` |
 
-缓存登记一次交换（`SKCacheLink.Log`）要求：响应完整读出，全部正文字节都已为该请求取用，并且收发时刻与连接上的次序相容。
+缓存登记一次交换（`SKCacheLink.Log`）要求：响应完整读出（HTTP/3 没有检查流的末尾，见第九节），全部正文字节都已为该请求取用，并且收发时刻与连接上的次序相容。
 
 **HTTP/3 推送的使用资格。** 推送的响应只有在承诺已经读到并解码之后才能登记，登记的请求就是解码得到的那个请求（`SKCacheLink.pushed_decoded`）。仅知道 Push ID 不够，这补上了 [E2-B](sk-q7-t82.md) 指出的“读到承诺不等于解码和核对”的差别。能否回答某个后来的请求，再由缓存的匹配规则判断。
 
@@ -144,7 +144,7 @@ E1、E2 与 HTTP/1.1 的端点责任可以给出 `Trusted_of`，所以上述条�
 | 内容 | 处理 |
 | --- | --- |
 | 多份候选之间的选择，与 `SKReuse.AuthorizedReuse` 的完整对应 | 没有证明，见 [E3-C](sk-q7-e3-c.md) |
-| HTTP/3 响应是否到达流的末尾 | `SKCacheLink.reads3` 没有检查，没有 Content-Length 时会把响应的开头当作完整响应（2027-01-02 自查发现）。已由 `SKPartLink.reads3_end` 改正，见 [E3-C 第七节](sk-q7-e3-c.md) |
+| HTTP/3 响应是否到达流的末尾 | `SKCacheLink.reads3` 没有检查，没有 Content-Length 时会把响应的开头当作完整响应（2027-01-02 自查发现）。**旧接口不再用于完整的缓存交换（SK-Q7-F44）**，由 `SKPartLink.reads3_end` 取代；`SKCacheThreeEx` 中的推送实例尚未迁移，见 [E3-C 第七节](sk-q7-e3-c.md) |
 | 部分响应（206）与范围合并 | **没有覆盖**，仍是 E3 后续的 P0 义务 |
 | 弱标签、没有标签或仅凭日期的 304 | 缓存历史包含它们，内容定理不包含 |
 | 以新鲜度为理由的使用 | 只有过去时刻的内容结论，RFC 9111 本来允许此时与源站不同 |
