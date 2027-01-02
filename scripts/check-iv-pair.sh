@@ -75,6 +75,9 @@
 # - DELTA-O95 (docs/delta-o95.md): which connection of a cache is used and which
 #   is closed for another, beside that layer. The rules use no judgement
 #   (CacheWorld), and nothing of HAProxy is used (CacheFacts, CacheOld, CacheTwo);
+# - DELTA-O92 (docs/delta-o92.md): the other executions of the older layers are in
+#   the layer with the limits and the order of the caches (OldKept, OldOne, OldTwo,
+#   OldEnd), and nothing of HAProxy is used for it;
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -101,6 +104,7 @@ own = {"ClientRun.v": ["wstep"], "ConnSide.v": ["Conn_facts", "Conn_deeds"], "On
        "OuterClient.v": ["xdo"], "OuterWorld.v": ["pstep_o", "same_deed"], "OuterFacts.v": ["told"], "OneEnd.v": ["Nginx_at"],
        "TryRule.v": ["why"], "TryBook.v": ["fate", "entry", "rst", "trun"],
        "TcpLine.v": ["conn", "endp"], "TcpWorld.v": ["stop", "timer", "cause", "reason", "note", "Travels", "Why", "notes", "lstep"], "TcpFacts.v": ["aside"],
+       "OldKept.v": ["goes"],
        "LifeWorld.v": ["wid", "phase", "tkind", "Reset", "tstep"], "CapWorld.v": ["deed", "lent_step", "cstep"],
        "CacheWorld.v": ["Why_shut", "outs", "qstep", "turn"]}
 bad = []
@@ -261,5 +265,10 @@ uses CacheMany "$hap" 'CapWorld\.chist' "From IVPair Require CacheFacts CacheOld
   IVPair.CacheWorld.cache_under IVPair.CacheWorld.rank_all IVPair.CacheFacts.line_exact IVPair.CacheFacts.apart_workers IVPair.CacheFacts.one_line IVPair.CacheFacts.takes_head \
   IVPair.CacheFacts.by_age IVPair.CacheFacts.leaves_why IVPair.CacheFacts.makes_room IVPair.CacheFacts.last_first IVPair.CacheFacts.room_used IVPair.CacheFacts.line_fit IVPair.CacheFacts.quit_line \
   IVPair.CacheOld.line_enters IVPair.CacheTwo.full_cache
+uses OldMany "$hap" 'CacheWorld\.qhist' "From IVPair Require OldKept OldOne OldTwo OldEnd." \
+  IVPair.OldOne.one_enters IVPair.OldOne.one_kept IVPair.OldTwo.two_clients_kept IVPair.OldTwo.beside_a_refusal_kept \
+  IVPair.OldTwo.refused_by_origin_kept IVPair.OldTwo.chunks_beside_kept IVPair.OldTwo.outside_beside_kept IVPair.OldTwo.meant_else_kept \
+  IVPair.OldTwo.hundred_beside_kept IVPair.OldTwo.loose_through_kept IVPair.OldTwo.refused_closed_kept \
+  IVPair.OldEnd.end_by_timer IVPair.OldEnd.keep_gap IVPair.OldEnd.not_by_keep
 
 finish_checks

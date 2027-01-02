@@ -44,7 +44,7 @@ From DMNgxProxy Require NgxProxy NgxProxyWide NgxProxyChunk.
 From IVLife Require NgxJoint.
 From DMJoint Require Import PairRun PairTwo.
 From DMJoint Require ReqAgree ReqMade ChunkRun.
-From IVPair Require Import PoolView PoolLoans PoolWorld WholeWit PoolTwo PoolRefuse RefuseWorld PoolChunk ChunkWorld ChunkFacts OuterClient OuterWorld OuterFacts OuterSides.
+From IVPair Require Import Near PoolView PoolLoans PoolWorld WholeWit PoolTwo PoolRefuse RefuseWorld PoolChunk ChunkWorld ChunkFacts OuterClient OuterWorld OuterFacts OuterSides.
 From IVPair Require ClientRun RefuseTwo ChunkTwo OuterTwo TryRule TryConn TryBook TryFacts.
 Import ListNotations.
 Local Open Scope list_scope.
@@ -89,7 +89,7 @@ Proof.
   destruct (to_body K0 L0 zlarge 54 cls Processed (head_two _ (or_intror (or_introl eq_refl)))) as (m0 & q & tr & _ & _ & _ & _ & R). destruct large_call as (k & q1 & E).
   pose proof (NB.CutLarge Processed (stands m0) klarge k q1 2097152 eq_refl E ltac:(vm_compute; reflexivity)) as Rf.
   do 2 eexists. split; [exact R|]. split; [exact (NB.CRefuse (coded K0 L0) klarge _ 413 q cls tr false [] false true (start_in [] zlarge fresh0) m0 zlarge None [] zlarge [] false (catch Processed) [] [] [] Rf (work_in _))|]. split; [|repeat split].
-  split; [|eexists; split; reflexivity|split; reflexivity|split; reflexivity|reflexivity].
+  split; [|eexists; split; reflexivity|split; reflexivity|split; reflexivity|reflexivity|near].
   do 5 eexists. split; [reflexivity|]. do 4 (split; [reflexivity|]). split; [exact Rf|]. repeat split.
 Qed.
 

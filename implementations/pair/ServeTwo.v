@@ -39,7 +39,7 @@ From DMNginx Require NgxChunk NgxEnds NgxServe.
 From DMNgxProxy Require NgxProxy NgxProxyWide NgxProxyChunk.
 From DMJoint Require Import PairRun PairTwo ServeRun.
 From DMJoint Require ReqAgree ReqMade ChunkRun.
-From IVPair Require Import PoolView PoolLoans PoolWorld WholeWit PoolTwo PoolRefuse RefuseWorld PoolChunk ChunkWorld ChunkFacts OuterClient OuterWorld OuterFacts OuterSides.
+From IVPair Require Import Near PoolView PoolLoans PoolWorld WholeWit PoolTwo PoolRefuse RefuseWorld PoolChunk ChunkWorld ChunkFacts OuterClient OuterWorld OuterFacts OuterSides.
 From IVPair Require ClientRun ChunkTwo TryConn TryBook TryFacts TryTwo.
 Import ListNotations.
 Local Open Scope list_scope.
@@ -328,6 +328,43 @@ Proof.
     + rewrite B2 in X. cbn [q_n a_lost X.a_no] in X. rewrite Li2 in X. injection X as <-. intros Q. congruence.
     + rewrite B2 in X. cbn [q_n a1 X.a_no] in X. rewrite Li2 in X. injection X as <-. intros Q. congruence.
 Qed.
+(** The first of these moments alone, with the state of the origin (for
+    [OldEnd]). *)
+Lemma part_early m q lh tr : Early (part_state m q lh tr true wtext [ev0] Fpart).
+Proof.
+  repeat split; try reflexivity.
+  - exists ev0. repeat split. left. reflexivity.
+  - intros Q. apply NV.whole_is in Q. discriminate Q.
+  - intros [Q|[Q|(o & [= <-] & _ & [Q|(e & Q & _)])]]; discriminate Q.
+Qed.
+(** The response is done for nginx (ngx_http_finalize_connection): now the
+    discarder has its timer. *)
+Definition part_done (m : cst) (q : Q.req) (lh : list S.line) (tr : list call) : st :=
+  N (Some (Obj (St (PLen l_mid) q lh tr) true true true [] false true (start_in [] upart fresh0) (Some m) upart)) None [] false upart wtext false (final kwait false (k_open kwait)) [] [ev0] Fpart.
+Lemma done_early m q lh tr : Early (part_done m q lh tr).
+Proof.
+  repeat split; try reflexivity.
+  - exists ev0. repeat split. left. reflexivity.
+  - intros Q. apply NV.whole_is in Q. discriminate Q.
+  - intros [Q|[Q|(o & [= <-] & _ & [Q|(e & Q & _)])]]; discriminate Q.
+Qed.
+Lemma done_step m q lh tr : gos (part_state m q lh tr true wtext [ev0] Fpart) (part_done m q lh tr).
+Proof. apply gos_one, gs_side; [exact (NFinResp cds _ true true true _ _ _ None _ _ false kwait [] [ev0] Fpart eq_refl ltac:(discriminate) ltac:(discriminate))|reflexivity|discriminate]. Qed.
+Theorem early_there : exists h M m q lh tr, hist h M /\ NV.serve_run cds returns (o_or (h M) 0) /\ let w := h M in
+  o_ev w 1 = xdone /\ made_by (shown w) 1 0 (Passed 0 0 0) /\ m_cs (o_px w) = [kept0] /\ o_or w 0 = part_done m q lh tr /\
+  (forall k, seen (o_ev w k) = EOpen) /\ (forall k, TT.Open_ctl (side_o w k) /\ len (s_lives (side_o w k)) <= 1) /\ (forall c, TT.Open_ctl (o_or w c) /\ len (s_lives (o_or w c)) <= 1) /\ (forall k, q_tx (m_cl (o_px w) k) = None).
+Proof.
+  destruct post_early as (wa & l4 & b & oa & Sa & Ga & Li & _ & Kb & m & q & lh & tr & Eo & _). subst oa.
+  destruct (go_ors rfc world0 1 _ _ _ _ _ _ 0 kept0 _ (part_done m q lh tr) Ga eq_refl eq_refl (done_step m q lh tr)) as (w & Sb & [A1 A2 A3 A4 A5 A6]); [split; [exists ulast; vm_compute; reflexivity|vm_compute; discriminate]|]. pose proof (star_app _ _ _ _ Sa Sb) as S.
+  destruct (star_on (Step rfc) (fun _ => world0) 0 w ltac:(intros n Ln; lia) S) as (h & M & _ & Z & H & E). exists h, M, m, q, lh, tr.
+  assert (Sv : forall n, n <= M -> NV.serve_run cds returns (o_or (h n) 0)) by (induction n as [|n IH]; intros Ln; [rewrite Z by lia; constructor|exact (proj2 (H n ltac:(lia)) 0 (IH ltac:(lia)))]).
+  split; [split; [rewrite Z by lia; split; reflexivity|intros n Ln; exact (proj1 (H n Ln))]|]. split; [exact (Sv M (le_n _))|]. cbv zeta. rewrite E. split; [exact A1|].
+  split; [split; [cbn [shown w_px]; rewrite A2; left; reflexivity|eexists kept0, r_post; cbn [shown w_px]; rewrite A3; repeat split]|]. split; [exact A3|]. split; [exact (A4 0)|]. split; [|split; [|split]].
+  - intros k. destruct (Nat.eq_dec k 1) as [->|N]; [rewrite A1; reflexivity|]. rewrite (proj1 (A6 k N)). reflexivity.
+  - intros k. unfold side_o. destruct (Nat.eq_dec k 1) as [->|N]; [rewrite A2; cbn [q_n]; rewrite Li; split; [exact Kb|apply le_n]|]. rewrite (proj2 (A6 k N)). split; [repeat split|cbn; lia].
+  - intros c. rewrite (A4 c). destruct c as [|c]; (split; [repeat split|cbn; lia]).
+  - intros k. destruct (Nat.eq_dec k 1) as [->|N]; [rewrite A2; reflexivity|]. rewrite (proj2 (A6 k N)). reflexivity.
+Qed.
 Theorem serve_beside : exists h m1 m2 M L T, hist h M /\ m1 <= m2 /\ m2 <= M /\ Trun (o_px (h M)) L T /\ let w := h M in let s := o_px w in
   (* each origin is at each moment in an execution of the configuration "return 200" *)
   (forall n c, n <= M -> NV.serve_run cds returns (o_or (h n) c)) /\
@@ -352,11 +389,13 @@ End WIT.
 
 (** At such a moment the origin can close the connection: the request is then
     answered, and it is never read whole. *)
-Theorem may_end o : Early o -> s_shut o = false -> exists o', NV.serves cds returns o o' /\ NV.Answered o' 0 /\ NE.OriginRequestAbandoned o' 0 /\ NV.reading_of o' 0 = NV.RPart /\ s_got o' = s_got o.
+Theorem may_end_so o : Early o -> s_shut o = false -> NV.serves cds returns o (closes o) /\ NV.Answered (closes o) 0 /\ NE.OriginRequestAbandoned (closes o) 0 /\ NV.reading_of (closes o) 0 = NV.RPart /\ s_got (closes o) = s_got o.
 Proof.
-  intros (Re & _ & Rd & An & (Nc & _) & _) Sh. destruct o as [cur nx out sh g w t k ls E F]. cbn [s_shut] in Sh. subst sh. exists (N cur nx out true g w t k ls E (F ++ [Closed])).
+  intros (Re & _ & Rd & An & (Nc & _) & _) Sh. destruct o as [cur nx out sh g w t k ls E F]. cbn [s_shut] in Sh. subst sh. cbn [closes].
   assert (Q : NV.reading_of (N cur nx out true g w t k ls E (F ++ [Closed])) 0 = NV.RPart).
   { rewrite <- Rd. unfold NV.reading_of, NV.at_hand. cbn [s_cur s_lives s_octs]. destruct cur as [o|]; [|reflexivity]. rewrite NV.touched_app. cbn [existsb NV.touches]. rewrite orb_false_r. reflexivity. }
   split; [refine (proj1 (gs_side _ _ (NShut cds cur nx out g w t k ls E F) eq_refl _)); intros N I; cbn in N, I; congruence|]. split; [exact An|]. split; [|split; [exact Q|reflexivity]].
   split; [intros C; apply NV.whole_is in C; congruence|left; reflexivity].
 Qed.
+Theorem may_end o : Early o -> s_shut o = false -> exists o', NV.serves cds returns o o' /\ NV.Answered o' 0 /\ NE.OriginRequestAbandoned o' 0 /\ NV.reading_of o' 0 = NV.RPart /\ s_got o' = s_got o.
+Proof. intros E Sh. exists (closes o). exact (may_end_so o E Sh). Qed.
