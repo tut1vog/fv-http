@@ -166,13 +166,14 @@
 迁移到 SD 2.3：`SKH2Push23.full_trusted23` 说明在正式合规域上，三项端点责任使每个前缀都是 `Trusted_of`，`SKH2Push23.timing23_exactly` 与 `SKH2Push23.untimed23` 是失步的精确条件。`SKH2Push23.full_there`、`SKH2Push23.full_back` 与 `SKH2Push23.nums_keeps` 给出候选执行与正式执行的对应，`SKH2Push23.viol_same` 说明裁决逐前缀等价，`SKH2Push23.late_less` 与 `SKH2Push23Ex.gap23` 说明没有按流使用这个前提时，按“使用”的裁决只会更少，而且确实可以更少。`SKH2Push23.full_servers23`、`SKH2Push23.full_served23` 与 `SKH2Push23.full_every_use23` 是正式规则下的独立服务器与登记。`SKH2Push23Ex.full_push23` 是一条满足全部正式规则的实例。见[迁移报告](sk-q7-e1-c.md)。
 <!-- entry results-main 1907 -->
 - **[HTTP/3 服务器推送的事务身份与条件保证 SK-Q7](sk-q7-t72.md)**　HTTP/3 推送的事务身份只由 Push ID 确定，父请求只是关联。推送数据可以先于承诺到达和读出，客户端读到承诺帧之后才使用即可。按用户裁决以“使用”（`RUse`）为候选主解释，此时推送响应的创建时机不需要限制；候选模型允许先发推送流、后发承诺，按“发送”判定会把它判为违反，这一顺序是否合规仍待 FS 核对。结论是候选来源判定（`~ QAstray`），使用 SK 候选接口，等待 FS-VI-B 的正式定义。
-- **[HTTP/3 推送的服务器层与登记存在性 SK-Q7](sk-q7-t82.md)**　四种时刻解释构成偏序，`RUse` 最宽，`RSend` 与 `RTold` 不可比较。客户端先读承诺再使用（`ToldFirst`）保证推送事务已经存在、客户端已知 Push ID，但不保证它已解码被承诺的请求或核对过使用资格。时序责任可由任一端承担：客户端先读承诺，或服务器先发承诺（后者属于 PromiseFirst 研究域）。与 HTTP/2 不同，并非每条合规连接都有满足当前候选服务器责任的登记：恰在服务器读到请求之后才作答（`AnswerAfter`）的连接上才有，提前作答的合规连接没有。这不说明提前作答有事务失步：SD 2.2 对同一连接已给出安全的登记，当前责任可能严格强于所需，由正式接口迁移重新核对。客户端的登记对独立定义、不排除推送内容的使用资格成立。仍用 SK 候选接口，待评审。
+- **[HTTP/3 推送的服务器层与登记存在性 SK-Q7](sk-q7-t82.md)**　四种时刻解释构成偏序，`RUse` 最宽，`RSend` 与 `RTold` 不可比较。客户端先读承诺再使用（`ToldFirst`）保证推送事务已经存在、客户端已知 Push ID，但不保证它已解码被承诺的请求或核对过使用资格。时序责任可由任一端承担：客户端先读承诺，或服务器先发承诺（后者属于 PromiseFirst 研究域）。与 HTTP/2 不同，并非每条合规连接都有满足当前候选服务器责任的登记：恰在服务器读到请求之后才作答（`AnswerAfter`）的连接上才有，提前作答的合规连接没有。这项限制来自候选接口，在正式判据下不再需要（[迁移](sk-q7-e2-c.md)）。客户端的登记对独立定义、不排除推送内容的使用资格成立。
+- **[HTTP/3 提前作答与推送在 SD 2.3 下的安全条件 SK-Q7](sk-q7-e2-c.md)**　服务器不必先读到请求：客户端的流上到达过一个字节之后才创建响应，就不会造成事务失步，而且这是独立服务器在全部执行上保证“创建时流已打开”所需的最弱条件，不是一切事务安全策略的最弱条件。推送与普通请求由同一个定理给出 `Trusted_of`，推送响应的创建时机不需要限制。在已认可的作答时刻解释下，每条合规的 HTTP/3 连接都有安全的登记，与 HTTP/2 没有差别。只有在仍未决的最宽解释下，服务器可以在作答时客户端尚未写入内容的流上作答；客户端随后使用这份内容时，存在任何登记都是失步的使用历史。
 <!-- entry roadmap-done 2712 -->
 | SK-Q7 HTTP/3 推送（E2-A，整改后闭合） | 条文审计；Push ID 事务身份；四种时刻解释；执行层条件保证与时机责任的消除；无推送时恢复 `TRMade3.Astray`（不是 SD 2.2 的完整裁决）；十一个实例；六项 FS 维护需求 | [审计与证明](sk-q7-t72.md) |
 | SK-Q7 HTTP/3 推送的服务器层（E2-B，整改后闭合） | 四种解释的偏序；服务器的逐步责任；客户端读到、解码、核对三层；独立服务器的条件保证；服务器登记存在的精确条件；客户端登记；混合执行与完整实例 | [服务器层](sk-q7-t82.md) |
+| SK-Q7 HTTP/3 推送迁移到 SD 2.3（E2-C，整改后闭合） | 请求起点差异的精确刻画；服务器的最弱责任；G-字节及更严时每条合规连接的登记，G-流下的精确条件；`Trusted_of` 条件保证；正式合规域中的完整实例；迁移审计 | [迁移报告](sk-q7-e2-c.md) |
 <!-- entry limitations-scope 4209 -->
-- **[SK-Q7 的 HTTP/3 推送](sk-q7-t72.md)**　结论使用 SK 候选接口，不是 SD 2.2 的正式裁决；推送流的单元一致、流头结构与重复承诺字段相同是候选协议义务，等 FS-VI-B 推出。客户端先读承诺再使用是端点责任，不是 RFC 逐字规定；“读到承诺”只到读取承诺帧，不含 QPACK 解码与使用资格检查。迁移到 SD 2.3 无失步需要 FS 的边界与正式提取。两个推送流同一 Push ID、重复承诺字段不同时，候选裁决看不出问题。独立服务器层与登记存在性见 E2-B，同样使用候选接口。没有核对真实软件。
-- **[SK-Q7 的 HTTP/3 推送服务器层](sk-q7-t82.md)**　使用 SK 候选接口，迁移到 FS-VI-B 的正式接口由 E2-C 承接。满足当前候选服务器责任的登记只在 `AnswerAfter` 的连接上存在，HTTP/3 合规不推出它；这是当前责任的限制，没有证明对 SD 2.2 的事务安全是必要的（F-H3-8 改为审查以 `Opened` 起算时最弱的服务器责任）。候选接口对普通请求以 `Begun` 起算，比 SD 2.2 的 `Opened` 严。已读未解码的实例没有建模实际的 QPACK 阻塞，实例中的使用检查只看 GET，不是完整使用资格（E3）。`Known3` 说明客户端知道被承诺的请求，依赖 QPACK 解码如实的候选义务 `DecodesTrue`（F-H3-6）。完整实例去掉推送后 FS 合规，推送部分尚未在正式推送合规域中核对（F-H3-9）。服务器先发承诺的结论限于 PromiseFirst 域（D14）。没有覆盖推送内容的存储与复用，没有核对真实软件。
+- **[SK-Q7 的 HTTP/3 推送](sk-q7-e2-c.md)**　条件保证已按 SD 2.3 给出，五项候选协议义务改由正式合规推出。按流使用、按流登记、流上有字节到达后才为普通请求创建响应，以及推送的时序，仍是端点责任。登记存在性依赖作答时刻的解释（[D8](fs-i-a.md)）：G-流维持未决，若采用它则要加上精确条件（`SKH3Push23Serve.hist_exact`）。承诺与推送流的先后（[D14](fs-i-a.md#d14)）也维持未决，两种顺序分别给出结论。来源登记与使用登记是否如实是对应假设；登记存在性的构造按帧补登记，没有证明同一份多帧响应共享唯一的真实处理实例。解码忠实只针对已经交出的解码结果，实际 QPACK 阻塞与恢复归 E4。独立服务器的量化只到连接规则，没有含消息规则。没有覆盖推送内容的使用资格、存储与复用（E3），没有覆盖代理推送，没有核对真实软件。[E2-A](sk-q7-t72.md) 与 [E2-B](sk-q7-t82.md) 中标注候选接口的陈述保留原来的范围。
 <!-- entry theorems-lines 4404 -->
 
 ## HTTP/3 服务器推送 SK-Q7
@@ -180,9 +181,12 @@
 `SKH3Push.tx` 以 Push ID 为推送事务的身份，`SKH3Push.tx_stream` 说明一个事务只有一个承载流，`SKH3Push.stands_blind` 说明判定与父请求无关。`SKH3Push.push_safe3` 在按流使用、按流登记、普通请求的创建时机与所选解释的推送责任下给出每个前缀满足 `~ QAstray`，`SKH3Push.qastray_stays` 说明失步不可撤销。`SKH3Push.timing_exactly3` 与 `SKH3Push.push_untimed3` 说明按“使用”判定时推送响应的创建时机不进入失步条件。`SKH3Push.old_same3` 说明没有推送时执行恢复、候选裁决恢复 `TRMade3.Astray`；它以 `Begun` 为普通请求的起点，SD 2.2 的正式判据 `FSJoinGap.Astray_open` 以 `Opened` 起算，所以这不是与 SD 2.2 完整裁决的等价，只有 `Astray_open` 推出 `Astray` 一个方向（`SKH3PushServe.open_old`）。`SKH3PushEx.data_first_late` 与 `SKH3PushEx.data_first_strict` 说明先发推送流、后发承诺在两类解释下的不同裁决。见[审计与证明](sk-q7-t72.md)。
 
 服务器层：`SKH3PushServe.astray_order` 与 `SKH3PushServe.use_weakest` 给出四种解释的偏序，`SKH3PushServeEx.made_early_split` 与 `SKH3PushServeEx.send_told_apart` 说明包含严格。`SKH3PushServe.serves3_step`、`serves3_act` 与 `serves3_iff` 说明服务器责任只看自己的历史、可以逐步核对，`SKH3PushServe.server_carries` 说明服务器先发承诺时客户端不必等待。`SKH3PushServe.known_first_told`、`SKH3PushServeEx.blocked_not_known` 与 `known_not_vetted` 区分读到、解码与核对。`SKH3PushServe.push_servers_safe3` 是独立服务器的条件保证，`old_again3` 在没有推送时给出 `~TRMade3.Astray`，`old_again_open` 由此给出 SD 2.2 的 `~Astray_open`。`SKH3PushServe.every_conn3` 是满足当前候选服务器责任的登记存在的精确条件，`SKH3PushServeEx.ahead_no_record` 是没有这种登记的合规连接（SD 2.2 下它仍安全，见 `SKH3Duty.ahead_split`），`SKH3PushServe.every_use3` 是客户端登记。`SKH3PushServeEx.mixed_safe` 与 `full3_all` 是混合执行与完整实例。见[服务器层](sk-q7-t82.md)。
+
+迁移到 SD 2.3：`SKH3Push23.astray_exact` 说明候选裁决只比正式裁决多判一种情形，即客户端打开了流但还没有写出消息帧时创建的响应，`SKH3Push23.cand_trusted` 说明候选接口下安全的都是 `Trusted_of`。`SKH3Push23Serve.comes_weakest` 说明“流上到达过字节”是独立服务器保证“创建时流已打开”的最弱局部要求。`SKH3Push23.conf_trusted` 与 `SKH3Push23.viol_when` 是条件保证与失步的精确条件，`SKH3Push23Serve.servers_trusted` 与 `SKH3Push23Serve.pulled_trusted` 是独立服务器的版本。`SKH3Push23Serve.every_conn23` 与 `SKH3Push23Serve.every_hist23` 给出登记存在性，使用保持原来的时刻；`SKH3Push23Serve.hist_exact` 是任意作答时刻下的精确条件，`SKH3Push23Ex.late_none` 是 G-流下一段没有安全登记的使用历史。`SKH3Push23Ex.gap_regression` 是提前作答的回归，`SKH3Push23Ex.full_formal` 与 `SKH3Push23Ex.usual_both` 是正式合规域中被实际使用的实例。见[迁移报告](sk-q7-e2-c.md)。
 <!-- entry architecture-relations 7722 -->
 | SK-Q7 HTTP/3 推送的候选登记 | 在冻结的 HTTP/3 传输上加 Push ID 事务身份与推送流的登记，四种时刻解释作为参数；无推送时映射回 HTTP/3 的登记执行与 `TRMade3.Astray` | `theories/SKH3Push.v`、`theories/SKH3PushEx.v` | 候选接口，FS-VI-B 给出正式定义；直连；没有服务器层 |
 | SK-Q7 HTTP/3 推送的服务器层 | 在 SKH3Push 之上给出服务器的逐步责任、独立服务器的执行域、客户端的三层知情与两种登记的构造 | `theories/SKH3PushServe.v`、`theories/SKH3PushServeEx.v` | 候选接口，E2-C 迁移到 FS-VI-B；复用 FSEarly 的视图与 `SKH2PushServe` 的通用责任 |
+| SK-Q7 HTTP/3 推送到 SD 2.3 的迁移 | 把 SD 2.3 的执行映射为候选执行并比较两种裁决；候选义务由正式合规推出；从保留原时刻的历史构造登记 | `theories/SKH3Push23.v`、`theories/SKH3Push23Serve.v`、`theories/SKH3Push23Ex.v` | 直连；不改动两端定义；安全结论写作 `Trusted_of` |
 <!-- entry guide-paths 9135 -->
 
 ### HTTP/3 服务器推送 SK-Q7
@@ -190,3 +194,5 @@
 先看[条文审计](sk-q7-t72.md)中“承诺先于推送流”没有 MUST 的发现，再读 SKH3Push 的 tx、Stands3 与四种解释。然后对照 push_safe3 与 timing_exactly3，最后用 SKH3PushEx 的 data_first_late 与 data_first_strict 看两类解释的分界。
 
 服务器层先读 [SK-Q7-T82](sk-q7-t82.md) 第一节的结论与第四节的三层知情，再看 every_conn3 与 ahead_no_record 的对照，并与 SKH3Duty.ahead_split 一起读：前两者刻画当前候选服务器责任，后者说明同一连接在 SD 2.2 下安全。
+
+最后读 [SK-Q7-E2-C](sk-q7-e2-c.md) 第一节，它回答这项限制从何而来。证明从 SKH3Push23 的 astray_exact 开始，再看 SKH3Push23Serve 的 comes_weakest 与 every_hist23，最后对照 SKH3Push23Ex 的 gap_regression 与 late_none。
