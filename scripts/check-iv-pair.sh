@@ -72,6 +72,9 @@
 #   nothing of HAProxy is used (LifeTime, LifePart, LifeEnd, LifeOld, LifeTwo);
 # - DELTA-O93 (docs/delta-o93.md): the limits beside that layer. They use no
 #   judgement (CapWorld), and nothing of HAProxy is used (CapTime, CapOld, CapTwo);
+# - DELTA-O95 (docs/delta-o95.md): which connection of a cache is used and which
+#   is closed for another, beside that layer. The rules use no judgement
+#   (CacheWorld), and nothing of HAProxy is used (CacheFacts, CacheOld, CacheTwo);
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -98,7 +101,8 @@ own = {"ClientRun.v": ["wstep"], "ConnSide.v": ["Conn_facts", "Conn_deeds"], "On
        "OuterClient.v": ["xdo"], "OuterWorld.v": ["pstep_o", "same_deed"], "OuterFacts.v": ["told"], "OneEnd.v": ["Nginx_at"],
        "TryRule.v": ["why"], "TryBook.v": ["fate", "entry", "rst", "trun"],
        "TcpLine.v": ["conn", "endp"], "TcpWorld.v": ["stop", "timer", "cause", "reason", "note", "Travels", "Why", "notes", "lstep"], "TcpFacts.v": ["aside"],
-       "LifeWorld.v": ["wid", "phase", "tkind", "Reset", "tstep"], "CapWorld.v": ["deed", "lent_step", "cstep"]}
+       "LifeWorld.v": ["wid", "phase", "tkind", "Reset", "tstep"], "CapWorld.v": ["deed", "lent_step", "cstep"],
+       "CacheWorld.v": ["Why_shut", "outs", "qstep", "turn"]}
 bad = []
 for f in sorted(glob.glob("implementations/pair/*.v")):
     s = open(f, encoding="utf-8").read()
@@ -251,5 +255,11 @@ REAL=1 uses CapSteps "$hap|TRCommon|TRDesync|TRUnits|TRTwice|TRRelay|TRLink|TRMa
 uses CapMany "$hap" 'LifeWorld\.thist' "From IVPair Require CapTime CapOld CapTwo." \
   IVPair.CapWorld.cap_under IVPair.CapTime.count_dn IVPair.CapTime.old_dn IVPair.CapTime.old_up IVPair.CapTime.thirty IVPair.CapTime.quit_dn IVPair.CapTime.quit_up \
   IVPair.CapOld.old_enters IVPair.CapTwo.last_attempt IVPair.CapTwo.last_request
+REAL=1 uses CacheSteps "$hap|TRCommon|TRDesync|TRUnits|TRTwice|TRRelay|TRLink|TRMany|PoolRight|PoolRule|PoolNgx|PoolJoin|OuterFacts" 'CapWorld\.Within' "From IVPair Require CacheWorld." \
+  IVPair.CacheWorld.qhist IVPair.CacheWorld.Rank
+uses CacheMany "$hap" 'CapWorld\.chist' "From IVPair Require CacheFacts CacheOld CacheTwo." \
+  IVPair.CacheWorld.cache_under IVPair.CacheWorld.rank_all IVPair.CacheFacts.line_exact IVPair.CacheFacts.apart_workers IVPair.CacheFacts.one_line IVPair.CacheFacts.takes_head \
+  IVPair.CacheFacts.by_age IVPair.CacheFacts.leaves_why IVPair.CacheFacts.makes_room IVPair.CacheFacts.last_first IVPair.CacheFacts.room_used IVPair.CacheFacts.line_fit IVPair.CacheFacts.quit_line \
+  IVPair.CacheOld.line_enters IVPair.CacheTwo.full_cache
 
 finish_checks
