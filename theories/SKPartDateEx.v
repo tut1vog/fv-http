@@ -39,8 +39,8 @@ Global Opaque l0.
 
 (** ** The parts *)
 Definition part_ (d cr b : bytes) : resp := mkResp 206 [(B "Last-Modified", early); (B "Date", d); (B "Content-Range", cr)] b.
-Definition ask0 : request := mkRequest (B "GET") (B "/") (1, 1) [(B "Host", B "a"); (B "Range", B "bytes=0-1")] [] [].
-Definition ask2 : request := mkRequest (B "GET") (B "/") (1, 1) [(B "Host", B "a"); (B "Range", B "bytes=2-3")] [] [].
+Definition ask0 : request := mkRequest (B "GET") (B "http://a/") (1, 1) [(B "Host", B "a"); (B "Range", B "bytes=0-1")] [] [].
+Definition ask2 : request := mkRequest (B "GET") (B "http://a/") (1, 1) [(B "Host", B "a"); (B "Range", B "bytes=2-3")] [] [].
 Definition front_ (d b : bytes) : resp := part_ d (B "bytes 0-1/4") b.
 Definition back_ (d b : bytes) : resp := part_ d (B "bytes 2-3/4") b.
 Definition src (q : request) (t : nat) (a : resp) (x : nat) : source := Source q t a a true [mkPiece x (rbody a)].
@@ -113,12 +113,12 @@ Qed.
 Definition picks (q : request) : bool := match field_values (B "accept-language") (req_fields q) with [] => false | _ => true end.
 Definition two_kinds : world := fun _ q => Some (shown_ (if picks q then B "efgh" else B "abcd")).
 Definition same_kind (q q' : request) : Prop := picks q = picks q'.
-Definition ask2' : request := mkRequest (B "GET") (B "/") (1, 1) [(B "Host", B "a"); (B "Accept-Language", B "fr"); (B "Range", B "bytes=2-3")] [] [].
+Definition ask2' : request := mkRequest (B "GET") (B "http://a/") (1, 1) [(B "Host", B "a"); (B "Accept-Language", B "fr"); (B "Range", B "bytes=2-3")] [] [].
 Theorem other_variant : let p := src ask0 13 (front_ late (B "ab")) 0 in let p' := src ask2' 14 (back_ late (B "gh")) 2 in
-  (forall t t', t <= t' -> sec_ t <= sec_ t') /\ Dated_world two_kinds sec_ same_kind /\ (forall s, In s [p; p'] -> Fine two_kinds 2027 s /\ Dated_part two_kinds dcfg sec_ l0 s) /\ target_of ask0 = target_of ask2' /\ (forall t t' q, two_kinds t q = two_kinds t' q) /\
+  (forall t t', t <= t' -> sec_ t <= sec_ t') /\ Dated_world two_kinds sec_ same_kind /\ (forall s, In s [p; p'] -> Fine two_kinds 2027 s /\ Dated_part two_kinds dcfg sec_ l0 s) /\ (exists i, target_of ask0 = Some i /\ target_of ask2' = Some i) /\ (forall t t' q, two_kinds t q = two_kinds t' q) /\
   ~ same_kind ask0 ask2' /\ Looks_whole [p; p'] (B "abgh") /\ forall t q r, two_kinds t q = Some r -> sh_body r <> B "abgh".
 Proof.
-  cbv zeta. split; [exact sec_forward|]. split; [|split; [|split; [vm_compute; reflexivity|split; [reflexivity|split; [vm_compute; discriminate|split; [exact (looks_ _ _ _ _ _ _ (B "ab") (B "gh") eq_refl eq_refl)|]]]]]].
+  cbv zeta. split; [exact sec_forward|]. split; [|split; [|split; [eexists; split; vm_compute; reflexivity|split; [reflexivity|split; [vm_compute; discriminate|split; [exact (looks_ _ _ _ _ _ _ (B "ab") (B "gh") eq_refl eq_refl)|]]]]]].
   - intros t q r l _ _ t' q' r1 r2 _ _ S E1 E2. unfold two_kinds in *. injection E1 as <-. injection E2 as <-. unfold same_kind in S. now rewrite S.
   - intros s [<-|[<-|[]]]; (split; [|split; [|apply told_late]]).
     + fine (B "abcd").
