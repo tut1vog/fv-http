@@ -45,6 +45,7 @@ From FvNgxBridge Require ReqLineStep.
 From DMCommon Require Import MsgText Facts Compose.
 From DMCommon Require Hist.
 From DMNginx Require NgxSide NgxFacts NgxOrigin NgxRefuse NgxChunk NgxServe.
+From DMNginx Require Export NgxTimes.
 From DMNgxProxy Require NgxProxy NgxProxyFacts NgxProxyWide NgxProxyChunk.
 From IVPair Require Import PoolView PoolLoans PoolWorld PoolRefuse RefuseWorld PoolChunk ChunkWorld OuterClient OuterWorld TryRule TryBook TcpLine TcpWorld.
 Import ListNotations.
@@ -56,7 +57,6 @@ Local Abbreviation len := List.length.
 
 (** ** Workers *)
 Inductive wid := Px (g : nat) | Or (g : nat).
-Inductive phase := Off | Run | Quit | Dead.
 Definition wid_eqb (a b : wid) : bool := match a, b with Px g, Px h | Or g, Or h => g =? h | _, _ => false end.
 Lemma wid_is a b : wid_eqb a b = true <-> a = b.
 Proof. destruct a, b; cbn; rewrite ?Nat.eqb_eq; split; congruence. Qed.
@@ -65,31 +65,13 @@ Definition set_w {A : Type} (W : wid) (a : A) (f : wid -> A) : wid -> A := fun V
 Lemma set_w_at {A : Type} W (a : A) f : set_w W a f W = a. Proof. unfold set_w. now rewrite (proj2 (wid_is W W) eq_refl). Qed.
 Lemma set_w_off {A : Type} W (a : A) f V : V <> W -> set_w W a f V = f V.
 Proof. unfold set_w. intros N. destruct (wid_eqb V W) eqn:E; [apply wid_is in E; congruence|reflexivity]. Qed.
-Definition alive (p : phase) : bool := match p with Run | Quit => true | _ => false end.
 
-(** ** The timers of nginx *)
-(** [KReply]: the head of a response is awaited; [KMore]: more of its body;
-    [KIdle]: a connection to the origin that no request uses. *)
-Inductive tkind := KHead | KKeep | KBody | KDrain | KLinger | KOut | KConnect | KSend | KReply | KMore | KIdle.
-Definition tkind_eqb (a b : tkind) : bool := match a, b with
-  | KHead, KHead | KKeep, KKeep | KBody, KBody | KDrain, KDrain | KLinger, KLinger | KOut, KOut | KConnect, KConnect | KSend, KSend | KReply, KReply | KMore, KMore | KIdle, KIdle => true | _, _ => false end.
-Lemma tkind_is a b : tkind_eqb a b = true <-> a = b. Proof. destruct a, b; cbn; split; congruence. Qed.
 (** Its name in [TcpWorld], which has none for [KIdle]: no attempt and no client
     ends by it. *)
 Definition tm (k : tkind) : option timer := match k with
   | KHead => Some TmHead | KKeep => Some TmKeep | KBody => Some TmBody | KDrain => Some TmDrain | KLinger => Some TmLinger | KOut => Some TmOut
   | KConnect => Some TmConnect | KSend => Some TmSend | KReply | KMore => Some TmRead | KIdle => None end.
-(** The defaults, in milliseconds.  While a client is drained the source takes
-    what is left of 30 s, at most 5 s, and at least 1 s. *)
-Definition lo (k : tkind) : nat := match k with KKeep => 75 * 1000 | KDrain | KLinger => 1000 | _ => 60 * 1000 end.
-Definition hi (k : tkind) : nat := match k with KKeep => 75 * 1000 | KDrain | KLinger => 5 * 1000 | _ => 60 * 1000 end.
-(** Set again while it is set: by each call that reads or writes.  The others
-    are set once: a client that sends its head octet by octet, or an origin
-    that does, gains no time. *)
-Definition again_set (k : tkind) : bool := match k with KBody | KDrain | KLinger | KOut | KSend | KMore => true | _ => false end.
-
 Record slot := Slot { q_i : conn; q_s : endp; q_wr : bool }.
-Record ent := Ent { e_kind : tkind; e_set : nat; e_due : nat }.
 Definition slot_eqb (p q : slot) : bool := conn_eqb (q_i p) (q_i q) && endp_eqb (q_s p) (q_s q) && Bool.eqb (q_wr p) (q_wr q).
 Lemma slot_is p q : slot_eqb p q = true <-> p = q.
 Proof.
@@ -100,11 +82,6 @@ Lemma set_e_at q e f : set_e q e f q = e. Proof. unfold set_e. now rewrite (proj
 Lemma set_e_off q e f p : p <> q -> set_e q e f p = f p.
 Proof. unfold set_e. intros N. destruct (slot_eqb p q) eqn:E; [apply slot_is in E; congruence|reflexivity]. Qed.
 
-(** *** Which timer is set, read from the state of the program *)
-Definition side_read (n : D.st) : option tkind := if D.s_shut n then None else if D.k_ling (D.s_ctl n) then Some KLinger else if D.k_read (D.s_ctl n) then Some KBody
-  else if D.k_disc (D.s_ctl n) && negb (D.k_resp (D.s_ctl n)) then Some KDrain
-  else match D.s_cur n with Some o => if D.o_hand o || D.o_sent o then None else Some KHead | None => match D.s_next n with Some _ => Some KKeep | None => Some KHead end end.
-Definition side_write (n : D.st) : option tkind := if D.s_shut n then None else match D.s_out n with [] => None | _ => Some KOut end.
 (** The client that has connection [c]: the last one it was lent to, if that one
     still has it. *)
 Definition user (w : oworld) (c : nat) : option nat := match rev (m_who (o_px w) c) with
@@ -120,20 +97,6 @@ Definition up_kind (l : lworld) (c : nat) (wr : bool) : option tkind := if quit 
 Definition kind_of (l : lworld) (q : slot) : option tkind := match q_i q, q_s q with
   | i, Back => if q_wr q then side_write (back (l_w l) i) else side_read (back (l_w l) i) | Up c, Front => up_kind l c (q_wr q) | Dn _, Front => None end.
 
-(** *** Setting one *)
-(** ngx_event_add_timer on an event whose timer is still set keeps the old
-    deadline if the new one is less than 300 ms away from it
-    (NGX_TIMER_LAZY_DELAY).  [goes_over]: the timer of [a] is not deleted before
-    that of [b] is set on the same event. *)
-Definition lazy_ms : nat := 300.
-Definition goes_over (a b : tkind) : bool := tkind_eqb a b || match a, b with KConnect, KSend | KReply, KMore | KBody, KLinger | KDrain, KLinger => true | _, _ => false end.
-Definition near (a b : nat) : bool := (a <? b + lazy_ms) && (b <? a + lazy_ms).
-Definition put_due (clk : nat) (e : option ent) (k : tkind) (d : nat) : nat := match e with
-  | Some x => if goes_over (e_kind x) k && near (clk + d) (e_due x) then e_due x else clk + d | None => clk + d end.
-Inductive Reset (clk : nat) (e : option ent) : option tkind -> option ent -> Prop :=
-| RsNone : Reset clk e None None
-| RsSame x : e = Some x -> Reset clk e (Some (e_kind x)) (Some x)
-| RsPut k d : (forall x, e = Some x -> e_kind x <> k) -> lo k <= d -> d <= hi k -> Reset clk e (Some k) (Some (Ent k clk (put_due clk e k d))).
 
 (** ** The state *)
 Record tworld := TW { t_l : lworld; t_now : nat; t_clk : wid -> nat; t_ph : wid -> phase; t_acc : conn -> option wid; t_own : nat -> option wid; t_ent : slot -> option ent }.
@@ -146,7 +109,7 @@ Definition qowner (t : tworld) (q : slot) : option wid := owner t (q_i q) (q_s q
 Definition has (t : tworld) (q : slot) : option tkind := match qowner t q with Some W => if alive (t_ph t W) then kind_of (t_l t) q else None | None => None end.
 Definition clk_at (t : tworld) (q : slot) : nat := match qowner t q with Some W => t_clk t W | None => 0 end.
 (** After a step the timers are those that the program sets. *)
-Definition Ents (t t' : tworld) : Prop := forall q, Reset (clk_at t' q) (t_ent t q) (has t' q) (t_ent t' q).
+Definition Ents {Tm : times} (t t' : tworld) : Prop := forall q, Reset (clk_at t' q) (t_ent t q) (has t' q) (t_ent t' q).
 Definition serves (W : wid) (i : conn) : Prop := match W, i with Px _, Dn _ | Or _, Up _ => True | _, _ => False end.
 (** A connection to the origin belongs to the worker that opens it. *)
 Definition own_next (own : nat -> option wid) (W : wid) (w' : oworld) (c : nat) : option wid := match own c with Some V => Some V | None => match con_o w' c with Some _ => Some W | None => None end end.
@@ -186,9 +149,9 @@ Definition First_due (t : tworld) (W : wid) (q : slot) (e : ent) : Prop := qowne
 Definition Fires (t : tworld) (W : wid) (fire : option slot) (l' : lworld) : Prop := match fire with
   | Some q => exists e, First_due t W q e /\ Effect q (e_kind e) (t_l t) l'
   | None => exists N, l_log l' = l_log (t_l t) ++ N /\ Forall (fun x => timed x = false) N end.
-Definition idle_kind (k : tkind) : bool := match k with KKeep | KIdle => true | _ => false end.
 
 Section WORLD.
+Context {Tm : times}.
 Variables (rd : nat -> reading) (cd1 cd2 : D.code) (hostv : bytes).
 Local Abbreviation Lstep := (lstep rd cd1 cd2 hostv).
 (** What no worker does: a client acts, or something arrives, or a path fails. *)
@@ -350,22 +313,7 @@ Theorem home_all h M n : thist h M -> n <= M -> Home (h n).
 Proof. intros H L. exact (Hist.hist_all _ _ Home h M home_start (fun a b J S => home_step a b S J) H n L). Qed.
 
 (** ** Each timer is one that the program set, within its bounds *)
-Definition Sound (c : nat) (e : ent) : Prop := e_set e <= c /\ e_set e + lo (e_kind e) <= e_due e + lazy_ms /\ e_due e <= e_set e + hi (e_kind e) + lazy_ms /\ (again_set (e_kind e) = false -> e_due e = e_set e + lo (e_kind e)).
 Definition Right (t : tworld) (q : slot) : Prop := match t_ent t q with Some e => has t q = Some (e_kind e) /\ Sound (clk_at t q) e | None => has t q = None end.
-Lemma near_in a b : near a b = true -> a < b + lazy_ms /\ b < a + lazy_ms. Proof. unfold near. rewrite andb_true_iff, !Nat.ltb_lt. auto. Qed.
-Lemma put_in c e k d : put_due c e k d = c + d \/ (exists x, e = Some x /\ put_due c e k d = e_due x /\ c + d < e_due x + lazy_ms /\ e_due x < c + d + lazy_ms /\ goes_over (e_kind x) k = true).
-Proof.
-  unfold put_due. destruct e as [x|]; [|auto]. destruct (goes_over (e_kind x) k && near (c + d) (e_due x)) eqn:E; [|auto]. apply andb_true_iff in E as (A & B). apply near_in in B. right. exists x. intuition.
-Qed.
-Lemma once_is k : again_set k = false -> lo k = hi k. Proof. destruct k; cbn; intros E; try discriminate E; reflexivity. Qed.
-Lemma over_once a b : goes_over a b = true -> a <> b -> again_set b = true. Proof. destruct a, b; cbn; intros E N; try discriminate E; try reflexivity; congruence. Qed.
-Lemma reset_sound c e k e' : Reset c e k e' -> (forall x, e = Some x -> Sound c x) -> match e' with Some x => k = Some (e_kind x) /\ Sound c x | None => k = None end.
-Proof.
-  intros [|x ->|k' d N A B] S; [reflexivity|auto|]. split; [reflexivity|]. unfold Sound. cbn [e_set e_kind e_due]. destruct (put_in c e k' d) as [->|(x & -> & -> & C & D & G)].
-  - repeat split; try lia. intros O. rewrite <- (once_is _ O) in B. lia.
-  - repeat split; try lia. intros O. rewrite (over_once _ _ G (N _ eq_refl)) in O. discriminate O.
-Qed.
-Lemma sound_later c d e : c <= d -> Sound c e -> Sound d e. Proof. intros L (A & B). split; [lia|exact B]. Qed.
 Lemma right_ents t t' : Ents t t' -> (forall q, Right t q) -> (forall q, t_ent t q <> None -> clk_at t q <= clk_at t' q) -> forall q, Right t' q.
 Proof.
   intros E R C q. specialize (E q). specialize (R q). pose proof (C q) as Cq. unfold Right in *. apply reset_sound in E; [destruct (t_ent t' q); exact E|]. intros x Ex. rewrite Ex in R, Cq. apply (sound_later (clk_at t q)); [apply Cq; discriminate|apply R].

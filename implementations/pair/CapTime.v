@@ -43,6 +43,7 @@ Local Abbreviation len := List.length.
 Set Default Goal Selector "!".
 
 Section WORLD.
+Context {Tm : times}.
 Variables (ca : caps) (ph : nat) (rd : nat -> reading) (cd1 cd2 : D.code) (hostv : bytes).
 Hypotheses (One : 0 < cp_req ca) (Two : 0 < cu_req ca).
 Local Abbreviation Tstep := (tstep rd cd1 cd2 hostv).
@@ -95,7 +96,7 @@ Lemma old_step c t' i : Fact c -> deed (At c i) (back (t_w t') i) -> (forall b, 
 Proof.
   intros F De O. destruct (fa_dn _ _ _ F i) as (_ & Fo). assert (Y : young ca c i = false).
   { unfold young. destruct (r_born c i Back) as [b|]; [|apply andb_false_r]. specialize (O b eq_refl). apply andb_false_iff. right. apply Nat.leb_gt. exact O. }
-  cbn [next r_t r_ok]. unfold ok_next. rewrite Y. destruct De as [E E' Q|o E E' Ha Kp _ Q|o o' E E' Ha Kp Q|o E Se Kp E' _ Q]; unfold reqs, more; rewrite Q, E, E'.
+  cbn [next r_t r_ok]. unfold ok_next, ok_after. rewrite Y. destruct De as [E E' Q|o E E' Ha Kp _ Q|o o' E E' Ha Kp Q|o E Se Kp E' _ Q]; unfold reqs, more; rewrite Q, E, E'.
   - lia.
   - rewrite Kp. cbn. lia.
   - destruct (D.o_hand o') eqn:H'; [|rewrite andb_false_r; lia]. destruct (D.o_hand o) eqn:Ho; [|rewrite andb_false_r; lia]. destruct Kp as [->|[->|(Kp & _)]]; [lia|cbn [andb]; lia|discriminate Kp].
@@ -107,7 +108,7 @@ Proof.
   intros H L Lm O B A. induction L as [|m L IH]; [auto 6|]. destruct (IH ltac:(lia)) as (O1 & B1 & A1 & C1). destruct (steps _ _ _ H Lm) as (t' & E & S & R). pose proof (facts _ _ m H ltac:(lia)) as F. rewrite E.
   split; [exact (t_owner _ _ _ _ _ _ _ _ _ S O1)|]. split; [exact (born_on _ _ _ _ _ B1)|]. split; [exact (Nat.lt_le_trans _ _ _ A1 (t_clock _ _ _ _ _ _ W (fa_tidy _ _ _ F) S))|]. refine (Nat.le_trans _ _ _ _ C1).
   assert (Ag : forall b', r_born (h m) i Back = Some b' -> b' + cp_ms ca < clk_at (r_t (h m)) (rs i)) by (intros b' B'; rewrite B1 in B'; injection B' as <-; unfold clk_at, qowner; cbn [rs q_i q_s]; rewrite O1; exact A1).
-  destruct (t_deed _ _ _ _ _ _ i S) as [Eb|D]; [|exact (old_step _ _ _ F D Ag)]. cbn [next r_t r_ok]. unfold more, ok_next. rewrite Eb. destruct (D.s_cur (At (h m) i)) as [o|] eqn:Eo; [|lia]. destruct (fa_dn _ _ _ F i) as (_ & Fo). destruct (Fo o Eo) as (Kp & _). destruct (D.o_hand o); [lia|]. rewrite Kp by reflexivity. cbn. lia.
+  destruct (t_deed _ _ _ _ _ _ i S) as [Eb|D]; [|exact (old_step _ _ _ F D Ag)]. cbn [next r_t r_ok]. unfold more, ok_next, ok_after. rewrite Eb. destruct (D.s_cur (At (h m) i)) as [o|] eqn:Eo; [|lia]. destruct (fa_dn _ _ _ F i) as (_ & Fo). destruct (Fo o Eo) as (Kp & _). destruct (D.o_hand o); [lia|]. rewrite Kp by reflexivity. cbn. lia.
 Qed.
 Lemma reqs_grow h M i n m : Chist h M -> n <= m -> m <= M -> reqs (At (h n) i) <= reqs (At (h m) i).
 Proof.
@@ -182,15 +183,15 @@ Theorem throw_since h M n i x : Chist h M -> n <= M -> r_last (h n) i = Some x -
   forall j, m < j -> j <= n -> r_last (h j) i = Some x /\ throws (At (h j) i) = throws (At (h n) i).
 Proof.
   intros H. induction n as [|n IH]; intros L E; [rewrite (cs_last _ (Hist.hi_start _ _ _ _ H)) in E; discriminate E|].
-  destruct (steps _ _ _ H L) as (t' & Eh & S & R). pose proof (facts _ _ n H ltac:(lia)) as F. pose proof (fa_last _ _ _ F i) as Fl. rewrite Eh in E. cbn [next r_last] in E. unfold last_next in E.
+  destruct (steps _ _ _ H L) as (t' & Eh & S & R). pose proof (facts _ _ n H ltac:(lia)) as F. pose proof (fa_last _ _ _ F i) as Fl. rewrite Eh in E. cbn [next r_last] in E. unfold last_next, last_after in E.
   assert (T' : throws (At (h (Datatypes.S n)) i) = throws (back (t_w t') i)) by (rewrite Eh; reflexivity). rewrite T'. destruct (throws (back (t_w t') i)) as [b|] eqn:Eb; [|discriminate E].
   assert (New : throws (At (h n) i) <> Some b -> Some (sec ph (clk_at t' (rs i)) + c_drain ca) = Some x -> exists m, m < Datatypes.S n /\ x = sec ph (clk_at (r_t (h (Datatypes.S m))) (rs i)) + c_drain ca /\ throws (At (h m) i) <> Some b /\
     forall j, m < j -> j <= Datatypes.S n -> r_last (h j) i = Some x /\ throws (At (h j) i) = Some b).
-  { intros N [= <-]. exists n. split; [lia|]. rewrite Eh at 1. split; [reflexivity|]. split; [exact N|]. intros j L1 L2. replace j with (Datatypes.S n) by lia. split; [|exact T']. rewrite Eh. cbn [next r_last]. unfold last_next. rewrite Eb.
+  { intros N [= <-]. exists n. split; [lia|]. rewrite Eh at 1. split; [reflexivity|]. split; [exact N|]. intros j L1 L2. replace j with (Datatypes.S n) by lia. split; [|exact T']. rewrite Eh. cbn [next r_last]. unfold last_next, last_after. rewrite Eb.
     destruct (throws (At (h n) i)) as [b'|]; [|reflexivity]. destruct (Bool.eqb b b') eqn:Q; [apply eqb_prop in Q; congruence|reflexivity]. }
   destruct (throws (At (h n) i)) as [b'|] eqn:Ea; [|apply New; [discriminate|exact E]]. destruct (Bool.eqb b b') eqn:Q; [|apply New; [intros [= ->]; rewrite eqb_reflx in Q; discriminate Q|exact E]].
   apply eqb_prop in Q as <-. destruct (IH ltac:(lia) E) as (m & Lm & X & N & A). exists m. split; [lia|]. split; [exact X|]. split; [exact N|]. intros j L1 L2. destruct (Nat.eq_dec j (Datatypes.S n)) as [->|Nj]; [|apply A; lia].
-  split; [|exact T']. rewrite Eh. cbn [next r_last]. unfold last_next. rewrite Eb, Ea, eqb_reflx. exact E.
+  split; [|exact T']. rewrite Eh. cbn [next r_last]. unfold last_next, last_after. rewrite Eb, Ea, eqb_reflx. exact E.
 Qed.
 (** The time is there whenever it is needed. *)
 Theorem throw_has h M n i : Chist h M -> n <= M -> throws (At (h n) i) <> None -> exists x, r_last (h n) i = Some x.
@@ -253,6 +254,7 @@ End WORLD.
 
 (** ** With the defaults *)
 Section DEFAULT.
+Context {Tm : times}.
 Variables (ph : nat) (rd : nat -> reading) (cd1 cd2 : D.code) (hostv : bytes) (h : nat -> cworld) (M : nat).
 Hypothesis H : chist dcaps ph rd cd1 cd2 hostv h M.
 Lemma one_d : 0 < cp_req dcaps. Proof. cbn. lia. Qed.

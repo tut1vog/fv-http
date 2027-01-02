@@ -50,6 +50,7 @@ Qed.
 Definition Held (w : oworld) (k : nat) : Prop := quit w (Up 0) Front = true \/ exists x, tx_of w k = Some x /\ match X.t_ph x with X.TBody 0 _ _ true => True | X.TDone 0 true => True | _ => False end.
 
 Section WORLD.
+Context {Tm : times}.
 Variables (rd : nat -> reading) (cd1 cd2 : D.code) (hostv : bytes).
 Local Abbreviation Step := (pstep_o rd cd1 cd2 hostv).
 Local Abbreviation Hist_o := (phist_o rd cd1 cd2 hostv).

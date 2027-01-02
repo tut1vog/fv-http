@@ -57,6 +57,7 @@ Record Fair (l l' : lworld) (ord : list nat) : Prop := mkFair {
   fr_shut : forall c, In c ord -> quit (l_w l') (Up c) Front = true -> Heard l c }.
 
 Section WORLD.
+Context {Tm : times}.
 Variables (ca : caps) (ph : nat) (rd : nat -> reading) (cd1 cd2 : D.code) (hostv : bytes).
 Hypotheses (One : 0 < cp_req ca) (Two : 0 < cu_req ca) (L5 : 5 <= c_drain ca).
 Local Abbreviation Lstep := (lstep rd cd1 cd2 hostv).

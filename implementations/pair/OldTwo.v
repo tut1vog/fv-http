@@ -55,6 +55,7 @@ Module C2 := IVPair.ChunkTwo.
 
 (** ** One connection, still open *)
 Section ONE.
+Context {Tm : times}.
 Variables (rd : nat -> reading) (cd1 cd2 : code) (hostv : bytes) (ph : nat).
 Local Abbreviation Hist_o := (phist_o rd cd1 cd2 hostv).
 Local Abbreviation Step := (pstep_o rd cd1 cd2 hostv).
@@ -132,6 +133,7 @@ End ONE.
 
 (** ** The instances *)
 Section WIT.
+Context {Tm : times}.
 Variables (ro : rrole) (lv : level) (ph : nat).
 Local Abbreviation cc := (fun _ : nat => cw ro lv).
 Local Abbreviation rfc := (fun k : nat => by_rfc (cc k)).
@@ -295,14 +297,14 @@ Proof.
     - apply NsShut; rewrite ?Wb; [intros k c (Q1 & Q2); unfold tx_of in *; cbn [w' o_px] in Q2; congruence|split; cbn [back w' o_or]; [exact Sh|rewrite put_at, Co; reflexivity]|]. cbn [Shut_why]. rewrite Tb. discriminate. }
   destruct G as [Ig Sg]. destruct (star_on _ g N lc Sg (star_app _ _ _ _ Xb (star_one _ _ _ Sc))) as (g2 & N2 & LN & Ag & G2 & E2).
   assert (G2_ : lhist rfc cdp cdr hostb g2 N2) by (split; [rewrite Ag by lia; exact Ig|exact G2]).
-  assert (Kp : forall i, CapWorld.kepts (back w' i) <= 2).
-  { intros i. assert (Q : CapWorld.kepts (back w' i) = CapWorld.kepts (back (hl M) i)) by (destruct i as [k|[|e]]; cbn [back w' o_or]; [reflexivity|rewrite put_at, Co; unfold CapWorld.kepts; cbn [s_octs]; change (o_or (hl M) 0) with o; rewrite filter_app, length_app; cbn; lia|now rewrite put_off by discriminate]).
+  assert (Kp : forall i, kepts (back w' i) <= 2).
+  { intros i. assert (Q : kepts (back w' i) = kepts (back (hl M) i)) by (destruct i as [k|[|e]]; cbn [back w' o_or]; [reflexivity|rewrite put_at, Co; unfold kepts; cbn [s_octs]; change (o_or (hl M) 0) with o; rewrite filter_app, length_app; cbn; lia|now rewrite put_off by discriminate]).
     rewrite Q. pose proof (lived_any _ _ _ _ hl M M i Ho (le_n M)). pose proof (proj2 (slim_back _ _ _ _ _ _ i Ho Sl)). lia. }
   assert (Sh2 : Never_idle_shut g2 N2).
   { assert (Lp : f n2 <= N) by (rewrite <- Fm; exact (Mo n2 M L3 (le_n M))). assert (E2_ : l_w (g2 (f n2)) = hl n2) by (rewrite (Ag _ Lp); exact (proj1 (A n2 L3))).
     apply (shut_held _ _ _ _ g2 N2 G2_ (f n2) 1); [lia| |]; cbv beta; rewrite E2_; [cbn [quit]; unfold con_o; cbn [hl OuterWorld.lift o_px]; rewrite Cs; reflexivity|right; exists x; split; [exact Tx|rewrite Ph; exact Logic.I]]. }
   destruct (one_enters rfc cdp cdr hostb dcaps ph g2 N2) as (d & K & f' & D & Fk & Mk & B); try (cbn [dcaps cp_req cu_req c_drain cu_room]; lia); rewrite ?E2; cbn [lc l_w]; [exact G2_|cbn [w' o_px hl OuterWorld.lift]; rewrite Cm; cbn; lia|exact Sh2| | |].
-  { intros i. pose proof (Kp i). cbn [dcaps CapWorld.cp_req]. lia. }
+  { intros i. pose proof (Kp i). cbn [dcaps cp_req]. lia. }
   { intros e. unfold CapWorld.asks, PoolView.asked_on. cbn [w' o_px hl OuterWorld.lift]. rewrite Cm. destruct e as [|[|e]]; cbn; lia. }
   exists d, K, (fun n => f' (f n)). split; [exact (go_hist _ _ _ _ _ _ _ _ D)|]. split; [intros i j Lij Lj; apply Mk; [exact (Mo i j Lij Lj)|pose proof (Mo j M Lj (le_n M)); lia]|]. split; [rewrite <- Fk; apply Mk; [rewrite Fm; exact LN|lia]|].
   split.
