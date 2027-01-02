@@ -26,8 +26,11 @@
 
     Records.  A history ([Hist]) is a connection with what the client has
     decoded and used, at the time when it did, and no account of responses.
-    - [file]: the account where each response is made as its first frame is
-      written, for the lane it is written on; [file_run], [forget_file]: it
+    - [file]: the account where for each frame of a message that the server
+      writes one response is made, right before it and for the lane it is
+      written on.  So a response of several frames is several here, of one
+      source: that is enough for the verdict, and does not say what the
+      server did; [file_run], [forget_file]: it
       is an execution and nothing else of it is changed;
     - [hist_trusted]: so each history of a conforming connection where the
       client keeps its duties has an account that is [Trusted_of] at every

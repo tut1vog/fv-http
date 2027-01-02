@@ -96,7 +96,7 @@ Proof.
   split; [apply comesb_ok; vm_compute; reflexivity|]. split; [exact N|]. intros G. exact (N (heard_hears _ G)).
 Qed.
 
-(** ** An answer on a stream that nobody wrote on (T98) *)
+(** ** An answer on a stream that the client has not yet written on (T98) *)
 Definition late_c : list cev := FSH3Runs.greet ++ say_q 4 x62 qb ++ [CX (XArrive AtClient 4 13); say_h 0; say_d 0; fin_ 0] ++ say_q 0 x61 qa ++ [come 0 10; get_h 0; dec_h 0; get_d 0].
 Definition late_h : list qev := map QConn late_c ++ [QTake 0 7 (TReq 0)].
 Theorem late_conf o v : PushConf lanes_p o v StreamG plain late_c.
