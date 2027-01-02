@@ -1,15 +1,15 @@
 # DELTA-O92：其余旧实例在最新模型中的核对
 
-**状态：含 O93 的模型上已核对；含 DELTA-O95（缓存连接的淘汰与选择）的最终核对进行中（2027-01-02）。**
+**状态：已完成，待评审（2027-01-02）。**
 
 > 九个旧实例的状态与次序在最新模型中都存在，没有一个被新的约束排除。其中六个含有 nginx 主动关闭连接的步骤，它们的原因要收紧：不能是保持连接的计时器。两个关闭依赖时间或对端：`may_end` 补上了经过 5 秒、由计时器触发的执行；`refused_by_origin` 补上了 nginx 先关闭、源站随后关闭的执行，原来“源站先关闭”的次序不再解释为现实中立即可达。
 
-本阶段是支撑工作，归入“可观察性与证据边界”。对应义务是 [DELTA-O92](research-goals.md)，范围是用户 2027-01-02 的裁决：`ServeTwo.may_end`、`OuterTwo`、`ChunkTwo`、`RefuseTwo`、`PoolTwo`，使用包含 [DELTA-O93](delta-o93.md) 的模型，每个有独立研究意义的实例给出一种结果。对应基线是 [`BL-NGX-NGX/1`](research-goals.md#baselines)，拓扑不变。两端都是 nginx 1.31.10 的函数模型。没有运行过真实软件，没有使用公理，**没有新的安全结论**。
+本阶段是支撑工作，归入“可观察性与证据边界”。对应义务是 [DELTA-O92](research-goals.md)，范围是用户 2027-01-02 的两次裁决：`ServeTwo.may_end`、`OuterTwo`、`ChunkTwo`、`RefuseTwo`、`PoolTwo`，最终验证使用包含 [DELTA-O93](delta-o93.md) 与 [DELTA-O95](delta-o95.md) 的模型，每个有独立研究意义的实例给出一种结果。对应基线是 [`BL-NGX-NGX/1`](research-goals.md#baselines)，拓扑不变。两端都是 nginx 1.31.10 的函数模型。没有运行过真实软件，没有使用公理，**没有新的安全结论**。
 
 <a id="verdict"></a>
 ## 一、裁决
 
-“最新模型”指 `CapWorld.chist`：传输与观察、异常生命周期与时钟、时间与次数上限都在其中，上限与时长取默认值（`dcaps`）。
+“最新模型”指 `CacheWorld.qhist`：传输与观察、异常生命周期与时钟、时间与次数上限、缓存连接的淘汰与选择都在其中，上限与时长取默认值（`dcaps`）。
 
 | 旧实例 | 它说明的事 | 新定理 | 结果 |
 | --- | --- | --- | --- |
@@ -25,19 +25,20 @@
 
 没有实例得到第 3 种结果（整体撤回）。撤回的只有一条解释：`refused_by_origin` 中源站在 nginx 读到 400 之前就已关闭，不能再理解为不经过时间就会发生。
 
-- **旧定理的陈述一字未改。** 前八个新定理逐字重复旧陈述，再加一项 `OldKept.Kept_in`：旧执行的每个时刻在新执行中都有对应的时刻，次序不变，客户端、代理与源站的状态相同。
-- **没有单独核对的。** `ChunkTwo.bad_beside` 只是代理一侧的执行，已由 `outside_beside` 的客户端 3 取代；`ChunkTwo.chunks_told` 是 `chunks_beside` 上的推论。`TryTwo.retry_beside` 与 `ServeTwo.serve_beside` 已由 [DELTA-O91](delta-o91.md) 处理，它们进入含上限的模型的条件是 `CapOld.old_enters`。
+- **旧定理的陈述一字未改。** 前八个新定理逐字重复旧陈述，再加一项 `OldOne.Kept_in`：旧执行的每个时刻在新执行中都有对应的时刻，次序不变，客户端、代理与源站的状态相同。
+- **没有单独核对的。** `ChunkTwo.bad_beside` 只是代理一侧的执行，已由 `outside_beside` 的客户端 3 取代；`ChunkTwo.chunks_told` 是 `chunks_beside` 上的推论。`TryTwo.retry_beside` 与 `ServeTwo.serve_beside` 已由 [DELTA-O91](delta-o91.md) 在传输层中处理，不在本次裁决的范围内，没有在含上限与缓存次序的模型中重新核对；进入的充分条件是 `CapOld.old_enters` 与 `CacheOld.line_enters`。
 
 <a id="enter"></a>
 ## 二、怎样进入
 
-`TcpLift.lift` 要求最后状态中没有任何一端察觉过结束，也没有一端处于延迟关闭。nginx 拒绝请求以后会延迟关闭，所以含拒绝的旧实例原来进不去。这里放宽前提，没有放宽模型：
+`TcpLift.lift` 要求最后状态中没有任何一端察觉过结束，也没有一端处于延迟关闭。nginx 拒绝请求以后会延迟关闭，所以含拒绝的旧实例原来进不去。缓存的规则又加上一条：有空闲连接时不得另外新建（`CacheOld.Fair`）。这里放宽前提，没有放宽模型：
 
 - **延迟关闭时不再写出。** 每个可达状态中，处于延迟关闭的 nginx 一端没有剩余输出，也不再产生新的输出（`OldKept.tight_all`）。因此关闭方向不会丢失写出的内容。
 - **新的前提。** 最后状态中，客户端没有察觉过结束，nginx 没有发现客户端离开（`OldKept.Untroubled`）；凡以连接结束为界的响应正文，都在源站关闭之后、全部读完才结束（`OldKept.Settled`）。
-- **结论。** 满足前提，并且次数、连接数在上限之内的旧执行，都在最新模型中（`OldKept.old_kept`；默认上限见 `OldKept.kept_default`）。
+- **缓存的次序。** 这些实例至多建立过一条上游连接，所以没有“取用哪一条”的问题，也不会因缓存已满而淘汰。剩下的一条规则是空闲连接不能没有原因就关闭。实例中上游连接要么到最后仍然打开，要么在关闭之前，使用它的响应就已决定用完即关闭（`OldOne.Well_shut`）；因此它从来没有在空闲时关闭，每一步都满足缓存的规则（`OldOne.one_fair`）。
+- **结论。** 满足前提，并且次数在默认上限之内的旧执行，都在最新模型中（`OldOne.one_kept`；任意上限与后续步骤见 `OldOne.one_enters`）。
 
-这些实例远在上限之内：每条客户端连接至多两个请求，每条上游连接至多两次尝试，至多一条上游连接。
+这些实例远在上限之内：每条客户端连接至多两个请求，每条上游连接至多两次尝试，至多一条上游连接。多条上游连接之间的选择由这些实例说明不了，见 [DELTA-O95](delta-o95.md) 的 `CacheTwo.full_cache`。
 
 **`Kept_in` 没有说明的事。** 新执行全部发生在时刻 0，记录中没有计时器原因，关闭的原因记为“其他”。所以它说明上限与新规则不排除这个次序，不说明步骤之间可以经过多久，也不说明关闭的真实原因。后两点在下面两节补上。
 
@@ -64,7 +65,7 @@
 
 这**不能**是 `keepalive_timeout`。客户端一侧是 75 秒，上游一侧是 60 秒，同一个 worker 先处理期限较早的计时器。若 75 秒的计时器触发，同一 worker 每条仍然空闲的上游连接必定晚至少 15 秒才开始空闲（`OldEnd.keep_gap`、`OldEnd.not_by_keep`）。这些实例中，上游连接先归还，客户端的响应后结束。
 
-剩下的现实原因是 nginx 在连接数不足时提前关闭可复用的连接（`worker_connections`，见 [DELTA-O93 第九节](delta-o93.md)）。模型允许它，没有表达连接数本身。**实例要说明的事不依赖这次关闭**：客户端 0 的连接保持打开时，另一个客户端同样复用它用过的上游连接，已有带时间的实例（`LifeTwo.late_answer`、`TcpTwo.kept_one`）。
+剩下的现实原因是 nginx 在连接数不足时提前关闭可复用的连接（`worker_connections`，见 [DELTA-O93 第九节](delta-o93.md)）。模型允许它，没有表达连接数本身。**实例要说明的事不依赖这次关闭**：客户端 0 的连接保持打开时，另一个客户端同样复用它用过的上游连接，已有更早各层中的实例（`LifeTwo.late_answer` 带时间，`TcpTwo.kept_one` 在传输层）。这两个实例没有在含缓存次序的模型中重新核对。
 
 <a id="origin"></a>
 ## 四、`refused_by_origin`：源站何时关闭
@@ -88,7 +89,8 @@
 - **连接数不足。** 客户端 0 的关闭没有给出带原因的执行，只排除了 `keepalive_timeout`。
 - **延迟关闭中的拒绝。** `outside_beside` 中被拒绝的三个客户端，最后状态停在延迟关闭，没有写出它们怎样关闭。关闭的规则与时长见 [DELTA-O93 第五节](delta-o93.md#drain)。`beside_a_refusal` 中客户端 2 的连接也已关闭，原因没有单独给出。
 - **默认配置之外。** `hundred_beside` 使用测试 `Expect` 的代理（`cdh`），`loose_through` 对任意接收规则成立。两者的时长与上限仍取默认值。
-- **不是全部旧执行。** `old_kept` 有前提。客户端已察觉结束，或次数超过上限的旧执行不在其中。
+- **不是全部旧执行。** `OldOne.one_kept` 有前提。客户端已察觉结束、次数超过上限，或建立过多条上游连接的旧执行不在其中；后者须逐步检查 `CacheOld.line_enters` 的条件。
+- **后来各层的实例。** `TcpTwo`、`LifeTwo`、`CapTwo`、`TcpOld` 中的实例不在裁决的范围内，没有迁移到含缓存次序的模型。它们在各自的层中仍然成立；引用时须注明属于哪一层。
 
 <a id="four"></a>
 ## 六、四个基本问题
@@ -102,7 +104,8 @@
 
 | 文件 | 内容 |
 | --- | --- |
-| `implementations/pair/OldKept.v` | 放宽后的进入条件 |
+| `implementations/pair/OldKept.v` | 放宽后进入传输层的条件 |
+| `implementations/pair/OldOne.v` | 只有一条上游连接的执行满足缓存的规则，进入最新模型 |
 | `implementations/pair/OldTwo.v` | 八个实例在最新模型中的定理；`refused_by_origin` 的关闭次序 |
 | `implementations/pair/OldEnd.v` | `may_end` 的带时间执行；`keepalive_timeout` 与空闲上游连接 |
 | `implementations/pair/Near.v` | 两个小定义，供旧实例补充最后状态的事实 |
