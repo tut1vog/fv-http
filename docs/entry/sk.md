@@ -203,6 +203,7 @@
 - **[中断响应与推送的写后内容 SK-Q7](sk-q7-e3-c2.md)**　在所限定的观察中，连接事件与时刻不足以判断一份推送响应是否早于某次写入；携带承诺的请求在写入之后发起，而推送在它开始之后才生成；写入之后另有一次由客户端发起的强标签验证；或如实的 `Date` 晚于写入。三者任一即可恢复保证。未读完的响应是否为该请求产生，在 HTTP/2 与 HTTP/3 中由没有失步与取用登记推出，在 HTTP/1.1 中由两端已有的责任推出。以日期代替强标签合并时，还要求源站如实维护修改时间、时钟可靠，以及各请求选中同一份表示
 - **[未完成响应的续传与复用 SK-Q7](sk-q7-e3-c3.md)**　HTTP/1.1 连接中断后，缓存继续使用已收到的部分，并用另一次请求补全时，只要两端合规、服务器遵守原有的责任（先读到请求再生成响应，并放在该请求的位置上），内容的归属就正确，不需要新的责任。服务器放错位置时，合并的内容可以属于另一个请求，而连接看上去没有失步。来源保证只需要加在实际使用的内容上。按日期合并时，保留原始响应的日期证据足以保证正确；仅凭 304 更新后的存储字段，不能普遍推出两部分属于同一份内容
 - **[中断与重置之后的内容归属 SK-Q7](sk-q7-e4-a.md)**　三个版本中，连接关闭、丢失或流重置都不改变客户端已收到内容的归属（HTTP/2 限合规的执行）。缓存已经登记的内容，不会因为连接随后中断或出错而失去归属，仍可支撑之后获得授权的答案；新增的使用要重新检查，授权、源站与验证器条件不变，也不保证资源仍为最新。HTTP/3 中，服务器重置流与客户端得知重置是两件事，客户端不能从自己的观察判断前者
+- **[早期数据的接受、拒绝与重发 SK-Q7](sk-q7-e4-b.md)**　在传输层按序交付被接受的早期数据、客户端在读到服务器数据之前得知结果的前提下，接受早期数据不改变事务归属的分析，原有条件保证可以原样引用（HTTP/3 限记住的 QPACK 容量为零）。早期数据被拒绝后，只有重新开始的客户端，其连接记录才如实；沿用原有状态时，记录会把被拒绝的请求当作已经收到并作答。被拒绝的尝试是服务器什么也没有收到的一类中断，不是普通中断。重发的事务身份要带上第几次执行，位置会重复。恰好执行一次不在结论之内
 <!-- entry roadmap-done 2712 -->
 | SK-Q7 授权的缓存复用（E3-A，整改后闭合） | 独立于 SD 的复用授权；与 SD 2.3 的组合保证；304、推送复用、错归的 304 与 `gap23` 的 HTTP/2 实例；不启动 SD 2.4 的裁决 | [证明与报告](sk-q7-e3-a.md) |
 | SK-Q7 缓存的动态状态与授权历史（E3-B，整改后闭合） | 带时间的缓存历史；独立的资源状态；生成时真实性与归属分开；写后失效；三个版本的提取与实例；部分响应保留为 P0 义务 | [证明与报告](sk-q7-e3-b.md) |
@@ -213,6 +214,7 @@
 <!-- entry limitations-scope 4209 -->
 - **[SK-Q7 的缓存复用](sk-q7-e3-b.md)**　SD 2.3 不会发现客户端从缓存里取错了内容，这由独立的授权关系检查。内容一致的结论只到 304 生成的时刻，要求源站如实、强实体标签与没有失步，不推出最终使用时内容仍是最新的；以新鲜度为理由的复用只有过去时刻的结论。写后保证另需两个次序条件，RFC 9111 §4.4 没有明文规定它们。时钟由实例选定，推送窗口是参数。部分响应的合并结论见 [E3-C](sk-q7-e3-c.md)、[E3-C2](sk-q7-e3-c2.md) 与 [E3-C3](sk-q7-e3-c3.md)：HTTP/1.1 中未完成响应的归属依赖服务器遵守端点契约，SD 2.3 的事实提取只为完整读出的响应登记取用，不会报告这类错误使用；中断的多部分响应与日期条件的历史使用 SK 自己的定义，HF 的存储规则还没有对应的情形（FS-S13 至 FS-S15，P0），它们的实例没有接到具体连接；HTTP/3 推送响应没有合并实例。日期的结论假设源站如实维护修改时间。推送的写后保证取决于服务器的生成次序与父请求的时刻、写入之后的验证或如实的时钟，没有核对任何软件。弱标签、共享缓存与代理，以及具体软件没有覆盖
 - **[SK-Q7 的中断与重置](sk-q7-e4-a.md)**　只覆盖直连。最后一次登记之后新增的使用没有保证，需要重新检查连接条件。HF 没有 HTTP/3 客户端得知重置的事件，也不允许重置之后有数据到达；这两点由 SK 自己的定义补充，与 RFC 9000 §3.2 的对应来自规范阅读（FS-S17，P0）。补充执行到原有执行的转换不保持到达历史，也没有证明合规与 SD 2.3 裁决普遍保持。早期数据、TLS 对应、记住的非零动态表容量、SETTINGS 次序、只写出半个帧与 CONNECT 没有覆盖
+- **[SK-Q7 的早期数据](sk-q7-e4-b.md)**　只覆盖直连。传输层的四项保证（决定先于处理、得知先于读取、接受则按序全部交付、拒绝则全部不交付）与 TLS 接口告知上层都是假设。会话模型以抽象参数表达，只在到达字节的命名上接到 HF，形式对应由 FS-S18（候选）承接。HTTP/3 记住的非零 QPACK 容量属于 G6。不判断重放与重复执行，没有核对任何软件
 <!-- entry architecture-relations 7722 -->
 | SK-Q7 缓存复用与 SD 2.3 的组合 | HF 的 RFC 9111 规则给出复用授权，SD 2.3 给出每次交换的来源；经“已取用的交换”连接 | `theories/SKReuse.v`、`theories/SKReuseSD.v`、`theories/SKReuseEx.v` | 登记忠实；源站如实；执行中没有时钟 |
 | SK-Q7 缓存历史与 SD 2.3 的组合 | 缓存的状态转移作用于实际存储；每个版本从连接读出交换与生成时刻；资源状态独立于两者 | `theories/SKCacheRun.v`、`theories/SKCacheLink.v` | 登记忠实；源站生成时如实；时钟为参数；不含部分响应 |
@@ -220,6 +222,7 @@
 | SK-Q7 中断响应与缓存历史的组合 | 交换在连接的某个时刻读出，完整与开头互斥；HTTP/3 的流末尾先于使用；推送的生成次序作为单独的条件 | `theories/SKCut.v`、`theories/SKCutOne.v`、`theories/SKCutLink.v` | 与上一行相同；HTTP/1.1 的未完成响应另需为该请求产生，由端点契约推出 |
 | SK-Q7 未完成响应的归属与统一的缓存历史 | 来源保证加在一次使用上，不加在整条连接上；HTTP/1.1 由端点契约提供，HTTP/2 与 HTTP/3 由没有失步与取用登记提供；日期以收到时的响应为准 | `theories/SKTurn.v`、`theories/SKPartSide.v`、`theories/SKHistRun.v`、`theories/SKHistLink.v` | 端点契约、源站与日期如实、登记忠实 |
 | SK-Q7 连接生命周期与缓存历史的组合 | 每条连接的执行分成最后一次登记之前与之后两段，可信条件只加在前段；HTTP/3 的接收侧事件先投影回原有执行，再接到同一保证 | `theories/SKStay.v`、`theories/SKStop3.v`、`theories/SKLife.v` | 早期数据、传输层对应、代理、具体软件 |
+| SK-Q7 早期数据与连接记录 | 一条带早期数据的连接按四个时刻分段；记录是一条或两条执行，按全连接的写出次序判断是否如实；如实的记录再接到原有定理 | `theories/SKEarly.v`、`theories/SKEarlyHF.v`、`theories/SKEarlyEx.v` | 传输层保证为假设；与 HF 事件的形式对应（FS-S18）；G6；代理与具体软件 |
 <!-- entry guide-paths 9135 -->
 
 ### 授权的缓存复用 SK-Q7
@@ -235,6 +238,8 @@
 未完成响应的归属与续传读[E3-C3 报告](sk-q7-e3-c3.md)第一节至第六节。证明从 SKTurn 的 turned_server 与 put_own 开始，再看 SKHistLink 的 all_at_once，最后对照 SKTurnEx 的 mended_right 与 mended_wrong。日期条件看 SKHistRun 的 Date_link 与 SKHistEx 的 date_lent。
 
 中断与重置之后的归属读[E4-A 报告](sk-q7-e4-a.md)第一节与第八节。证明从 SKStay 的 cut1_still 与 cut2_reset 开始，再看 SKLife 的 life_at_once，最后对照 SKStayTwoEx 的 two_life。HTTP/3 的得知时刻看 SKStop3 的 early_run 与 SKStayThreeEx 的 unseen_reset。
+
+早期数据读[E4-B 报告](sk-q7-e4-b.md)第一节与第五节。证明从 SKEarly 的 acc_one 与 rej_fresh 开始，再看 rej_carry 与 faithful_follows，最后对照 SKEarlyHF 的 one_named 与 SKEarlyEx 的 carried_wrong、refused_resent。
 <!-- entry theorems-lines 4404 -->
 
 ## 授权的缓存复用 SK-Q7
@@ -254,3 +259,5 @@
 未完成响应的归属与统一的缓存历史：`SKTurn.turned_server` 由合规与服务器的三项责任推出 HTTP/1.1 中未完成响应的归属，`SKTurn.put_own` 说明来源保证只需要加在登记使用的内容上。`SKPartSide.cut_part` 与 `SKPartSide.side_use` 说明把这样的使用登记到 `TRPart1.part_side` 后，失步恰好是原有的失步或用错了请求。`SKHistRun.hist_answers` 是含中断的多部分响应与日期条件的缓存历史结论，`SKHistLink.all_at_once` 把授权、来源、完整与内容接到三个版本的同一组执行。实例为 `SKTurnEx.mended_right`、`SKMendTwoEx.two_mended`、`SKMendThreeEx.three_mended` 与 `SKHistEx.many_kept`、`SKHistEx.dates_kept`。`SKTurnEx.mended_wrong` 说明服务器违反责任时没有失步的判断不能代替归属，`SKHistEx.date_lent` 说明仅凭 304 更新后的日期字段不够，`SKHistEx.lent_apart` 说明日期条件拒绝这次合并。见[适用范围](sk-q7-e3-c3.md)。
 
 中断、关闭与重置之后的归属：`SKStay.cut1_still`、`SKStay.lost_unread` 与 `SKStay.cut2_reset`、`SKStay.whole2_reset` 说明 HTTP/1.1 与 HTTP/2 的客户端已有的开头或完整响应保持不变。`SKStop3.early_run` 把含迟到数据的 HTTP/3 执行对应到“写出后立即到达”的原有执行，保持读取结果而不保持到达历史，`SKStop3.told_reads_no_more` 与 `SKStop3.verdict_told` 给出客户端得知重置之后的结论。`SKLife.life_at_once` 只对最后一次登记之前的连接要求 `SKTurn.Backed`，其余条件与结论同 `SKHistLink.all_at_once`。实例为 `SKStayOneEx.one_life`、`SKStayTwoEx.two_life`、`SKStayThreeEx.three_life`；`SKStayThreeEx.unseen_reset` 说明客户端看不到服务器的重置。见[适用范围](sk-q7-e4-a.md)。
+
+早期数据的接受、拒绝与重发：`SKEarly.acc_one` 与 `SKEarly.acc_any_run` 说明接受且客户端继续原有状态时，记录就是原有执行。`SKEarly.rej_fresh`、`SKEarly.attempt_silent` 与 `SKEarly.rej_no_use` 说明拒绝后重新开始的记录如实，被拒绝的尝试中没有到达、读取与使用；`SKEarly.silent_attempt` 与 `SKEarly.not_attempt` 说明这类尝试恰好是服务器什么也没有收到的执行。`SKEarly.rej_carry`、`SKEarly.carry_names_rejected` 与 `SKEarlyHF.one_named`、`two_named`、`three_named` 说明沿用原有状态的记录把被拒绝的字节当作已到达，`SKEarly.faithful_follows` 说明有字节到达时如实的记录恰好在拒绝时重新开始。`SKEarly.resent_use` 给出重发的身份。实例为 `SKEarlyEx` 的六条会话。见[适用范围](sk-q7-e4-b.md)。
