@@ -31,36 +31,37 @@ Local Abbreviation No := (fun (_ : nat) (_ : nat) => False).
 
 (** ** Two exchanges, put together, and a GET that waited *)
 Section Two.
-Variables (Saw : nat -> exch -> bool -> Prop) (sure : list field -> bool) (strict : bool) (Sel : request -> request -> Prop) (ea eb : exch) (e : bool) (za zb : @bit nat) (tg : ident) (w : want).
-Definition alone_ : @group nat := Group (Slot tg (record_of ea) false) za [] [] 0.
-Definition both_ : @group nat := joined strict (mkSt (s_uri (g_st alone_)) s_GET (s_req (g_st alone_)) (s_status (g_st alone_)) (overlay raw (s_resp (g_st alone_)) (rfields (x_ans eb))) (x_sent eb) (x_got eb)) zb alone_ [].
-Definition story : list (@pnote nat) := [PNote (x_got eb) (PTook 1 eb true) [alone_]; PNote (x_got ea) (PTook 0 ea e) []].
-Hypothesis Sa : Saw 0 ea e.
-Hypothesis Sb : Saw 1 eb true.
-Hypothesis Na : New_part rl cap_ 0 ea e za.
-Hypothesis Nb : New_part rl cap_ 1 eb true zb.
+Context {X : Type}.
+Variables (x0 x1 : X) (Saw : X -> exch -> bool -> Prop) (sure : list field -> bool) (strict : bool) (Sel : request -> request -> Prop) (ea eb : exch) (e : bool) (za zb : @bit X) (tg : ident) (w : want).
+Definition alone_ : @group X := Group (Slot tg (record_of ea) false) za [] [] 0.
+Definition both_ : @group X := joined strict (mkSt (s_uri (g_st alone_)) s_GET (s_req (g_st alone_)) (s_status (g_st alone_)) (overlay raw (s_resp (g_st alone_)) (rfields (x_ans eb))) (x_sent eb) (x_got eb)) zb alone_ [].
+Definition story : list (@pnote X) := [PNote (x_got eb) (PTook x1 eb true) [alone_]; PNote (x_got ea) (PTook x0 ea e) []].
+Hypothesis Sa : Saw x0 ea e.
+Hypothesis Sb : Saw x1 eb true.
+Hypothesis Na : New_part rl cap_ x0 ea e za.
+Hypothesis Nb : New_part rl cap_ x1 eb true zb.
 Hypothesis Ta : target_of (x_ask ea) = Some tg.
 Hypothesis Pb : status (x_ans eb) = 206.
-Hypothesis Zb : exists ps, zb = Bit 1 eb true ps.
+Hypothesis Zb : exists ps, zb = Bit x1 eb true ps.
 Hypothesis Jo : Joins_by rl sure Sel raw zb alone_ [].
 Hypothesis Ga : HFMethod.c_safe (HFMethod.classify no_extensions (req_method (x_ask ea))) = true.
 Hypothesis Gb : HFMethod.c_safe (HFMethod.classify no_extensions (req_method (x_ask eb))) = true.
 Hypothesis Le : x_got ea <= x_got eb /\ w_at w <= x_got eb.
 Hypothesis Ke : key_matches standard rl (req_target (w_ask w)) (req_method (w_ask w)) (req_fields (w_ask w)) (g_st both_).
 Hypothesis Fp : For_part (w_ask w) (x_ask eb).
-Lemma still t ex c : HFMethod.c_safe (HFMethod.classify no_extensions (req_method (x_ask ex))) = true -> @Swept_g nat no_extensions t ex c c.
+Lemma still t ex c : HFMethod.c_safe (HFMethod.classify no_extensions (req_method (x_ask ex))) = true -> @Swept_g X no_extensions t ex c c.
 Proof.
-  intros Sf. unfold Swept_g. destruct (target_of (x_ask ex)) as [tg'|]; [|reflexivity]. exists []. assert (Q : forall G : @group nat, ~ chosen no_extensions (req_method (x_ask ex)) (status (x_ans ex)) tg' [] (g_id G)) by (intros G (F & _); unfold fires in F; rewrite Sf in F; discriminate F).
+  intros Sf. unfold Swept_g. destruct (target_of (x_ask ex)) as [tg'|]; [|reflexivity]. exists []. assert (Q : forall G : @group X, ~ chosen no_extensions (req_method (x_ask ex)) (status (x_ans ex)) tg' [] (g_id G)) by (intros G (F & _); unfold fires in F; rewrite Sf in F; discriminate F).
   induction c as [|G c IH]; [constructor|]. apply GW_keep; [apply Q|exact IH].
 Qed.
-Theorem two_kept obs : hrun Saw rl sure no_extensions strict cap_ Sel story (x_got eb) [both_] /\ HGrant No rl sure strict Sel story (x_got eb) [both_] w obs both_ (s_resp (g_st both_)) On_fill.
+Theorem two_kept obs : hrun Saw rl sure no_extensions strict cap_ Sel story (x_got eb) [both_] /\ HGrant (fun (_ : X) (_ : nat) => False) rl sure strict Sel story (x_got eb) [both_] w obs both_ (s_resp (g_st both_)) On_fill.
 Proof.
   split.
   - eapply HR_step with (t0 := x_got ea); [eapply HR_step with (t0 := 0); [constructor|lia|]|lia|].
-    + eapply H_took with (c0 := []); [exact Sa|reflexivity|exact (still _ _ _ Ga)|]. exact (Hs_new rl sure strict cap_ Sel 0 ea e [] za tg Na Ta).
-    + eapply H_took with (c0 := [alone_]); [exact Sb|reflexivity|exact (still _ _ _ Gb)|]. apply (Hs_join rl sure strict cap_ Sel 1 eb true [alone_] zb raw _ alone_ [] []); [exact Nb|exact Jo|exact (H_over raw eb alone_ [] Pb)|apply incl_refl|intros ? []].
-  - split; [|intros X; discriminate X]. split; [lia|]. split.
-    + split; [exact Ke|]. split; [reflexivity|]. split; [now left|]. split; [|reflexivity]. destruct Zb as (ps & Qz). exists 1, eb, true, ps, [], [alone_], [PNote (x_got ea) (PTook 0 ea e) []]. split; [reflexivity|]. split; [exact (f_equal (fun z => z :: []) Qz)|exact Fp].
+    + eapply H_took with (c0 := []); [exact Sa|reflexivity|exact (still _ _ _ Ga)|]. exact (Hs_new rl sure strict cap_ Sel x0 ea e [] za tg Na Ta).
+    + eapply H_took with (c0 := [alone_]); [exact Sb|reflexivity|exact (still _ _ _ Gb)|]. apply (Hs_join rl sure strict cap_ Sel x1 eb true [alone_] zb raw _ alone_ [] []); [exact Nb|exact Jo|exact (H_over raw eb alone_ [] Pb)|apply incl_refl|intros ? []].
+  - split; [|intros Y; discriminate Y]. split; [lia|]. split.
+    + split; [exact Ke|]. split; [reflexivity|]. split; [now left|]. split; [|reflexivity]. destruct Zb as (ps & Qz). exists x1, eb, true, ps, [], [alone_], [PNote (x_got ea) (PTook x0 ea e) []]. split; [reflexivity|]. split; [exact (f_equal (fun z => z :: []) Qz)|exact Fp].
     + intros G' o g (_ & _ & H). assert (Q : In G' [both_]); [|destruct Q as [<-|[]]; apply Nat.le_refl]. destruct g; [|exact (proj1 H)..]. destruct H as ((y & ey & ch & c0 & rest & G0 & st' & E & _) & _). discriminate E.
 Qed.
 End Two.
@@ -97,7 +98,7 @@ Proof.
   - split; [apply SKPartEx.admits_; vm_compute; auto|]. split; [apply known_bytes; vm_compute; repeat constructor|]. split; [vm_compute; reflexivity|]. split; [reflexivity|now right].
   - split; [apply read_parts; [|discriminate]; split; [reflexivity|]; left; exists (2, B "cdef"); split; [vm_compute; reflexivity|reflexivity]|]. split; [reflexivity|]. split; [exists raw; split; [apply raw_keeps|reflexivity]|reflexivity].
 Qed.
-Theorem many_kept strict obs : let G := both_ strict mex0 mex1 mbit0 mbit1 root_ in let w := Want get_all 11 in let past := story mex0 mex1 false mbit0 root_ in
+Theorem many_kept strict obs : let G := both_ strict mex0 mex1 mbit0 mbit1 root_ in let w := Want get_all 11 in let past := story 0 1 mex0 mex1 false mbit0 root_ in
   (forall q t a, mmade q t a -> True_all SKPartManyEx.world_ 2027 t q a) /\ (forall x ex e, msaw x ex e -> Owned_part mmade (fun _ => True) x ex e) /\ Strong_res SKPartManyEx.world_ /\ Ranged_world SKPartManyEx.world_ /\ (forall sec, Dated_world SKPartManyEx.world_ sec nosel) /\
   hrun msaw rl unsure no_extensions strict cap_ nosel past 12 [G] /\ HGrant No rl unsure strict nosel past 12 [G] w obs G (s_resp (g_st G)) On_fill /\ Body_get G /\ Whole_by G (B "abcdef").
 Proof.
@@ -107,7 +108,7 @@ Proof.
   assert (Jo : Joins_by rl unsure nosel raw mbit1 (alone_ mex0 mbit0 root_) []).
   { constructor; [left; exists (mkEtag false (B "v")); intros H [<-|[]]; split; [vm_compute; reflexivity|split; [reflexivity|vm_compute; reflexivity]]|split; [split; [vm_compute; reflexivity|now right]|vm_compute; reflexivity]| |intros H []|apply raw_updates].
     intros H [<-|[]]. split; [reflexivity|]. constructor; [split; [vm_compute; reflexivity|now right]|constructor]. }
-  destruct (two_kept msaw unsure strict nosel mex0 mex1 false mbit0 mbit1 root_ (Want get_all 11)) with (obs := obs) as (R & Gr).
+  destruct (two_kept 0 1 msaw unsure strict nosel mex0 mex1 false mbit0 mbit1 root_ (Want get_all 11)) with (obs := obs) as (R & Gr).
   1: left; auto. 1: right; auto. 1: right; exact mnew0. 1: left; exact mnew1. 1: vm_compute; reflexivity. 1: reflexivity. 1: eexists; reflexivity. 1: exact Jo. 1, 2: vm_compute; reflexivity. 1: cbn; lia.
   1: apply SKReuseEx.key_ok; vm_compute; reflexivity. 1: split; [reflexivity|split; [reflexivity|intros n N _; exact (but_range (B "a") (B "bytes=2-") n N)]].
   split; [exact R|]. split; [exact Gr|]. split; [constructor; [split; [vm_compute; reflexivity|now right]|constructor; [split; [vm_compute; reflexivity|now right]|constructor]]|].
@@ -161,7 +162,7 @@ Proof.
   - split; [apply SKPartEx.admits_; vm_compute; auto|]. split; [apply known_bytes; vm_compute; repeat constructor|]. split; [vm_compute; reflexivity|]. split; [reflexivity|now right].
   - split; [apply read_parts; [|discriminate]; split; [reflexivity|]; left; exists (2, B "gh"); split; [vm_compute; reflexivity|reflexivity]|]. split; [reflexivity|]. split; [exists raw; split; [apply raw_keeps|reflexivity]|reflexivity].
 Qed.
-Theorem dates_kept strict obs : let G := both_ strict dex0 dex1 dbit0 dbit1 root_ in let w := Want get_all 13 in let past := story dex0 dex1 true dbit0 root_ in
+Theorem dates_kept strict obs : let G := both_ strict dex0 dex1 dbit0 dbit1 root_ in let w := Want get_all 13 in let past := story 0 1 dex0 dex1 true dbit0 root_ in
   (forall q t a, dmade q t a -> True_all one_change 2027 t q a /\ Tells_dates one_change (config rl) sec_ t q a) /\ (forall x ex e, dsaw x ex e -> Owned_part dmade (fun _ => True) x ex e) /\ Strong_res one_change /\ Ranged_world one_change /\ Dated_world one_change sec_ all_ /\
   hrun dsaw rl trusted_ no_extensions strict cap_ all_ past 14 [G] /\ HGrant No rl trusted_ strict all_ past 14 [G] w obs G (s_resp (g_st G)) On_fill /\ Body_get G /\ Whole_by G (B "efgh") /\ (forall x ex, In (x, ex) (exchanges G) -> resp_etag (rfields (x_ans ex)) = None).
 Proof.
@@ -175,7 +176,7 @@ Proof.
   assert (Jo : Joins_by rl trusted_ all_ raw dbit1 (alone_ dex0 dbit0 root_) []).
   { constructor; [right; intros H [<-|[]]; exists l0, 0, dex0; split; [exact S1|]; split; [now left|]; split; [exact S0|split; exact I]|split; [split; [vm_compute; reflexivity|now right]|vm_compute; reflexivity]| |intros H []|apply raw_updates].
     intros H [<-|[]]. split; [reflexivity|]. constructor; [split; [vm_compute; reflexivity|now right]|constructor]. }
-  destruct (two_kept dsaw trusted_ strict all_ dex0 dex1 true dbit0 dbit1 root_ (Want get_all 13)) with (obs := obs) as (R & Gr).
+  destruct (two_kept 0 1 dsaw trusted_ strict all_ dex0 dex1 true dbit0 dbit1 root_ (Want get_all 13)) with (obs := obs) as (R & Gr).
   1: left; auto. 1: right; auto. 1: left; exact dnew0. 1: left; exact dnew1. 1: vm_compute; reflexivity. 1: reflexivity. 1: eexists; reflexivity. 1: exact Jo. 1, 2: vm_compute; reflexivity. 1: cbn; lia.
   1: apply SKReuseEx.key_ok; vm_compute; reflexivity. 1: split; [reflexivity|split; [reflexivity|intros n N _; exact (but_range (B "a") (B "bytes=2-3") n N)]].
   split; [exact R|]. split; [exact Gr|]. split; [constructor; [split; [vm_compute; reflexivity|now right]|constructor; [split; [vm_compute; reflexivity|now right]|constructor]]|].
