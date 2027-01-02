@@ -56,7 +56,19 @@
 
 “可提取”说的是每个时刻都能从执行中读出这项事实，**不表示已经证明任意执行都满足 `Registers23_`**。后者只在[第三节](#reuse)列出的范围内成立。
 
-HAProxy 一侧的对应字段随 DELTA-D3-B 给出，Node.js 与 Tomcat 随 D4、D5 给出。它们使用同一张表，见[统一交付标准](research-goals.md#delta-standard)。
+<a id="haproxy"></a>
+**HAProxy 一侧。** DELTA-D3-B 已按同一组事实核对 HAProxy 与 nginx 静态文件源站的联合执行，见 [PR 1159](https://github.com/tut1vog/fv-http/pull/1159) 中报告的第六节。**该 PR 尚未合入，也未经评审**；下面只转述它的结论，本阶段没有复核。
+
+| 事实 | D3-B 的结论 |
+| --- | --- |
+| 上游请求的起点与来源、源站读取的区间、源站为哪个请求生成响应 | 有 |
+| 代理对上游响应的切分与对应 | 有 |
+| 客户端得到的字节取自哪里（`r_took`） | 缺：只以整条响应为单位，没有逐字节位置 |
+| 提前转交（`r_soon`）、尚未确定的边界（`r_open`） | 缺：状态中有信息，没有写成事实或定义 |
+| 客户端声明的请求边界，客户端怎样读取响应 | 缺：没有客户端的读取模型 |
+| 中止、部分响应与失败 | 部分：边收边发（DELTA-O97）与超时响应不在模型中 |
+
+这些缺口属于模型，由 DELTA 的 D3 补充，不是 FS 的义务。Node.js 与 Tomcat 随 D4、D5 给出。都使用同一张表，见[统一交付标准](research-goals.md#delta-standard)。
 
 <a id="reuse"></a>
 ## 三、`Registers23_` 能复用什么（DA23-04）
@@ -89,6 +101,7 @@ HAProxy 一侧的对应字段随 DELTA-D3-B 给出，Node.js 与 Tomcat 随 D4�
 | DELTA 能否保存多客户端的事实 | 能。`ChunkWorld` 与 `OuterWorld` 中客户端数目不限，每次尝试都带客户端身份 |
 | SD 2.2 有没有多客户端接口 | 有，`FSManyNine.ManyRegisters`，见 [FS-S12](fs-s12.md) |
 | SD 2.3 有没有 | **没有。** `engine23_of` 的组合只有一条客户端连接 |
+| HAProxy 的多客户端执行 | 完整的执行事实有保留，受同一接口限制（D3-B 的核对，[尚未合入](#haproxy)） |
 | 缺的是什么 | 正式入口：`Registers23_`、`Covered`、`Sd23_safe` 的多客户端形式，以及单客户端时与现有版本一致的证明 |
 | 是否有理由预期可以迁移 | 有。`FSMany` 的构造对连接的种类是参数化的，HTTP/1.1 的读取在两个版本中相同。这是判断，没有证明 |
 
@@ -128,7 +141,9 @@ HAProxy 一侧的对应字段随 DELTA-D3-B 给出，Node.js 与 Tomcat 随 D4�
 | 代理解析：这是连接上的第几个请求 | `s_lives` 的编号，尝试的 `a_no` | 代理的解析器 |
 | 源站读取：这是上游连接上的第几个请求 | 源站自己的 `s_lives` | 源站的解析器 |
 
-**在 DELTA 中三者独立。** 它们在不同的状态里，由不同的步骤写入。两两之间的对应是定理，不是定义：代理与源站之间是 `OuterFacts.three_names`、`ChunkFacts.origin_read`；客户端与代理之间只在起点相同时成立（`OuterSeen.takes_seen`），否则归属未知（`OuterSeen.vague_seen`）。
+**在 nginx 的联合执行中三者独立。** 它们在不同的状态里，由不同的步骤写入。两两之间的对应是定理，不是定义：代理与源站之间是 `OuterFacts.three_names`、`ChunkFacts.origin_read`；客户端与代理之间只在起点相同时成立（`OuterSeen.takes_seen`），否则归属未知（`OuterSeen.vague_seen`）。
+
+**HAProxy 一侧**（D3-B 的核对，[尚未合入](#haproxy)）：代理解析与源站读取的身份各自独立保留；客户端声明的身份没有记录，要由客户端模型补充，不能用代理的解析代替。
 
 **在 SD 2.3 的正式连接中，代理一侧的编号没有单独的位置。** 响应“为哪个请求生成”以客户端开始的请求编号登记，代理实际读取的区间另外保留在 `Got` 中。对严格客户端，两种编号一致是已证的事实（`PartSeen.ps_take`、`PartSeen.ps_made`）。对任意客户端，不能先假设一致再填写登记。所以后续模型必须同时保存代理自己的编号与起点，不能只保存换算以后的结果。
 

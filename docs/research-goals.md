@@ -638,7 +638,7 @@ flowchart LR
 | 任务 | 内容 | 优先级与次序 |
 | --- | --- | --- |
 | [DELTA-23-A](delta-23-a.md) | SD 2.3 接口适配与历史义务整理 | P0，已交付，待评审 |
-| DELTA-D3-B | HAProxy 与 nginx 静态文件源站的联合执行，含 DELTA-O94-B | P0，进行中 |
+| DELTA-D3-B | HAProxy 与 nginx 静态文件源站的联合执行，含 DELTA-O94-B | P0，已提交，待评审（[PR 1159](https://github.com/tut1vog/fv-http/pull/1159)） |
 | DELTA-O96 | nginx 源站响应生成与写出的语义覆盖 | P0，D3-B 之后、D3-FINAL 之前 |
 | DELTA-D3-FINAL | HAProxy 首批差分语义的覆盖审查 | P0 |
 | DELTA-D4 | Node.js 26.15.1 源站 | P0，尚未启动，可与 D5 并行 |
