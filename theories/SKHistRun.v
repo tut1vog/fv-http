@@ -294,16 +294,20 @@ Corollary hist_part past t0 t c w obs G out g asked r : hrun past t0 c -> t0 <= 
 Proof.
   intros R L Gr B (_ & ps & N & H & Sb). destruct (hist_answers _ _ _ _ _ _ _ _ _ R L Gr B) as (b & A & _ & P). exists b, ps. split; [exact H|]. split; [exact N|]. split; [intros i v I; exact (P _ _ (Sb _ _ I))|]. intros z ez I. exact (proj2 (proj2 (A _ _ I))).
 Qed.
+(** What waited for its answer got it from one exchange: a part, or a 304. *)
+Lemma hist_waited past t0 t c w obs G out g : hrun past t0 c -> HGrant past t c w obs G out g -> g = On_fill \/ g = On_check -> exists z ez, In (z, ez) (exchanges G) /\ x_got ez = t /\ For_part (w_ask w) (x_ask ez).
+Proof.
+  intros R Gr Hg.
+  destruct Gr as ((_ & (_ & _ & H) & _) & _). destruct Hg as [-> | ->].
+  - destruct H as (_ & (x & ex & ended & ps & more & c0 & rest & E & M & Fp) & _). exists x, ex. rewrite E in R. inversion R as [|? t1 ? ? ? ? R1 L1 S]; subst. inversion S; subst. split; [apply in_or_app; left; unfold bits; rewrite M; right; now left|auto].
+  - destruct H as ((y & ey & ch & c0 & rest & G0 & st' & E & _ & _ & _ & ->) & _). exists y, ey. rewrite E in R. inversion R as [|? t1 ? ? ? ? R1 L1 S]; subst. inversion S as [|? ? ? pol pool hits ? ? Sy Gt Co V _|]; subst. split; [apply in_or_app; right; now left|]. split; [reflexivity|].
+    destruct Co as (C1 & C2 & _ & _ & _ & C3). split; [exact C1|]. split; [exact C2|]. intros n _ N. exact (C3 n N).
+Qed.
 Theorem hist_fill past t0 t c w obs G out g : Ranged_world W -> hrun past t0 c -> t0 <= t -> HGrant past t c w obs G out g -> Body_get G -> g = On_fill \/ g = On_check ->
   exists z ez, In (z, ez) (exchanges G) /\ x_got ez = t /\ exists tm r, tm <= t /\ (w_at w <= x_sent ez -> Asked_by z -> w_at w <= tm) /\ W tm (w_ask w) = Some r /\ (forall d, Whole_by G d -> d = sh_body r) /\ forall i v, has_byte (pool_of G) i v -> nth_error (sh_body r) i = Some v.
 Proof.
   intros Rw R L Gr B Hg. destruct (hist_answers _ _ _ _ _ _ _ _ _ R L Gr B) as (b & A & Wh & P).
-  assert (Z : exists z ez, In (z, ez) (exchanges G) /\ x_got ez = t /\ For_part (w_ask w) (x_ask ez)).
-  { destruct Gr as ((_ & (_ & _ & H) & _) & _). destruct Hg as [-> | ->].
-    - destruct H as (_ & (x & ex & ended & ps & more & c0 & rest & E & M & Fp) & _). exists x, ex. rewrite E in R. inversion R as [|? t1 ? ? ? ? R1 L1 S]; subst. inversion S; subst. split; [apply in_or_app; left; unfold bits; rewrite M; right; now left|auto].
-    - destruct H as ((y & ey & ch & c0 & rest & G0 & st' & E & _ & _ & _ & ->) & _). exists y, ey. rewrite E in R. inversion R as [|? t1 ? ? ? ? R1 L1 S]; subst. inversion S as [|? ? ? pol pool hits ? ? Sy Gt Co V _|]; subst. split; [apply in_or_app; right; now left|]. split; [reflexivity|].
-      destruct Co as (C1 & C2 & _ & _ & _ & C3). split; [exact C1|]. split; [exact C2|]. intros n _ N. exact (C3 n N). }
-  destruct Z as (z & ez & I & Gt & Fp). destruct (A _ _ I) as (_ & _ & tm & Lg & Lo & r & E & Q). exists z, ez. split; [exact I|]. split; [exact Gt|]. exists tm, r. split; [lia|]. split; [intros Lw As; specialize (Lo As); lia|]. split; [now rewrite <- (Rw _ _ _ Fp)|]. rewrite Q. auto.
+  destruct (hist_waited _ _ _ _ _ _ _ _ _ R Gr Hg) as (z & ez & I & Gt & Fp). destruct (A _ _ I) as (_ & _ & tm & Lg & Lo & r & E & Q). exists z, ez. split; [exact I|]. split; [exact Gt|]. exists tm, r. split; [lia|]. split; [intros Lw As; specialize (Lo As); lia|]. split; [now rewrite <- (Rw _ _ _ Fp)|]. rewrite Q. auto.
 Qed.
 
 (** ** After a write *)
@@ -331,13 +335,15 @@ Proof.
   intros Sr R ((_ & (_ & O & H) & _) & _) I U Ti. assert (C : Clean_g tw G); [|destruct C as [[O' _]|C]; [congruence|exact C]]. assert (K : In G c -> Clean_g tw G) by (intros J; destruct (in_split _ _ I) as (l & p & E); exact (hist_clean l _ _ _ _ _ _ _ _ _ _ Sr R E U _ J Ti)). destruct g; try exact (K (proj1 H)).
   destruct H as ((y & ey & ch & c0 & rest & G0 & st' & E & J & _ & _ & ->) & _). rewrite E in R, I. destruct I as [I|I]; [discriminate I|]. inversion R as [|? t1 ? ? ? ? R1 L1 S]; subst. apply renew_clean; [exact Sr|]. destruct (in_split _ _ I) as (l & p & E). exact (hist_clean l _ _ _ _ _ _ _ _ _ _ Sr R1 E U _ J eq_refl).
 Qed.
+Lemma hist_later past t0 t c w obs G out g tw x ex ended c1 tg : strict = true -> hrun past t0 c -> HGrant past t c w obs G out g -> In (PNote tw (PTook x ex ended) c1) past -> Unsafe_done reg ex tg -> g_id G = tg ->
+  (tw <= x_got (b_ex (g_root G)) -> tw <= x_sent (b_ex (g_root G))) -> exists z ez, In (z, ez) (exchanges G) /\ tw <= x_sent ez.
+Proof. intros Sr R Gr I U Ti Nf. destruct (hgrant_clean _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Sr R Gr I U Ti) as [H|H]; [exists (b_from (g_root G)), (b_ex (g_root G)); split; [now left|auto]|exact H]. Qed.
 Theorem hist_after_write past t0 t c w obs G out g tw x ex ended c1 tg : strict = true -> hrun past t0 c -> t0 <= t -> HGrant past t c w obs G out g -> Body_get G -> In (PNote tw (PTook x ex ended) c1) past -> Unsafe_done reg ex tg -> g_id G = tg ->
   (tw <= x_got (b_ex (g_root G)) -> tw <= x_sent (b_ex (g_root G))) -> (forall z ez, In (z, ez) (exchanges G) -> Asked_by z) ->
   exists z ez m r, In (z, ez) (exchanges G) /\ tw <= m <= t /\ W m (x_ask ez) = Some r /\ (forall d, Whole_by G d -> d = sh_body r) /\ forall i v, has_byte (pool_of G) i v -> nth_error (sh_body r) i = Some v.
 Proof.
   intros Sr R L Gr B I U Ti Nf As. destruct (hist_answers _ _ _ _ _ _ _ _ _ R L Gr B) as (b & A & Wh & P).
-  assert (Z : exists z ez, In (z, ez) (exchanges G) /\ tw <= x_sent ez) by (destruct (hgrant_clean _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Sr R Gr I U Ti) as [H|H]; [exists (b_from (g_root G)), (b_ex (g_root G)); split; [now left|auto]|exact H]).
-  destruct Z as (z & ez & Iz & Lz). destruct (A _ _ Iz) as (Gt & _ & tm & Lg & Lo & r & E & Q). specialize (Lo (As _ _ Iz)). exists z, ez, tm, r. split; [exact Iz|]. split; [lia|]. split; [exact E|]. rewrite Q. auto.
+  destruct (hist_later _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ Sr R Gr I U Ti Nf) as (z & ez & Iz & Lz). destruct (A _ _ Iz) as (Gt & _ & tm & Lg & Lo & r & E & Q). specialize (Lo (As _ _ Iz)). exists z, ez, tm, r. split; [exact Iz|]. split; [lia|]. split; [exact E|]. rewrite Q. auto.
 Qed.
 End Run.
 
