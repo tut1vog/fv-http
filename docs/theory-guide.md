@@ -661,6 +661,8 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 部分响应读[E3-C 报告](sk-q7-e3-c.md)第一节与第五节。证明从 SKPart 的 one_body 与 merged_whole 开始，再看 SKPartRun 的 grant_answers 与 fill_while_waiting，最后对照 SKPartEx 的三个反例。授权与写后保证从 SKCacheGrant 的 Grant 与 read_after_write 开始。
 
 中断的响应与推送的写后保证读[E3-C2 报告](sk-q7-e3-c2.md)第一节与第八节。证明从 SKCut 的 verdict 与 SKCutLink 的 cut_own 开始，再看 push_after_write，最后对照 SKPushWriteEx 的 pushed_early 与 no_telling。中断的多部分响应与日期分别从 SKPartMany 的 many_true 与 SKPartDate 的 dates_agree 开始。
+
+未完成响应的归属与续传读[E3-C3 报告](sk-q7-e3-c3.md)第一节至第六节。证明从 SKTurn 的 turned_server 与 put_own 开始，再看 SKHistLink 的 all_at_once，最后对照 SKTurnEx 的 mended_right 与 mended_wrong。日期条件看 SKHistRun 的 Date_link 与 SKHistEx 的 date_lent。
 - 想知道「HTTP/3 的响应到底凭什么算作某个请求的响应」：读 `theories/HSH3Why.v` 的 `answers_same_stream`（同一流号）、`answers_request_first`（响应开始时请求已读到一个单元）与 `answers_from_any_request`（**这就是全部前提，所以它不是生成关系**），归属与「请求已读完」的界线看 `asked_by_needs_one_unit` 与 `asked_by_without_done`，四条执行的具体事实看 `fit_answers` 一组与 `cut_no_answer_zero`，再看 [`hs-vi-c-h3why-v1.md`](hs-vi-c-h3why-v1.md) 第三节与第五节（缺口的范围与规范审查）。
 - 想知道「读方提前宣告消息完整算不算失步」：读 `theories/HSH3Early.v` 的 `part_early_desync3`（算，YES）与 `part_early_not_core`（核心不成立，NO），一般形式看 `declare_short_desync`，判定点看 `part_early_put` 与 `part_early_got`（12 个八位组对 9 个），为什么不需要等价式看 `part_early_full_frames` 一段，再看 [`hs-vi-c-h3early-v1.md`](hs-vi-c-h3early-v1.md) 第一节到第三节——**它是 SD 2.0 定义下的失步判定，不是规范违反判定**。
 - 想知道「冻结的归属提取到底能不能看出响应是为谁生成的」：读 `theories/HSH3Made.v` 的 `read_then_answers` 与 `unread_then_stray`（三种来源、同一条投影、同一个事实），未读取那一侧的执行怎么造的看 `ahead_events` 与 `ahead_is_a_run`，写出时间与生成时间的区别看 `grounded_not_from_wire`，再看 [`hs-vi-c-h3made-v1.md`](hs-vi-c-h3made-v1.md) 第四节——**哪些已证、哪些未证、为什么不改冻结定义**。
