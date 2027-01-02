@@ -3266,6 +3266,21 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `NgxFileRun.last_still`、`NgxFileRun.last_request`、`NgxFileRun.mute_short` | 412 或写出失败以后，不再有新的请求；写出失败以后响应永远不完整 | 同上 |
 | `NgxFileTwo.ends_412`、`NgxFileTwo.gives_206`、`NgxFileTwo.cut_short`、`NgxFileTwo.page_405` | 412 后关闭、单段 206、发送中断、正文格式错误而状态为 405 | 模型的具体执行 |
 
+## 静态文件源站的独立角色接口 DELTA-O94-A
+
+见 [`delta-o94-a.md`](delta-o94-a.md)。接口与实现无关；角色是 nginx 1.31.10 与自带的 `conf/nginx.conf` 的函数模型。没有无失步的结论。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `Service.host_hist`、`Service.hosted_runs` | 系统的每个执行在源站一侧都是源站自己的执行，每条连接上读取不超过送到 | `Service.Hosted`；第二项另需 `Fit_origin` |
+| `Service.family`、`Service.still_can` | 任意若干条连接上的执行可以同时出现；一条连接上能走的一步不因别的连接而失去 | 第一项：`Service.Fed`，初始状态唯一；第二项：`Fit_origin` |
+| `Service.joint_hosts`、`NgxFileRole.beside_any`、`ServeHost.any_hosts` | 单连接组合（任意代理）与已有的多客户端联合执行都满足接口 | 后者的源站是 `NgxChunk.nginx_body` |
+| `NgxFileRole.role_file`、`NgxFileRole.role_all`、`NgxFileRole.no_page_old` | 与 O84、D2-C1 的执行规则的关系 | 第二项：`NgxFileRole.Tied`；第三项：没有先选定的错误页 |
+| `NgxFileRole.record_right`、`NgxFileRole.made_why`、`NgxFileRole.one_answer` | 来由为 `ByReply`、`ByBody`、`ByPage` 的响应对应编号相同的请求；一个请求最多一个最终响应 | 角色的任意执行 |
+| `NgxFileRole.reads_up`、`NgxFileRole.answers_apart`、`NgxFileRole.wire_front` | 读取位置只增不减，最终响应不改变它；响应文本在字节中的位置 | 同上 |
+| `NgxFileRole.hosted_tells`、`NgxFileRole.done_stays`、`NgxFileRole.silent_stays` | 事实一直成立；`Done` 以后没有新的响应；`Silent` 以后不再写出 | 满足接口的任意系统 |
+| `NgxFileRoleTwo.three_at_once`、`NgxFileRoleTwo.page_made` | 三条连接同时得到 412、206 与中断的 200；先选定错误页的 405 | 模型的具体执行 |
+
 ## 传输、重试与关闭 DELTA-D2-C2-A
 
 见 [`delta-d2-c2-a.md`](delta-d2-c2-a.md)。执行模型 `TcpWorld.lhist`；nginx 代理与 nginx 源站的函数模型；客户端可以发送任意字节；机制前提 `PoolView.Alone`。没有无失步的结论。
@@ -5600,6 +5615,10 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 服务器层：`SKH3PushServe.astray_order` 与 `SKH3PushServe.use_weakest` 给出四种解释的偏序，`SKH3PushServeEx.made_early_split` 与 `SKH3PushServeEx.send_told_apart` 说明包含严格。`SKH3PushServe.serves3_step`、`serves3_act` 与 `serves3_iff` 说明服务器责任只看自己的历史、可以逐步核对，`SKH3PushServe.server_carries` 说明服务器先发承诺时客户端不必等待。`SKH3PushServe.known_first_told`、`SKH3PushServeEx.blocked_not_known` 与 `known_not_vetted` 区分读到、解码与核对。`SKH3PushServe.push_servers_safe3` 是独立服务器的条件保证，`old_again3` 在没有推送时给出 `~TRMade3.Astray`，`old_again_open` 由此给出 SD 2.2 的 `~Astray_open`。`SKH3PushServe.every_conn3` 是满足当前候选服务器责任的登记存在的精确条件，`SKH3PushServeEx.ahead_no_record` 是没有这种登记的合规连接（SD 2.2 下它仍安全，见 `SKH3Duty.ahead_split`），`SKH3PushServe.every_use3` 是客户端登记。`SKH3PushServeEx.mixed_safe` 与 `full3_all` 是混合执行与完整实例。见[服务器层](sk-q7-t82.md)。
 
 迁移到 SD 2.3：`SKH3Push23.astray_exact` 说明候选裁决只比正式裁决多判一种情形，即客户端打开了流但还没有写出消息帧时创建的响应，`SKH3Push23.cand_trusted` 说明候选接口下安全的都是 `Trusted_of`。`SKH3Push23Serve.comes_weakest` 说明“流上到达过字节”是独立服务器保证“创建时流已打开”的最弱局部要求。`SKH3Push23.conf_trusted` 与 `SKH3Push23.viol_when` 是条件保证与失步的精确条件，`SKH3Push23Serve.servers_trusted` 与 `SKH3Push23Serve.pulled_trusted` 是独立服务器的版本。`SKH3Push23Serve.every_conn23` 与 `SKH3Push23Serve.every_hist23` 给出登记存在性，使用保持原来的时刻；`SKH3Push23Serve.hist_exact` 是任意作答时刻下的精确条件，`SKH3Push23Ex.late_none` 是 G-流下一段没有安全登记的使用历史。`SKH3Push23Ex.gap_regression` 是提前作答的回归，`SKH3Push23Ex.full_formal` 与 `SKH3Push23Ex.usual_both` 是正式合规域中被实际使用的实例。见[迁移报告](sk-q7-e2-c.md)。
+
+## 授权的缓存复用 SK-Q7
+
+`SKReuse.AuthorizedReuse` 只由 RFC 9111 规则定义复用授权，`SKReuse.kept_from` 说明内容始终来自最初的交换。`SKReuseSD.two_uses` 说明把复用记成线路字节的再次使用，在三个版本中都不可信任。`SKReuseSD.reuse_whole` 是授权与没有失步的组合保证，`SKReuseSD.reuse_current` 在归属正确的交换如实、强标签与 304 验证下，给出正文与那次条件请求所选的表示一致，`SKReuseSD.reuse_whole2` 是 HTTP/2 形式。`SKReuseEx.crossed_304` 与 `SKReuseEx.pushed_refused` 说明两个条件互不蕴含。
 ### `theories/HSH3Why.v`
 
 `HSH3Why.answers_same_stream`、`HSH3Why.answers_request_first`、`HSH3Why.asked_by_needs_one_unit`、`HSH3Why.answers_from_any_request`、`HSH3Why.asked_by_without_done`、`HSH3Why.stray_from_any_unread`、`HSH3Why.fit_answers`、`HSH3Why.part_answers`、`HSH3Why.mix_answers_zero`、`HSH3Why.mix_answers_four`、`HSH3Why.cut_no_answer_zero`、`HSH3Why.cut_answers_four`。
