@@ -91,11 +91,11 @@ S 与 M 不能混淆：模型里没有某种行为，不说明程序没有。只
 | L24 | 只有一条客户端连接 | `NgxProxy.pst` 只有一个 `p_n` | M | 未完成，DELTA-O35。对应 COV-27 |
 | L25 | 只有一条上游连接能收到字节 | `NgxProxy.up_covers` | M | 单连接端口的限制仍在；多客户端联合执行已去掉它，并给出重试后各次尝试的历史（[DELTA-D2-B](delta-d2-b.md)，DELTA-O9、O22）。对应 COV-28 |
 | L26 | 连接池只在一条客户端连接之内 | 同 L24 | M | 未完成，DELTA-O35。默认每个上游缓存 32 条、只在同一 `location` 内共用（`ngx_http_upstream_keepalive_module.c` 550–554），所以跨客户端复用默认可达。对应 COV-29 |
-| L27 | 超时没有时刻：静默关闭随时可以发生；代理的 504 由 `NgxProxy.PFail` 覆盖 | `NgxSide.NShut`、`NgxProxy.PFail` | 模型更宽 | 时刻未建模 |
+| L27 | 超时没有时刻：静默关闭随时可以发生；代理的 504 由 `NgxProxy.PFail` 覆盖 | `NgxSide.NShut`、`NgxProxy.PFail` | 模型更宽 | 时刻由 [DELTA-D2-C2-B](delta-d2-c2-b.md#clock) 补上，只对多客户端联合执行 |
 | L28 | 连接次数与时间上限没有计数 | `NgxProxy.PClose`、`NgxProxy.PIdle` | 模型更宽 | 不缩小范围 |
 | L29 | 客户端没有角色：只写出字节，不读响应，也没有半关闭 | `Compose.JoClient` | E 与 M | DELTA-O23，只在限定域内由 IV-XV 的协议客户端关闭（[`iv-xv.md`](iv-xv.md)），默认配置下的客户端行为未完成。半关闭在 nginx 一侧的反应是 M |
 | L30 | 字节按序到达、不改动 | `Compose.jo_step` | E | 保留：TCP |
-| L31 | 内存分配失败时静默结束；重载与退出没有 | `EEarly` 的 `CutMem` | E 与 M | 分配失败已在模型中；重载未建模 |
+| L31 | 内存分配失败时静默结束；重载与退出没有 | `EEarly` 的 `CutMem` | E 与 M | 分配失败已在模型中；重载、退出与 worker 由 [DELTA-D2-C2-B](delta-d2-c2-b.md) 补上，只对多客户端联合执行 |
 | L32 | 一步之内不会被打断 | 每个步骤 | S，阅读 | nginx 一个进程内没有抢占；多个 worker 之间不共用连接，也不共用缓存 |
 
 三张表合计 32 项：S 四项（L14、L15、L17、L32，都只有阅读依据），保留的 E 一项（L30），模型更宽的三项（L23、L27、L28），原来就已覆盖的两项（L10、L13），本阶段去掉五项（L05、L07、L11、L16、L21），其余 17 项是没有完成或只完成一部分的覆盖义务。**没有一项是因为“表达不了”而排除的。**

@@ -13,6 +13,8 @@
       in the same order; its first retry is for a path that failed, each other
       failure is a trouble of nginx itself, and [l_sent] is set only when an
       octet was written;
+    - [lift_step]: one step of it.  What is on the way to an origin is left
+      there when the step can do without;
     - [calm_back]: what the last state says holds at each before.
 
     - [go_one], [go_asides]: the same, one step or some steps, from any state
@@ -265,30 +267,31 @@ Proof.
 Qed.
 
 Theorem lift_step l w' : Clean l -> Lined (l_w l) -> brun cd1 (zs hostv) (o_px (l_w l)) -> Calm (l_w l) -> Calm w' -> Step (l_w l) w' -> (forall k, l_saw l k = true -> Leaving (l_w l) w' k) ->
-  exists l', Star l l' /\ l_w l' = w' /\ Clean l' /\ l_saw l' = l_saw l /\ (forall i s, told l' i s = told l i s \/ told l' i s = Some Cut /\ exists c, i = Up c /\ s = Back /\ quit w' (Up c) Front = true) /\ (o_or w' = o_or (l_w l) -> forall c, arrived l' (Up c) Front = arrived l (Up c) Front) /\ More (l_log l) (l_log l') /\ (forall k c, Ends (l_w l) w' k c -> exists x q, tx_of (l_w l) k = Some x /\ In (NtEnd c (pred (asked_on (m_cs (o_px (l_w l))) c)) k (X.t_no x) (fate_of (as_one (o_px (l_w l)) k) (as_one (o_px w') k) c) q) (l_log l')).
+  exists l', Star l l' /\ l_w l' = w' /\ Clean l' /\ l_saw l' = l_saw l /\ (forall i s, told l' i s = told l i s \/ told l' i s = Some Cut /\ exists c, i = Up c /\ s = Back /\ quit w' (Up c) Front = true) /\ (forall c, took w' (Up c) Back <= arrived l (Up c) Front -> arrived l' (Up c) Front = arrived l (Up c) Front) /\ More (l_log l) (l_log l') /\ (forall k c, Ends (l_w l) w' k c -> exists x q, tx_of (l_w l) k = Some x /\ In (NtEnd c (pred (asked_on (m_cs (o_px (l_w l))) c)) k (X.t_no x) (fate_of (as_one (o_px (l_w l)) k) (as_one (o_px w') k) c) q) (l_log l')).
 Proof.
   intros C0 Ld R Ca Ca' S Lv. pose proof (lined_step _ _ _ _ _ _ S Ld) as Ld'. set (w := l_w l) in *.
   (* all that may be read arrives *)
-  assert (exists l1, Star l l1 /\ l_w l1 = w /\ Clean l1 /\ (forall i s, took w' i s <= arrived l1 i (other s)) /\ (forall i s, told l1 i s = told l i s) /\ l_saw l1 = l_saw l /\ (o_or w' = o_or w -> forall c, arrived l1 (Up c) Front = arrived l (Up c) Front) /\ l_log l1 = l_log l) as (l1 & S1 & W1 & C1 & Rd1 & T1 & Sa1 & Ar1 & Lg1).
-  { assert (Go : forall L, (forall i s, took w' i s = took w i s \/ (In (i, other s) L /\ wrote w' i (other s) = wrote w i (other s))) -> (forall c, In (Up c, Front) L -> o_px w' = o_px w) -> (o_or w' = o_or w -> forall c, ~ In (Up c, Front) L \/ took w' (Up c) Back = took w (Up c) Back) ->
-      exists l1, Star l l1 /\ l_w l1 = w /\ Clean l1 /\ (forall i s, took w' i s <= arrived l1 i (other s)) /\ (forall i s, told l1 i s = told l i s) /\ l_saw l1 = l_saw l /\ (o_or w' = o_or w -> forall c, arrived l1 (Up c) Front = arrived l (Up c) Front) /\ l_log l1 = l_log l).
-    { intros L0 Q _ N0. destruct (carry_all (filter (fun p => negb (conn_eqb (fst p) (fst p) && endp_eqb (snd p) Front && match fst p with Up c => took w' (Up c) Back =? took w (Up c) Back | _ => false end)) L0) l C0) as (l1 & S1 & W1 & C1 & A1 & T1 & K1 & Q1 & Q2 & Q3). exists l1. do 3 (split; [assumption|]). split; [|split; [exact T1|split; [exact Q1|split; [|exact Q3]]]].
-      - intros i s. pose proof (fi_read _ (cl_fit _ C1) i s) as F. rewrite W1 in F. destruct (Nat.eq_dec (took w' i s) (took w i s)) as [->|Nt]; [exact F|]. destruct (Q i s) as [Q0|(I & Wr)]; [contradiction|].
+  assert (exists l1, Star l l1 /\ l_w l1 = w /\ Clean l1 /\ (forall i s, took w' i s <= arrived l1 i (other s)) /\ (forall i s, told l1 i s = told l i s) /\ l_saw l1 = l_saw l /\ (forall c, took w' (Up c) Back <= arrived l (Up c) Front -> arrived l1 (Up c) Front = arrived l (Up c) Front) /\ l_log l1 = l_log l) as (l1 & S1 & W1 & C1 & Rd1 & T1 & Sa1 & Ar1 & Lg1).
+  { assert (Go : forall L, (forall i s, took w' i s = took w i s \/ (In (i, other s) L /\ wrote w' i (other s) = wrote w i (other s))) -> 
+      exists l1, Star l l1 /\ l_w l1 = w /\ Clean l1 /\ (forall i s, took w' i s <= arrived l1 i (other s)) /\ (forall i s, told l1 i s = told l i s) /\ l_saw l1 = l_saw l /\ (forall c, took w' (Up c) Back <= arrived l (Up c) Front -> arrived l1 (Up c) Front = arrived l (Up c) Front) /\ l_log l1 = l_log l).
+    { intros L0 Q. destruct (carry_all (filter (fun p => negb (conn_eqb (fst p) (fst p) && endp_eqb (snd p) Front && match fst p with Up c => took w' (Up c) Back <=? arrived l (Up c) Front | _ => false end)) L0) l C0) as (l1 & S1 & W1 & C1 & A1 & T1 & K1 & Q1 & Q2 & Q3). exists l1. do 3 (split; [assumption|]). split; [|split; [exact T1|split; [exact Q1|split; [|exact Q3]]]].
+      - intros i s. destruct (match i, s with Up c, Back => took w' (Up c) Back <=? arrived l (Up c) Front | _, _ => false end) eqn:Le.
+        { destruct i as [k|c], s; cbv iota beta in Le; try discriminate Le. cbn [other]. rewrite K1; [apply Nat.leb_le; exact Le|]. intros I. apply filter_In in I as (_ & B). cbn [fst snd endp_eqb] in B. rewrite Le, (proj2 (conn_is (Up c) (Up c)) eq_refl) in B. discriminate B. }
+        pose proof (fi_read _ (cl_fit _ C1) i s) as F. rewrite W1 in F. destruct (Nat.eq_dec (took w' i s) (took w i s)) as [->|Nt]; [exact F|]. destruct (Q i s) as [Q0|(I & Wr)]; [contradiction|].
         destruct (told_case l i (other s)) as [T|T].
-        + rewrite (A1 i (other s)); [fold w; rewrite <- Wr; apply Ld'| |exact T]. apply filter_In. split; [exact I|]. cbn [fst snd]. destruct i as [k|c]; [now rewrite andb_false_r|]. destruct s; cbn [other endp_eqb]; [now rewrite andb_false_r|]. rewrite (proj2 (Nat.eqb_neq _ _) Nt). now rewrite andb_false_r.
+        + rewrite (A1 i (other s)); [fold w; rewrite <- Wr; apply Ld'| |exact T]. apply filter_In. split; [exact I|]. cbn [fst snd]. destruct i as [k|c]; [now rewrite andb_false_r|]. destruct s; cbn [other endp_eqb]; cbv iota beta in Le; [now rewrite andb_false_r|]. rewrite Le. now rewrite andb_false_r.
         + destruct (cl_told _ C0 _ _ T) as [Tf|(c & -> & Es & Qu & _)].
           * destruct (fi_fin _ (cl_fit _ C1) i (other s)) as (_ & Al); [now rewrite T1|]. rewrite W1 in Al. fold w in Al. rewrite Al, <- Wr. apply Ld'.
           * exfalso. destruct s; [|discriminate Es]. apply Nt. cbn [took quit] in *. destruct S as [j e ev _ _ _ _|j p' S _ _ _|d u o' _ _ _]; try reflexivity. unfold con_o in *. cbn [o_px after m_cs]. fold w in Qu. destruct (nth_error (m_cs (o_px w)) c) as [u|] eqn:U; [|discriminate Qu]. apply negb_true_iff in Qu. destruct (pool_closed _ _ _ _ _ _ S U Qu) as (u' & -> & _ & _ & ->). reflexivity.
-      - intros Eo c. apply K1. intros I. apply filter_In in I as (I & B). cbn [fst snd endp_eqb] in B. destruct (N0 Eo c) as [N|N]; [contradiction|]. rewrite N, Nat.eqb_refl, (proj2 (conn_is (Up c) (Up c)) eq_refl) in B. discriminate B. }
+      - intros c Le. apply K1. intros I. apply filter_In in I as (_ & B). cbn [fst snd endp_eqb] in B. rewrite (proj2 (Nat.leb_le _ _) Le), (proj2 (conn_is (Up c) (Up c)) eq_refl) in B. discriminate B. }
     destruct S as [j e ev _ _ E O|j p' S _ _ _|c u o' _ _ _].
-    - apply (Go [(Dn j, Back)]); [|intros c [I|[]]; discriminate I|intros _ c; left; intros [I|[]]; discriminate I]. intros [k|d] []; try (left; reflexivity). destruct (Nat.eq_dec k j) as [->|N]; [right; split; [left; reflexivity|reflexivity]|left; cbn [took o_ev]; now rewrite O by exact N].
-    - assert (No : forall c, ~ In (Up c, Front) ((Dn j, Front) :: map (fun c => (Up c, Back)) (seq 0 (len (X.p_cs p'))))) by (intros c [I|I]; [discriminate I|apply in_map_iff in I as (? & I & _); discriminate I]).
-      apply (Go ((Dn j, Front) :: map (fun c => (Up c, Back)) (seq 0 (len (X.p_cs p'))))); [|intros c I; destruct (No c I)|intros _ c; left; apply No]. intros [k|d] []; try (left; reflexivity).
+    - apply (Go [(Dn j, Back)]). intros [k|d] []; try (left; reflexivity). destruct (Nat.eq_dec k j) as [->|N]; [right; split; [left; reflexivity|reflexivity]|left; cbn [took o_ev]; now rewrite O by exact N].
+    - apply (Go ((Dn j, Front) :: map (fun c => (Up c, Back)) (seq 0 (len (X.p_cs p'))))). intros [k|d] []; try (left; reflexivity).
       + destruct (Nat.eq_dec k j) as [->|N]; [right; split; [left; reflexivity|reflexivity]|left; cbn [took]; unfold side_o; cbn [o_px]; now rewrite after_off by exact N].
       + destruct (nth_error (X.p_cs p') d) as [u'|] eqn:U'.
         * right. split; [|reflexivity]. right. apply in_map_iff. exists d. split; [reflexivity|]. apply in_seq. assert (d < len (X.p_cs p')) by (apply nth_error_Some; congruence). lia.
         * left. cbn [took]. pose proof (con_step cd1 hostv w j p' d S) as Q. unfold con_o in *. cbn [o_px after m_cs]. rewrite U'. destruct (nth_error (m_cs (o_px w)) d) as [u|]; [|reflexivity]. destruct Q as (? & Q & _). congruence.
-    - apply (Go [(Up c, Front)]); [|intros d _; reflexivity|intros Eo d; right; cbn [took]; now rewrite Eo]. intros [k|d] []; try (left; reflexivity). destruct (Nat.eq_dec d c) as [->|N]; [right; split; [left; reflexivity|reflexivity]|left; cbn [took o_or]; now rewrite put_off by exact N]. }
+    - apply (Go [(Up c, Front)]). intros [k|d] []; try (left; reflexivity). destruct (Nat.eq_dec d c) as [->|N]; [right; split; [left; reflexivity|reflexivity]|left; cbn [took o_or]; now rewrite put_off by exact N]. }
   assert (Old : forall i s, told l1 i s <> None -> told l1 i s = Some Fin \/ exists c, i = Up c /\ s = Back /\ quit w' (Up c) Front = true /\ wrote w' (Up c) Front = wrote w (Up c) Front /\ told l1 i s = Some Cut).
   { intros i s T. destruct (cl_told _ C1 _ _ T) as [Tf|(c & -> & -> & Q & Tc)]; [auto|right]. rewrite W1 in Q. exists c. do 2 (split; [reflexivity|]). split; [exact (quit_stays _ _ _ _ _ _ _ _ S Q)|]. split; [|exact Tc]. destruct (still_quit w w' (Up c) Front Ca S) as [X0|X0]; [exact X0|congruence]. }
   (* for a retry, the path has failed *)
@@ -334,7 +337,7 @@ Proof.
     - intros i s. rewrite Rd2. apply Rd1.
     - intros i s T. destruct (T2 _ _ T) as [Tf|(c & A & B & _ & Wr & _)]; [auto|right; eauto].
     - intros k. rewrite Sa2, Sa1. apply Lv. }
-  eexists. split; [exact (star_app _ _ _ _ (star_app _ _ _ _ S1 S2) (star_one _ _ _ St))|]. split; [reflexivity|]. split; [|cbn [l_saw l_log]; split; [congruence|split; [intros i s; rewrite <- T1; apply N2|split; [intros Eo c; change (arrived l2 (Up c) Front = arrived l (Up c) Front); rewrite Rd2; exact (Ar1 Eo c)|split]]]].
+  eexists. split; [exact (star_app _ _ _ _ (star_app _ _ _ _ S1 S2) (star_one _ _ _ St))|]. split; [reflexivity|]. split; [|cbn [l_saw l_log]; split; [congruence|split; [intros i s; rewrite <- T1; apply N2|split; [intros c Le; change (arrived l2 (Up c) Front = arrived l (Up c) Front); rewrite Rd2; exact (Ar1 c Le)|split]]]].
   2: { apply (more_trans _ (l_log l2)); [rewrite <- Lg1; exact Lg2|apply more_app]. }
   2: { intros k c En. destruct No as [Nn _|k1 c1 x f q T1' En1 -> _|i r Nn _ _]; rewrite W2 in *; [destruct (Nn _ _ En)| |destruct (Nn _ _ En)]. destruct (ends_one _ _ _ _ _ _ S En En1) as (-> & ->). exists x, q. split; [exact T1'|]. apply in_or_app. right. left. reflexivity. }
   split; cbn [l_w l_saw l_sent].
@@ -386,7 +389,8 @@ Proof. intros R. destruct (reach_base _ R) as (h & M & H & <-). split; [exact (t
 Theorem go_one l w' : Reach l -> Clean l -> Calm (l_w l) -> Calm w' -> Step (l_w l) w' -> (forall k, l_saw l k = true -> Leaving (l_w l) w' k) ->
   exists l', Reach l' /\ Star l l' /\ l_w l' = w' /\ Clean l' /\ l_saw l' = l_saw l /\ (forall i s, told l' i s = told l i s \/ told l' i s = Some Cut /\ exists c, i = Up c /\ s = Back /\ quit w' (Up c) Front = true) /\ (o_or w' = o_or (l_w l) -> forall c, arrived l' (Up c) Front = arrived l (Up c) Front) /\ More (l_log l) (l_log l') /\ (forall k c, Ends (l_w l) w' k c -> exists x q, tx_of (l_w l) k = Some x /\ In (NtEnd c (pred (asked_on (m_cs (o_px (l_w l))) c)) k (X.t_no x) (fate_of (as_one (o_px (l_w l)) k) (as_one (o_px w') k) c) q) (l_log l')).
 Proof.
-  intros R C Ca Ca' S Lv. destruct (reach_runs _ R) as (Ld & Br). destruct (lift_step l w' C Ld Br Ca Ca' S Lv) as (l' & St & A). exists l'. split; [exact (reach_star _ _ R St)|]. split; [exact St|exact A].
+  intros R C Ca Ca' S Lv. destruct (reach_runs _ R) as (Ld & Br). destruct (lift_step l w' C Ld Br Ca Ca' S Lv) as (l' & St & A1 & A2 & A3 & A4 & A5 & A6). exists l'. split; [exact (reach_star _ _ R St)|]. split; [exact St|]. do 4 (split; [assumption|]). split; [|exact A6].
+  intros Eo c. apply A5. cbn [took]. rewrite Eo. exact (fi_read _ (cl_fit _ C) (Up c) Back).
 Qed.
 (** The end of an open direction arrives, behind all octets; or some octets. *)
 Lemma fin_in l i s : Reach l -> Clean l -> quit (l_w l) i s = true -> told l i s = None -> exists l', Reach l' /\ Star l l' /\ l_w l' = l_w l /\ Clean l' /\ told l' i s = Some Fin /\ (forall j t, (j, t) <> (i, s) -> told l' j t = told l j t /\ arrived l' j t = arrived l j t) /\ l_saw l' = l_saw l /\ l_sent l' = l_sent l /\ l_log l' = l_log l.

@@ -1,10 +1,12 @@
 (** * DELTA-O94-A (file Service): a server as a part of its own
 
     [Compose.origin] is one connection of a server: its states, its steps and
-    its port.  Here is the server with all its connections, and what it may
-    suppose of whoever is at the other end of them: that octets come, and no
-    octet that came is taken back.  Nothing else: not what the octets are, who
-    wrote them, how many programs there are, or when they come.
+    its port.  Here is the server with all its connections.  Of whoever is at
+    the other end it asks that no octet that came is taken back, and nothing
+    of what the octets are, who wrote them, how many programs there are, or
+    when they come.  A system that has the server as a part must show more
+    ([Hosted]): that the part starts as the server does, and moves by the
+    server's own rules, on one connection at a time.
 
     - [svc]: for each connection the octets that were brought to it ([v_in])
       and the state of the server there ([v_or]); [svc_step]: more is brought,
