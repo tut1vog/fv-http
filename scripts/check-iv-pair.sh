@@ -246,7 +246,7 @@ uses LifeMany "$hap" 'TcpWorld\.lhist' "From IVPair Require LifeTime LifePart Li
   IVPair.LifeEnd.release IVPair.LifeEnd.quit_never_again IVPair.LifeEnd.fault_not_again IVPair.LifeOld.timeless
 uses LifeReal "$hap" 'LifeWorld\.thist' "From IVPair Require LifeTwo." \
   IVPair.LifeTwo.late_answer IVPair.LifeTwo.part_answer IVPair.LifeTwo.reload_beside IVPair.LifeTwo.killed_beside
-REAL=1 uses CapSteps "$hap|TRCommon|TRDesync|TRUnits|TRTwice|TRRelay|TRLink|TRMany|PoolRight|PoolRule|PoolNgx|PoolJoin|OuterFacts" 'LifeWorld\.tstep' "From IVPair Require CapWorld." \
+REAL=1 uses CapSteps "$hap|TRCommon|TRDesync|TRUnits|TRTwice|TRRelay|TRLink|TRMany|PoolRight|PoolRule|PoolNgx|PoolJoin|OuterFacts" 'LifeWorld\.Obeys' "From IVPair Require CapWorld." \
   IVPair.CapWorld.chist IVPair.CapWorld.Fact
 uses CapMany "$hap" 'LifeWorld\.thist' "From IVPair Require CapTime CapOld CapTwo." \
   IVPair.CapWorld.cap_under IVPair.CapTime.count_dn IVPair.CapTime.old_dn IVPair.CapTime.old_up IVPair.CapTime.thirty IVPair.CapTime.quit_dn IVPair.CapTime.quit_up \
