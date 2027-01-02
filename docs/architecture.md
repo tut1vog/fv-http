@@ -341,7 +341,7 @@ flowchart TD
 | 任意客户端的多客户端执行（DELTA-D2-A）→ SD 2.2 的客户端连接（DELTA-O72-A） | 每个客户端、每个时刻都能读出一条连接；请求的编号与使用归属和双方记录相同；函数模型 | `OuterSeen.seen_run`、`OuterSeen.asks_seen`、`OuterSeen.takes_seen`、`OuterSeen.vague_seen`；见证 `OuterSeenWit.seen_beside` | 只到一个时刻的客户端连接，没有证明 `Registers22`（DELTA-O72-B），见 [`delta-o72-a.md`](delta-o72-a.md) |
 | 任意客户端的多客户端执行（DELTA-D2-A）→ 每个请求的各次尝试（DELTA-D2-B） | 无前提，执行不变，只增加记录；函数模型 | `TryBook.run_trun`、`TryFacts.world_book`、`TryFacts.book_grows`；见证 `TryTwo.retry_beside` | 没有新的步骤；重试判断 `TryRule.again` 不使用模型；不接 SD，见 [`delta-d2-b.md`](delta-d2-b.md) |
 | 任意客户端的多客户端执行（DELTA-D2-A）→ 源站在每个时刻的读取与回答（DELTA-D2-C1） | 无前提，执行不变；与尝试的对应以 `Sendable` 为前提；函数模型 | `ServeJoint.one_moves`、`ServeJoint.handled`、`ServeJoint.made_for`；见证 `ServeTwo.serve_beside` | 没有新的步骤；`NgxServe.reading_of` 不使用代理与客户端；不接 SD，见 [`delta-d2-c1.md`](delta-d2-c1.md) |
-| 传输与观察的一层（DELTA-D2-C2-A）→ 任意客户端的多客户端执行（DELTA-D2-A） | 无前提，状态相同；反方向只对最后状态没有察觉过结束的执行成立；函数模型 | `TcpWorld.lay_under`、`TcpLift.lift`；见证 `TcpTwo.two_rules`、`TcpTwo.half_closed`、`TcpTwo.timer_race` | 程序没有新的步骤，只增加到达、路径失败、空的写出调用与察觉；重试判断 `TcpWorld.decide` 不使用模型的步骤；不接 SD，见 [`delta-d2-c2-a.md`](delta-d2-c2-a.md) |
+| 传输与观察的一层（DELTA-D2-C2-A）→ 任意客户端的多客户端执行（DELTA-D2-A） | 无前提，状态相同；反方向只对最后状态没有察觉过结束的执行成立；函数模型 | `TcpWorld.lay_under`、`TcpLift.lift`、`TcpWhen.lift_at`；见证 `TcpTwo.two_rules`、`TcpTwo.half_closed`、`TcpTwo.timer_race`、`TcpOld.retry_there`、`TcpOld.serve_there` | 程序没有新的步骤，只增加到达、路径失败、空的写出调用与察觉；重试判断 `TcpWorld.decide` 不使用模型的步骤；不接 SD，见 [`delta-d2-c2-a.md`](delta-d2-c2-a.md) |
 
 | `HFMulti.conn_log_split` 的 `l ++ o` 分解 ⇄ `HFMulti.Steady` 的那个界（HS274 的第一步） | 已证：界只有在服务器**回答了**连接级记录时才被破坏，条件弱化为 `HSFree.IdleUnanswered`（`HSFree.jrun_steady_idle_unanswered`） | `theories/HSFree.v` | HS274 本身的判定 |
 
@@ -616,8 +616,9 @@ flowchart TD
 | HF 的响应文法 → SD 2.2 的判定 | 已证：给定执行时，每条 HTTP/1.1 连接至多在服务器中途关闭的一条响应上参与判定；生成的内容有自己的终点时，只需方法、状态码与第一个空行 | `theories/FSGrammar.v`、`theories/FSGrammarNine.v`、`theories/FSGrammarEx.v`、`implementations/whole/FactWhole.v` | 文法对执行域的影响由 HF 的条文审查负责 |
 | nginx 函数模型的事实 ↔ HF 执行的事实 | 已证：限定的共同域内，SD 2.2 所用的事实逐项对应，允许不影响裁决的局部差异，三种状态分别等价 | `implementations/whole/FactConn.v`、`implementations/whole/FactSame.v`、`implementations/whole/FactNgx.v` | 来源与使用取自各自的登记；其他实现须自己证明 `PartConn.Seen_so` |
 | SD 2.2 的单客户端裁决 ↔ 多客户端联合执行的裁决（FS-S12） | 已证：联合执行失步当且仅当某个客户端的视角失步；单客户端时两者相同；`Registers22` 按客户端分解 | `theories/FSMany.v`、`theories/FSManyNine.v`、`theories/FSManyEx.v` | 实现满足多客户端 `Registers22` 的证明由 DELTA 提供（DELTA-O66-B），目前没有 |
-| SD 2.2 的 HTTP/2 判定 ↔ SD 2.3 的推送候选（FS-VI-A） | 已证：两者的差别恰好是同一条流既由客户端请求又被承诺的执行；合规连接上三种状态相同 | `theories/FSPush23.v`、`theories/FSPush23Ex.v` | 身份冲突的域外裁决（SD23-O1） |
-| SD 2.2 的 HTTP/3 判定 ↔ SD 2.3 的推送候选（FS-VI-B） | 已证：原合规域上失步等价；任意执行上归属错误恰好分为旧有的与推送的 | `theories/FSH3Push23.v`、`theories/FSH3PushOld.v` | 身份冲突的域外裁决（F-H3-3，SD23-O1）；发送顺序的规范解释（F-H3-5，D14，Unresolved） |
+| SD 2.2 的 HTTP/2 判定 ↔ SD 2.3 的推送候选（FS-VI-A） | 已证：两者的差别恰好是同一条流既由客户端请求又被承诺的执行；合规连接上三种状态相同 | `theories/FSPush23.v`、`theories/FSPush23Ex.v` | 身份冲突的域外裁决见 FS-VI-C（SD23-O1，待复验） |
+| SD 2.2 的 HTTP/3 判定 ↔ SD 2.3 的推送候选（FS-VI-B） | 已证：原合规域上失步等价；任意执行上归属错误恰好分为旧有的与推送的 | `theories/FSH3Push23.v`、`theories/FSH3PushOld.v` | 身份冲突的域外裁决见 FS-VI-C（F-H3-3，SD23-O1，待复验）；发送顺序的规范解释（F-H3-5，D14，Unresolved） |
+| SD 2.2 ↔ SD 2.3 正式候选（FS-VI-C） | 已证：没有推送时三种状态相同，直连与九种代理组合均成立；有推送的代理组合由定义排除 | `theories/FS23Nine.v`、`theories/FS23Kept.v`、`theories/FS23Move.v` | 服务器单向流上有消息帧的旧 HTTP/3 执行；代理推送的安全保证；是否发布由用户决定 |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分

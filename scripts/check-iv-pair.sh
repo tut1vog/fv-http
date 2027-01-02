@@ -64,6 +64,8 @@
 #   ended: no judgement is used for these either (TcpWorld, TcpFacts), what a
 #   step needs of the line is said of octets and ends alone, and the decision
 #   about another attempt names no step of the model (TcpWorld.decide);
+# - DELTA-O91 (docs/delta-o91.md): the executions of D2-B and D2-C1 are in that
+#   layer too (TcpWhen, TcpOld), and nothing of HAProxy is used for it;
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -227,5 +229,7 @@ REAL=1 uses TcpSteps "$hap|TRCommon|TRDesync|TRUnits|TRTwice|TRRelay|TRLink|TRMa
 uses TcpMany "$hap" 'OuterWorld\.phist_o' "From IVPair Require TcpFail TcpFacts TcpTwo." \
   IVPair.TcpFail.retry_gate IVPair.TcpFail.log_book IVPair.TcpFail.log_true IVPair.TcpFacts.other_then_pool IVPair.TcpFacts.pool_then_other \
   IVPair.TcpTwo.two_rules IVPair.TcpTwo.half_closed IVPair.TcpTwo.timer_race
+uses TcpOldMany "$hap" 'TcpWorld\.lhist' "From IVPair Require TcpWhen TcpOld." \
+  IVPair.TcpWhen.lift_at IVPair.TcpWhen.must_cut IVPair.TcpOld.retry_there IVPair.TcpOld.serve_there
 
 finish_checks
